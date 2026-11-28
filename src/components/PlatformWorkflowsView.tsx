@@ -1,334 +1,609 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 
-interface WorkflowStep {
-  step: string
-  title: string
-  bullets: string[]
-  unlockBadge: string
+export type WorkflowRoleTab = 'employer' | 'professional'
+
+interface CycleNode {
+  num: string
+  label: string
+  sub: string
+  cx: number
+  cy: number
 }
 
-const CANDIDATE_WORKFLOW_STEPS: WorkflowStep[] = [
-  {
-    step: 'Step 1 • Get Started',
-    title: '1. Unlock Explorer Mode ($5 Once)',
-    bullets: [
-      'Pay $5 once for lifetime verification and $0/mo Explorer access forever.',
-      'Automatically enter our Weekly Drawing for a free 1-year Prestige membership.',
-    ],
-    unlockBadge: 'Unlocks: ✓ $0/Mo Explorer Access & Weekly Drawing',
-  },
-  {
-    step: 'Step 2 • Identity Check',
-    title: '2. Quick Stripe Photo ID Check',
-    bullets: [
-      'Complete a 60-second photo ID check powered securely by Stripe.',
-      'Earns your permanent 🛡️ Verified Professional Shield in Employer Search.',
-    ],
-    unlockBadge: 'Unlocks: ✓ Verified Professional Shield',
-  },
-  {
-    step: 'Step 3 • Private Profile',
-    title: '3. Upload Resume & Set Preferences',
-    bullets: [
-      'Upload your PDF resume once to organize your skills, experience, and certifications automatically.',
-      'Set your minimum pay and work model while keeping your name and contact info private.',
-    ],
-    unlockBadge: 'Unlocks: ✓ Anonymous Skill Profile & Pay Filter',
-  },
-  {
-    step: 'Step 4 • Match & Apply',
-    title: '4. Check Your Fit & Connect',
-    bullets: [
-      'Check your TrueFit Score™ on roles with upfront pay and accept employer invitations free at $0/mo.',
-      'Upgrade to Professional ($12/mo) or Prestige ($19/mo) anytime to submit applications.',
-    ],
-    unlockBadge: 'Unlocks: ✓ Free Invitations & Applications',
-  },
-  {
-    step: 'Step 5 • Privacy Handshake',
-    title: '5. Chat First, Share Your Resume Later',
-    bullets: [
-      'The Introduction reveals the verified company name and opens private chat showing only your First Name + Last Initial.',
-      'Click "Release Resume & Contact Vault" only when you are ready to share your full PDF resume and contact details.',
-    ],
-    unlockBadge: 'Unlocks: ✓ Direct Chat & One-Click Resume Release',
-  },
+const EMPLOYER_CYCLE: CycleNode[] = [
+  { num: "01", label: "Publish Role", sub: "Set Pay & Skills", cx: 340, cy: 62 },
+  { num: "02", label: "Hiring Bridge", sub: "Bring Outside Leads", cx: 526, cy: 197 },
+  { num: "03", label: "Chat with Talent", sub: "Qualified Matches", cx: 455, cy: 416 },
+  { num: "04", label: "Interview & Vet", sub: "Resume Unlocked", cx: 225, cy: 416 },
+  { num: "05", label: "Hire Your Way", sub: "Direct or W-2", cx: 154, cy: 197 },
 ]
 
-const EMPLOYER_WORKFLOW_STEPS: WorkflowStep[] = [
+const PROFESSIONAL_CYCLE: CycleNode[] = [
+  { num: "01", label: "Set Preferences", sub: "Pay & Work Floor", cx: 340, cy: 62 },
+  { num: "02", label: "Match Roles", sub: "Check TrueFit™", cx: 526, cy: 197 },
+  { num: "03", label: "Chat Privately", sub: "First Name Only", cx: 455, cy: 416 },
+  { num: "04", label: "Unlock Resume", sub: "Interview Ready", cx: 225, cy: 416 },
+  { num: "05", label: "Accept Offer", sub: "Direct or W-2", cx: 154, cy: 197 },
+]
+
+const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v))
+
+const VAULT_STAGES = [
   {
-    step: 'Step 1 • Practice Mode Access',
-    title: '1. Unlock Your $0/Mo Practice Mode ($25 Once)',
-    bullets: [
-      'Complete the $25 Employer Verification Pass to access your $0/mo Practice Mode.',
-      'Draft roles and preview verified talent matches before starting a monthly plan.',
-    ],
-    unlockBadge: 'Unlocks: ✓ $0/Mo Practice Mode & Live Match Previews',
+    badge: "Stage 1",
+    shortLabel: "Match",
+    title: "Anonymous Skill Discovery",
+    summary: "Skills and upfront pay align first—personal identity stays sealed inside the vault.",
+    proIdentity: "Professional #4821",
+    proSkills: "Verified Skills, Tenure & Certs Visible",
+    proVault: "Name, Email, Phone & PDF Locked",
+    proVaultTone: "locked" as const,
+    empIdentity: "Verified Company Name Visible Day 1",
+    empPay: "Upfront Pay Band & Work Model Shown",
+    empAction: "40%+ TrueFit™ Floor Blocks Noise",
   },
   {
-    step: 'Step 2 • Domain Check',
-    title: '2. Confirm Your Business Domain',
-    bullets: [
-      'Verify your company domain automatically using your work email.',
-      'Keeps free webmail and fake accounts out of the Secured Workforce Ecosystem.',
-    ],
-    unlockBadge: 'Unlocks: ✓ Verified Business Domain Badge',
+    badge: "Stage 2",
+    shortLabel: "Chat",
+    title: "First-Name Private Chat",
+    summary: "Both sides talk directly in-platform without exposing personal phone numbers or emails.",
+    proIdentity: "Jordan M. (First Name + Initial)",
+    proSkills: "1-on-1 Direct Thread Active",
+    proVault: "PDF Resume & Contact Info Still Locked",
+    proVaultTone: "chat" as const,
+    empIdentity: "Verified Hiring Team Member",
+    empPay: "Confirm Scope, Timing & Pay Fit",
+    empAction: "Declined Invites Auto-Refund Credit",
   },
   {
-    step: 'Step 3 • Business & Admin Check',
-    title: '3. Confirm EIN & Admin ID',
-    bullets: [
-      'Enter your business tax ID (EIN) and complete a 60-second Stripe ID check for your account admin.',
-      'Shows professionals that every role belongs to a real, trusted company.',
-    ],
-    unlockBadge: 'Unlocks: ✓ Verified Organization Shield',
-  },
-  {
-    step: 'Step 4 • Post & Invite',
-    title: '4. Publish Roles & Invite Talent',
-    bullets: [
-      'Activate Starter ($299), Growth ($599), or Enterprise ($999) with 2, 5, or 15 Active Roles (+$199 Extra Slots anytime).',
-      'Screen external leads via Verified Hiring Bridge links; declined invitations auto-refund.',
-    ],
-    unlockBadge: 'Unlocks: ✓ Live Roles, Hiring Bridge & Refund-Protected Invites',
-  },
-  {
-    step: 'Step 5 • Chat & Hire',
-    title: '5. Direct Chat, W-2 Hiring & Team Sync',
-    bullets: [
-      'Hire direct or launch Built-In W-2 Payroll ($0 conversion & Net-30 billing).',
-      'Collaborate across team seats + Workday & Greenhouse sync (Enterprise).',
-    ],
-    unlockBadge: 'Unlocks: ✓ Direct Hire, Built-In W-2 Payroll & HR Sync',
+    badge: "Stage 3",
+    shortLabel: "Release",
+    title: "One-Click Vault Release",
+    summary: "The professional unlocks their full resume only when ready to interview and close.",
+    proIdentity: "Jordan Miller (Full Identity Shared)",
+    proSkills: "Full PDF Resume & Direct Email Released",
+    proVault: "Unlocked by Professional Click",
+    proVaultTone: "open" as const,
+    empIdentity: "Download Full PDF Resume",
+    empPay: "Extend Direct Hire or Built-In W-2 Offer",
+    empAction: "$0 Conversion Fee • Net-30 Billing",
   },
 ]
 
 export default function PlatformWorkflowsView({
   isDashboard = false,
+  activeTabProp,
+  onSelectTabProp,
 }: {
   isDashboard?: boolean
+  activeTabProp?: WorkflowRoleTab
+  onSelectTabProp?: (tab: WorkflowRoleTab) => void
 }) {
-  const [activeTab, setActiveTab] = useState<'candidate' | 'employer'>('candidate')
-  const isCandidate = activeTab === 'candidate'
-  const activeSteps = isCandidate ? CANDIDATE_WORKFLOW_STEPS : EMPLOYER_WORKFLOW_STEPS
+  const [internalTab, setInternalTab] = useState<WorkflowRoleTab>("employer")
+  const activeTab: WorkflowRoleTab = activeTabProp ?? internalTab
+  const isEmployer = activeTab === "employer"
+
+  const trackRef = useRef<HTMLDivElement | null>(null)
+  const stickyRef = useRef<HTMLDivElement | null>(null)
+  const ringProgressRef = useRef<SVGCircleElement | null>(null)
+  const nodeGroupRefs = useRef<Array<SVGGElement | null>>([null, null, null, null, null])
+
+  const activeStageRef = useRef(0)
+  const [activeNode, setActiveNode] = useState(0)
+  const [cycleComplete, setCycleComplete] = useState(false)
+  const cycleCompleteRef = useRef(false)
+  const [vaultStage, setVaultStage] = useState(0)
+
+  const cycleNodes = isEmployer ? EMPLOYER_CYCLE : PROFESSIONAL_CYCLE
+  const selectedNode = cycleNodes[activeNode] ?? cycleNodes[0]
+  const currentVault = VAULT_STAGES[vaultStage] ?? VAULT_STAGES[0]
+
+  const ringRadius = 196
+  const circumference = 2 * Math.PI * ringRadius
+  const accentStroke = isEmployer ? "#10b981" : "#818cf8"
+
+  const applyProgress = useCallback(
+    (p: number) => {
+      const clamped = clamp(p, 0, 1)
+      const drawP = clamp(clamped / 0.82, 0, 1)
+
+      if (ringProgressRef.current) {
+        ringProgressRef.current.style.strokeDashoffset = `${(circumference * (1 - drawP)).toFixed(1)}`
+      }
+
+      const nextStage =
+        drawP < 0.2 ? 0 : drawP < 0.4 ? 1 : drawP < 0.6 ? 2 : drawP < 0.8 ? 3 : 4
+      if (nextStage !== activeStageRef.current) {
+        activeStageRef.current = nextStage
+        setActiveNode(nextStage)
+      }
+
+      const isFull = drawP >= 0.96
+      if (isFull !== cycleCompleteRef.current) {
+        cycleCompleteRef.current = isFull
+        setCycleComplete(isFull)
+      }
+
+      const thresholds = [0.0, 0.2, 0.4, 0.6, 0.8]
+      nodeGroupRefs.current.forEach((g, idx) => {
+        if (!g) return
+        const t = thresholds[idx] ?? 0
+        const localP = idx === 0 ? 1 : clamp((drawP - (t - 0.08)) / 0.14, 0, 1)
+        const op = 0.35 + localP * 0.65
+        const scl = 0.92 + localP * 0.08
+        g.style.opacity = op.toFixed(3)
+        g.style.transform = `scale(${scl.toFixed(3)})`
+      })
+    },
+    [circumference]
+  )
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    let rafId = 0
+
+    const updateScroll = () => {
+      rafId = 0
+      const el = trackRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      const viewportH = window.innerHeight || 1
+      const headerH = window.innerWidth >= 640 ? 96 : 80
+      const stickyH = stickyRef.current?.offsetHeight || Math.max(1, viewportH - headerH)
+      const scrollable = Math.max(1, rect.height - stickyH)
+      const raw = (headerH - rect.top) / scrollable
+      applyProgress(raw)
+    }
+
+    const onScrollOrResize = () => {
+      if (rafId !== 0) return
+      rafId = window.requestAnimationFrame(updateScroll)
+    }
+
+    updateScroll()
+    window.addEventListener("scroll", onScrollOrResize, { passive: true })
+    window.addEventListener("resize", onScrollOrResize, { passive: true })
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId)
+      window.removeEventListener("scroll", onScrollOrResize)
+      window.removeEventListener("resize", onScrollOrResize)
+    }
+  }, [applyProgress, activeTab])
+
+  const jumpToStep = (idx: number) => {
+    const el = trackRef.current
+    if (!el || typeof window === "undefined") return
+    const anchors = [0.06, 0.24, 0.42, 0.6, 0.84]
+    const targetP = anchors[idx] ?? 0
+    const rect = el.getBoundingClientRect()
+    const headerH = window.innerWidth >= 640 ? 96 : 80
+    const stickyH = stickyRef.current?.offsetHeight || Math.max(1, window.innerHeight - headerH)
+    const trackTopDoc = window.scrollY + rect.top - headerH
+    const scrollable = Math.max(1, el.offsetHeight - stickyH)
+    window.scrollTo({
+      top: trackTopDoc + scrollable * targetP,
+      behavior: "smooth",
+    })
+  }
+
+  const handleTabSwitch = (next: WorkflowRoleTab) => {
+    if (onSelectTabProp) {
+      onSelectTabProp(next)
+    } else {
+      setInternalTab(next)
+    }
+    activeStageRef.current = 0
+    setActiveNode(0)
+  }
 
   return (
-    <div className="space-y-8">
-      {/* Top Hero Banner */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-slate-900 text-white flex flex-col md:flex-row md:items-center justify-between gap-6 border border-slate-700 shadow-lg">
-        <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold uppercase tracking-wider">
-            Simple, Step-by-Step Guide • Built for Real People
-          </div>
-          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
-            How Special Sauce Works{' '}
-            <span className={isCandidate ? 'text-indigo-400' : 'text-emerald-400'}>
-              {isCandidate ? 'for Professionals' : 'for Employers'}
-            </span>
-          </h1>
-          <p className="text-base sm:text-lg text-slate-200 max-w-3xl leading-relaxed">
-            Get verified once, explore matches at $0/mo, and connect on your terms with complete privacy.
-          </p>
-        </div>
-
-        <div className="shrink-0 flex flex-wrap items-center gap-3">
-          <Link
-            href={isDashboard ? '/dashboard/security' : '/security'}
-            className="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-sm font-bold transition-colors"
-          >
-            🛡️ Security &amp; Privacy →
-          </Link>
-        </div>
-      </div>
-
-      {/* Interactive Segmented Toggle */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-slate-900 p-3 rounded-2xl border border-slate-700">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
-          <button
-            type="button"
-            onClick={() => setActiveTab('candidate')}
-            className={`flex items-center justify-center gap-3 px-6 py-4 rounded-xl text-base sm:text-lg font-extrabold transition-all cursor-pointer ${
-              isCandidate
-                ? 'bg-indigo-600 text-white shadow-md ring-2 ring-indigo-400'
-                : 'bg-slate-800/80 text-slate-200 hover:bg-slate-800 hover:text-white'
-            }`}
-          >
-            <span className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center text-sm font-black">
-              P
-            </span>
-            <span>Professional Workflow (5 Steps)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('employer')}
-            className={`flex items-center justify-center gap-3 px-6 py-4 rounded-xl text-base sm:text-lg font-extrabold transition-all cursor-pointer ${
-              !isCandidate
-                ? 'bg-emerald-600 text-white shadow-md ring-2 ring-emerald-400'
-                : 'bg-slate-800/80 text-slate-200 hover:bg-slate-800 hover:text-white'
-            }`}
-          >
-            <span className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center text-sm font-black">
+    <div className="space-y-10 sm:space-y-12">
+      {/* Role Mode Switcher */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <button
+          type="button"
+          onClick={() => handleTabSwitch("employer")}
+          className={`p-4 sm:p-5 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
+            isEmployer
+              ? "bg-emerald-600 text-white border-emerald-400 shadow-lg"
+              : "bg-slate-900 text-slate-200 border-slate-800 hover:border-emerald-500/50"
+          }`}
+        >
+          <div className="flex items-center gap-3.5">
+            <span className="w-9 h-9 rounded-xl bg-black/25 flex items-center justify-center text-sm font-black shrink-0">
               E
             </span>
-            <span>Employer Workflow (5 Steps)</span>
-          </button>
-        </div>
+            <div>
+              <div className="text-sm sm:text-base font-black">Employer Lifecycle (5 Steps)</div>
+              <div className={`text-xs font-bold ${isEmployer ? "text-emerald-100" : "text-slate-400"}`}>
+                Publish, Bridge, Chat, Interview & Hire
+              </div>
+            </div>
+          </div>
+          <span className="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-black/20 shrink-0">
+            {isEmployer ? "Active" : "View"}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleTabSwitch("professional")}
+          className={`p-4 sm:p-5 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
+            !isEmployer
+              ? "bg-indigo-600 text-white border-indigo-400 shadow-lg"
+              : "bg-slate-900 text-slate-200 border-slate-800 hover:border-indigo-500/50"
+          }`}
+        >
+          <div className="flex items-center gap-3.5">
+            <span className="w-9 h-9 rounded-xl bg-black/25 flex items-center justify-center text-sm font-black shrink-0">
+              P
+            </span>
+            <div>
+              <div className="text-sm sm:text-base font-black">Professional Lifecycle (5 Steps)</div>
+              <div className={`text-xs font-bold ${!isEmployer ? "text-indigo-100" : "text-slate-400"}`}>
+                Preferences, Match, Chat, Unlock & Offer
+              </div>
+            </div>
+          </div>
+          <span className="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-black/20 shrink-0">
+            {!isEmployer ? "Active" : "View"}
+          </span>
+        </button>
       </div>
 
-      {/* Active Workflow Section Header + Card Grid */}
-      <div
-        className={`rounded-2xl border-2 p-6 sm:p-8 space-y-6 bg-slate-950 ${
-          isCandidate ? 'border-indigo-500/60' : 'border-emerald-500/60'
+      {/* Sticky 60fps Scroll-Pinned Circular 5-Step Lifecycle */}
+      <section
+        aria-label={isEmployer ? "Employer 5-Step Lifecycle" : "Professional 5-Step Lifecycle"}
+        className={`relative rounded-3xl bg-[#050914] text-white border-2 shadow-2xl ${
+          isEmployer ? "border-emerald-500/50" : "border-indigo-500/50"
         }`}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-          <div className="flex items-center gap-4">
+        <div ref={trackRef} className="relative h-[280vh]">
+          <div
+            ref={stickyRef}
+            className="sticky top-20 sm:top-24 h-[calc(100vh-5rem)] sm:h-[calc(100vh-6rem)] w-full flex flex-col items-center justify-center px-4 sm:px-8"
+          >
             <div
-              className={`w-12 h-12 rounded-xl text-white flex items-center justify-center shrink-0 font-black text-xl shadow-md ${
-                isCandidate ? 'bg-indigo-600' : 'bg-emerald-600'
-              }`}
-            >
-              {isCandidate ? 'P' : 'E'}
-            </div>
-            <div>
-              <span
-                className={`text-xs sm:text-sm font-extrabold uppercase tracking-wider block ${
-                  isCandidate ? 'text-indigo-400' : 'text-emerald-400'
-                }`}
-              >
-                {isCandidate
-                  ? '$5 One-Time Verification • $0/Mo Explorer Mode'
-                  : '$25 One-Time Verification • $0/Mo Practice Mode • Built-In W-2 EOR'}
-              </span>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-white mt-0.5">
-                {isCandidate
-                  ? 'Professional Workflow: Private Profile to Direct Offers'
-                  : 'Employer Workflow: Verified Practice Mode to Great Hires'}
-              </h2>
-            </div>
-          </div>
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-3xl overflow-hidden"
+              style={{
+                background: isEmployer
+                  ? "radial-gradient(circle at 50% 54%, rgba(16,185,129,0.14) 0%, rgba(56,189,248,0.05) 44%, transparent 70%)"
+                  : "radial-gradient(circle at 50% 54%, rgba(99,102,241,0.16) 0%, rgba(56,189,248,0.05) 44%, transparent 70%)",
+              }}
+            />
 
-          {!isDashboard && (
-            <Link
-              href={isCandidate ? '/signup/professional' : '/signup/employer'}
-              className={`px-5 py-3 rounded-xl text-white text-sm font-extrabold transition-colors shrink-0 text-center ${
-                isCandidate
-                  ? 'bg-indigo-600 hover:bg-indigo-500'
-                  : 'bg-emerald-600 hover:bg-emerald-500'
-              }`}
-            >
-              {isCandidate ? 'Get Started ($5) →' : 'Verify Organization ($25) →'}
-            </Link>
-          )}
-        </div>
+            <div className="relative z-10 max-w-4xl mx-auto w-full flex flex-col items-center">
+              <div className="text-center mb-3 sm:mb-5">
+                <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white">
+                  {isEmployer ? (
+                    <>
+                      One Repeatable Cycle.{" "}
+                      <span className="text-emerald-400">Every Open Role.</span>
+                    </>
+                  ) : (
+                    <>
+                      One Private Cycle.{" "}
+                      <span className="text-indigo-400">Every Career Move.</span>
+                    </>
+                  )}
+                </h2>
+              </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {activeSteps.map((item, i) => (
-            <div
-              key={i}
-              className="bg-slate-900 p-6 rounded-2xl border border-slate-700/90 flex flex-col justify-between space-y-5 shadow-md"
-            >
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`px-3 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider border ${
-                      isCandidate
-                        ? 'bg-indigo-500/20 text-indigo-300 border-indigo-400/40'
-                        : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
-                    }`}
+              {/* Clean Circular Lifecycle SVG (Draws Full 360° on Scroll) */}
+              <div className="w-full max-w-[600px] mx-auto">
+                <svg viewBox="0 0 680 490" className="w-full h-auto max-h-[62vh]" fill="none">
+                  {/* Base Dashed Circle */}
+                  <circle
+                    cx="340"
+                    cy="258"
+                    r={ringRadius}
+                    stroke="#1e293b"
+                    strokeWidth="4"
+                    strokeDasharray="7 7"
+                  />
+
+                  {/* 60fps Scroll-Drawn Full 360° Lifecycle Ring */}
+                  <circle
+                    ref={ringProgressRef}
+                    cx="340"
+                    cy="258"
+                    r={ringRadius}
+                    stroke={accentStroke}
+                    strokeWidth="5.5"
+                    strokeLinecap="round"
+                    strokeDasharray={circumference.toFixed(1)}
+                    strokeDashoffset={circumference.toFixed(1)}
+                    transform="rotate(-90 340 258)"
+                  />
+
+                  {/* Center Hub */}
+                  <circle
+                    cx="340"
+                    cy="258"
+                    r="88"
+                    fill="#0a1122"
+                    stroke={cycleComplete ? "#34d399" : accentStroke}
+                    strokeWidth="2.5"
+                  />
+                  <text
+                    x="340"
+                    y="236"
+                    textAnchor="middle"
+                    fill={isEmployer ? "#34d399" : "#a5b4fc"}
+                    fontSize="11.5"
+                    fontWeight="800"
                   >
-                    {item.step}
-                  </span>
-                </div>
+                    {cycleComplete ? "REPEATABLE LOOP" : `STEP ${selectedNode.num} OF 05`}
+                  </text>
+                  <text
+                    x="340"
+                    y="262"
+                    textAnchor="middle"
+                    fill="#ffffff"
+                    fontSize="17"
+                    fontWeight="900"
+                  >
+                    {cycleComplete
+                      ? isEmployer
+                        ? "Next Open Role"
+                        : "Next Career Move"
+                      : selectedNode.label}
+                  </text>
+                  <text
+                    x="340"
+                    y="284"
+                    textAnchor="middle"
+                    fill="#94a3b8"
+                    fontSize="12"
+                    fontWeight="700"
+                  >
+                    {cycleComplete ? "Starts Again at 01" : selectedNode.sub}
+                  </text>
 
-                <h3 className="text-xl font-extrabold text-white leading-snug">
-                  {item.title}
-                </h3>
-
-                <ul className="space-y-2.5 text-base text-slate-100 leading-relaxed">
-                  {item.bullets.map((bullet, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5">
-                      <span
-                        className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
-                          isCandidate ? 'bg-indigo-400' : 'bg-emerald-400'
-                        }`}
-                      />
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
+                  {/* 5 Crisp Lifecycle Pills Around the Ring */}
+                  {cycleNodes.map((node, idx) => {
+                    const reached = idx <= activeNode
+                    return (
+                      <g
+                        key={node.num}
+                        ref={(el) => {
+                          nodeGroupRefs.current[idx] = el
+                        }}
+                        onClick={() => jumpToStep(idx)}
+                        className="cursor-pointer"
+                        style={{ transformOrigin: `${node.cx}px ${node.cy}px` }}
+                      >
+                        <rect
+                          x={node.cx - 88}
+                          y={node.cy - 34}
+                          width="176"
+                          height="68"
+                          rx="18"
+                          fill={reached ? (isEmployer ? "#064e3b" : "#1e1b4b") : "#0b1222"}
+                          stroke={reached ? (isEmployer ? "#34d399" : "#818cf8") : "#1e293b"}
+                          strokeWidth={reached ? "2.8" : "2"}
+                        />
+                        <rect
+                          x={node.cx - 76}
+                          y={node.cy - 22}
+                          width="28"
+                          height="20"
+                          rx="6"
+                          fill={reached ? (isEmployer ? "#10b981" : "#6366f1") : "#1e293b"}
+                        />
+                        <text
+                          x={node.cx - 62}
+                          y={node.cy - 8}
+                          textAnchor="middle"
+                          fill="#ffffff"
+                          fontSize="11"
+                          fontWeight="900"
+                        >
+                          {node.num}
+                        </text>
+                        <text
+                          x={node.cx - 42}
+                          y={node.cy - 8}
+                          textAnchor="start"
+                          fill="#ffffff"
+                          fontSize="13"
+                          fontWeight="800"
+                        >
+                          {node.label}
+                        </text>
+                        <text
+                          x={node.cx}
+                          y={node.cy + 18}
+                          textAnchor="middle"
+                          fill={reached ? (isEmployer ? "#a7f3d0" : "#c7d2fe") : "#64748b"}
+                          fontSize="12"
+                          fontWeight="700"
+                        >
+                          {node.sub}
+                        </text>
+                      </g>
+                    )
+                  })}
+                </svg>
               </div>
-
-              <div className="pt-4 border-t border-slate-800">
-                <span className="text-xs sm:text-sm font-bold text-emerald-300 block">
-                  {item.unlockBadge}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {!isCandidate && (
-          <div className="bg-slate-900 rounded-2xl p-5 sm:p-6 border border-emerald-500/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">⚡ Built-In W-2 Hiring Included</div>
-              <h3 className="text-lg sm:text-xl font-black text-white">4 Flexible W-2 Hiring Paths • $0 Conversion Fee</h3>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-              <span className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-200">1. Direct Hire</span>
-              <span className="px-3 py-2 rounded-lg bg-slate-950 border border-emerald-500/40 text-emerald-300">2. Contract-to-Hire</span>
-              <span className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-200">3. Fixed Contract</span>
-              <span className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-200">4. Open Contract</span>
-              <Link href={isDashboard ? '/dashboard/w2-hiring' : '/w2-hiring'} className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">Explore W-2 Guide →</Link>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      </section>
 
-      {/* Bottom Handshake Banner */}
-      <div className="rounded-2xl bg-slate-900 text-white p-6 sm:p-8 border border-slate-700 space-y-6">
-        <div className="flex flex-col gap-5 border-b border-slate-800 pb-5">
-          <div className="max-w-4xl">
-            <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-400 block">
-              Where Both Sides Meet • The Privacy Handshake
-            </span>
-            <h3 className="text-xl sm:text-2xl font-extrabold text-white mt-1">
-              Mutual Respect, Upfront Pay &amp; Complete Privacy Control
+      {/* Compact 4-Path W-2 Strip (Employer Tab Only) */}
+      {isEmployer && (
+        <div className="bg-slate-950 rounded-2xl p-5 sm:p-6 border border-emerald-500/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+              ⚡ Built-In W-2 Hiring Included on Every Plan
+            </div>
+            <h3 className="text-lg sm:text-xl font-black text-white">
+              4 Flexible W-2 Hiring Paths • $0 Conversion Fee
             </h3>
           </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">1. Direct Hire</span>
+            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300">2. Contract-to-Hire</span>
+            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">3. Fixed Contract</span>
+            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">4. Open Contract</span>
+            <Link href={isDashboard ? "/dashboard/w2-hiring" : "/w2-hiring"} className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
+              Explore W-2 Guide →
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Graphic 2: Interactive Dual-Side Privacy Vault Convergence Hub */}
+      <section className="rounded-3xl border border-slate-800 bg-slate-950 p-6 sm:p-10 shadow-xl space-y-8">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-slate-800">
+          <div className="space-y-1.5">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+              Where Both Sides Meet • Interactive Privacy Vault
+            </span>
+            <h2 className="text-xl sm:text-3xl font-black text-white">
+              Verified Employers Upfront. Professional Identity on Your Schedule.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 shrink-0">
+            {VAULT_STAGES.map((vs, idx) => (
+              <button
+                key={vs.badge}
+                type="button"
+                onClick={() => setVaultStage(idx)}
+                className={`px-3.5 py-2.5 rounded-xl border text-xs font-extrabold transition-all cursor-pointer ${
+                  vaultStage === idx
+                    ? idx === 2
+                      ? "bg-emerald-600 text-white border-emerald-400"
+                      : "bg-sky-600 text-white border-sky-400"
+                    : "bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700"
+                }`}
+              >
+                {vs.badge} • {vs.shortLabel}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
-            <div className="text-lg font-extrabold text-white">
-              1. Anonymous Discovery
+        <div className="grid grid-cols-1 lg:grid-cols-11 gap-5 items-center">
+          {/* Left Node: Professional Side */}
+          <div className="lg:col-span-4 rounded-2xl bg-slate-900 border border-indigo-500/40 p-5 space-y-3.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-300">
+                Professional Side
+              </span>
+              <span
+                className={`px-2.5 py-1 rounded-md text-xs font-extrabold ${
+                  currentVault.proVaultTone === "open"
+                    ? "bg-emerald-500/20 text-emerald-300"
+                    : currentVault.proVaultTone === "chat"
+                    ? "bg-amber-500/20 text-amber-300"
+                    : "bg-slate-950 text-slate-300 border border-slate-800"
+                }`}
+              >
+                {currentVault.proVaultTone === "open"
+                  ? "Vault Unlocked"
+                  : currentVault.proVaultTone === "chat"
+                  ? "Initials Only"
+                  : "Vault Sealed"}
+              </span>
             </div>
-            <p className="text-base text-slate-100 leading-relaxed">
-              Professionals appear as <code className="text-emerald-300 font-bold">Professional #ID</code> showing skills and experience. Employers show industry, company size, and upfront pay bands.
+            <div className="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+              <div className="text-xs text-slate-400 font-bold">Displayed Identity</div>
+              <div className="text-base font-black text-white mt-0.5">{currentVault.proIdentity}</div>
+            </div>
+            <div className="space-y-2 text-xs sm:text-sm">
+              <div className="flex items-center gap-2 text-slate-200">
+                <span className="text-indigo-400 font-bold">✓</span>
+                <span>{currentVault.proSkills}</span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-200">
+                <span className={currentVault.proVaultTone === "open" ? "text-emerald-400 font-bold" : "text-amber-300 font-bold"}>
+                  {currentVault.proVaultTone === "open" ? "✓" : "🔒"}
+                </span>
+                <span>{currentVault.proVault}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Center Hub: Flat-2D Concentric Vault Dial SVG */}
+          <div className="lg:col-span-3 flex flex-col items-center justify-center text-center py-2">
+            <svg viewBox="0 0 180 150" className="w-44 h-36" fill="none">
+              <line x1="6" y1="75" x2="50" y2="75" stroke="#6366f1" strokeWidth="3" strokeDasharray="5 4" />
+              <line x1="130" y1="75" x2="174" y2="75" stroke="#10b981" strokeWidth="3" strokeDasharray="5 4" />
+              <circle
+                cx="90"
+                cy="75"
+                r="54"
+                fill="#0b1222"
+                stroke={vaultStage === 2 ? "#10b981" : vaultStage === 1 ? "#38bdf8" : "#6366f1"}
+                strokeWidth="2.5"
+              />
+              <circle
+                cx="90"
+                cy="75"
+                r="40"
+                stroke={vaultStage === 2 ? "#34d399" : "#334155"}
+                strokeWidth="2"
+                strokeDasharray="6 4"
+              />
+              {vaultStage === 0 && (
+                <g>
+                  <rect x="75" y="72" width="30" height="22" rx="5" fill="#1e1b4b" stroke="#818cf8" strokeWidth="2.5" />
+                  <path d="M81 72v-7a9 9 0 0118 0v7" stroke="#818cf8" strokeWidth="2.5" strokeLinecap="round" />
+                </g>
+              )}
+              {vaultStage === 1 && (
+                <g>
+                  <rect x="68" y="58" width="30" height="20" rx="6" fill="#0c4a6e" stroke="#38bdf8" strokeWidth="2.2" />
+                  <rect x="82" y="72" width="30" height="20" rx="6" fill="#064e3b" stroke="#34d399" strokeWidth="2.2" />
+                </g>
+              )}
+              {vaultStage === 2 && (
+                <g>
+                  <circle cx="90" cy="75" r="22" fill="#065f46" stroke="#34d399" strokeWidth="2.5" />
+                  <path d="M81 75l6 6 12-13" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+                </g>
+              )}
+            </svg>
+            <div className="text-sm font-black text-white">{currentVault.title}</div>
+            <p className="text-xs text-slate-300 max-w-xs mt-1 leading-relaxed">
+              {currentVault.summary}
             </p>
           </div>
-          <div className="p-6 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
-            <div className="text-lg font-extrabold text-white">
-              2. The Introduction (Private Chat)
+
+          {/* Right Node: Verified Employer Side */}
+          <div className="lg:col-span-4 rounded-2xl bg-slate-900 border border-emerald-500/40 p-5 space-y-3.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+                Employer Side
+              </span>
+              <span className="px-2.5 py-1 rounded-md bg-emerald-500/20 text-xs font-extrabold text-emerald-300">
+                Brand Visible Day 1
+              </span>
             </div>
-            <p className="text-base text-slate-100 leading-relaxed">
-              When an invitation is accepted or an application is unlocked, the verified company name is revealed and chat opens using <code className="text-emerald-300 font-bold">First Name + Last Initial</code>.
-            </p>
-          </div>
-          <div className="p-6 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
-            <div className="text-lg font-extrabold text-white">
-              3. The Conversation (Resume Shared)
+            <div className="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+              <div className="text-xs text-slate-400 font-bold">Employer Transparency</div>
+              <div className="text-base font-black text-white mt-0.5">{currentVault.empIdentity}</div>
             </div>
-            <p className="text-base text-slate-100 leading-relaxed">
-              When ready to move forward, the professional clicks <strong className="text-white">Release Resume &amp; Contact Vault</strong> to share their full PDF resume and direct email.
-            </p>
+            <div className="space-y-2 text-xs sm:text-sm">
+              <div className="flex items-center gap-2 text-slate-200">
+                <span className="text-emerald-400 font-bold">✓</span>
+                <span>{currentVault.empPay}</span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-200">
+                <span className="text-emerald-400 font-bold">✓</span>
+                <span>{currentVault.empAction}</span>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   )
 }
