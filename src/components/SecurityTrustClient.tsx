@@ -4,8 +4,45 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import { LEGAL_CONFIG } from "@/constants/legal"
 import { TECHNICAL_SECURITY_ARCHITECTURE_DATA } from "@/constants/faqs"
+import { SecurityDefenseScrollStage } from "@/components/SecurityDefenseScrollStage"
 
 type ViewMode = "standard" | "technical"
+
+const DATA_BOUNDARY_COLUMNS = [
+  {
+    badge: "Isolated Inside Stripe",
+    badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-400/35",
+    borderClass: "border-emerald-500/40",
+    title: "Biometrics & Payment Vault",
+    items: [
+      "Driver's licenses, passports & live selfie checks",
+      "Credit cards, ACH routing & billing credentials",
+      "PCI-DSS Level 1 & SOC 2 Type II certified storage",
+    ],
+  },
+  {
+    badge: "Encrypted on Special Sauce",
+    badgeClass: "bg-indigo-500/15 text-indigo-300 border-indigo-400/35",
+    borderClass: "border-indigo-500/40",
+    title: "2-Stage Privacy & Match Vault",
+    items: [
+      "Private PDF resume locked until you click unlock",
+      "Anonymized skills, tenure & TrueFit™ match profile",
+      "AES-256 encrypted threads & 1-hour signed PDF links",
+    ],
+  },
+  {
+    badge: "Never Stored or Sold",
+    badgeClass: "bg-amber-500/15 text-amber-300 border-amber-400/35",
+    borderClass: "border-amber-500/40",
+    title: "Strict Zero-Resale Boundary",
+    items: [
+      "Zero raw ID photos or card numbers in our database",
+      "Zero public searchable resumes or broker syndication",
+      "Zero external AI model training on your private data",
+    ],
+  },
+] as const
 
 const STANDARD_PILLARS = [
   {
@@ -28,19 +65,19 @@ const STANDARD_PILLARS = [
     summary: "Special Sauce never stores government ID photos, selfies, Social Security Numbers, or credit card numbers on our servers.",
     bullets: [
       "Professional Verification: Handled directly by Stripe Identity so we only receive a simple verified confirmation.",
-      "Employer Verification: Every business confirms its corporate domain, tax ID (EIN), and account admin identity before posting jobs.",
+      "Employer Verification: Every business confirms its corporate domain, tax ID (EIN), and account admin identity before publishing Protected Roles.",
     ],
   },
   {
-    badge: "3. Fresh Jobs & Anti-Spam Protections",
+    badge: "3. Active Protected Roles & Anti-Scraping",
     badgeColor: "bg-amber-500/20 text-amber-300 border-amber-400/40",
     dotColor: "bg-amber-400",
-    title: "No Ghost Jobs or Bulk Resume Scraping",
-    summary: "Traditional job boards let stale jobs sit for months. Special Sauce keeps every listing and connection active:",
+    title: "No Ghost Listings or Bulk Resume Scraping",
+    summary: "Legacy hiring sites let stale postings sit for months. Special Sauce keeps every Protected Role and connection accountable:",
     bullets: [
-      "30-Day Job Expiration: Every job listing closes automatically after 30 days unless actively renewed by the hiring team.",
-      "Active Response Requirement: Employers must message the professionals they unlock before unlocking more profiles.",
-      "Direct Hire, W-2 Contract & Contract-to-Hire: Supports Direct Hire alongside W-2 Contract and Contract-to-Hire ($0 conversion fee across 90-day, 180-day, or custom timelines) roles with turnkey W-2 payroll, statutory tax compliance, and built-in hardware return tracking.",
+      "30-Day Role Auto-Expiry: Every Protected Role closes automatically after 30 days unless actively renewed by the hiring team.",
+      "5-Unlock Response Rule: Employers must message the Professionals they unlock before unlocking additional profiles.",
+      "Built-In W-2 & Direct Hire Safeguards: Supports Direct Hire alongside W-2 Contract-to-Hire ($0 conversion fee), Limited W-2, and Indefinite W-2 tracks with statutory payroll and laptop return gates.",
     ],
   },
   {
@@ -195,7 +232,7 @@ export function SecurityTrustClient() {
                   How We Protect Your <span className="text-emerald-400">Identity & Data</span>
                 </h1>
                 <p className="text-slate-100 text-base sm:text-xl leading-relaxed max-w-3xl">
-                  Built to give professionals and hiring teams a safe, straightforward way to connect\u2014without spam, data harvesting, or public resume exposure.
+                  Built to give Professionals and Employers a safe, straightforward way to connect—without spam, data harvesting, or public resume exposure.
                 </p>
               </>
             ) : (
@@ -212,7 +249,53 @@ export function SecurityTrustClient() {
         </div>
       </section>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 md:px-12 py-10 sm:py-14 space-y-10">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 md:px-12 py-10 sm:py-14 space-y-12">
+        <SecurityDefenseScrollStage mode={mode} />
+
+        <section className="rounded-3xl bg-[#0b1220] border border-slate-800 p-5 sm:p-8 space-y-5 shadow-xl">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-1">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+                Zero-ID Storage Split • At-a-Glance Data Boundaries
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black text-white">
+                Where Your Data Lives (And What We Never Touch)
+              </h2>
+            </div>
+            <Link
+              href="/how-it-works"
+              className="text-xs sm:text-sm font-extrabold text-sky-300 hover:text-sky-200 underline underline-offset-4 w-fit"
+            >
+              Explore the 2-Stage Privacy Vault Lifecycle →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {DATA_BOUNDARY_COLUMNS.map((col) => (
+              <div
+                key={col.title}
+                className={`rounded-2xl bg-slate-900/95 border ${col.borderClass} p-5 space-y-3.5`}
+              >
+                <span
+                  className={`inline-block px-2.5 py-1 rounded-md text-xs font-extrabold uppercase tracking-wider border ${col.badgeClass}`}
+                >
+                  {col.badge}
+                </span>
+                <h3 className="text-base sm:text-lg font-extrabold text-white">
+                  {col.title}
+                </h3>
+                <ul className="space-y-2 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                  {col.items.map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <span className="text-emerald-400 font-bold shrink-0">✓</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {pillars.map((pillar, i) => (
             <div key={mode + "-" + i} className="bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-700 shadow-lg flex flex-col justify-between space-y-5">
@@ -300,11 +383,11 @@ export function SecurityTrustClient() {
                   Encrypted Connections & Zero External AI Training
                 </h2>
                 <p className="text-base text-slate-100 leading-relaxed max-w-3xl">
-                  All platform traffic and stored files are encrypted end-to-end. Payments and ID checks are handled directly inside Stripe\u2019s certified vault, and your private resumes are never sold or used to train public AI models.
+                  All platform traffic and stored files are encrypted end-to-end. Payments and ID checks are handled directly inside Stripe’s certified vault, and your private resumes are never sold or used to train public AI models.
                 </p>
                 <div className="pt-2">
                   <button type="button" onClick={() => handleModeChange("technical")} className="text-xs sm:text-sm font-extrabold text-indigo-300 hover:text-indigo-200 underline underline-offset-4 cursor-pointer">
-                    Need AES-256, TLS 1.3, and RLS architectural specs? Switch to Technical Specs view \u2192
+                    Need AES-256, TLS 1.3, and RLS architectural specs? Switch to Technical Specs view →
                   </button>
                 </div>
               </div>
@@ -317,7 +400,7 @@ export function SecurityTrustClient() {
                   Zero Raw Biometrics, PCI-DSS Level 1 Billing & Row-Level Security
                 </h2>
                 <p className="text-base text-slate-100 leading-relaxed max-w-3xl">
-                  All platform traffic is encrypted in transit via TLS 1.3 and at rest via AES-256. Payment credentials and government ID biometrics are isolated inside Stripe\u2019s PCI-DSS Level 1 and SOC 2 Type II certified vault, and private resume files are protected by strict Supabase Row-Level Security (RLS) policies with strict data isolation and zero external model training.
+                  All platform traffic is encrypted in transit via TLS 1.3 and at rest via AES-256. Payment credentials and government ID biometrics are isolated inside Stripe’s PCI-DSS Level 1 and SOC 2 Type II certified vault, and private resume files are protected by strict Supabase Row-Level Security (RLS) policies with strict data isolation and zero external model training.
                 </p>
               </div>
             )}
@@ -337,21 +420,21 @@ export function SecurityTrustClient() {
         <div className="bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-700 flex flex-col gap-6 shadow-lg">
           <div className="space-y-2 max-w-4xl">
             <h3 className="text-xl sm:text-2xl font-extrabold text-white">
-              Ready to Experience Straightforward Hiring?
+              Join the World's First Secured Workforce Ecosystem™
             </h3>
             <p className="text-base text-slate-100 leading-relaxed">
-              Get verified once ($5 Professionals / $25 Employers) to explore matches at $0/mo, and upgrade only when you are ready to connect.
+              Verify once ($5 Professionals / $25 Employers — 100% credited toward Month 1 when you subscribe) to explore verified matches at $0/mo.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">
-            <Link href="/pricing" className="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-black text-center transition-colors">
-              \u2605 View Plans & Pricing
-            </Link>
-            <Link href="/signup/candidate" className="px-5 py-3 rounded-xl bg-indigo-600 text-white text-sm font-extrabold text-center hover:bg-indigo-500 transition-colors">
-              Join as Professional ($5) \u2192
-            </Link>
             <Link href="/signup/employer" className="px-5 py-3 rounded-xl bg-emerald-600 text-white text-sm font-extrabold text-center hover:bg-emerald-500 transition-colors">
-              Join as Employer ($25) \u2192
+              Join as Employer ($25) →
+            </Link>
+            <Link href="/signup/professional" className="px-5 py-3 rounded-xl bg-indigo-600 text-white text-sm font-extrabold text-center hover:bg-indigo-500 transition-colors">
+              Join as Professional ($5) →
+            </Link>
+            <Link href="/pricing" className="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-black text-center transition-colors">
+              ★ View Plans & Pricing
             </Link>
           </div>
         </div>
