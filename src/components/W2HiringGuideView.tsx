@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { W2HiringScrollStage } from "@/components/W2HiringScrollStage"
 
 interface FlowTrack {
   id: string
@@ -234,12 +235,12 @@ export function HiringTracksFlowchart({
             </div>
             <div className="rounded-xl bg-slate-900 border border-indigo-500/50 p-3.5 space-y-1">
               <span className="text-xs font-extrabold text-indigo-300 block">Growth ($599/mo)</span>
-              <p className="text-xs sm:text-sm font-black text-amber-300">-1% W-2 Markup</p>
+              <p className="text-xs sm:text-sm font-black text-amber-300">-1% W-2 Discount</p>
               <p className="text-xs text-slate-300">Automatic rate reduction</p>
             </div>
             <div className="rounded-xl bg-slate-900 border border-emerald-500/50 p-3.5 space-y-1">
               <span className="text-xs font-extrabold text-emerald-300 block">Enterprise ($999/mo)</span>
-              <p className="text-xs sm:text-sm font-black text-emerald-300">-2% W-2 Markup</p>
+              <p className="text-xs sm:text-sm font-black text-emerald-300">-2% W-2 Discount</p>
               <p className="text-xs text-slate-300">Lowest volume W-2 rate</p>
             </div>
           </div>
@@ -267,28 +268,142 @@ export default function W2HiringGuideView({
   isDashboard?: boolean
 }) {
   return (
-    <div className="space-y-10">
-      <section className="bg-slate-900 text-white rounded-2xl border border-slate-800 p-6 sm:p-10 space-y-5 shadow-lg">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold uppercase tracking-wider w-fit">
-          Built-In U.S. W-2 Employer of Record (EOR) • 4 Hiring Methodologies
+    <div className="space-y-8 sm:space-y-10">
+      <section className="bg-slate-900 text-white rounded-3xl border border-slate-800 p-6 sm:p-10 space-y-6 shadow-lg">
+        <div className="space-y-4">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold uppercase tracking-wider w-fit">
+            Built-In U.S. W-2 Hiring • Included Across Employer Plans
+          </div>
+          <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight text-white max-w-4xl">
+            Hire Full-Time or On Built-In W-2—With{' '}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-amber-300">
+              Net-30 Billing &amp; $0 Conversion Fees.
+            </span>
+          </h1>
+          <p className="text-sm sm:text-lg text-slate-300 max-w-3xl leading-relaxed">
+            Bring talent straight onto your own payroll or launch turnkey U.S. W-2 onboarding, multi-state tax &amp; Workers' Comp coverage, and 100% funded Net-30 invoicing right from your portal.
+          </p>
         </div>
-        <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
-          Four Ways to Hire—Backed by Built-In U.S. W-2 Employer of Record, Net-30 Billing &amp; $0 Conversion Fees.
-        </h1>
-        <p className="text-sm sm:text-lg text-slate-300 max-w-3xl leading-relaxed">
-          Hire full-time onto your own payroll or launch built-in U.S. W-2 Employer of Record onboarding, statutory tax &amp; Workers' Comp coverage, and 100% funded Net-30 invoicing—with $0 conversion fees.
-        </p>
-        <div className="flex flex-wrap gap-3 pt-2">
-          <Link href={isDashboard ? "/dashboard" : "/pricing"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition-colors">
-            {isDashboard ? "Return to Dashboard →" : "View Membership Pricing →"}
+
+        <div className="rounded-2xl bg-slate-950/90 border border-slate-800 px-4 py-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold">
+              ✓ $0 Conversion Fee Anytime
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-extrabold">
+              ✓ 100% Funded Net-30 Billing
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-extrabold">
+              ✓ All 50 U.S. States Covered
+            </span>
+          </div>
+          <span className="text-xs font-bold text-slate-300">
+            Zero Staffing Agency Commissions
+          </span>
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <Link href={isDashboard ? "/dashboard/employer/roles/new" : "/signup/employer"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition-colors">
+            {isDashboard ? "Create a Role →" : "Verify Organization ($25 Credited Toward Month 1) →"}
           </Link>
-          <Link href={isDashboard ? "/dashboard/how-it-works" : "/how-it-works"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-sm transition-colors">
+          <Link href={isDashboard ? "/dashboard/employer/membership" : "/pricing#employers"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-sm transition-colors">
+            {isDashboard ? "Membership & Plan Settings" : "Compare Employer Plans"}
+          </Link>
+          <Link href={isDashboard ? "/dashboard/how-it-works" : "/how-it-works"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-sm transition-colors">
             {isDashboard ? "How It Works" : "See How It Works"}
           </Link>
         </div>
       </section>
 
-      <HiringTracksFlowchart isDashboard={isDashboard} showGuideLink={false} />
+      <W2HiringScrollStage />
+
+      <section className="rounded-3xl bg-slate-900 text-white border border-slate-800 p-6 sm:p-9 space-y-6 shadow-lg">
+        <div className="space-y-1.5">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+            Commission-Free W-2 Economics
+          </p>
+          <h2 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight">
+            Keep the Money Staffing Agencies Take
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <div className="rounded-2xl bg-slate-950/90 border border-rose-500/35 p-5 sm:p-6 space-y-3">
+            <span className="inline-block px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-400/35 text-rose-300 text-xs font-extrabold uppercase tracking-wider">
+              Traditional Staffing Agencies
+            </span>
+            <h3 className="text-lg font-black text-white">50%+ Markups &amp; Conversion Buyouts</h3>
+            <ul className="space-y-2 text-sm text-slate-300">
+              <li className="flex items-start gap-2"><span className="text-rose-400 font-extrabold">✕</span><span>Half your hourly bill funds recruiter commissions</span></li>
+              <li className="flex items-start gap-2"><span className="text-rose-400 font-extrabold">✕</span><span>15%–25% salary buyout fees to hire your contractor full-time</span></li>
+              <li className="flex items-start gap-2"><span className="text-rose-400 font-extrabold">✕</span><span>Middlemen gatekeep communication and slow interviews</span></li>
+            </ul>
+          </div>
+
+          <div className="rounded-2xl bg-[#071f1a] border border-emerald-500/45 p-5 sm:p-6 space-y-3">
+            <span className="inline-block px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold uppercase tracking-wider">
+              Special Sauce Built-In W-2
+            </span>
+            <h3 className="text-lg font-black text-white">Transparent Rate &amp; $0 Conversion Forever</h3>
+            <ul className="space-y-2 text-sm text-slate-200">
+              <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Statutory W-2 coverage + funded Net-30 payroll with zero commissions</span></li>
+              <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Convert any W-2 hire onto your own payroll anytime for $0</span></li>
+              <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Talk directly with verified talent from day one</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
+          <div className="rounded-2xl bg-slate-950 border border-slate-800 p-4 space-y-1">
+            <span className="text-xs font-extrabold text-slate-300 block">Starter • $299/mo</span>
+            <p className="text-base font-black text-white">Preferred W-2 Rate</p>
+            <p className="text-xs text-slate-300">2 Active Roles • $0 conversion</p>
+          </div>
+          <div className="rounded-2xl bg-[#101833] border border-indigo-500/50 p-4 space-y-1">
+            <span className="text-xs font-extrabold text-indigo-300 block">Growth • $599/mo</span>
+            <p className="text-base font-black text-amber-300">-1% W-2 Discount</p>
+            <p className="text-xs text-slate-200">5 Active Roles • Automatic rate cut</p>
+          </div>
+          <div className="rounded-2xl bg-[#08201b] border border-emerald-500/50 p-4 space-y-1">
+            <span className="text-xs font-extrabold text-emerald-300 block">Enterprise • $999/mo</span>
+            <p className="text-base font-black text-emerald-300">-2% W-2 Discount</p>
+            <p className="text-xs text-slate-200">15 Active Roles • Lowest W-2 rate</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-3xl bg-slate-900 text-white border border-slate-800 p-6 sm:p-9 space-y-5 shadow-lg">
+        <div className="space-y-1">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+            Included on Every W-2 Placement
+          </p>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+            What We Handle Behind the Scenes
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 space-y-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400 block">01 • Digital Start</span>
+            <p className="text-sm font-black text-white">Form I-9, W-4 &amp; Direct Deposit</p>
+            <p className="text-xs text-slate-300 leading-relaxed">Automated onboarding plus optional background and drug checks from your chat.</p>
+          </div>
+          <div className="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 space-y-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-sky-400 block">02 • Tax &amp; Coverage</span>
+            <p className="text-sm font-black text-white">Payroll Taxes &amp; Workers' Comp</p>
+            <p className="text-xs text-slate-300 leading-relaxed">Employer FICA, FUTA/SUTA, multi-state filings, Workers' Comp, and year-end W-2s.</p>
+          </div>
+          <div className="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 space-y-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300 block">03 • Funded Cashflow</span>
+            <p className="text-sm font-black text-white">Scheduled Pay + Net-30 Invoice</p>
+            <p className="text-xs text-slate-300 leading-relaxed">Professionals get paid on schedule while your team pays one consolidated Net-30 bill.</p>
+          </div>
+          <div className="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 space-y-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-300 block">04 • Clean Closeout</span>
+            <p className="text-sm font-black text-white">$0 Convert or Gear Return Gate</p>
+            <p className="text-xs text-slate-300 leading-relaxed">Move talent onto internal staff for $0 or track company laptop returns at wrap-up.</p>
+          </div>
+        </div>
+      </section>
 
       <div className="rounded-2xl bg-slate-900 text-slate-300 border border-slate-800 px-5 py-4 text-xs sm:text-sm leading-relaxed">
         <strong className="text-white">Operational Structure:</strong> Special Sauce Solutions LLC operates platform verification, TrueFit Score™ matching, and the 2-Stage Privacy Vault, while W-2 onboarding, statutory payroll filings, Workers' Comp, and Net-30 employer billing run on licensed U.S. W-2 Employer-of-Record infrastructure.

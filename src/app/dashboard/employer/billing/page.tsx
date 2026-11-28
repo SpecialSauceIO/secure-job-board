@@ -627,7 +627,7 @@ export default function EmployerBillingPage() {
                 ✓ <strong>Verified Hiring Bridge</strong> links for external sourcing &amp; inbound leads • <Link href="/dashboard/hiring-bridge" className="text-emerald-300 underline hover:text-emerald-200 font-bold">How it works →</Link>
               </li>
               <li>
-                ✓ <strong>Built-In W-2 Employer of Record (-1% W-2 Markup)</strong> • $0 conversion &amp; Net-30 billing • <Link href="/dashboard/w2-hiring" className="text-emerald-300 underline hover:text-emerald-200 font-bold">4 Hiring Paths →</Link>
+                ✓ <strong>Built-In W-2 Employer of Record (-1% W-2 Discount)</strong> • $0 conversion &amp; Net-30 billing • <Link href="/dashboard/w2-hiring" className="text-emerald-300 underline hover:text-emerald-200 font-bold">4 Hiring Paths →</Link>
               </li>
               <li>
                 ✓ <strong>35 Invitation Credits / mo</strong>
@@ -709,7 +709,7 @@ export default function EmployerBillingPage() {
                 ✓ <strong>Verified Hiring Bridge</strong> links for external sourcing &amp; inbound leads • <Link href="/dashboard/hiring-bridge" className="text-indigo-700 underline hover:text-indigo-900 font-bold">How it works →</Link>
               </li>
               <li>
-                ✓ <strong>Built-In W-2 Employer of Record (-2% W-2 Markup)</strong> • Lowest volume W-2 rate &amp; $0 conversion • <Link href="/dashboard/w2-hiring" className="text-indigo-700 underline hover:text-indigo-900 font-bold">4 Hiring Paths →</Link>
+                ✓ <strong>Built-In W-2 Employer of Record (-2% W-2 Discount)</strong> • Lowest volume W-2 rate &amp; $0 conversion • <Link href="/dashboard/w2-hiring" className="text-indigo-700 underline hover:text-indigo-900 font-bold">4 Hiring Paths →</Link>
               </li>
               <li>
                 ✓ <strong>120 Invitation Credits / mo</strong>

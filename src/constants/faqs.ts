@@ -206,8 +206,8 @@ SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
 
 2. EMPLOYER BASE MEMBERSHIPS + EXTRA PROTECTED ROLE SLOTS:
 - Starter ($299/mo): 2 Active Protected Roles (up to 25 sponsored Bridge checks/role) | 10 Invitation Credits/mo | 2 Team Seats
-- Growth ($599/mo): 5 Active Protected Roles (up to 50 sponsored Bridge checks/role) | 35 Invitation Credits/mo | -1% W-2 Markup | Up to 5 Team Seats
-- Enterprise ($999/mo): 15 Active Protected Roles (up to 100 sponsored Bridge checks/role) | 120 Invitation Credits/mo | -2% W-2 Markup | Unlimited Seats + Workday/Greenhouse Sync
+- Growth ($599/mo): 5 Active Protected Roles (up to 50 sponsored Bridge checks/role) | 35 Invitation Credits/mo | -1% W-2 Discount | Up to 5 Team Seats
+- Enterprise ($999/mo): 15 Active Protected Roles (up to 100 sponsored Bridge checks/role) | 120 Invitation Credits/mo | -2% W-2 Discount | Unlimited Seats + Workday/Greenhouse Sync
 - Extra Protected Role Slot ($199 flat add-on): Adds +1 concurrent Active Protected Role (up to 25 pre-gated Bridge checks) whenever all plan slots are active. Verified Ecosystem Professionals always apply unlimited at $0.
 - Rollover Credit Top-Up Packs: Boost (+10 Credits for $150), Surge (+25 Credits for $350), Scale (+75 Credits for $900). Never expire while active.
 ====================================================================`,
@@ -391,7 +391,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How do Employer Base Memberships, included Active Protected Roles, $199 Extra Role Slots, and credit refunds work?',
     answer:
-      'Base Ecosystem Memberships include reusable concurrent Active Protected Roles—closing or pausing a filled role frees its plan slot right away: Starter ($299/mo: 2 Active Roles with up to 25 sponsored Bridge verifications/role, 2 seats, 10 credits/mo), Growth ($599/mo: 5 Active Roles with up to 50/role, 5 seats, 35 credits/mo, -1% W-2 markup), and Enterprise ($999/mo: 15 Active Roles with up to 100/role, unlimited seats, 120 credits/mo, -2% W-2 markup, HR sync). Whenever all included slots are active at once, add a flat $199 Extra Protected Role Slot (+1 concurrent role with up to 25 pre-gated Bridge verifications) without changing your monthly tier—while already-verified Ecosystem Professionals always apply unlimited at $0. Optional Top-Up Credit Packs (+10/$150, +25/$350, +75/$900) never expire while active, and declined invitations auto-refund.',
+      'Base Ecosystem Memberships include reusable concurrent Active Protected Roles—closing or pausing a filled role frees its plan slot right away: Starter ($299/mo: 2 Active Roles with up to 25 sponsored Bridge verifications/role, 2 seats, 10 credits/mo), Growth ($599/mo: 5 Active Roles with up to 50/role, 5 seats, 35 credits/mo, -1% W-2 discount), and Enterprise ($999/mo: 15 Active Roles with up to 100/role, unlimited seats, 120 credits/mo, -2% W-2 discount, HR sync). Whenever all included slots are active at once, add a flat $199 Extra Protected Role Slot (+1 concurrent role with up to 25 pre-gated Bridge verifications) without changing your monthly tier—while already-verified Ecosystem Professionals always apply unlimited at $0. Optional Top-Up Credit Packs (+10/$150, +25/$350, +75/$900) never expire while active, and declined invitations auto-refund.',
   },
   {
     id: 'e5',
@@ -578,7 +578,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How does Commission-Free W-2 Employer of Record billing work, and why does our rate beat traditional agencies?',
     answer:
-      'Traditional staffing agencies charge 50%+ markups because roughly half of every bill funds headhunter commissions. Special Sauce saves you money by eliminating the need for recruiter middlemen. Our Secured Workforce Ecosystem puts you in complete control of qualifying your future workforce in a fraction of the time it takes you today—something impossible with unverified resume piles and agency gatekeepers. On W-2 Contract-to-Hire, Limited W-2, and Indefinite W-2 roles, you pay one consolidated Net-30 invoice covering the Professional\u0027s approved hourly pay, full statutory W-2 coverage (employer FICA, FUTA/SUTA, Workers\u0027 Comp, digital I-9/W-4 onboarding, and multi-state W-2 filings), 100% payroll funding, and a transparent, commission-free rate—with automatic 1% and 2% W-2 markup reductions on Growth and Enterprise.',
+      'Traditional staffing agencies charge 50%+ markups because roughly half of every bill funds headhunter commissions. Special Sauce saves you money by eliminating the need for recruiter middlemen. Our Secured Workforce Ecosystem puts you in complete control of qualifying your future workforce in a fraction of the time it takes you today—something impossible with unverified resume piles and agency gatekeepers. On W-2 Contract-to-Hire, Limited W-2, and Indefinite W-2 roles, you pay one consolidated Net-30 invoice covering the Professional\u0027s approved hourly pay, full statutory W-2 coverage (employer FICA, FUTA/SUTA, Workers\u0027 Comp, digital I-9/W-4 onboarding, and multi-state W-2 filings), 100% payroll funding, and a transparent, commission-free rate—with automatic -1% and -2% W-2 discounts on Growth and Enterprise.',
   },
   {
     id: 'e12',
