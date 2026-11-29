@@ -4,7 +4,7 @@ import { createClient } from "@/utils/supabase/server"
 import TalentShieldGuideView from "@/components/TalentShieldGuideView"
 
 export const metadata = {
-  title: "Verified Hiring Bridge Guide | Special Sauce",
+  title: "Verified Hiring Bridge Guide | SpecialSauce.io",
   description:
     "How to vet external talent leads and inbound messages using single-use Verified Hiring Bridge links.",
 }
@@ -24,8 +24,8 @@ export default async function DashboardHiringBridgeGuidePage() {
       <div className="max-w-5xl mx-auto py-3 space-y-5">
         <div className="flex flex-wrap items-center gap-4">
           <Link
-            href="/dashboard/employer/billing"
-            className="text-indigo-600 dark:text-indigo-400 font-bold text-sm inline-flex items-center gap-1 hover:text-indigo-700 dark:hover:text-indigo-300"
+            href="/dashboard/employer/membership"
+            className="text-[#0077D4] dark:text-sky-400 font-bold text-sm inline-flex items-center gap-1 hover:text-sky-700 dark:hover:text-sky-300"
           >
             ← Back to Membership &amp; Plan Settings
           </Link>

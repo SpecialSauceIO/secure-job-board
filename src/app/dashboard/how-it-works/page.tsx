@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import PlatformWorkflowsView from '@/components/PlatformWorkflowsView'
 
 export const metadata = {
-  title: 'How It Works | specialsauce.io',
+  title: 'How It Works | SpecialSauce.io',
   description:
     'Side-by-side visual guide to Professional and Employer onboarding, verification, and Secured Workforce Ecosystem workflows.',
 }
@@ -26,7 +26,7 @@ export default async function DashboardHowItWorksPage() {
           <div className="flex flex-wrap items-center gap-4 mb-3">
             <Link
               href="/dashboard"
-              className="text-indigo-600 dark:text-indigo-400 font-bold text-sm inline-flex items-center gap-1 hover:text-indigo-700 dark:hover:text-indigo-300"
+              className="text-[#0077D4] dark:text-sky-400 font-bold text-sm inline-flex items-center gap-1 hover:text-sky-700 dark:hover:text-sky-300"
             >
               <svg
                 className="w-4 h-4"

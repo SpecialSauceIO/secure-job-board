@@ -134,13 +134,13 @@ export default async function DashboardLayout({
             <div className="flex flex-wrap items-center justify-center xl:justify-self-center gap-x-5 gap-y-2 text-center">
               <Link
                 href="/dashboard/support"
-                className="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors whitespace-nowrap"
+                className="text-xs font-bold text-[#0077D4] dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 transition-colors whitespace-nowrap"
               >
                 Help Center &amp; Playbooks
               </Link>
               <Link
-                href="/dashboard/security"
-                className="text-xs font-bold text-emerald-600 hover:text-emerald-800 transition-colors whitespace-nowrap"
+                href="/dashboard/support?tab=security"
+                className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors whitespace-nowrap"
               >
                 Data Security &amp; Stripe Vault
               </Link>

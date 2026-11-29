@@ -4,9 +4,9 @@ import { createClient } from "@/utils/supabase/server"
 import W2HiringGuideView from "@/components/W2HiringGuideView"
 
 export const metadata = {
-  title: "Built-In W-2 Employer of Record (EOR) & 4 Hiring Paths | Special Sauce",
+  title: "Built-In W-2 Hiring & 4 Hiring Paths | SpecialSauce.io",
   description:
-    "Visual guide to Full-Time Direct Hire, W-2 Contract-to-Hire ($0 conversion fee), Limited W-2 Contract, and Indefinite W-2 Contract with built-in U.S. Employer of Record services.",
+    "Visual guide to Full-Time Direct Hire, W-2 Contract-to-Hire ($0 conversion fee), Limited W-2 Contract, and Indefinite W-2 Contract with built-in Statutory W-2 Payroll.",
 }
 
 export default async function DashboardW2HiringGuidePage() {
@@ -25,7 +25,7 @@ export default async function DashboardW2HiringGuidePage() {
         <div className="flex flex-wrap items-center gap-4">
           <Link
             href="/dashboard"
-            className="text-indigo-600 dark:text-indigo-400 font-bold text-sm inline-flex items-center gap-1 hover:text-indigo-700 dark:hover:text-indigo-300"
+            className="text-[#0077D4] dark:text-sky-400 font-bold text-sm inline-flex items-center gap-1 hover:text-sky-700 dark:hover:text-sky-300"
           >
             ← Back to Dashboard
           </Link>
