@@ -35,8 +35,8 @@ export default function LandingPage() {
     return () => clearInterval(timer)
   }, [currentSlide])
 
-  const scrollToHowItWorks = () => {
-    const el = document.getElementById('how-it-works')
+  const scrollToProblemSolved = () => {
+    const el = document.getElementById('problem-solved')
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' })
     }
@@ -47,7 +47,7 @@ export default function LandingPage() {
       <PublicHeader fixed />
 
       {/* Hero Section — Full-Bleed Dark Slate with Right-Side 3D Isometric UI Accent */}
-      <section className="relative overflow-hidden bg-[#0f172a] border-b border-slate-800/80 pt-36 sm:pt-44 pb-12 sm:pb-16">
+      <section className="relative overflow-hidden bg-[#0f172a] border-b border-slate-800/80 pt-28 sm:pt-32 pb-8 sm:pb-10">
         {/* Ambient Left-Side Deep Slate Glow */}
         <div
           aria-hidden="true"
@@ -123,7 +123,7 @@ export default function LandingPage() {
 
         {/* Foreground Content Container */}
         <div className="relative z-10 px-4 sm:px-6 md:px-12 max-w-7xl mx-auto flex flex-col items-center text-center">
-          <div className="grid [grid-template-areas:'stack'] mb-10 w-full place-items-center">
+          <div className="grid [grid-template-areas:'stack'] mb-6 sm:mb-7 w-full place-items-center">
             {/* SLIDE 0: Universal Opening Slide */}
             <div
               className={`[grid-area:stack] bg-transparent flex flex-col items-center transition-all duration-700 ${
@@ -132,7 +132,7 @@ export default function LandingPage() {
                   : 'opacity-0 pointer-events-none z-0'
               }`}
             >
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wide mb-5 shadow-2xs backdrop-blur-xs">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wide mb-4 shadow-2xs backdrop-blur-xs">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-400"></span>
@@ -179,17 +179,17 @@ export default function LandingPage() {
                   : 'opacity-0 pointer-events-none z-0'
               }`}
             >
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wide mb-5 shadow-2xs backdrop-blur-xs">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wide mb-4 shadow-2xs backdrop-blur-xs">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-400"></span>
                 </span>
                 For Verified Professionals • You Control Your Privacy
               </div>
-              <h2 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight leading-[1.1] max-w-4xl mb-4 drop-shadow-xs">
+              <h2 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight leading-[1.1] max-w-5xl mb-4 drop-shadow-xs">
                 Start With{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#38BDF8] to-[#0077D4]">
-                  An Introduction.
+                  An Intro.
                 </span>
                 <br />
                 Share Your Resume When Ready.
@@ -218,7 +218,7 @@ export default function LandingPage() {
                   : 'opacity-0 pointer-events-none z-0'
               }`}
             >
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wide mb-5 shadow-2xs backdrop-blur-xs">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wide mb-4 shadow-2xs backdrop-blur-xs">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-400"></span>
@@ -269,7 +269,7 @@ export default function LandingPage() {
                   : 'opacity-0 pointer-events-none z-0'
               }`}
             >
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wide mb-5 shadow-2xs backdrop-blur-xs">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wide mb-4 shadow-2xs backdrop-blur-xs">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
@@ -308,7 +308,7 @@ export default function LandingPage() {
                   : 'opacity-0 pointer-events-none z-0'
               }`}
             >
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wide mb-5 shadow-2xs backdrop-blur-xs">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wide mb-4 shadow-2xs backdrop-blur-xs">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
@@ -353,7 +353,7 @@ export default function LandingPage() {
                   : 'opacity-0 pointer-events-none z-0'
               }`}
             >
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wide mb-5 shadow-2xs backdrop-blur-xs">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wide mb-4 shadow-2xs backdrop-blur-xs">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-400"></span>
@@ -394,7 +394,7 @@ export default function LandingPage() {
           <div className="flex flex-col sm:flex-row gap-3.5 w-full sm:w-auto relative z-20">
             <Link
               href="/signup/employer"
-              className="px-7 py-3.5 bg-emerald-600 text-white text-sm sm:text-base font-bold rounded-xl hover:bg-emerald-500 hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
+              className="px-7 py-3 bg-emerald-600 text-white text-sm sm:text-base font-bold rounded-xl hover:bg-emerald-500 hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
             >
               I&apos;m an Employer
               <svg
@@ -413,20 +413,20 @@ export default function LandingPage() {
             </Link>
             <Link
               href="/signup/professional"
-              className="px-7 py-3.5 bg-[#0077D4] text-white text-sm sm:text-base font-bold rounded-xl hover:bg-[#0284C7] hover:-translate-y-0.5 transition-all shadow-lg shadow-sky-950/50 flex items-center justify-center gap-2"
+              className="px-7 py-3 bg-[#0077D4] text-white text-sm sm:text-base font-bold rounded-xl hover:bg-[#0284C7] hover:-translate-y-0.5 transition-all shadow-lg shadow-sky-950/50 flex items-center justify-center gap-2"
             >
               I&apos;m a Professional
             </Link>
             <Link
               href="/pricing"
-              className="px-6 py-3.5 bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 text-sm sm:text-base font-bold rounded-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-1.5 backdrop-blur-xs"
+              className="px-6 py-3 bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 text-sm sm:text-base font-bold rounded-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-1.5 backdrop-blur-xs"
             >
               View Plans &amp; Pricing
             </Link>
           </div>
 
           {/* 6 Slide Indicators */}
-          <div className="flex gap-2.5 mt-8 z-20 relative">
+          <div className="flex gap-2.5 mt-5 sm:mt-6 z-20 relative">
             <button
               onClick={() => setCurrentSlide(0)}
               className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
@@ -486,9 +486,9 @@ export default function LandingPage() {
           {/* Scroll Down Indicator */}
           <button
             type="button"
-            onClick={scrollToHowItWorks}
+            onClick={scrollToProblemSolved}
             aria-label="Explore how it works"
-            className="group mt-7 inline-flex flex-col items-center gap-1 text-slate-400 hover:text-sky-300 transition-colors cursor-pointer relative z-20"
+            className="group mt-4 sm:mt-5 inline-flex flex-col items-center gap-1 text-slate-300 hover:text-sky-300 transition-colors cursor-pointer relative z-20"
           >
             <span className="text-[11px] font-bold uppercase tracking-[0.16em]">
               Explore How It Works

@@ -156,8 +156,9 @@ export function ProblemSolvedScrollStage() {
 
   return (
     <section
+      id="problem-solved"
       aria-label="Problem Solved."
-      className="relative bg-[#050914] text-white border-b border-slate-800 pb-20 sm:pb-28"
+      className="scroll-mt-20 sm:scroll-mt-24 relative bg-[#050914] text-white border-b border-slate-800 pb-20 sm:pb-28"
     >
       <div ref={trackRef} className="relative h-[320vh]">
         <div
