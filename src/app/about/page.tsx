@@ -199,16 +199,22 @@ export default function AboutPage() {
               </div>
               <div className="flex flex-wrap items-center gap-3 shrink-0">
                 <Link
-                  href="/workflows"
-                  className="px-5 py-3 rounded-xl border border-slate-600 bg-slate-800 hover:bg-slate-700 text-white text-sm font-extrabold transition-colors"
+                  href="/signup/employer"
+                  className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold shadow-xs transition-colors"
                 >
-                  See How It Works
+                  Verify Organization ($25) →
                 </Link>
                 <Link
-                  href="/signup"
+                  href="/signup/professional"
                   className="px-5 py-3 rounded-xl bg-[#0077D4] hover:bg-[#0284C7] text-white text-sm font-extrabold shadow-xs transition-colors"
                 >
-                  Get Verified →
+                  Start Explorer ($5) →
+                </Link>
+                <Link
+                  href="/how-it-works"
+                  className="px-5 py-3 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white text-sm font-extrabold transition-colors"
+                >
+                  See How It Works
                 </Link>
               </div>
             </div>

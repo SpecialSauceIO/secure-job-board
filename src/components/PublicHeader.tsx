@@ -11,12 +11,31 @@ export function PublicHeader({
 }) {
   const pathname = usePathname()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [openDropdown, setOpenDropdown] = useState<'employers' | 'professionals' | null>(null)
+  const [openDropdown, setOpenDropdown] = useState<'about' | 'employers' | 'professionals' | null>(null)
+  const [urlContext, setUrlContext] = useState({ tab: '', hash: '' })
   const navRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     setMobileMenuOpen(false)
     setOpenDropdown(null)
+  }, [pathname])
+
+  useEffect(() => {
+    const syncUrlContext = () => {
+      if (typeof window === 'undefined') return
+      const params = new URLSearchParams(window.location.search)
+      setUrlContext({
+        tab: params.get('tab') || '',
+        hash: window.location.hash || '',
+      })
+    }
+    syncUrlContext()
+    window.addEventListener('hashchange', syncUrlContext)
+    window.addEventListener('popstate', syncUrlContext)
+    return () => {
+      window.removeEventListener('hashchange', syncUrlContext)
+      window.removeEventListener('popstate', syncUrlContext)
+    }
   }, [pathname])
 
   useEffect(() => {
@@ -39,17 +58,17 @@ export function PublicHeader({
     }
   }, [])
 
-  const topLinks = [
-    { href: '/', label: 'Home', exact: true },
-    { href: '/about', label: 'About' },
-    { href: '/security', label: 'Security & Trust' },
+  const aboutLinks = [
+    { href: '/about', label: 'About SpecialSauce', sub: 'Mission, US roots & standards' },
+    { href: '/security', label: 'Security & Trust', sub: 'Stripe ID vault & privacy specs' },
+    { href: '/faq', label: 'Help & FAQ', sub: 'Answers on plans, W-2 & privacy' },
   ]
 
   const employerLinks = [
     { href: '/how-it-works?tab=employer', label: 'How It Works', sub: '5-step employer hiring guide' },
     { href: '/pricing#employers', label: 'Plans & Pricing', sub: '$299–$999/mo • Roles included' },
     { href: '/hiring-bridge', label: 'Verified Hiring Bridge', sub: 'Filter external links & leads' },
-    { href: '/w2-hiring', label: 'Built-In W-2 Hiring', sub: 'Direct hire & $0 conversion EOR' },
+    { href: '/w2-hiring', label: 'Built-In W-2 Hiring', sub: 'Direct hire & $0 conversion W-2' },
     { href: '/signup/employer', label: 'Verify Organization ($25)', sub: 'Start $0/mo Practice Mode', cta: true },
   ]
 
@@ -64,13 +83,25 @@ export function PublicHeader({
     return pathname === href || pathname?.startsWith(`${href}/`)
   }
 
+  const isAboutActive =
+    pathname === '/about' ||
+    pathname === '/security' ||
+    pathname === '/faq'
+
+  const isHowItWorks = pathname === '/how-it-works' || pathname === '/workflows'
+  const isPricing = pathname === '/pricing'
+
   const isEmployerActive =
     pathname === '/hiring-bridge' ||
     pathname === '/w2-hiring' ||
-    pathname === '/signup/employer'
+    pathname === '/signup/employer' ||
+    (isHowItWorks && urlContext.tab !== 'professional') ||
+    (isPricing && urlContext.hash !== '#professionals')
 
   const isProfessionalActive =
-    pathname === '/signup/professional'
+    pathname === '/signup/professional' ||
+    (isHowItWorks && urlContext.tab === 'professional') ||
+    (isPricing && urlContext.hash === '#professionals')
 
   return (
     <nav
@@ -117,16 +148,57 @@ export function PublicHeader({
           >
             Home
           </Link>
-          <Link
-            href="/about"
-            className={`text-sm font-bold transition-colors whitespace-nowrap ${
-              pathname === '/about'
-                ? 'text-sky-400'
-                : 'text-slate-300 hover:text-white'
-            }`}
+          {/* About Dropdown */}
+          <div
+            className="relative"
+            onMouseEnter={() => setOpenDropdown('about')}
+            onMouseLeave={() => setOpenDropdown((prev) => (prev === 'about' ? null : prev))}
           >
-            About
-          </Link>
+            <button
+              type="button"
+              onClick={() => setOpenDropdown((prev) => (prev === 'about' ? null : 'about'))}
+              aria-expanded={openDropdown === 'about'}
+              aria-haspopup="menu"
+              className={`inline-flex items-center gap-1 text-sm font-bold transition-colors whitespace-nowrap cursor-pointer py-2 ${
+                openDropdown === 'about' || isAboutActive
+                  ? 'text-sky-400'
+                  : 'text-slate-300 hover:text-sky-400'
+              }`}
+            >
+              <span>About</span>
+              <svg
+                className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                  openDropdown === 'about' ? 'rotate-180' : ''
+                }`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
+            {openDropdown === 'about' && (
+              <div role="menu" className="absolute right-0 top-full pt-2 w-72 z-50">
+                <div className="rounded-xl border border-slate-700/90 bg-[#0b1220] py-1.5 shadow-2xl overflow-hidden">
+                  {aboutLinks.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      role="menuitem"
+                      onClick={() => setOpenDropdown(null)}
+                      className="flex flex-col px-4 py-2.5 hover:bg-slate-800/80 transition-colors"
+                    >
+                      <span className={`text-sm font-bold ${isActive(item.href) ? 'text-sky-400' : 'text-white'}`}>
+                        {item.label}
+                      </span>
+                      <span className="text-xs font-medium text-slate-400">{item.sub}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Employers Dropdown */}
           <div
@@ -303,24 +375,38 @@ export function PublicHeader({
           </Link>
 
           <div className="border-t border-slate-800 pt-2">
-            {topLinks.map((item) => {
-              const active = isActive(item.href, item.exact)
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between px-2 py-2.5 text-sm font-bold transition-colors ${
-                    active
-                      ? 'text-white bg-slate-800/70 rounded-lg'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800/60 rounded-lg'
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  <span className="text-xs text-slate-500">→</span>
-                </Link>
-              )
-            })}
+            <Link
+              href="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex items-center justify-between px-2 py-2.5 text-sm font-bold transition-colors ${
+                pathname === '/'
+                  ? 'text-white bg-slate-800/70 rounded-lg'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/60 rounded-lg'
+              }`}
+            >
+              <span>Home</span>
+              <span className="text-xs text-slate-500">→</span>
+            </Link>
+          </div>
+
+          {/* Grouped About Section */}
+          <div className="border-t border-slate-800 pt-3">
+            <div className="px-2 pb-1.5 text-[11px] font-black uppercase tracking-wider text-sky-400">
+              About
+            </div>
+            {aboutLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center justify-between px-2 py-2.5 rounded-lg hover:bg-slate-800/70 text-sm font-semibold transition-colors ${
+                  isActive(item.href) ? 'text-sky-400 bg-slate-800/60' : 'text-slate-200 hover:text-white'
+                }`}
+              >
+                <span>{item.label}</span>
+                <span className="text-xs text-slate-500">→</span>
+              </Link>
+            ))}
           </div>
 
           {/* Grouped Employers Section */}

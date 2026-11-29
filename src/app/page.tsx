@@ -516,25 +516,6 @@ export default function LandingPage() {
           <div className="z-20 relative flex flex-col md:flex-row items-center justify-center gap-3 sm:gap-4 w-full max-w-5xl">
             <button
               type="button"
-              onClick={() => setActiveTourRole('professional')}
-              className="group w-full md:w-auto shrink-0 inline-flex items-center justify-between md:justify-center gap-3 pl-3 pr-4 py-2.5 rounded-full bg-slate-900/90 border border-slate-700 hover:border-[#38BDF8] shadow-md transition-all cursor-pointer whitespace-nowrap"
-            >
-              <span className="inline-flex items-center gap-2.5 shrink-0">
-                <span className="w-7 h-7 rounded-full bg-gradient-to-r from-[#0077D4] to-[#1DA1F2] text-white flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform shrink-0">
-                  <svg className="w-3.5 h-3.5 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                </span>
-                <span className="text-xs sm:text-sm font-extrabold text-white group-hover:text-sky-300 transition-colors whitespace-nowrap">
-                  Watch Professional Platform Tour
-                </span>
-              </span>
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0 whitespace-nowrap">
-                4:35 • Audio
-              </span>
-            </button>
-            <button
-              type="button"
               onClick={() => setActiveTourRole('employer')}
               className="group w-full md:w-auto shrink-0 inline-flex items-center justify-between md:justify-center gap-3 pl-3 pr-4 py-2.5 rounded-full bg-slate-900/90 border border-slate-700 hover:border-emerald-400 shadow-md transition-all cursor-pointer whitespace-nowrap"
             >
@@ -550,6 +531,25 @@ export default function LandingPage() {
               </span>
               <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0 whitespace-nowrap">
                 6:38 • Audio
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTourRole('professional')}
+              className="group w-full md:w-auto shrink-0 inline-flex items-center justify-between md:justify-center gap-3 pl-3 pr-4 py-2.5 rounded-full bg-slate-900/90 border border-slate-700 hover:border-[#38BDF8] shadow-md transition-all cursor-pointer whitespace-nowrap"
+            >
+              <span className="inline-flex items-center gap-2.5 shrink-0">
+                <span className="w-7 h-7 rounded-full bg-gradient-to-r from-[#0077D4] to-[#1DA1F2] text-white flex items-center justify-center shadow-2xs group-hover:scale-105 transition-transform shrink-0">
+                  <svg className="w-3.5 h-3.5 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                </span>
+                <span className="text-xs sm:text-sm font-extrabold text-white group-hover:text-sky-300 transition-colors whitespace-nowrap">
+                  Watch Professional Platform Tour
+                </span>
+              </span>
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 shrink-0 whitespace-nowrap">
+                4:35 • Audio
               </span>
             </button>
           </div>
@@ -812,6 +812,21 @@ export default function LandingPage() {
                 </div>
               </div>
             </div>
+
+            <div className="mt-10 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3.5">
+              <Link
+                href="/signup/professional"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0077D4] hover:bg-[#0284C7] text-white text-sm font-extrabold text-center shadow-sm transition-colors"
+              >
+                Start Explorer ($5 One-Time • $0/mo) →
+              </Link>
+              <Link
+                href="/how-it-works?tab=professional"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 border border-slate-700 hover:border-sky-400/60 text-slate-200 hover:text-white text-sm font-bold text-center transition-colors"
+              >
+                See 5-Step Professional Guide →
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -1031,6 +1046,21 @@ export default function LandingPage() {
                 </div>
               </div>
             </div>
+
+            <div className="mt-10 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3.5">
+              <Link
+                href="/signup/employer"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold text-center shadow-sm transition-colors"
+              >
+                Verify Organization ($25 • $0/mo Practice Mode) →
+              </Link>
+              <Link
+                href="/how-it-works?tab=employer"
+                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 border border-slate-700 hover:border-emerald-400/60 text-slate-200 hover:text-white text-sm font-bold text-center transition-colors"
+              >
+                See 5-Step Employer Guide →
+              </Link>
+            </div>
           </div>
         </section>
       </div>
@@ -1152,10 +1182,45 @@ export default function LandingPage() {
 
             <Link
               href="/security"
-              className="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0077D4] text-white text-xs sm:text-sm font-extrabold hover:bg-[#0284C7] transition-colors shadow-sm"
+              className="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-sky-400/60 text-slate-200 hover:text-white text-xs sm:text-sm font-extrabold transition-colors shadow-xs"
             >
               View Security &amp; Privacy →
             </Link>
+          </div>
+
+          {/* Final Bottom Conversion Band */}
+          <div className="mt-8 p-6 sm:p-10 rounded-2xl bg-[#0b1220] border border-slate-800 shadow-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <span className="inline-block px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[11px] font-extrabold uppercase tracking-wider">
+                100% Credited Toward Month 1 When You Subscribe
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                Ready to Join the Secured Workforce Ecosystem™?
+              </h3>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                Verify once—$25 for Employers ($0/mo Practice Mode) or $5 for Professionals ($0/mo Explorer)—and preview real matches before activating a monthly plan.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 shrink-0">
+              <Link
+                href="/signup/employer"
+                className="px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold text-center shadow-sm transition-colors"
+              >
+                I&apos;m an Employer ($25) →
+              </Link>
+              <Link
+                href="/signup/professional"
+                className="px-6 py-3.5 rounded-xl bg-[#0077D4] hover:bg-[#0284C7] text-white text-sm font-extrabold text-center shadow-sm transition-colors"
+              >
+                I&apos;m a Professional ($5) →
+              </Link>
+              <Link
+                href="/pricing"
+                className="px-5 py-3.5 rounded-xl bg-[#0f172a] hover:bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-200 hover:text-white text-sm font-bold text-center transition-colors"
+              >
+                Plans &amp; Pricing
+              </Link>
+            </div>
           </div>
         </div>
       </section>
