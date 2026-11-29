@@ -103,7 +103,7 @@ export default function PlatformWorkflowsView({
 
   const ringRadius = 196
   const circumference = 2 * Math.PI * ringRadius
-  const accentStroke = isEmployer ? "#10b981" : "#818cf8"
+  const accentStroke = isEmployer ? "#10b981" : "#38bdf8"
 
   const applyProgress = useCallback(
     (p: number) => {
@@ -209,7 +209,7 @@ export default function PlatformWorkflowsView({
           className={`p-4 sm:p-5 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
             isEmployer
               ? "bg-emerald-600 text-white border-emerald-400 shadow-lg"
-              : "bg-slate-900 text-slate-200 border-slate-800 hover:border-emerald-500/50"
+              : "bg-[#0f172a] text-slate-200 border-slate-800 hover:border-emerald-500/50"
           }`}
         >
           <div className="flex items-center gap-3.5">
@@ -233,8 +233,8 @@ export default function PlatformWorkflowsView({
           onClick={() => handleTabSwitch("professional")}
           className={`p-4 sm:p-5 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
             !isEmployer
-              ? "bg-indigo-600 text-white border-indigo-400 shadow-lg"
-              : "bg-slate-900 text-slate-200 border-slate-800 hover:border-indigo-500/50"
+              ? "bg-[#0077D4] text-white border-sky-400 shadow-lg"
+              : "bg-[#0f172a] text-slate-200 border-slate-800 hover:border-sky-500/50"
           }`}
         >
           <div className="flex items-center gap-3.5">
@@ -243,7 +243,7 @@ export default function PlatformWorkflowsView({
             </span>
             <div>
               <div className="text-sm sm:text-base font-black">Professional Lifecycle (5 Steps)</div>
-              <div className={`text-xs font-bold ${!isEmployer ? "text-indigo-100" : "text-slate-400"}`}>
+              <div className={`text-xs font-bold ${!isEmployer ? "text-sky-100" : "text-slate-400"}`}>
                 Preferences, Match, Chat, Unlock & Offer
               </div>
             </div>
@@ -257,8 +257,8 @@ export default function PlatformWorkflowsView({
       {/* Sticky 60fps Scroll-Pinned Circular 5-Step Lifecycle */}
       <section
         aria-label={isEmployer ? "Employer 5-Step Lifecycle" : "Professional 5-Step Lifecycle"}
-        className={`relative rounded-3xl bg-[#050914] text-white border-2 shadow-2xl ${
-          isEmployer ? "border-emerald-500/50" : "border-indigo-500/50"
+        className={`relative rounded-3xl bg-[#0b1220] text-white border-2 shadow-2xl ${
+          isEmployer ? "border-emerald-500/50" : "border-sky-500/50"
         }`}
       >
         <div ref={trackRef} className="relative h-[280vh]">
@@ -272,7 +272,7 @@ export default function PlatformWorkflowsView({
               style={{
                 background: isEmployer
                   ? "radial-gradient(circle at 50% 54%, rgba(16,185,129,0.14) 0%, rgba(56,189,248,0.05) 44%, transparent 70%)"
-                  : "radial-gradient(circle at 50% 54%, rgba(99,102,241,0.16) 0%, rgba(56,189,248,0.05) 44%, transparent 70%)",
+                  : "radial-gradient(circle at 50% 54%, rgba(0,119,212,0.18) 0%, rgba(56,189,248,0.06) 44%, transparent 70%)",
               }}
             />
 
@@ -287,7 +287,7 @@ export default function PlatformWorkflowsView({
                   ) : (
                     <>
                       One Private Cycle.{" "}
-                      <span className="text-indigo-400">Every Career Move.</span>
+                      <span className="text-sky-400">Every Career Move.</span>
                     </>
                   )}
                 </h2>
@@ -333,7 +333,7 @@ export default function PlatformWorkflowsView({
                     x="340"
                     y="236"
                     textAnchor="middle"
-                    fill={isEmployer ? "#34d399" : "#a5b4fc"}
+                    fill={isEmployer ? "#34d399" : "#7dd3fc"}
                     fontSize="11.5"
                     fontWeight="800"
                   >
@@ -383,8 +383,8 @@ export default function PlatformWorkflowsView({
                           width="176"
                           height="68"
                           rx="18"
-                          fill={reached ? (isEmployer ? "#064e3b" : "#1e1b4b") : "#0b1222"}
-                          stroke={reached ? (isEmployer ? "#34d399" : "#818cf8") : "#1e293b"}
+                          fill={reached ? (isEmployer ? "#064e3b" : "#0c2a4d") : "#0b1220"}
+                          stroke={reached ? (isEmployer ? "#34d399" : "#38bdf8") : "#1e293b"}
                           strokeWidth={reached ? "2.8" : "2"}
                         />
                         <rect
@@ -393,7 +393,7 @@ export default function PlatformWorkflowsView({
                           width="28"
                           height="20"
                           rx="6"
-                          fill={reached ? (isEmployer ? "#10b981" : "#6366f1") : "#1e293b"}
+                          fill={reached ? (isEmployer ? "#10b981" : "#0077D4") : "#1e293b"}
                         />
                         <text
                           x={node.cx - 62}
@@ -419,7 +419,7 @@ export default function PlatformWorkflowsView({
                           x={node.cx}
                           y={node.cy + 18}
                           textAnchor="middle"
-                          fill={reached ? (isEmployer ? "#a7f3d0" : "#c7d2fe") : "#64748b"}
+                          fill={reached ? (isEmployer ? "#a7f3d0" : "#bae6fd") : "#64748b"}
                           fontSize="12"
                           fontWeight="700"
                         >
@@ -479,9 +479,9 @@ export default function PlatformWorkflowsView({
                 className={`px-3.5 py-2.5 rounded-xl border text-xs font-extrabold transition-all cursor-pointer ${
                   vaultStage === idx
                     ? idx === 2
-                      ? "bg-emerald-600 text-white border-emerald-400"
-                      : "bg-sky-600 text-white border-sky-400"
-                    : "bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700"
+                      ? "bg-emerald-600 text-white border-emerald-400 shadow-sm"
+                      : "bg-[#0077D4] text-white border-sky-400 shadow-sm"
+                    : "bg-[#0f172a] text-slate-300 border-slate-800 hover:border-slate-600 hover:text-white"
                 }`}
               >
                 {vs.badge} • {vs.shortLabel}
@@ -492,9 +492,9 @@ export default function PlatformWorkflowsView({
 
         <div className="grid grid-cols-1 lg:grid-cols-11 gap-5 items-center">
           {/* Left Node: Professional Side */}
-          <div className="lg:col-span-4 rounded-2xl bg-slate-900 border border-indigo-500/40 p-5 space-y-3.5">
+          <div className="lg:col-span-4 rounded-2xl bg-[#0f172a] border border-slate-800 p-5 space-y-3.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-300">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-sky-300">
                 Professional Side
               </span>
               <span
@@ -502,7 +502,7 @@ export default function PlatformWorkflowsView({
                   currentVault.proVaultTone === "open"
                     ? "bg-emerald-500/20 text-emerald-300"
                     : currentVault.proVaultTone === "chat"
-                    ? "bg-amber-500/20 text-amber-300"
+                    ? "bg-sky-500/20 text-sky-300"
                     : "bg-slate-950 text-slate-300 border border-slate-800"
                 }`}
               >
@@ -519,11 +519,11 @@ export default function PlatformWorkflowsView({
             </div>
             <div className="space-y-2 text-xs sm:text-sm">
               <div className="flex items-center gap-2 text-slate-200">
-                <span className="text-indigo-400 font-bold">✓</span>
+                <span className="text-sky-400 font-bold">✓</span>
                 <span>{currentVault.proSkills}</span>
               </div>
               <div className="flex items-center gap-2 text-slate-200">
-                <span className={currentVault.proVaultTone === "open" ? "text-emerald-400 font-bold" : "text-amber-300 font-bold"}>
+                <span className={currentVault.proVaultTone === "open" ? "text-emerald-400 font-bold" : "text-sky-300 font-bold"}>
                   {currentVault.proVaultTone === "open" ? "✓" : "🔒"}
                 </span>
                 <span>{currentVault.proVault}</span>
@@ -534,14 +534,14 @@ export default function PlatformWorkflowsView({
           {/* Center Hub: Flat-2D Concentric Vault Dial SVG */}
           <div className="lg:col-span-3 flex flex-col items-center justify-center text-center py-2">
             <svg viewBox="0 0 180 150" className="w-44 h-36" fill="none">
-              <line x1="6" y1="75" x2="50" y2="75" stroke="#6366f1" strokeWidth="3" strokeDasharray="5 4" />
+              <line x1="6" y1="75" x2="50" y2="75" stroke="#0077D4" strokeWidth="3" strokeDasharray="5 4" />
               <line x1="130" y1="75" x2="174" y2="75" stroke="#10b981" strokeWidth="3" strokeDasharray="5 4" />
               <circle
                 cx="90"
                 cy="75"
                 r="54"
-                fill="#0b1222"
-                stroke={vaultStage === 2 ? "#10b981" : vaultStage === 1 ? "#38bdf8" : "#6366f1"}
+                fill="#0b1220"
+                stroke={vaultStage === 2 ? "#10b981" : vaultStage === 1 ? "#38bdf8" : "#0077D4"}
                 strokeWidth="2.5"
               />
               <circle
@@ -554,8 +554,8 @@ export default function PlatformWorkflowsView({
               />
               {vaultStage === 0 && (
                 <g>
-                  <rect x="75" y="72" width="30" height="22" rx="5" fill="#1e1b4b" stroke="#818cf8" strokeWidth="2.5" />
-                  <path d="M81 72v-7a9 9 0 0118 0v7" stroke="#818cf8" strokeWidth="2.5" strokeLinecap="round" />
+                  <rect x="75" y="72" width="30" height="22" rx="5" fill="#0c2a4d" stroke="#38bdf8" strokeWidth="2.5" />
+                  <path d="M81 72v-7a9 9 0 0118 0v7" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" />
                 </g>
               )}
               {vaultStage === 1 && (
@@ -578,7 +578,7 @@ export default function PlatformWorkflowsView({
           </div>
 
           {/* Right Node: Verified Employer Side */}
-          <div className="lg:col-span-4 rounded-2xl bg-slate-900 border border-emerald-500/40 p-5 space-y-3.5">
+          <div className="lg:col-span-4 rounded-2xl bg-[#0f172a] border border-slate-800 p-5 space-y-3.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
                 Employer Side

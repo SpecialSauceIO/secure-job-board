@@ -594,7 +594,7 @@ export default function SupportCenterClient({
           onClick={() => switchTab('kb')}
           className={`py-4 px-5 text-sm sm:text-base font-extrabold transition-colors border-b-2 cursor-pointer ${
             activeTab === 'kb'
-              ? 'border-indigo-400 text-white bg-indigo-600/20'
+              ? 'border-sky-400 text-white bg-[#0077D4]/20'
               : 'border-transparent text-slate-300 hover:text-white hover:bg-slate-800/60'
           }`}
         >
@@ -610,7 +610,7 @@ export default function SupportCenterClient({
               : 'border-transparent text-slate-300 hover:text-white hover:bg-slate-800/60'
           }`}
         >
-          2. Intro/Convo Vault &amp; Stripe Security
+          2. 2-Stage Privacy Vault &amp; Stripe Security
         </button>
 
         <button
@@ -622,7 +622,7 @@ export default function SupportCenterClient({
             !canUploadAttachments
               ? 'border-transparent text-slate-500 opacity-50 cursor-not-allowed select-none'
               : activeTab === 'ticket'
-              ? 'border-indigo-400 text-white bg-indigo-600/20'
+              ? 'border-sky-400 text-white bg-[#0077D4]/20'
               : 'border-transparent text-slate-300 hover:text-white hover:bg-slate-900/60'
           }`}
         >
@@ -637,7 +637,7 @@ export default function SupportCenterClient({
               className={`px-2.5 py-0.5 rounded-full text-xs font-black ${
                 awaitingCustomerCount > 0
                   ? 'bg-amber-400 text-slate-950 animate-pulse'
-                  : 'bg-indigo-500 text-white'
+                  : 'bg-[#0077D4] text-white'
               }`}
             >
               {awaitingCustomerCount > 0
@@ -782,7 +782,7 @@ export default function SupportCenterClient({
                         {canUploadAttachments && (
                               <>
                                 <option value="General Support">General Support &amp; Questions</option>
-                                <option value="Intro/Convo Vault & Encrypted Messaging">Intro/Convo Identity Vault &amp; Messaging</option>
+                                <option value="Intro/Convo Vault & Encrypted Messaging">2-Stage Privacy Vault &amp; Messaging</option>
                                 <option value="Billing, Plans & Invitation Credits">Billing, Plans &amp; Invitation Credits</option>
                                 <option value="Account & Domain Verification">Stripe ID / Corporate Domain Verification</option>
                                 <option value="Enterprise ATS & Webhook Integration">HR Software Sync Hub</option>
@@ -812,11 +812,11 @@ export default function SupportCenterClient({
                         <option value="Onboarding & Authentication">Onboarding &amp; Authentication</option>
                         <option value="Stripe Identity Verification (Professional)">Stripe Identity Verification (Professional)</option>
                         <option value="Corporate Domain / DNS Verification (Employer)">Corporate Domain / DNS Verification (Employer)</option>
-                        <option value="2-Stage Resume & Contact Vault">Intro/Convo Resume &amp; Contact Vault</option>
+                        <option value="2-Stage Resume & Contact Vault">2-Stage Privacy &amp; Contact Vault</option>
                         <option value="TrueFit Score™ & Dealbreakers">TrueFit Score™ &amp; Dealbreakers</option>
                         <option value="Billing, Subscriptions & Credits">Billing, Subscriptions &amp; Credits</option>
                         <option value="HR Software Sync Hub">HR Software Sync Hub</option>
-                        <option value="Private Intro & Conversation Messaging">Encrypted Intro/Convo Messaging</option>
+                        <option value="Private Intro & Conversation Messaging">Private 2-Stage Messaging</option>
                         <option value="Other / General Platform">Other / General Platform</option>
                       </select>
                     </div>
@@ -1761,7 +1761,7 @@ export default function SupportCenterClient({
           {/* Top Shortcut Banner to /workflows + 1-Click Copy Team Brief */}
           <div className="p-5 sm:p-6 rounded-2xl bg-slate-900 border border-slate-700 flex flex-col gap-5">
             <div className="space-y-1 max-w-4xl">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-400 block">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-sky-400 block">
                 Looking for the Step-by-Step Visual Walkthrough?
               </span>
               <h3 className="text-lg sm:text-xl font-extrabold text-white">
@@ -1932,7 +1932,7 @@ export default function SupportCenterClient({
                     <button type="button" onClick={() => setSecurityTechMode("standard")} className={"flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer " + (securityTechMode === "standard" ? "bg-emerald-500 text-slate-950 shadow-sm" : "text-slate-300 hover:text-white")}>
                       Standard Overview
                     </button>
-                    <button type="button" onClick={() => setSecurityTechMode("technical")} className={"flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer " + (securityTechMode === "technical" ? "bg-indigo-500 text-white shadow-sm" : "text-slate-300 hover:text-white")}>
+                    <button type="button" onClick={() => setSecurityTechMode("technical")} className={"flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer " + (securityTechMode === "technical" ? "bg-[#0077D4] text-white shadow-sm" : "text-slate-300 hover:text-white")}>
                       Technical Specs & Cryptography
                     </button>
                   </div>
@@ -1954,7 +1954,7 @@ export default function SupportCenterClient({
                 onClick={() => setSecurityVaultTab('stripe')}
                 className={`flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm sm:text-base font-extrabold transition-all cursor-pointer ${
                   securityVaultTab === 'stripe'
-                    ? 'bg-indigo-600 text-white shadow-sm ring-1 ring-indigo-400'
+                    ? 'bg-[#0077D4] text-white shadow-sm ring-1 ring-sky-400'
                     : 'bg-slate-800/80 text-slate-200 hover:bg-slate-800 hover:text-white'
                 }`}
               >
@@ -1983,13 +1983,13 @@ export default function SupportCenterClient({
 
           {/* Active Vault Section */}
           {securityVaultTab === 'stripe' ? (
-            <div className="rounded-2xl border border-indigo-500/50 bg-slate-950 p-5 sm:p-6 space-y-5">
+            <div className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 sm:p-6 space-y-5">
               <div className="flex items-center gap-3.5 border-b border-slate-800 pb-4">
-                <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 font-black text-base shadow-sm">
+                <div className="w-10 h-10 rounded-xl bg-[#0077D4] text-white flex items-center justify-center shrink-0 font-black text-base shadow-sm">
                   S
                 </div>
                 <div>
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-400 block">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-sky-400 block">
                     Zero Platform Access • Vaulted by Stripe
                   </span>
                   <h3 className="text-base sm:text-lg font-extrabold text-white mt-0.5">
@@ -2003,7 +2003,7 @@ export default function SupportCenterClient({
                     key={i}
                     className="bg-slate-900 p-5 rounded-xl border border-slate-700 space-y-2.5"
                   >
-                    <div className="inline-block px-2.5 py-1 rounded-md bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 text-[11px] font-extrabold uppercase tracking-wider">
+                    <div className="inline-block px-2.5 py-1 rounded-md bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[11px] font-extrabold uppercase tracking-wider">
                       Stripe Vault Pillar {i + 1}
                     </div>
                     <h4 className="text-base font-extrabold text-white leading-snug">
@@ -2017,14 +2017,14 @@ export default function SupportCenterClient({
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-emerald-500/50 bg-slate-950 p-5 sm:p-6 space-y-5">
+            <div className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 sm:p-6 space-y-5">
               <div className="flex items-center gap-3.5 border-b border-slate-800 pb-4">
                 <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 font-black text-base shadow-sm">
                   SS
                 </div>
                 <div>
                   <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400 block">
-                    Row-Level Security (RLS) &amp; Intro/Convo Identity Vault
+                    Row-Level Security (RLS) &amp; 2-Stage Privacy Vault
                   </span>
                   <h3 className="text-base sm:text-lg font-extrabold text-white mt-0.5">
                     Protected by Special Sauce
@@ -2059,7 +2059,7 @@ export default function SupportCenterClient({
                   IT &amp; Procurement Security Summary
                 </span>
                 <h3 className="text-lg sm:text-xl font-extrabold text-white mt-0.5">
-                  Copy-Paste Data Custody, Intro/Convo Vault &amp; Stripe Brief
+                  Copy-Paste Data Custody, 2-Stage Privacy Vault &amp; Stripe Brief
                 </h3>
               </div>
 
@@ -2068,8 +2068,8 @@ export default function SupportCenterClient({
                 onClick={handleCopySecurityBrief}
                 className={`px-5 py-3 rounded-xl text-sm font-extrabold transition-colors shrink-0 cursor-pointer ${
                   copiedSecurity
-                    ? 'bg-emerald-500 text-white'
-                    : 'bg-indigo-600 text-white hover:bg-indigo-500'
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'bg-[#0077D4] text-white hover:bg-sky-500'
                 }`}
               >
                 {copiedSecurity ? 'Copied Security Brief!' : 'Copy Security Brief'}

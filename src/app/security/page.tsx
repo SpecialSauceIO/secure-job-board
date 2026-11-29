@@ -10,7 +10,7 @@ export const metadata = {
 
 export default function SecurityTrustPage() {
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#060b16] text-white font-sans selection:bg-emerald-500/30 selection:text-white flex flex-col justify-between">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#020617] text-white font-sans selection:bg-emerald-500/30 selection:text-white flex flex-col justify-between">
       <PublicHeader />
       <div className="flex-1">
         <SecurityTrustClient />

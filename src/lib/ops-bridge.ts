@@ -975,11 +975,18 @@ export async function getMergedPublicSupportFaqs<
 
     const merged = [...staticFaqs]
 
+    const sanitizeLegacyVaultCopy = (val: string) =>
+      val
+        .replace(/Intro\/Convo\s+(?:Identity\s+|Resume\s*&\s*Contact\s+)?Vault/gi, '2-Stage Privacy Vault')
+        .replace(/Intro\/Convo/gi, '2-Stage Privacy')
+
     for (const opsFaq of customerFaqsFromOps) {
-      const cleanAnswer = String(opsFaq.customer_reply_macro || '')
-        .replace(/^Hi\s+\{\{name\}\},?\s*/i, '')
-        .trim()
-      const cleanTitle = String(opsFaq.title || '').trim()
+      const cleanAnswer = sanitizeLegacyVaultCopy(
+        String(opsFaq.customer_reply_macro || '')
+          .replace(/^Hi\s+\{\{name\}\},?\s*/i, '')
+          .trim()
+      )
+      const cleanTitle = sanitizeLegacyVaultCopy(String(opsFaq.title || '').trim())
       const rawId = String(opsFaq.id || '').toLowerCase().replace(/^faq-/, '')
 
       const existingIdx = merged.findIndex(
@@ -995,7 +1002,7 @@ export async function getMergedPublicSupportFaqs<
           opsFaq.target_role === 'candidate' || opsFaq.target_role === 'employer'
             ? opsFaq.target_role
             : 'all',
-        category: String(opsFaq.category || opsFaq.platform_area || 'General Support'),
+        category: sanitizeLegacyVaultCopy(String(opsFaq.category || opsFaq.platform_area || 'General Support')),
         question: cleanTitle,
         answer: cleanAnswer,
       } as T

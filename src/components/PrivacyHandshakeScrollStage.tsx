@@ -166,18 +166,18 @@ export function PrivacyHandshakeScrollStage() {
   }
 
   const activeBorderClass = (idx: number) => {
-    if (activeStage < idx) return 'border-slate-800 bg-[#0b1222]'
-    if (idx === 0) return 'border-sky-400/70 bg-[#0c182e] shadow-[0_0_35px_rgba(56,189,248,0.18)]'
-    if (idx === 1) return 'border-indigo-400/70 bg-[#101631] shadow-[0_0_35px_rgba(129,140,248,0.20)]'
-    if (idx === 2) return 'border-cyan-400/70 bg-[#0b1c2c] shadow-[0_0_35px_rgba(34,211,238,0.18)]'
-    return 'border-emerald-400/80 bg-[#09221c] shadow-[0_0_40px_rgba(16,185,129,0.24)]'
+    if (activeStage < idx) return 'border-slate-800 bg-[#0b1220]'
+    if (idx === 0) return 'border-sky-400/65 bg-[#0c182e] shadow-[0_0_32px_rgba(56,189,248,0.16)]'
+    if (idx === 1) return 'border-[#0077D4]/75 bg-[#0a1628] shadow-[0_0_32px_rgba(0,119,212,0.20)]'
+    if (idx === 2) return 'border-sky-400/65 bg-[#0b1a2c] shadow-[0_0_32px_rgba(56,189,248,0.16)]'
+    return 'border-emerald-400/80 bg-[#09221c] shadow-[0_0_38px_rgba(16,185,129,0.22)]'
   }
 
   const badgeColorClass = (idx: number) => {
     if (activeStage < idx) return 'bg-slate-900 text-slate-500 border-slate-800'
     if (idx === 0) return 'bg-sky-500/20 text-sky-300 border-sky-400/50'
-    if (idx === 1) return 'bg-indigo-500/20 text-indigo-300 border-indigo-400/50'
-    if (idx === 2) return 'bg-cyan-500/20 text-cyan-300 border-cyan-400/50'
+    if (idx === 1) return 'bg-[#0077D4]/20 text-sky-300 border-sky-400/50'
+    if (idx === 2) return 'bg-sky-500/20 text-sky-300 border-sky-400/50'
     return 'bg-emerald-500/20 text-emerald-300 border-emerald-400/60'
   }
 
@@ -199,7 +199,7 @@ export function PrivacyHandshakeScrollStage() {
               background:
                 activeStage === 3
                   ? 'radial-gradient(circle at 50% 54%, rgba(16,185,129,0.16) 0%, rgba(14,165,233,0.06) 42%, transparent 70%)'
-                  : 'radial-gradient(circle at 50% 54%, rgba(56,189,248,0.14) 0%, rgba(99,102,241,0.07) 42%, transparent 70%)',
+                  : 'radial-gradient(circle at 50% 54%, rgba(56,189,248,0.14) 0%, rgba(0,119,212,0.08) 42%, transparent 70%)',
             }}
           />
 
@@ -223,7 +223,7 @@ export function PrivacyHandshakeScrollStage() {
               >
                 <div
                   ref={beamFillRef}
-                  className="h-full w-full origin-left rounded-full bg-gradient-to-r from-sky-400 via-indigo-400 to-emerald-400 will-change-transform"
+                  className="h-full w-full origin-left rounded-full bg-gradient-to-r from-sky-400 via-[#0077D4] to-emerald-400 will-change-transform"
                   style={{ transform: 'scaleX(0)' }}
                 />
               </div>
@@ -313,13 +313,13 @@ export function PrivacyHandshakeScrollStage() {
                         cx="48"
                         cy="52"
                         r="34"
-                        fill="rgba(99,102,241,0.12)"
+                        fill="rgba(0,119,212,0.14)"
                       />
                       {/* Animated Shackle Snapping Shut */}
                       <path
                         ref={closedShackleRef}
                         d="M34 44V32c0-7.7 6.3-14 14-14s14 6.3 14 14v12"
-                        stroke="#818cf8"
+                        stroke="#38bdf8"
                         strokeWidth="4"
                         strokeLinecap="round"
                       />
@@ -330,13 +330,13 @@ export function PrivacyHandshakeScrollStage() {
                         width="48"
                         height="36"
                         rx="10"
-                        fill="#0e1530"
-                        stroke="#818cf8"
+                        fill="#0a192f"
+                        stroke="#0284c7"
                         strokeWidth="3.5"
                       />
                       {/* Keyhole */}
-                      <circle cx="48" cy="57" r="4.5" fill="#c7d2fe" />
-                      <path d="M48 61v6" stroke="#c7d2fe" strokeWidth="3.5" strokeLinecap="round" />
+                      <circle cx="48" cy="57" r="4.5" fill="#bae6fd" />
+                      <path d="M48 61v6" stroke="#bae6fd" strokeWidth="3.5" strokeLinecap="round" />
                     </svg>
                   </div>
                   <span className="text-base sm:text-xl font-extrabold tracking-tight text-white">

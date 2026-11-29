@@ -142,18 +142,18 @@ export function HiringBridgeScrollStage() {
   }
 
   const activeBorderClass = (idx: number) => {
-    if (activeStage < idx) return 'border-slate-800 bg-[#0b1222]'
+    if (activeStage < idx) return 'border-slate-800 bg-[#0b1220]'
     if (idx === 0) return 'border-sky-400/75 bg-[#0c182e] shadow-[0_0_35px_rgba(56,189,248,0.18)]'
-    if (idx === 1) return 'border-indigo-400/75 bg-[#101631] shadow-[0_0_35px_rgba(129,140,248,0.20)]'
-    if (idx === 2) return 'border-cyan-400/75 bg-[#0b1c2c] shadow-[0_0_35px_rgba(34,211,238,0.18)]'
-    return 'border-emerald-400/80 bg-[#09221c] shadow-[0_0_40px_rgba(16,185,129,0.24)]'
+    if (idx === 1) return 'border-sky-400/75 bg-[#0c1e35] shadow-[0_0_35px_rgba(0,119,212,0.22)]'
+    if (idx === 2) return 'border-emerald-400/70 bg-[#09221c] shadow-[0_0_35px_rgba(16,185,129,0.18)]'
+    return 'border-emerald-400/85 bg-[#09221c] shadow-[0_0_40px_rgba(16,185,129,0.24)]'
   }
 
   const badgeColorClass = (idx: number) => {
     if (activeStage < idx) return 'bg-slate-900 text-slate-500 border-slate-800'
     if (idx === 0) return 'bg-sky-500/20 text-sky-300 border-sky-400/50'
-    if (idx === 1) return 'bg-indigo-500/20 text-indigo-300 border-indigo-400/50'
-    if (idx === 2) return 'bg-cyan-500/20 text-cyan-300 border-cyan-400/50'
+    if (idx === 1) return 'bg-sky-500/20 text-sky-300 border-sky-400/50'
+    if (idx === 2) return 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50'
     return 'bg-emerald-500/20 text-emerald-300 border-emerald-400/60'
   }
 
@@ -174,7 +174,7 @@ export function HiringBridgeScrollStage() {
               background:
                 activeStage === 3
                   ? 'radial-gradient(circle at 50% 54%, rgba(16,185,129,0.16) 0%, rgba(56,189,248,0.06) 42%, transparent 70%)'
-                  : 'radial-gradient(circle at 50% 54%, rgba(99,102,241,0.14) 0%, rgba(56,189,248,0.07) 42%, transparent 70%)',
+                  : 'radial-gradient(circle at 50% 54%, rgba(0,119,212,0.16) 0%, rgba(56,189,248,0.07) 42%, transparent 70%)',
             }}
           />
 
@@ -195,7 +195,7 @@ export function HiringBridgeScrollStage() {
               >
                 <div
                   ref={beamFillRef}
-                  className="h-full w-full origin-left rounded-full bg-gradient-to-r from-indigo-400 via-sky-400 to-emerald-400 will-change-transform"
+                  className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#0077D4] via-sky-400 to-emerald-400 will-change-transform"
                   style={{ transform: 'scaleX(0)' }}
                 />
               </div>
@@ -268,12 +268,12 @@ export function HiringBridgeScrollStage() {
                         cx="48"
                         cy="48"
                         r="36"
-                        fill="rgba(99,102,241,0.16)"
+                        fill="rgba(0,119,212,0.18)"
                         style={{ transformOrigin: '48px 48px' }}
                       />
                       <path
                         d="M40 56l-5 5a11 11 0 01-15.6-15.6l9-9A11 11 0 0144 36.4"
-                        stroke="#818cf8"
+                        stroke="#0077D4"
                         strokeWidth="4"
                         strokeLinecap="round"
                       />

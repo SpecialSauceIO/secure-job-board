@@ -36,7 +36,7 @@ export default function WorkflowsPage() {
   }
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#060b16] font-sans selection:bg-emerald-500/30 selection:text-white flex flex-col justify-between">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#020617] font-sans selection:bg-emerald-500/30 selection:text-white flex flex-col justify-between">
       <Suspense fallback={null}>
         <WorkflowsTabQuerySync onSelectTab={setActiveTab} />
       </Suspense>
@@ -60,7 +60,7 @@ export default function WorkflowsPage() {
             </div>
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-white tracking-tight">
               How Special Sauce Works{" "}
-              <span className={activeTab === "professional" ? "text-indigo-400" : "text-emerald-400"}>
+              <span className={activeTab === "professional" ? "text-sky-400" : "text-emerald-400"}>
                 {activeTab === "professional" ? "for Professionals" : "for Employers"}
               </span>
             </h1>
@@ -76,9 +76,9 @@ export default function WorkflowsPage() {
               </Link>
               <Link
                 href={activeTab === "employer" ? "/pricing#employers" : "/pricing#professionals"}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/40 text-xs sm:text-sm font-extrabold transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 text-xs sm:text-sm font-extrabold transition-colors"
               >
-                ★ View Plans &amp; Pricing
+                View Plans &amp; Pricing
               </Link>
             </div>
           </div>

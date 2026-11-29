@@ -43,7 +43,7 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans selection:bg-indigo-100 selection:text-indigo-900">
+    <div className="min-h-screen bg-[#020617] font-sans selection:bg-sky-500/30 selection:text-white">
       <PublicHeader fixed />
 
       {/* Hero Section — Full-Bleed Dark Slate with Right-Side 3D Isometric UI Accent */}
@@ -59,7 +59,7 @@ export default function LandingPage() {
           aria-hidden="true"
           className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
         >
-          <div className="absolute top-1/2 right-[-6%] -translate-y-1/2 w-[42rem] h-[42rem] rounded-full bg-gradient-to-tr from-[#0077D4]/25 via-sky-500/15 to-[#EA580C]/15 blur-3xl" />
+          <div className="absolute top-1/2 right-[-6%] -translate-y-1/2 w-[42rem] h-[42rem] rounded-full bg-gradient-to-tr from-[#0077D4]/25 via-sky-500/15 to-emerald-500/12 blur-3xl" />
 
           <div
             className="absolute inset-0"
@@ -139,11 +139,20 @@ export default function LandingPage() {
                 </span>
                 Changing the Hiring Landscape. For Good.
               </div>
-              <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight leading-[1.1] max-w-4xl mb-4 drop-shadow-xs">
+              <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight leading-[1.1] max-w-5xl mb-4 drop-shadow-xs">
                 Meet the World&apos;s First
                 <br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#38BDF8] to-[#0077D4]">
-                  Secured Workforce Ecosystem<span className="inline-block text-[0.28em] font-bold text-[#0077D4] relative -top-[1.5em] ml-[0.08em] tracking-normal">TM</span>.
+                  Secured Workforce{" "}
+                </span>
+                <span className="whitespace-nowrap">
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#22B8F8] to-[#0077D4]">
+                    Ecosystem
+                  </span>
+                  <sup className="text-[0.3em] font-extrabold text-[#38BDF8] align-super ml-[0.06em] tracking-normal">
+                    TM
+                  </sup>
+                  <span className="text-[#0077D4]">.</span>
                 </span>
               </h1>
               <ul className="inline-flex flex-col items-start text-left space-y-2 text-sm sm:text-base md:text-lg text-slate-200 max-w-2xl">
@@ -229,7 +238,7 @@ export default function LandingPage() {
                   <span className="text-sky-400 font-extrabold leading-relaxed">•</span>
                   <span>
                     Screen out bots and spam with{' '}
-                    <Link href="/talent-shield" className="text-sky-300 underline decoration-sky-400/60 underline-offset-4 hover:text-white font-semibold transition-colors">
+                    <Link href="/hiring-bridge" className="text-sky-300 underline decoration-sky-400/60 underline-offset-4 hover:text-white font-semibold transition-colors">
                       Verified Hiring Bridge
                     </Link>{' '}
                     links.
@@ -260,16 +269,16 @@ export default function LandingPage() {
                   : 'opacity-0 pointer-events-none z-0'
               }`}
             >
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/15 border border-orange-400/30 text-orange-300 text-[11px] font-extrabold uppercase tracking-wide mb-5 shadow-2xs backdrop-blur-xs">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wide mb-5 shadow-2xs backdrop-blur-xs">
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#F97316]"></span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
                 </span>
                 Verified Professionals • Verified Employers
               </div>
               <h2 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight leading-[1.1] max-w-4xl mb-4 drop-shadow-xs">
                 No More Bots.{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FB923C] to-[#EA580C]">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 to-emerald-500">
                   No More Spam.
                 </span>
                 <br />
@@ -277,15 +286,15 @@ export default function LandingPage() {
               </h2>
               <ul className="inline-flex flex-col items-start text-left space-y-2 text-sm sm:text-base md:text-lg text-slate-200 max-w-2xl">
                 <li className="flex items-start gap-2.5">
-                  <span className="text-[#FB923C] font-extrabold leading-relaxed">•</span>
+                  <span className="text-emerald-400 font-extrabold leading-relaxed">•</span>
                   <span>Every professional completes government-issued ID verification.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="text-[#FB923C] font-extrabold leading-relaxed">•</span>
+                  <span className="text-emerald-400 font-extrabold leading-relaxed">•</span>
                   <span>Every employer passes domain, business entity, and admin ID checks.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="text-[#FB923C] font-extrabold leading-relaxed">•</span>
+                  <span className="text-emerald-400 font-extrabold leading-relaxed">•</span>
                   <span>Real people talk directly with real hiring teams.</span>
                 </li>
               </ul>
@@ -299,16 +308,16 @@ export default function LandingPage() {
                   : 'opacity-0 pointer-events-none z-0'
               }`}
             >
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/15 border border-orange-400/30 text-orange-300 text-[11px] font-extrabold uppercase tracking-wide mb-5 shadow-2xs backdrop-blur-xs">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wide mb-5 shadow-2xs backdrop-blur-xs">
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#F97316]"></span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
                 </span>
                 30-Day Fresh Listings • No Resume Harvesting
               </div>
               <h2 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight leading-[1.1] max-w-4xl mb-4 drop-shadow-xs">
                 Zero{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FB923C] to-[#EA580C]">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 to-emerald-500">
                   Ghost Jobs.
                 </span>
                 <br />
@@ -316,18 +325,18 @@ export default function LandingPage() {
               </h2>
               <ul className="inline-flex flex-col items-start text-left space-y-2 text-sm sm:text-base md:text-lg text-slate-200 max-w-2xl">
                 <li className="flex items-start gap-2.5">
-                  <span className="text-[#FB923C] font-extrabold leading-relaxed">•</span>
+                  <span className="text-emerald-400 font-extrabold leading-relaxed">•</span>
                   <span>Every active role expires after 30 days—zero stale listings.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="text-[#FB923C] font-extrabold leading-relaxed">•</span>
+                  <span className="text-emerald-400 font-extrabold leading-relaxed">•</span>
                   <span>Upfront salary or hourly pay required on every Protected Role.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="text-[#FB923C] font-extrabold leading-relaxed">•</span>
+                  <span className="text-emerald-400 font-extrabold leading-relaxed">•</span>
                   <span>
                     Your information stays{' '}
-                    <Link href="/security" className="text-orange-300 underline decoration-orange-400/60 underline-offset-4 hover:text-white font-semibold transition-colors">
+                    <Link href="/security" className="text-emerald-300 underline decoration-emerald-400/60 underline-offset-4 hover:text-white font-semibold transition-colors">
                       secure
                     </Link>{' '}
                     and is never sold.
@@ -344,16 +353,16 @@ export default function LandingPage() {
                   : 'opacity-0 pointer-events-none z-0'
               }`}
             >
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/15 border border-orange-400/30 text-orange-300 text-[11px] font-extrabold uppercase tracking-wide mb-5 shadow-2xs backdrop-blur-xs">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wide mb-5 shadow-2xs backdrop-blur-xs">
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#F97316]"></span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-400"></span>
                 </span>
                 For Professionals • $5 One-Time Verification • $0/Mo Forever
               </div>
               <h2 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight leading-[1.1] max-w-4xl mb-4 drop-shadow-xs">
                 See Your{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FB923C] to-[#EA580C]">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#38BDF8] to-[#0077D4]">
                   True Market Fit.
                 </span>
                 <br />
@@ -361,20 +370,20 @@ export default function LandingPage() {
               </h2>
               <ul className="inline-flex flex-col items-start text-left space-y-2 text-sm sm:text-base md:text-lg text-slate-200 max-w-2xl">
                 <li className="flex items-start gap-2.5">
-                  <span className="text-[#FB923C] font-extrabold leading-relaxed">•</span>
+                  <span className="text-sky-400 font-extrabold leading-relaxed">•</span>
                   <span>
-                    <Link href="/pricing" className="text-orange-300 underline decoration-orange-400/60 underline-offset-4 hover:text-white font-semibold transition-colors">
+                    <Link href="/pricing" className="text-sky-300 underline decoration-sky-400/60 underline-offset-4 hover:text-white font-semibold transition-colors">
                       One-time $5 ID check
                     </Link>
                     . 100% credited to Month 1 when you subscribe.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="text-[#FB923C] font-extrabold leading-relaxed">•</span>
+                  <span className="text-sky-400 font-extrabold leading-relaxed">•</span>
                   <span>Check your TrueFit Score™ and receive inbound invitations at $0/mo.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="text-[#FB923C] font-extrabold leading-relaxed">•</span>
+                  <span className="text-sky-400 font-extrabold leading-relaxed">•</span>
                   <span>Upgrade only when you&apos;re ready to apply.</span>
                 </li>
               </ul>
@@ -385,7 +394,7 @@ export default function LandingPage() {
           <div className="flex flex-col sm:flex-row gap-3.5 w-full sm:w-auto relative z-20">
             <Link
               href="/signup/employer"
-              className="px-7 py-3.5 bg-[#0077D4] text-white text-sm sm:text-base font-bold rounded-xl hover:bg-[#1DA1F2] hover:-translate-y-0.5 transition-all shadow-lg shadow-sky-950/50 flex items-center justify-center gap-2"
+              className="px-7 py-3.5 bg-emerald-600 text-white text-sm sm:text-base font-bold rounded-xl hover:bg-emerald-500 hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
             >
               I&apos;m an Employer
               <svg
@@ -403,16 +412,16 @@ export default function LandingPage() {
               </svg>
             </Link>
             <Link
-              href="/signup/candidate"
-              className="px-7 py-3.5 bg-slate-900/90 text-white text-sm sm:text-base font-bold rounded-xl border-2 border-slate-700 hover:border-slate-500 hover:bg-slate-800 hover:-translate-y-0.5 transition-all shadow-xs flex items-center justify-center gap-2 backdrop-blur-xs"
+              href="/signup/professional"
+              className="px-7 py-3.5 bg-[#0077D4] text-white text-sm sm:text-base font-bold rounded-xl hover:bg-[#0284C7] hover:-translate-y-0.5 transition-all shadow-lg shadow-sky-950/50 flex items-center justify-center gap-2"
             >
               I&apos;m a Professional
             </Link>
             <Link
               href="/pricing"
-              className="px-6 py-3.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/40 text-sm sm:text-base font-extrabold rounded-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-1.5 backdrop-blur-xs"
+              className="px-6 py-3.5 bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 text-sm sm:text-base font-bold rounded-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-1.5 backdrop-blur-xs"
             >
-              ★ View Plans &amp; Pricing
+              View Plans &amp; Pricing
             </Link>
           </div>
 
@@ -449,7 +458,7 @@ export default function LandingPage() {
               onClick={() => setCurrentSlide(3)}
               className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
                 currentSlide === 3
-                  ? 'bg-[#F97316] w-6'
+                  ? 'bg-emerald-400 w-6'
                   : 'bg-slate-700 hover:bg-slate-500'
               }`}
               aria-label="View No Bots No Spam No Scams slide"
@@ -458,7 +467,7 @@ export default function LandingPage() {
               onClick={() => setCurrentSlide(4)}
               className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
                 currentSlide === 4
-                  ? 'bg-[#F97316] w-6'
+                  ? 'bg-emerald-400 w-6'
                   : 'bg-slate-700 hover:bg-slate-500'
               }`}
               aria-label="View Zero Ghost Jobs slide"
@@ -467,7 +476,7 @@ export default function LandingPage() {
               onClick={() => setCurrentSlide(5)}
               className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
                 currentSlide === 5
-                  ? 'bg-[#F97316] w-6'
+                  ? 'bg-[#38BDF8] w-6'
                   : 'bg-slate-700 hover:bg-slate-500'
               }`}
               aria-label="View Explorer Mode slide"
@@ -593,21 +602,21 @@ export default function LandingPage() {
       {/* Employer & Professional Feature Sections (Ordered Employer -> Privacy Scroll -> Professional) */}
       <div id="how-it-works" className="scroll-mt-20 flex flex-col">
         {/* TRACK 2: PROFESSIONALS (rendered below Employers + Privacy Scroll Showcase) */}
-        <section className="order-3 py-20 px-4 sm:px-6 md:px-12 bg-white border-t border-slate-300">
+        <section className="order-3 py-20 px-4 sm:px-6 md:px-12 bg-[#0b1220] border-t border-slate-800">
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-12">
-              <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-700 text-xs font-extrabold uppercase tracking-wider mb-3">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-extrabold uppercase tracking-wider mb-3">
                 Privacy, Transparency &amp; Fair Pay
               </span>
-              <h2 className="text-4xl font-extrabold text-slate-900 tracking-tight">
+              <h2 className="text-4xl font-extrabold text-white tracking-tight">
                 How Special Sauce Works{' '}
-                <span className="text-emerald-500">for Professionals</span>
+                <span className="text-sky-400">for Professionals</span>
               </h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {/* Professional Feature 1 */}
-              <div className="p-5 sm:p-8 rounded-2xl bg-slate-50 border-2 border-slate-300 relative overflow-hidden group flex flex-col">
+              <div className="p-5 sm:p-8 rounded-2xl bg-[#0f172a] border border-slate-800 relative overflow-hidden group flex flex-col">
                 <div
                   onClick={() =>
                     setActivePreview({
@@ -618,7 +627,7 @@ export default function LandingPage() {
                       poster: '/media/ui-card-privacy-vault.webp',
                     })
                   }
-                  className="mb-6 -mx-1 -mt-1 rounded-xl overflow-hidden border-2 border-slate-300 bg-[#0a0f1c] shadow-sm group-hover:border-emerald-400 transition-all cursor-zoom-in relative"
+                  className="mb-6 -mx-1 -mt-1 rounded-xl overflow-hidden border border-slate-800 bg-[#0a0f1c] shadow-sm group-hover:border-sky-400/70 transition-all cursor-zoom-in relative"
                   title="Click to expand live UI preview"
                 >
                   <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-white/10">
@@ -627,7 +636,7 @@ export default function LandingPage() {
                       <span className="w-2 h-2 rounded-full bg-slate-700" />
                       <span className="w-2 h-2 rounded-full bg-slate-700" />
                     </div>
-                    <span className="text-[10px] font-mono font-bold text-emerald-400 tracking-wide">
+                    <span className="text-[10px] font-mono font-bold text-sky-400 tracking-wide">
                       PRIVATE PROFILE VAULT
                     </span>
                   </div>
@@ -648,7 +657,7 @@ export default function LandingPage() {
                     </span>
                   </div>
                 </div>
-                <div className="w-12 h-12 bg-white rounded-xl shadow-sm border-2 border-slate-300 flex items-center justify-center mb-6 text-emerald-600 group-hover:scale-110 transition-transform">
+                <div className="w-12 h-12 bg-sky-500/10 rounded-xl border border-sky-400/30 flex items-center justify-center mb-6 text-sky-400 group-hover:scale-110 transition-transform">
                   <svg
                     className="w-6 h-6"
                     fill="none"
@@ -663,16 +672,16 @@ export default function LandingPage() {
                     ></path>
                   </svg>
                 </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-3">
+                <h3 className="text-xl font-bold text-white mb-3">
                   1. Build Your Private Profile
                 </h3>
-                <p className="text-slate-600 leading-relaxed">
+                <p className="text-slate-300 leading-relaxed">
                   Upload your resume once to auto-build your skill profile while keeping your name and contact info hidden.
                 </p>
               </div>
 
               {/* Professional Feature 2 */}
-              <div className="p-5 sm:p-8 rounded-2xl bg-slate-50 border-2 border-slate-300 relative overflow-hidden group flex flex-col">
+              <div className="p-5 sm:p-8 rounded-2xl bg-[#0f172a] border border-slate-800 relative overflow-hidden group flex flex-col">
                 <div
                   onClick={() =>
                     setActivePreview({
@@ -683,7 +692,7 @@ export default function LandingPage() {
                       poster: '/media/ui-card-ai-fit-radar.webp',
                     })
                   }
-                  className="mb-6 -mx-1 -mt-1 rounded-xl overflow-hidden border-2 border-slate-300 bg-[#0a0f1c] shadow-sm group-hover:border-cyan-400 transition-all cursor-zoom-in relative"
+                  className="mb-6 -mx-1 -mt-1 rounded-xl overflow-hidden border border-slate-800 bg-[#0a0f1c] shadow-sm group-hover:border-sky-400/70 transition-all cursor-zoom-in relative"
                   title="Click to expand live UI preview"
                 >
                   <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-white/10">
@@ -713,7 +722,7 @@ export default function LandingPage() {
                     </span>
                   </div>
                 </div>
-                <div className="w-12 h-12 bg-white rounded-xl shadow-sm border-2 border-slate-300 flex items-center justify-center mb-6 text-cyan-500 group-hover:scale-110 transition-transform">
+                <div className="w-12 h-12 bg-sky-500/10 rounded-xl border border-sky-400/30 flex items-center justify-center mb-6 text-sky-400 group-hover:scale-110 transition-transform">
                   <svg
                     className="w-6 h-6"
                     fill="none"
@@ -728,16 +737,16 @@ export default function LandingPage() {
                     ></path>
                   </svg>
                 </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-3">
+                <h3 className="text-xl font-bold text-white mb-3">
                   2. See Your Fit &amp; Get Discovered
                 </h3>
-                <p className="text-slate-600 leading-relaxed">
+                <p className="text-slate-300 leading-relaxed">
                   See upfront pay and your TrueFit Score™ before applying—or accept verified employer invitations free.
                 </p>
               </div>
 
               {/* Professional Feature 3 */}
-              <div className="p-5 sm:p-8 rounded-2xl bg-slate-50 border-2 border-slate-300 relative overflow-hidden group flex flex-col">
+              <div className="p-5 sm:p-8 rounded-2xl bg-[#0f172a] border border-slate-800 relative overflow-hidden group flex flex-col">
                 <div
                   onClick={() =>
                     setActivePreview({
@@ -748,7 +757,7 @@ export default function LandingPage() {
                       poster: '/media/ui-card-mutual-unlock.webp',
                     })
                   }
-                  className="mb-6 -mx-1 -mt-1 rounded-xl overflow-hidden border-2 border-slate-300 bg-[#0a0f1c] shadow-sm group-hover:border-emerald-400 transition-all cursor-zoom-in relative"
+                  className="mb-6 -mx-1 -mt-1 rounded-xl overflow-hidden border border-slate-800 bg-[#0a0f1c] shadow-sm group-hover:border-emerald-400/70 transition-all cursor-zoom-in relative"
                   title="Click to expand live UI preview"
                 >
                   <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-white/10">
@@ -779,7 +788,7 @@ export default function LandingPage() {
                   </div>
                 </div>
                 <div className="relative z-10">
-                  <div className="w-12 h-12 bg-emerald-100 rounded-xl border border-emerald-300 flex items-center justify-center mb-6 text-emerald-600 group-hover:scale-110 transition-transform">
+                  <div className="w-12 h-12 bg-emerald-500/10 rounded-xl border border-emerald-400/30 flex items-center justify-center mb-6 text-emerald-400 group-hover:scale-110 transition-transform">
                     <svg
                       className="w-6 h-6"
                       fill="none"
@@ -794,10 +803,10 @@ export default function LandingPage() {
                       ></path>
                     </svg>
                   </div>
-                  <h3 className="text-xl font-bold text-slate-900 mb-3">
+                  <h3 className="text-xl font-bold text-white mb-3">
                     3. Chat First, Share When Ready
                   </h3>
-                  <p className="text-slate-600 leading-relaxed">
+                  <p className="text-slate-300 leading-relaxed">
                     Chat first using only your first name and last initial. Release your full resume with one click when ready.
                   </p>
                 </div>
@@ -812,21 +821,21 @@ export default function LandingPage() {
         </div>
 
         {/* TRACK 1: EMPLOYERS (rendered first) */}
-        <section className="order-1 py-20 px-4 sm:px-6 md:px-12 bg-white border-t border-slate-300">
+        <section className="order-1 py-20 px-4 sm:px-6 md:px-12 bg-[#070d1f] border-t border-slate-800">
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-12">
-              <span className="inline-block px-3 py-1 rounded-full bg-indigo-50 border border-indigo-300 text-indigo-700 text-xs font-extrabold uppercase tracking-wider mb-3">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold uppercase tracking-wider mb-3">
                 Built for Businesses Across All 28 Industries
               </span>
-              <h2 className="text-4xl font-extrabold text-slate-900 tracking-tight">
+              <h2 className="text-4xl font-extrabold text-white tracking-tight">
                 How Special Sauce Works{' '}
-                <span className="text-indigo-600">for Employers</span>
+                <span className="text-emerald-400">for Employers</span>
               </h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {/* Employer Feature 1 */}
-              <div className="p-5 sm:p-8 rounded-2xl bg-slate-50 border-2 border-slate-300 relative overflow-hidden group flex flex-col">
+              <div className="p-5 sm:p-8 rounded-2xl bg-[#0f172a] border border-slate-800 relative overflow-hidden group flex flex-col">
                 <div
                   onClick={() =>
                     setActivePreview({
@@ -837,7 +846,7 @@ export default function LandingPage() {
                       poster: '/media/ui-card-employer-roles.webp',
                     })
                   }
-                  className="mb-6 -mx-1 -mt-1 rounded-xl overflow-hidden border-2 border-slate-300 bg-[#0a0f1c] shadow-sm group-hover:border-orange-400 transition-all cursor-zoom-in relative"
+                  className="mb-6 -mx-1 -mt-1 rounded-xl overflow-hidden border border-slate-800 bg-[#0a0f1c] shadow-sm group-hover:border-emerald-400/70 transition-all cursor-zoom-in relative"
                   title="Click to expand live UI preview"
                 >
                   <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-white/10">
@@ -846,7 +855,7 @@ export default function LandingPage() {
                       <span className="w-2 h-2 rounded-full bg-slate-700" />
                       <span className="w-2 h-2 rounded-full bg-slate-700" />
                     </div>
-                    <span className="text-[10px] font-mono font-bold text-orange-400 tracking-wide">
+                    <span className="text-[10px] font-mono font-bold text-emerald-400 tracking-wide">
                       PROTECTED ROLE BUILDER
                     </span>
                   </div>
@@ -867,7 +876,7 @@ export default function LandingPage() {
                     </span>
                   </div>
                 </div>
-                <div className="w-12 h-12 bg-white rounded-xl shadow-sm border-2 border-slate-300 flex items-center justify-center mb-6 text-orange-500 group-hover:scale-110 transition-transform">
+                <div className="w-12 h-12 bg-emerald-500/10 rounded-xl border border-emerald-400/30 flex items-center justify-center mb-6 text-emerald-400 group-hover:scale-110 transition-transform">
                   <svg
                     className="w-6 h-6"
                     fill="none"
@@ -882,16 +891,16 @@ export default function LandingPage() {
                     ></path>
                   </svg>
                 </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-3">
+                <h3 className="text-xl font-bold text-white mb-3">
                   1. Post Roles with Built-In W-2 Hiring
                 </h3>
-                <p className="text-slate-600 leading-relaxed">
-                  Set required skills, upfront pay, and 1 of 4 flexible W-2 hiring paths with $0 conversion fees. <Link href="/w2-hiring" className="text-indigo-600 underline hover:text-indigo-800 font-bold">4 W-2 Paths →</Link>
+                <p className="text-slate-300 leading-relaxed">
+                  Set required skills, upfront pay, and 1 of 4 flexible W-2 hiring paths with $0 conversion fees. <Link href="/w2-hiring" className="text-emerald-400 underline decoration-emerald-400/60 underline-offset-4 hover:text-emerald-300 font-semibold">4 W-2 Paths →</Link>
                 </p>
               </div>
 
               {/* Employer Feature 2 */}
-              <div className="p-5 sm:p-8 rounded-2xl bg-slate-50 border-2 border-slate-300 relative overflow-hidden group flex flex-col">
+              <div className="p-5 sm:p-8 rounded-2xl bg-[#0f172a] border border-slate-800 relative overflow-hidden group flex flex-col">
                 <div
                   onClick={() =>
                     setActivePreview({
@@ -902,7 +911,7 @@ export default function LandingPage() {
                       poster: '/media/ui-card-ai-fit-radar.webp',
                     })
                   }
-                  className="mb-6 -mx-1 -mt-1 rounded-xl overflow-hidden border-2 border-slate-300 bg-[#0a0f1c] shadow-sm group-hover:border-indigo-400 transition-all cursor-zoom-in relative"
+                  className="mb-6 -mx-1 -mt-1 rounded-xl overflow-hidden border border-slate-800 bg-[#0a0f1c] shadow-sm group-hover:border-sky-400/70 transition-all cursor-zoom-in relative"
                   title="Click to expand live UI preview"
                 >
                   <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-white/10">
@@ -911,7 +920,7 @@ export default function LandingPage() {
                       <span className="w-2 h-2 rounded-full bg-slate-700" />
                       <span className="w-2 h-2 rounded-full bg-slate-700" />
                     </div>
-                    <span className="text-[10px] font-mono font-bold text-indigo-400 tracking-wide">
+                    <span className="text-[10px] font-mono font-bold text-sky-400 tracking-wide">
                       SKILL-FIT MATCHING
                     </span>
                   </div>
@@ -932,7 +941,7 @@ export default function LandingPage() {
                     </span>
                   </div>
                 </div>
-                <div className="w-12 h-12 bg-white rounded-xl shadow-sm border-2 border-slate-300 flex items-center justify-center mb-6 text-indigo-600 group-hover:scale-110 transition-transform">
+                <div className="w-12 h-12 bg-sky-500/10 rounded-xl border border-sky-400/30 flex items-center justify-center mb-6 text-sky-400 group-hover:scale-110 transition-transform">
                   <svg
                     className="w-6 h-6"
                     fill="none"
@@ -947,16 +956,16 @@ export default function LandingPage() {
                     ></path>
                   </svg>
                 </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-3">
+                <h3 className="text-xl font-bold text-white mb-3">
                   2. Match by Skill &amp; Invite Directly
                 </h3>
-                <p className="text-slate-600 leading-relaxed">
-                  Invite matched pros (auto-refunded if declined) or screen external applicants with <Link href="/hiring-bridge" className="text-indigo-600 underline hover:text-indigo-800 font-bold">Verified Hiring Bridge</Link> links.
+                <p className="text-slate-300 leading-relaxed">
+                  Invite matched pros (auto-refunded if declined) or screen external applicants with <Link href="/hiring-bridge" className="text-emerald-400 underline decoration-emerald-400/60 underline-offset-4 hover:text-emerald-300 font-semibold">Verified Hiring Bridge</Link> links.
                 </p>
               </div>
 
               {/* Employer Feature 3 */}
-              <div className="p-5 sm:p-8 rounded-2xl bg-slate-50 border-2 border-slate-300 relative overflow-hidden group flex flex-col">
+              <div className="p-5 sm:p-8 rounded-2xl bg-[#0f172a] border border-slate-800 relative overflow-hidden group flex flex-col">
                 <div
                   onClick={() =>
                     setActivePreview({
@@ -967,7 +976,7 @@ export default function LandingPage() {
                       poster: '/media/ui-card-mutual-unlock.webp',
                     })
                   }
-                  className="mb-6 -mx-1 -mt-1 rounded-xl overflow-hidden border-2 border-slate-300 bg-[#0a0f1c] shadow-sm group-hover:border-indigo-400 transition-all cursor-zoom-in relative"
+                  className="mb-6 -mx-1 -mt-1 rounded-xl overflow-hidden border border-slate-800 bg-[#0a0f1c] shadow-sm group-hover:border-emerald-400/70 transition-all cursor-zoom-in relative"
                   title="Click to expand live UI preview"
                 >
                   <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-white/10">
@@ -976,7 +985,7 @@ export default function LandingPage() {
                       <span className="w-2 h-2 rounded-full bg-slate-700" />
                       <span className="w-2 h-2 rounded-full bg-slate-700" />
                     </div>
-                    <span className="text-[10px] font-mono font-bold text-indigo-400 tracking-wide">
+                    <span className="text-[10px] font-mono font-bold text-emerald-400 tracking-wide">
                       DIRECT CHAT &amp; RESUME VAULT
                     </span>
                   </div>
@@ -998,7 +1007,7 @@ export default function LandingPage() {
                   </div>
                 </div>
                 <div className="relative z-10">
-                  <div className="w-12 h-12 bg-indigo-100 rounded-xl border border-indigo-300 flex items-center justify-center mb-6 text-indigo-600 group-hover:scale-110 transition-transform">
+                  <div className="w-12 h-12 bg-emerald-500/10 rounded-xl border border-emerald-400/30 flex items-center justify-center mb-6 text-emerald-400 group-hover:scale-110 transition-transform">
                     <svg
                       className="w-6 h-6"
                       fill="none"
@@ -1013,10 +1022,10 @@ export default function LandingPage() {
                       ></path>
                     </svg>
                   </div>
-                  <h3 className="text-xl font-bold text-slate-900 mb-3">
+                  <h3 className="text-xl font-bold text-white mb-3">
                     3. Direct Messaging &amp; Team Collaboration
                   </h3>
-                  <p className="text-slate-600 leading-relaxed">
+                  <p className="text-slate-300 leading-relaxed">
                     Message inbound applicants for free, collaborate with your team, and download resumes once released.
                   </p>
                 </div>
@@ -1027,20 +1036,20 @@ export default function LandingPage() {
       </div>
 
       {/* Why Both Sides Trust Special Sauce */}
-      <section className="py-24 px-4 sm:px-6 md:px-12 bg-slate-50 border-t border-slate-300">
+      <section className="py-24 px-4 sm:px-6 md:px-12 bg-[#020617] border-t border-slate-800">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-4xl font-extrabold text-slate-900 tracking-tight">
+            <h2 className="text-4xl font-extrabold text-white tracking-tight">
               Why Both Sides Trust Special Sauce
             </h2>
-            <p className="mt-4 text-lg text-slate-500 max-w-2xl mx-auto">
+            <p className="mt-4 text-lg text-slate-400 max-w-2xl mx-auto">
               A straightforward hiring community built for real people and real businesses.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="p-5 sm:p-8 rounded-2xl bg-white border-2 border-slate-300 shadow-sm relative overflow-hidden group hover:-translate-y-1 transition-transform">
-              <div className="w-12 h-12 bg-emerald-50 rounded-xl border border-emerald-300 flex items-center justify-center mb-6 text-emerald-600">
+            <div className="p-5 sm:p-8 rounded-2xl bg-[#0f172a] border border-slate-800 shadow-sm relative overflow-hidden group hover:-translate-y-1 transition-transform">
+              <div className="w-12 h-12 bg-emerald-500/10 rounded-xl border border-emerald-400/30 flex items-center justify-center mb-6 text-emerald-400">
                 <svg
                   className="w-6 h-6"
                   fill="none"
@@ -1055,16 +1064,16 @@ export default function LandingPage() {
                   ></path>
                 </svg>
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">
+              <h3 className="text-xl font-bold text-white mb-3">
                 Verified People &amp; Real Companies
               </h3>
-              <p className="text-slate-600 leading-relaxed">
+              <p className="text-slate-300 leading-relaxed">
                 Every professional and employer verifies once—blocking bots, fake profiles, and scam listings.
               </p>
             </div>
 
-            <div className="p-5 sm:p-8 rounded-2xl bg-white border-2 border-slate-300 shadow-sm relative overflow-hidden group hover:-translate-y-1 transition-transform">
-              <div className="w-12 h-12 bg-indigo-50 rounded-xl border border-indigo-300 flex items-center justify-center mb-6 text-indigo-600">
+            <div className="p-5 sm:p-8 rounded-2xl bg-[#0f172a] border border-slate-800 shadow-sm relative overflow-hidden group hover:-translate-y-1 transition-transform">
+              <div className="w-12 h-12 bg-sky-500/10 rounded-xl border border-sky-400/30 flex items-center justify-center mb-6 text-sky-400">
                 <svg
                   className="w-6 h-6"
                   fill="none"
@@ -1079,17 +1088,17 @@ export default function LandingPage() {
                   ></path>
                 </svg>
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-3">
+              <h3 className="text-xl font-bold text-white mb-3">
                 30-Day Fresh Job Guarantee
               </h3>
-              <p className="text-slate-600 leading-relaxed">
+              <p className="text-slate-300 leading-relaxed">
                 Roles auto-close after 30 days unless renewed, and employers must stay responsive to keep unlocking talent.
               </p>
             </div>
 
-            <div className="p-5 sm:p-8 rounded-2xl bg-white border-2 border-slate-300 shadow-sm relative overflow-hidden group hover:-translate-y-1 transition-transform">
+            <div className="p-5 sm:p-8 rounded-2xl bg-[#0f172a] border border-slate-800 shadow-sm relative overflow-hidden group hover:-translate-y-1 transition-transform">
               <div className="relative z-10">
-                <div className="w-12 h-12 bg-orange-100 rounded-xl border border-orange-300 flex items-center justify-center mb-6 text-orange-600">
+                <div className="w-12 h-12 bg-emerald-500/10 rounded-xl border border-emerald-400/30 flex items-center justify-center mb-6 text-emerald-400">
                   <svg
                     className="w-6 h-6"
                     fill="none"
@@ -1104,19 +1113,19 @@ export default function LandingPage() {
                     ></path>
                   </svg>
                 </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-3">
+                <h3 className="text-xl font-bold text-white mb-3">
                   US-Based Support &amp; Fair Matching
                 </h3>
-                <p className="text-slate-600 leading-relaxed">
+                <p className="text-slate-300 leading-relaxed">
                   100% US-owned and operated with real human support—zero offshore call centers or bot loops.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="mt-14 p-5 sm:p-8 rounded-2xl bg-white border-2 border-slate-300 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="mt-14 p-5 sm:p-8 rounded-2xl bg-[#0f172a] border border-slate-800 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div className="flex items-start gap-4">
-              <div className="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-300 text-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-11 h-11 rounded-xl bg-sky-500/10 border border-sky-400/30 text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
                 <svg
                   className="w-5 h-5"
                   fill="none"
@@ -1132,10 +1141,10 @@ export default function LandingPage() {
                 </svg>
               </div>
               <div>
-                <h4 className="text-base font-extrabold text-slate-900">
+                <h4 className="text-base font-extrabold text-white">
                   Want to see how we protect your privacy and data?
                 </h4>
-                <p className="text-sm text-slate-500 mt-1">
+                <p className="text-sm text-slate-400 mt-1">
                   See how Stripe ID checks, private resume controls, and encryption protect your account.
                 </p>
               </div>
@@ -1143,7 +1152,7 @@ export default function LandingPage() {
 
             <Link
               href="/security"
-              className="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-extrabold hover:bg-indigo-600 transition-colors shadow-sm"
+              className="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0077D4] text-white text-xs sm:text-sm font-extrabold hover:bg-[#0284C7] transition-colors shadow-sm"
             >
               View Security &amp; Privacy →
             </Link>
@@ -1165,7 +1174,7 @@ export default function LandingPage() {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-5xl rounded-2xl border-2 border-slate-700 bg-[#0a0f1c] shadow-2xl overflow-hidden"
+              className="relative w-full max-w-5xl rounded-2xl border border-slate-700/90 bg-[#0a0f1c] shadow-2xl overflow-hidden"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-900 border-b border-slate-800">
                 <div className="flex items-center gap-2.5">
@@ -1215,7 +1224,7 @@ export default function LandingPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-5xl rounded-2xl border-2 border-slate-700 bg-[#0a0f1c] shadow-2xl overflow-hidden"
+            className="relative w-full max-w-5xl rounded-2xl border border-slate-700/90 bg-[#0a0f1c] shadow-2xl overflow-hidden"
           >
             <div className="flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800">
               <div>

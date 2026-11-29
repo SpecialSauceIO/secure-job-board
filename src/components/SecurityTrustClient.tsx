@@ -12,7 +12,7 @@ const DATA_BOUNDARY_COLUMNS = [
   {
     badge: "Isolated Inside Stripe",
     badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-400/35",
-    borderClass: "border-emerald-500/40",
+    borderClass: "border-slate-800",
     title: "Biometrics & Payment Vault",
     items: [
       "Driver's licenses, passports & live selfie checks",
@@ -22,8 +22,8 @@ const DATA_BOUNDARY_COLUMNS = [
   },
   {
     badge: "Encrypted on Special Sauce",
-    badgeClass: "bg-indigo-500/15 text-indigo-300 border-indigo-400/35",
-    borderClass: "border-indigo-500/40",
+    badgeClass: "bg-sky-500/15 text-sky-300 border-sky-400/35",
+    borderClass: "border-slate-800",
     title: "2-Stage Privacy & Match Vault",
     items: [
       "Private PDF resume locked until you click unlock",
@@ -33,8 +33,8 @@ const DATA_BOUNDARY_COLUMNS = [
   },
   {
     badge: "Never Stored or Sold",
-    badgeClass: "bg-amber-500/15 text-amber-300 border-amber-400/35",
-    borderClass: "border-amber-500/40",
+    badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-400/35",
+    borderClass: "border-slate-800",
     title: "Strict Zero-Resale Boundary",
     items: [
       "Zero raw ID photos or card numbers in our database",
@@ -47,8 +47,8 @@ const DATA_BOUNDARY_COLUMNS = [
 const STANDARD_PILLARS = [
   {
     badge: "1. Private Resume & Identity Vault",
-    badgeColor: "bg-indigo-500/20 text-indigo-300 border-indigo-400/40",
-    dotColor: "bg-indigo-400",
+    badgeColor: "bg-sky-500/15 text-sky-300 border-sky-400/35",
+    dotColor: "bg-sky-400",
     title: "You Decide Who Sees Your Resume",
     summary: "Your uploaded PDF resume stays locked inside your private vault. While browsing and matching, employers only see your skills, experience, certifications, and languages.",
     bullets: [
@@ -70,8 +70,8 @@ const STANDARD_PILLARS = [
   },
   {
     badge: "3. Active Protected Roles & Anti-Scraping",
-    badgeColor: "bg-amber-500/20 text-amber-300 border-amber-400/40",
-    dotColor: "bg-amber-400",
+    badgeColor: "bg-emerald-500/15 text-emerald-300 border-emerald-400/35",
+    dotColor: "bg-emerald-400",
     title: "No Ghost Listings or Bulk Resume Scraping",
     summary: "Legacy hiring sites let stale postings sit for months. Special Sauce keeps every Protected Role and connection accountable:",
     bullets: [
@@ -95,9 +95,9 @@ const STANDARD_PILLARS = [
 
 const TECHNICAL_PILLARS = [
   {
-    badge: "1. Intro/Convo Identity & Resume Vault",
-    badgeColor: "bg-indigo-500/20 text-indigo-300 border-indigo-400/40",
-    dotColor: "bg-indigo-400",
+    badge: "1. 2-Stage Privacy & Resume Vault",
+    badgeColor: "bg-sky-500/15 text-sky-300 border-sky-400/35",
+    dotColor: "bg-sky-400",
     title: "Staged Disclosure & Ephemeral Signed Resume URLs",
     summary: "Your uploaded PDF resume stays locked inside a private, non-public Supabase Storage bucket protected by PostgreSQL Row-Level Security (RLS). During discovery, employers only query your anonymized skill, tenure, certification, and language matrix.",
     bullets: [
@@ -118,8 +118,8 @@ const TECHNICAL_PILLARS = [
   },
   {
     badge: "3. Anti-Harvesting & Freshness Guardrails",
-    badgeColor: "bg-amber-500/20 text-amber-300 border-amber-400/40",
-    dotColor: "bg-amber-400",
+    badgeColor: "bg-emerald-500/15 text-emerald-300 border-emerald-400/35",
+    dotColor: "bg-emerald-400",
     title: "30-Day TTL Job Expiry & 5-Unlock Anti-Scraping Ceiling",
     summary: "Traditional job boards reward 6-month-old ghost jobs and automated bulk resume scraping. Special Sauce enforces deterministic state-machine guardrails:",
     bullets: [
@@ -210,17 +210,17 @@ export function SecurityTrustClient() {
 
   return (
     <>
-      <section className="bg-slate-900 text-white py-12 sm:py-16 px-4 sm:px-6 md:px-12 border-b border-slate-800">
+      <section className="bg-[#0b1220] text-white py-12 sm:py-16 px-4 sm:px-6 md:px-12 border-b border-slate-800">
         <div className="max-w-6xl mx-auto space-y-6">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs sm:text-sm font-extrabold uppercase tracking-wider w-fit">
               {mode === "standard" ? "Security & Privacy" : "Security & Trust Architecture (Technical Specs)"}
             </div>
-            <div role="tablist" aria-label="Security explanation depth" className="inline-flex items-center p-1.5 rounded-xl bg-slate-950 border border-slate-700/80 shadow-inner w-full sm:w-auto">
+            <div role="tablist" aria-label="Security explanation depth" className="inline-flex items-center p-1.5 rounded-xl bg-[#020617] border border-slate-800 shadow-inner w-full sm:w-auto">
               <button type="button" role="tab" aria-selected={mode === "standard"} onClick={() => handleModeChange("standard")} className={"flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer " + (mode === "standard" ? "bg-emerald-500 text-slate-950 shadow-sm" : "text-slate-300 hover:text-white")}>
                 Standard Overview
               </button>
-              <button type="button" role="tab" aria-selected={mode === "technical"} onClick={() => handleModeChange("technical")} className={"flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer " + (mode === "technical" ? "bg-indigo-500 text-white shadow-sm" : "text-slate-300 hover:text-white")}>
+              <button type="button" role="tab" aria-selected={mode === "technical"} onClick={() => handleModeChange("technical")} className={"flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer " + (mode === "technical" ? "bg-[#0077D4] text-white shadow-sm" : "text-slate-300 hover:text-white")}>
                 Technical Specs & Cryptography
               </button>
             </div>
@@ -238,7 +238,7 @@ export function SecurityTrustClient() {
             ) : (
               <>
                 <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
-                  How Special Sauce Works <span className="text-indigo-400">Under the Hood</span>
+                  How Special Sauce Works <span className="text-sky-400">Under the Hood</span>
                 </h2>
                 <p className="text-slate-100 text-base sm:text-xl leading-relaxed max-w-3xl">
                   Full technical documentation covering our AES-256 storage encryption, TLS 1.3 transport security, Stripe Identity biometric isolation, PostgreSQL Row-Level Security (RLS), and anti-scraping guardrails.
@@ -298,7 +298,7 @@ export function SecurityTrustClient() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {pillars.map((pillar, i) => (
-            <div key={mode + "-" + i} className="bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-700 shadow-lg flex flex-col justify-between space-y-5">
+            <div key={mode + "-" + i} className="bg-[#0f172a] p-6 sm:p-8 rounded-2xl border border-slate-800 shadow-lg flex flex-col justify-between space-y-5">
               <div className="space-y-4">
                 <span className={"inline-block px-3 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider border " + pillar.badgeColor}>
                   {pillar.badge}
@@ -319,9 +319,9 @@ export function SecurityTrustClient() {
         </div>
 
         {mode === "technical" && (
-          <div className="bg-slate-900 text-white p-6 sm:p-8 rounded-2xl border border-indigo-500/40 shadow-lg space-y-6">
+          <div className="bg-[#0b1220] text-white p-6 sm:p-8 rounded-2xl border border-slate-800 shadow-lg space-y-6">
             <div className="space-y-2">
-              <span className="inline-block px-3 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 text-xs font-extrabold uppercase tracking-wider">
+              <span className="inline-block px-3 py-1 rounded-lg bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-extrabold uppercase tracking-wider">
                 Cryptographic & Infrastructure Specification Matrix
               </span>
               <h2 className="text-xl sm:text-2xl font-extrabold text-white">
@@ -361,7 +361,7 @@ export function SecurityTrustClient() {
                     Copy-Paste Technical Security, Cryptography & Stripe Compliance Brief
                   </h3>
                 </div>
-                <button type="button" onClick={handleCopyBrief} className={"px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-colors shrink-0 cursor-pointer " + (copiedBrief ? "bg-emerald-500 text-slate-950" : "bg-indigo-600 text-white hover:bg-indigo-500")}>
+                <button type="button" onClick={handleCopyBrief} className={"px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-colors shrink-0 cursor-pointer " + (copiedBrief ? "bg-emerald-500 text-slate-950" : "bg-[#0077D4] text-white hover:bg-sky-500")}>
                   {copiedBrief ? "Copied Technical Security Brief" : "Copy Technical Security Brief"}
                 </button>
               </div>
@@ -372,7 +372,7 @@ export function SecurityTrustClient() {
           </div>
         )}
 
-        <div className="bg-slate-900 text-white p-6 sm:p-8 rounded-2xl border border-slate-700 space-y-4 shadow-lg">
+        <div className="bg-[#0b1220] text-white p-6 sm:p-8 rounded-2xl border border-slate-800 space-y-4 shadow-lg">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             {mode === "standard" ? (
               <div className="space-y-2">
@@ -386,7 +386,7 @@ export function SecurityTrustClient() {
                   All platform traffic and stored files are encrypted end-to-end. Payments and ID checks are handled directly inside Stripe’s certified vault, and your private resumes are never sold or used to train public AI models.
                 </p>
                 <div className="pt-2">
-                  <button type="button" onClick={() => handleModeChange("technical")} className="text-xs sm:text-sm font-extrabold text-indigo-300 hover:text-indigo-200 underline underline-offset-4 cursor-pointer">
+                  <button type="button" onClick={() => handleModeChange("technical")} className="text-xs sm:text-sm font-extrabold text-sky-300 hover:text-sky-200 underline underline-offset-4 cursor-pointer">
                     Need AES-256, TLS 1.3, and RLS architectural specs? Switch to Technical Specs view →
                   </button>
                 </div>
@@ -417,7 +417,7 @@ export function SecurityTrustClient() {
           </div>
         </div>
 
-        <div className="bg-slate-900 p-6 sm:p-8 rounded-2xl border border-slate-700 flex flex-col gap-6 shadow-lg">
+        <div className="bg-[#0b1220] p-6 sm:p-8 rounded-2xl border border-slate-800 flex flex-col gap-6 shadow-lg">
           <div className="space-y-2 max-w-4xl">
             <h3 className="text-xl sm:text-2xl font-extrabold text-white">
               Join the World's First Secured Workforce Ecosystem™
@@ -430,11 +430,11 @@ export function SecurityTrustClient() {
             <Link href="/signup/employer" className="px-5 py-3 rounded-xl bg-emerald-600 text-white text-sm font-extrabold text-center hover:bg-emerald-500 transition-colors">
               Join as Employer ($25) →
             </Link>
-            <Link href="/signup/professional" className="px-5 py-3 rounded-xl bg-indigo-600 text-white text-sm font-extrabold text-center hover:bg-indigo-500 transition-colors">
+            <Link href="/signup/professional" className="px-5 py-3 rounded-xl bg-[#0077D4] text-white text-sm font-extrabold text-center hover:bg-sky-500 transition-colors">
               Join as Professional ($5) →
             </Link>
-            <Link href="/pricing" className="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-black text-center transition-colors">
-              ★ View Plans & Pricing
+            <Link href="/pricing" className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white border border-slate-700 text-sm font-extrabold text-center transition-colors">
+              View Plans & Pricing →
             </Link>
           </div>
         </div>

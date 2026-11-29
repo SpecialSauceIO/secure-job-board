@@ -20,8 +20,8 @@ const FOUR_HIRING_TRACKS: ReadonlyArray<FlowTrack> = [
     badge: "Path 1 • Internal Payroll",
     title: "Full-Time Direct Hire",
     subtitle: "Hire Directly Onto Your Company Staff",
-    borderClass: "border-emerald-500/50",
-    badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-400/35",
+    borderClass: "border-slate-800",
+    badgeClass: "bg-slate-800/90 text-slate-200 border-slate-700",
     dotClass: "bg-emerald-400",
     footerBadge: "$0 Placement Commission • $0 EOR Fee",
     footerClass: "text-emerald-300 border-emerald-500/30 bg-emerald-500/10",
@@ -45,11 +45,11 @@ const FOUR_HIRING_TRACKS: ReadonlyArray<FlowTrack> = [
     badge: "Path 2 • Built-In W-2 EOR",
     title: "W-2 Contract-to-Hire",
     subtitle: "1–12 Mo Live Ramp + $0 Conversion",
-    borderClass: "border-amber-500/50",
-    badgeClass: "bg-amber-500/15 text-amber-300 border-amber-400/35",
-    dotClass: "bg-amber-400",
+    borderClass: "border-emerald-500/60",
+    badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-400/35",
+    dotClass: "bg-emerald-400",
     footerBadge: "Net-30 Funded • $0 Conversion Anytime",
-    footerClass: "text-amber-300 border-amber-500/30 bg-amber-500/10",
+    footerClass: "text-emerald-300 border-emerald-500/30 bg-emerald-500/10",
     steps: [
       {
         label: "1. Launch W-2 EOR Onboarding",
@@ -70,11 +70,11 @@ const FOUR_HIRING_TRACKS: ReadonlyArray<FlowTrack> = [
     badge: "Path 3 • Built-In W-2 EOR",
     title: "Limited W-2 Contract",
     subtitle: "Fixed-Term Project or Seasonal Surge",
-    borderClass: "border-sky-500/50",
+    borderClass: "border-slate-800",
     badgeClass: "bg-sky-500/15 text-sky-300 border-sky-400/35",
     dotClass: "bg-sky-400",
     footerBadge: "1–12 Mos • Extend or Convert ($0)",
-    footerClass: "text-sky-300 border-sky-500/30 bg-sky-500/10",
+    footerClass: "text-slate-200 border-slate-700 bg-slate-800/70",
     steps: [
       {
         label: "1. Launch W-2 EOR Onboarding",
@@ -95,11 +95,11 @@ const FOUR_HIRING_TRACKS: ReadonlyArray<FlowTrack> = [
     badge: "Path 4 • Built-In W-2 EOR",
     title: "Indefinite W-2 Contract",
     subtitle: "Open-Ended Ongoing Assignment",
-    borderClass: "border-indigo-500/50",
-    badgeClass: "bg-indigo-500/15 text-indigo-300 border-indigo-400/35",
-    dotClass: "bg-indigo-400",
+    borderClass: "border-slate-800",
+    badgeClass: "bg-sky-500/15 text-sky-300 border-sky-400/35",
+    dotClass: "bg-sky-400",
     footerBadge: "No End Date • $0 Conversion Option",
-    footerClass: "text-indigo-300 border-indigo-500/30 bg-indigo-500/10",
+    footerClass: "text-slate-200 border-slate-700 bg-slate-800/70",
     steps: [
       {
         label: "1. Launch W-2 EOR Onboarding",
@@ -170,8 +170,8 @@ export function HiringTracksFlowchart({
           <div className="flex justify-center text-emerald-400" aria-hidden="true">
             <svg className="w-6 h-6 rotate-90 md:rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 12h14m-6-6l6 6-6 6" /></svg>
           </div>
-          <div className="rounded-xl bg-slate-900 border border-amber-500/40 p-4 space-y-1">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300 block">Step C • Branch Into 1 of 4 Paths</span>
+          <div className="rounded-xl bg-slate-900 border border-emerald-500/40 p-4 space-y-1">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300 block">Step C • Branch Into 1 of 4 Paths</span>
             <p className="text-sm font-extrabold text-white">Direct Payroll or Built-In W-2 EOR</p>
             <p className="text-xs text-slate-300 leading-relaxed">Pick the exact employment structure each role needs right inside your portal.</p>
           </div>
@@ -179,7 +179,7 @@ export function HiringTracksFlowchart({
       </div>
 
       <div className="flex flex-col items-center gap-2" aria-hidden="true">
-        <div className="w-0.5 h-5 bg-gradient-to-b from-amber-400 to-emerald-400" />
+        <div className="w-0.5 h-5 bg-gradient-to-b from-sky-400 to-emerald-400" />
         <div className="px-4 py-1 rounded-full bg-slate-900 border border-slate-700 text-xs font-extrabold uppercase tracking-wider text-slate-200 text-center">
           Choose Your Hiring Methodology Below (Paths 2, 3 &amp; 4 Include Full W-2 Employer of Record)
         </div>
@@ -187,7 +187,7 @@ export function HiringTracksFlowchart({
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
         {FOUR_HIRING_TRACKS.map((track) => (
-          <div key={track.id} className={`rounded-2xl bg-slate-900 border-2 ${track.borderClass} p-5 flex flex-col justify-between space-y-5 shadow-md`}>
+          <div key={track.id} className={`rounded-2xl bg-slate-900 border ${track.borderClass} p-5 flex flex-col justify-between space-y-5 shadow-md`}>
             <div className="space-y-4">
               <div className="space-y-2">
                 <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-extrabold uppercase tracking-wider ${track.badgeClass}`}>
@@ -221,7 +221,7 @@ export function HiringTracksFlowchart({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
         <div className="rounded-2xl bg-slate-950 border border-slate-800 p-6 space-y-4">
           <div className="space-y-1.5">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300 block">Commission-Free W-2 Billing • Clear Rate Logic</span>
+            <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400 block">Commission-Free W-2 Billing • Clear Rate Logic</span>
             <h3 className="text-lg sm:text-xl font-black text-white">Why Our W-2 Rate Beats Traditional Agencies Without Cutting Corners</h3>
           </div>
           <p className="text-sm text-slate-200 leading-relaxed">
@@ -233,9 +233,9 @@ export function HiringTracksFlowchart({
               <p className="text-xs sm:text-sm font-black text-white">Preferred W-2 Rate</p>
               <p className="text-xs text-slate-300">$0 conversion fee</p>
             </div>
-            <div className="rounded-xl bg-slate-900 border border-indigo-500/50 p-3.5 space-y-1">
-              <span className="text-xs font-extrabold text-indigo-300 block">Growth ($599/mo)</span>
-              <p className="text-xs sm:text-sm font-black text-amber-300">-1% W-2 Discount</p>
+            <div className="rounded-xl bg-slate-900 border border-sky-500/45 p-3.5 space-y-1">
+              <span className="text-xs font-extrabold text-sky-300 block">Growth ($599/mo)</span>
+              <p className="text-xs sm:text-sm font-black text-emerald-300">-1% W-2 Discount</p>
               <p className="text-xs text-slate-300">Automatic rate reduction</p>
             </div>
             <div className="rounded-xl bg-slate-900 border border-emerald-500/50 p-3.5 space-y-1">
@@ -271,12 +271,12 @@ export default function W2HiringGuideView({
     <div className="space-y-8 sm:space-y-10">
       <section className="bg-slate-900 text-white rounded-3xl border border-slate-800 p-6 sm:p-10 space-y-6 shadow-lg">
         <div className="space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold uppercase tracking-wider w-fit">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold uppercase tracking-wider w-fit">
             Built-In U.S. W-2 Hiring • Included Across Employer Plans
           </div>
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight text-white max-w-4xl">
             Hire Full-Time or On Built-In W-2—With{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-amber-300">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-emerald-400">
               Net-30 Billing &amp; $0 Conversion Fees.
             </span>
           </h1>
@@ -290,7 +290,7 @@ export default function W2HiringGuideView({
             <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold">
               ✓ $0 Conversion Fee Anytime
             </span>
-            <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-extrabold">
+            <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold">
               ✓ 100% Funded Net-30 Billing
             </span>
             <span className="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-extrabold">
@@ -319,7 +319,7 @@ export default function W2HiringGuideView({
 
       <section className="rounded-3xl bg-slate-900 text-white border border-slate-800 p-6 sm:p-9 space-y-6 shadow-lg">
         <div className="space-y-1.5">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
             Commission-Free W-2 Economics
           </p>
           <h2 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight">
@@ -359,9 +359,9 @@ export default function W2HiringGuideView({
             <p className="text-base font-black text-white">Preferred W-2 Rate</p>
             <p className="text-xs text-slate-300">2 Active Roles • $0 conversion</p>
           </div>
-          <div className="rounded-2xl bg-[#101833] border border-indigo-500/50 p-4 space-y-1">
-            <span className="text-xs font-extrabold text-indigo-300 block">Growth • $599/mo</span>
-            <p className="text-base font-black text-amber-300">-1% W-2 Discount</p>
+          <div className="rounded-2xl bg-[#0b1829] border border-sky-500/45 p-4 space-y-1">
+            <span className="text-xs font-extrabold text-sky-300 block">Growth • $599/mo</span>
+            <p className="text-base font-black text-emerald-300">-1% W-2 Discount</p>
             <p className="text-xs text-slate-200">5 Active Roles • Automatic rate cut</p>
           </div>
           <div className="rounded-2xl bg-[#08201b] border border-emerald-500/50 p-4 space-y-1">
@@ -393,12 +393,12 @@ export default function W2HiringGuideView({
             <p className="text-xs text-slate-300 leading-relaxed">Employer FICA, FUTA/SUTA, multi-state filings, Workers' Comp, and year-end W-2s.</p>
           </div>
           <div className="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 space-y-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300 block">03 • Funded Cashflow</span>
+            <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400 block">03 • Funded Cashflow</span>
             <p className="text-sm font-black text-white">Scheduled Pay + Net-30 Invoice</p>
             <p className="text-xs text-slate-300 leading-relaxed">Professionals get paid on schedule while your team pays one consolidated Net-30 bill.</p>
           </div>
           <div className="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 space-y-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-300 block">04 • Clean Closeout</span>
+            <span className="text-xs font-extrabold uppercase tracking-wider text-sky-400 block">04 • Clean Closeout</span>
             <p className="text-sm font-black text-white">$0 Convert or Gear Return Gate</p>
             <p className="text-xs text-slate-300 leading-relaxed">Move talent onto internal staff for $0 or track company laptop returns at wrap-up.</p>
           </div>

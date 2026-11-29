@@ -11,7 +11,7 @@ export const metadata = {
 
 export default function W2HiringPublicPage() {
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#060b16] font-sans selection:bg-emerald-500/30 selection:text-white flex flex-col justify-between">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#020617] font-sans selection:bg-emerald-500/30 selection:text-white flex flex-col justify-between">
       <PublicHeader />
       <main className="flex-1 py-8 sm:py-12 px-4 sm:px-6 md:px-12">
         <div className="max-w-6xl mx-auto">

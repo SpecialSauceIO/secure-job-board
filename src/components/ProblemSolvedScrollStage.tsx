@@ -145,13 +145,13 @@ export function ProblemSolvedScrollStage() {
   }
 
   const strikeCardClass = (idx: number) => {
-    if (activeStage < idx) return 'border-slate-800 bg-[#0b1222]'
-    return 'border-orange-500/75 bg-[#170f16] shadow-[0_0_36px_rgba(249,115,22,0.20)]'
+    if (activeStage < idx) return 'border-slate-800 bg-[#0b1220]'
+    return 'border-rose-500/55 bg-[#130d16] shadow-[0_0_32px_rgba(244,63,94,0.16)]'
   }
 
   const strikeBadgeClass = (idx: number) => {
     if (activeStage < idx) return 'bg-slate-900 text-slate-500 border-slate-800'
-    return 'bg-orange-500/20 text-orange-300 border-orange-400/50'
+    return 'bg-rose-500/15 text-rose-300 border-rose-400/40'
   }
 
   return (
@@ -170,8 +170,8 @@ export function ProblemSolvedScrollStage() {
             style={{
               background:
                 activeStage >= 1
-                  ? 'radial-gradient(circle at 30% 54%, rgba(16,185,129,0.14) 0%, transparent 48%), radial-gradient(circle at 72% 54%, rgba(249,115,22,0.14) 0%, transparent 52%)'
-                  : 'radial-gradient(circle at 50% 54%, rgba(16,185,129,0.16) 0%, rgba(56,189,248,0.07) 42%, transparent 70%)',
+                  ? 'radial-gradient(circle at 30% 54%, rgba(16,185,129,0.14) 0%, transparent 48%), radial-gradient(circle at 72% 54%, rgba(14,165,233,0.10) 0%, transparent 52%)'
+                  : 'radial-gradient(circle at 50% 54%, rgba(16,185,129,0.15) 0%, rgba(56,189,248,0.07) 42%, transparent 70%)',
             }}
           />
 
@@ -179,7 +179,7 @@ export function ProblemSolvedScrollStage() {
             <div className="text-center mb-10 sm:mb-14">
               <h2 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white">
                 Problem{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FB923C] via-[#F97316] to-emerald-400">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-emerald-400">
                   Solved.
                 </span>
               </h2>
@@ -192,7 +192,7 @@ export function ProblemSolvedScrollStage() {
               >
                 <div
                   ref={beamFillRef}
-                  className="h-full w-full origin-left rounded-full bg-gradient-to-r from-emerald-400 via-sky-400 to-[#F97316] will-change-transform"
+                  className="h-full w-full origin-left rounded-full bg-gradient-to-r from-emerald-400 via-sky-400 to-rose-400 will-change-transform"
                   style={{ transform: 'scaleX(0)' }}
                 />
               </div>
@@ -278,7 +278,7 @@ export function ProblemSolvedScrollStage() {
                           y1="18"
                           x2="78"
                           y2="78"
-                          stroke="#f97316"
+                          stroke="#fb7185"
                           strokeWidth="6"
                           strokeLinecap="round"
                           strokeDasharray="92"
@@ -337,7 +337,7 @@ export function ProblemSolvedScrollStage() {
                           y1="18"
                           x2="78"
                           y2="78"
-                          stroke="#f97316"
+                          stroke="#fb7185"
                           strokeWidth="6"
                           strokeLinecap="round"
                           strokeDasharray="92"
@@ -396,7 +396,7 @@ export function ProblemSolvedScrollStage() {
                           y1="18"
                           x2="78"
                           y2="78"
-                          stroke="#f97316"
+                          stroke="#fb7185"
                           strokeWidth="6"
                           strokeLinecap="round"
                           strokeDasharray="92"

@@ -35,14 +35,14 @@ const INSTITUTIONAL_PILLARS = [
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-slate-50 font-sans selection:bg-indigo-100 selection:text-indigo-900 flex flex-col justify-between">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#020617] font-sans selection:bg-sky-500/30 selection:text-white flex flex-col justify-between">
       <PublicHeader />
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="bg-slate-900 text-white py-14 sm:py-20 px-4 sm:px-6 md:px-12 border-b border-slate-800">
+        <section className="bg-[#0b1220] text-white py-14 sm:py-20 px-4 sm:px-6 md:px-12 border-b border-slate-800">
           <div className="max-w-5xl mx-auto space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 text-xs sm:text-sm font-extrabold uppercase tracking-wider w-fit">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs sm:text-sm font-extrabold uppercase tracking-wider w-fit">
               About Special Sauce • Secured Workforce Ecosystem
             </div>
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight text-white">
@@ -57,9 +57,9 @@ export default function AboutPage() {
         {/* Visual Contrast: The Old Way vs. Special Sauce */}
         <section className="py-12 sm:py-16 px-4 sm:px-6 md:px-12">
           <div className="max-w-5xl mx-auto space-y-12">
-            <div className="bg-slate-900 text-white rounded-2xl border border-slate-700 shadow-lg p-6 sm:p-10 space-y-6">
+            <div className="bg-[#0f172a] text-white rounded-2xl border border-slate-800 shadow-lg p-6 sm:p-10 space-y-6">
               <div className="space-y-2">
-                <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-300">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-sky-400">
                   Why Special Sauce Exists
                 </p>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
@@ -96,7 +96,7 @@ export default function AboutPage() {
             </div>
 
             {/* $5 / $25 Verification & 100% Credit Split */}
-            <div className="bg-slate-900 text-white rounded-2xl border border-slate-800 p-6 sm:p-10 space-y-6 shadow-sm">
+            <div className="bg-[#0f172a] text-white rounded-2xl border border-slate-800 p-6 sm:p-10 space-y-6 shadow-sm">
               <div className="space-y-2">
                 <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
                   Front-Door Protection • 100% Credited Back
@@ -113,7 +113,7 @@ export default function AboutPage() {
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/80">
                       <h3 className="text-lg font-extrabold text-white">For Professionals</h3>
-                      <span className="px-2.5 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/35 text-xs font-extrabold text-indigo-300">
+                      <span className="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/35 text-xs font-extrabold text-sky-300">
                         $5 One-Time • $0/mo Explorer
                       </span>
                     </div>
@@ -151,10 +151,10 @@ export default function AboutPage() {
             {/* Institutional Trust Grid */}
             <div className="space-y-6">
               <div className="space-y-2">
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
                   Institutional Standards &amp; Accountability
                 </h2>
-                <p className="text-slate-600 text-base">
+                <p className="text-slate-400 text-base">
                   We practice the same privacy discipline we build for our members—putting verified corporate governance, regulated security infrastructure, and transparent rules ahead of hype.
                 </p>
               </div>
@@ -162,9 +162,9 @@ export default function AboutPage() {
                 {INSTITUTIONAL_PILLARS.map((item) => (
                   <div
                     key={item.title}
-                    className="bg-slate-900 text-white rounded-2xl border border-slate-700 p-6 sm:p-8 shadow-lg space-y-4"
+                    className="bg-[#0f172a] text-white rounded-2xl border border-slate-800 p-6 sm:p-8 shadow-lg space-y-4"
                   >
-                    <span className="inline-block px-3 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-400/40 text-xs font-extrabold uppercase tracking-wider">
+                    <span className="inline-block px-3 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-400/35 text-xs font-extrabold uppercase tracking-wider">
                       {item.badge}
                     </span>
                     <h3 className="text-lg sm:text-xl font-extrabold text-white">
@@ -179,7 +179,7 @@ export default function AboutPage() {
             </div>
 
             {/* Corporate & Contact Verification Card */}
-            <div className="bg-slate-900 text-white rounded-2xl border border-slate-700 p-6 sm:p-8 shadow-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+            <div className="bg-[#0f172a] text-white rounded-2xl border border-slate-800 p-6 sm:p-8 shadow-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
               <div className="space-y-2 max-w-2xl">
                 <h2 className="text-xl sm:text-2xl font-extrabold text-white">
                   Verified Corporate Headquarters &amp; Inquiries
@@ -190,7 +190,7 @@ export default function AboutPage() {
                   located at {LEGAL_CONFIG.legalEntityAddress}. For press, partnership, or general inquiries, reach our U.S. team at{" "}
                   <a
                     href={`mailto:${LEGAL_CONFIG.supportEmail}`}
-                    className="font-bold text-indigo-400 hover:text-indigo-300 underline underline-offset-4"
+                    className="font-bold text-sky-400 hover:text-sky-300 underline underline-offset-4"
                   >
                     {LEGAL_CONFIG.supportEmail}
                   </a>
@@ -206,7 +206,7 @@ export default function AboutPage() {
                 </Link>
                 <Link
                   href="/signup"
-                  className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-xs transition-colors"
+                  className="px-5 py-3 rounded-xl bg-[#0077D4] hover:bg-[#0284C7] text-white text-sm font-extrabold shadow-xs transition-colors"
                 >
                   Get Verified →
                 </Link>

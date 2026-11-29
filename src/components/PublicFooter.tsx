@@ -21,7 +21,7 @@ export function PublicFooter() {
                 className="h-11 sm:h-12 w-auto object-contain"
               />
             </Link>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-300/90">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-sky-400/90">
               THE WORLD&apos;S FIRST SECURED WORKFORCE ECOSYSTEM™
             </p>
             <div className="text-sm text-slate-400 leading-relaxed space-y-1 pt-1">
@@ -88,7 +88,7 @@ export function PublicFooter() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/signup/professional" className="text-indigo-400 hover:text-indigo-300 transition-colors">
+                  <Link href="/signup/professional" className="text-sky-400 hover:text-sky-300 transition-colors">
                     Start Explorer ($5)
                   </Link>
                 </li>

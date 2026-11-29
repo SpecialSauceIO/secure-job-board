@@ -86,9 +86,9 @@ Special Sauce never stores government ID images, verification selfies, credit ca
 }
 
 export const TECHNICAL_SECURITY_ARCHITECTURE_DATA = {
-  title: "Data Security, Intro/Convo Identity Vault & Stripe Architecture (Technical Specs)",
+  title: "Data Security, 2-Stage Privacy Vault & Stripe Architecture (Technical Specs)",
   subtitle:
-    "Special Sauce is engineered on a Zero-ID-Storage and Anti-Harvesting architecture. Biometric identity documents and payment credentials for both Professionals and Employer Admins are vaulted exclusively by Stripe (PCI-DSS Level 1 / SOC 2 Type II), while professional resumes and direct contact details remain locked behind our PostgreSQL RLS Intro/Convo Identity Vault until explicitly released.",
+    "Special Sauce is engineered on a Zero-ID-Storage and Anti-Harvesting architecture. Biometric identity documents and payment credentials for both Professionals and Employer Admins are vaulted exclusively by Stripe (PCI-DSS Level 1 / SOC 2 Type II), while professional resumes and direct contact details remain locked behind our PostgreSQL RLS 2-Stage Privacy Vault until explicitly released.",
   stripeVaultItems: [
     {
       title: "Government IDs & Passports (Stripe Identity TLS 1.3 + AES-256)",
@@ -108,7 +108,7 @@ export const TECHNICAL_SECURITY_ARCHITECTURE_DATA = {
   ],
   platformStoredItems: [
     {
-      title: "Staged Intro/Convo Vault & 1-Hour Signed Resume URLs (RLS + AES-256)",
+      title: "2-Stage Privacy Vault & 1-Hour Signed Resume URLs (RLS + AES-256)",
       detail:
         "Uploaded PDF resumes reside in a non-public, AES-256 encrypted Supabase Storage bucket governed by strict PostgreSQL Row-Level Security (RLS). In The Introduction, private chat opens showing only First Name + Last Initial. In The Conversation, clicking \u201cRelease Resume & Contact Vault\u201d generates a 1-hour (3,600s TTL) cryptographically signed PDF URL.",
     },
@@ -147,7 +147,7 @@ SPECIAL SAUCE \u2014 TECHNICAL SECURITY, CRYPTOGRAPHY & STRIPE COMPLIANCE BRIEF
 - Pillar 2 (US Tax Entity Attestation): 9-digit IRS Federal Tax ID (EIN) and State of Incorporation officer attestation.
 - Pillar 3 (Admin Biometric ID): 1-time Stripe Identity photo ID & live selfie verification for the Employer Account Admin.
 
-4. INTRO/CONVO IDENTITY VAULT, RLS & ANTI-SCRAPING GUARDRAILS:
+4. 2-STAGE PRIVACY VAULT, RLS & ANTI-SCRAPING GUARDRAILS:
 - The Introduction (Encrypted Thread Unlock): Reveals the employer\u2019s verified company name/domain and the professional\u2019s First Name + Last Initial inside an encrypted thread (Ref: SS-XXXXXXXX) while keeping raw email, phone, and PDF resume locked behind PostgreSQL Row-Level Security (RLS).
 - The Conversation (Professional-Controlled Release): Generates a 1-hour (3,600s TTL) cryptographically signed PDF resume link only when the professional clicks Release Resume & Contact Vault.
 - Anti-Scraping Guardrails: 30-day automatic job listing TTL and a hard 5-unlock anti-scraping ceiling on unmessaged threads.
@@ -279,7 +279,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Why do I verify my ID, and is my government ID stored on Special Sauce?',
     answer:
-      'A one-time ID check keeps bots, fake profiles, and scammers off the platform so every connection is human-to-human. Your photo ID and selfie are processed directly by Stripe Identity and are never stored on Special Sauce servers. (For full technical security specifications, open the Intro/Convo Vault & Stripe Security tab and select Technical Specs & Cryptography.)',
+      'A one-time ID check keeps bots, fake profiles, and scammers off the platform so every connection is human-to-human. Your photo ID and selfie are processed directly by Stripe Identity and are never stored on Special Sauce servers. (For full technical security specifications, open the 2-Stage Privacy Vault & Stripe Security view and select Technical Specs & Cryptography.)',
   },
   {
     id: 'c2',

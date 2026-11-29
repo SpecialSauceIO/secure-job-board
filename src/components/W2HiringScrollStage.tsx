@@ -42,11 +42,11 @@ const HIRING_PATHS: ReadonlyArray<HiringPathStage> = [
     title: "W-2 Contract-to-Hire",
     shortLabel: "Contract-to-Hire",
     subtitle: "1–12 month paid W-2 ramp with $0 conversion",
-    accentHex: "#f59e0b",
-    pillClass: "bg-amber-500/15 text-amber-300 border-amber-400/40",
-    cardActiveClass: "border-amber-400 bg-amber-500/10 shadow-[0_0_24px_rgba(245,158,11,0.18)]",
+    accentHex: "#10b981",
+    pillClass: "bg-emerald-500/15 text-emerald-300 border-emerald-400/40",
+    cardActiveClass: "border-emerald-400 bg-emerald-500/10 shadow-[0_0_24px_rgba(16,185,129,0.18)]",
     footerBadge: "Net-30 Funded • $0 Conversion Anytime",
-    footerClass: "bg-amber-500/15 border-amber-400/35 text-amber-300",
+    footerClass: "bg-emerald-500/15 border-emerald-400/35 text-emerald-300",
     nodeX: 280,
     steps: [
       { title: "Digital W-2 Start", detail: "Form I-9, W-4, direct deposit, taxes, and Workers' Comp handled." },
@@ -78,11 +78,11 @@ const HIRING_PATHS: ReadonlyArray<HiringPathStage> = [
     title: "Indefinite W-2 Contract",
     shortLabel: "Indefinite W-2",
     subtitle: "Open-ended assignment in any U.S. state",
-    accentHex: "#818cf8",
-    pillClass: "bg-indigo-500/15 text-indigo-300 border-indigo-400/40",
-    cardActiveClass: "border-indigo-400 bg-indigo-500/10 shadow-[0_0_24px_rgba(129,140,248,0.18)]",
+    accentHex: "#38bdf8",
+    pillClass: "bg-sky-500/15 text-sky-300 border-sky-400/40",
+    cardActiveClass: "border-sky-400 bg-sky-500/10 shadow-[0_0_24px_rgba(56,189,248,0.18)]",
     footerBadge: "No End Date • $0 Conversion Option",
-    footerClass: "bg-indigo-500/15 border-indigo-400/35 text-indigo-300",
+    footerClass: "bg-sky-500/15 border-sky-400/35 text-sky-300",
     nodeX: 620,
     steps: [
       { title: "Any-State W-2 Start", detail: "Hire in any U.S. state without opening state payroll tax accounts." },
@@ -235,7 +235,7 @@ export function W2HiringScrollStage() {
           <div className="h-1.5 w-full rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
             <div
               ref={beamFillRef}
-              className="h-full w-full origin-left bg-gradient-to-r from-emerald-400 via-amber-400 to-indigo-400 will-change-transform"
+              className="h-full w-full origin-left bg-gradient-to-r from-emerald-400 via-sky-400 to-sky-300 will-change-transform"
               style={{ transform: "scaleX(0.08)" }}
             />
           </div>

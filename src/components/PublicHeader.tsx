@@ -77,7 +77,7 @@ export function PublicHeader({
       ref={navRef}
       className={`${
         fixed ? 'fixed top-0 left-0 right-0' : 'sticky top-0'
-      } z-40 bg-white/90 backdrop-blur-md border-b border-slate-300`}
+      } z-40 bg-[#070d1f]/90 backdrop-blur-md border-b border-slate-800/90`}
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 md:px-10 h-20 sm:h-24 flex items-center justify-between gap-3">
         {/* LEFT: Clickable Full-Size Logo */}
@@ -98,11 +98,11 @@ export function PublicHeader({
 
         {/* CENTERED IN AVAILABLE SPACE: Tagline (Desktop xl+) */}
         <div className="hidden xl:flex items-center justify-center gap-3 mx-auto px-2 pointer-events-none shrink-0">
-          <span className="h-5 w-px bg-slate-400"></span>
-          <p className="text-[11px] font-semibold text-slate-700 tracking-[0.12em] uppercase whitespace-nowrap">
+          <span className="h-5 w-px bg-slate-700"></span>
+          <p className="text-[11px] font-semibold text-slate-300 tracking-[0.12em] uppercase whitespace-nowrap">
             THE WORLD&apos;S FIRST SECURED WORKFORCE ECOSYSTEM™
           </p>
-          <span className="h-5 w-px bg-slate-400"></span>
+          <span className="h-5 w-px bg-slate-700"></span>
         </div>
 
         {/* RIGHT (Desktop md+): Home, How It Works, Pricing & Perks & Sign In */}
@@ -111,8 +111,8 @@ export function PublicHeader({
             href="/"
             className={`text-sm font-bold transition-colors whitespace-nowrap ${
               pathname === '/'
-                ? 'text-indigo-600'
-                : 'text-slate-600 hover:text-indigo-600'
+                ? 'text-sky-400'
+                : 'text-slate-300 hover:text-white'
             }`}
           >
             Home
@@ -121,8 +121,8 @@ export function PublicHeader({
             href="/about"
             className={`text-sm font-bold transition-colors whitespace-nowrap ${
               pathname === '/about'
-                ? 'text-indigo-600'
-                : 'text-slate-600 hover:text-indigo-600'
+                ? 'text-sky-400'
+                : 'text-slate-300 hover:text-white'
             }`}
           >
             About
@@ -141,8 +141,8 @@ export function PublicHeader({
               aria-haspopup="menu"
               className={`inline-flex items-center gap-1 text-sm font-bold transition-colors whitespace-nowrap cursor-pointer py-2 ${
                 openDropdown === 'employers' || isEmployerActive
-                  ? 'text-emerald-700'
-                  : 'text-slate-600 hover:text-emerald-700'
+                  ? 'text-emerald-400'
+                  : 'text-slate-300 hover:text-emerald-400'
               }`}
             >
               <span>Employers</span>
@@ -207,8 +207,8 @@ export function PublicHeader({
               aria-haspopup="menu"
               className={`inline-flex items-center gap-1 text-sm font-bold transition-colors whitespace-nowrap cursor-pointer py-2 ${
                 openDropdown === 'professionals' || isProfessionalActive
-                  ? 'text-indigo-600'
-                  : 'text-slate-600 hover:text-indigo-600'
+                  ? 'text-sky-400'
+                  : 'text-slate-300 hover:text-sky-400'
               }`}
             >
               <span>Professionals</span>
@@ -261,7 +261,7 @@ export function PublicHeader({
           </div>
           <Link
             href="/login"
-            className="inline-flex items-center px-4 py-2 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 hover:border-indigo-400 text-slate-800 hover:text-indigo-600 text-sm font-bold transition-all shadow-2xs whitespace-nowrap"
+            className="inline-flex items-center px-4 py-2 rounded-xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 hover:border-sky-400/60 text-slate-200 hover:text-white text-sm font-bold transition-all shadow-2xs whitespace-nowrap"
           >
             Sign In
           </Link>
@@ -274,7 +274,7 @@ export function PublicHeader({
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
-            className="inline-flex items-center justify-center w-11 h-11 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-100 text-slate-800 transition-colors cursor-pointer shadow-2xs"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-slate-700 bg-slate-900/90 hover:bg-slate-800 text-slate-200 transition-colors cursor-pointer shadow-2xs"
           >
             {mobileMenuOpen ? (
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -296,7 +296,7 @@ export function PublicHeader({
           <Link
             href="/login"
             onClick={() => setMobileMenuOpen(false)}
-            className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-black shadow-xs transition-colors"
+            className="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-[#0077D4] hover:bg-[#0284C7] text-white text-sm font-black shadow-xs transition-colors"
           >
             <span>Sign In to Your Account</span>
             <span>→</span>

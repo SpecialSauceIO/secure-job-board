@@ -23,16 +23,16 @@ const CAPACITY_TILES = [
     price: "$999/mo",
     roles: "15 Active Roles",
     checks: "Up to 100 ID Checks / Role",
-    accent: "border-indigo-500/50 bg-[#101833] text-indigo-200",
-    pill: "bg-indigo-500/20 text-indigo-300",
+    accent: "border-slate-800 bg-slate-900/90 text-slate-200",
+    pill: "bg-slate-800 text-emerald-300",
   },
   {
     tier: "Extra Slot",
     price: "+$199",
     roles: "+1 Active Role",
     checks: "Up to 25 ID Checks / Role",
-    accent: "border-sky-500/45 bg-[#0a1d2e] text-sky-200",
-    pill: "bg-sky-500/20 text-sky-300",
+    accent: "border-slate-800 bg-slate-900/90 text-slate-200",
+    pill: "bg-slate-800 text-sky-300",
   },
 ] as const
 
@@ -46,7 +46,7 @@ export default function TalentShieldGuideView({
       {/* Hero Banner with Live Link Visual */}
       <section className="bg-slate-900 text-white rounded-3xl border border-slate-800 p-6 sm:p-10 space-y-6 shadow-lg">
         <div className="space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 text-xs font-extrabold uppercase tracking-wider w-fit">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold uppercase tracking-wider w-fit">
             Verified Hiring Bridge • Included With Every Employer Plan
           </div>
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight text-white max-w-4xl">
@@ -63,7 +63,7 @@ export default function TalentShieldGuideView({
         {/* Visual Bridge Link Bar */}
         <div className="rounded-2xl bg-slate-950/90 border border-slate-800 px-4 py-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 flex items-center justify-center shrink-0">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.4" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
               </svg>
@@ -120,7 +120,7 @@ export default function TalentShieldGuideView({
           </div>
 
           <div className="rounded-2xl bg-slate-950/90 border border-slate-800 p-5 sm:p-6 space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-400/35 text-indigo-300 flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/35 text-sky-300 flex items-center justify-center">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M3 5a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5zm0 4h18" />
               </svg>
@@ -203,7 +203,7 @@ export default function TalentShieldGuideView({
       <section className="rounded-3xl bg-slate-950 text-white border border-slate-800 p-6 sm:p-9 space-y-6 shadow-lg">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="space-y-1">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-300">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
               Predictable Plan Capacity
             </p>
             <h2 className="text-xl sm:text-2xl font-extrabold text-white">
