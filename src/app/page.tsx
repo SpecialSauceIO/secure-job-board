@@ -47,7 +47,7 @@ export default function LandingPage() {
       <PublicHeader fixed />
 
       {/* Hero Section — Full-Bleed Dark Slate with Right-Side 3D Isometric UI Accent */}
-      <section className="relative overflow-hidden bg-[#0f172a] border-b border-slate-800/80 pt-28 sm:pt-32 pb-8 sm:pb-10">
+      <section className="relative overflow-hidden bg-[#0f172a] border-b border-slate-800/80 pt-32 sm:pt-40 pb-10 sm:pb-12">
         {/* Ambient Left-Side Deep Slate Glow */}
         <div
           aria-hidden="true"
@@ -117,7 +117,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#0f172a] to-transparent" />
+          <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-[#0f172a] to-transparent" />
           <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0f172a] via-[#0f172a]/90 to-transparent" />
         </div>
 
