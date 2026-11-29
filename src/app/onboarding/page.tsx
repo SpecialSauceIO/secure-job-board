@@ -17,6 +17,7 @@ export default function OnboardingPage() {
   const [statusText, setStatusText] = useState('Loading your onboarding step...')
   const [role, setRole] = useState<'candidate' | 'employer'>('candidate')
   const [email, setEmail] = useState<string>('')
+  const [selectedPlan, setSelectedPlan] = useState<string>('')
   const [alreadyPaid, setAlreadyPaid] = useState(false)
   const [showLocalQaUnlock, setShowLocalQaUnlock] = useState(
     process.env.NODE_ENV === 'development'
@@ -118,7 +119,8 @@ export default function OnboardingPage() {
 
       const params = new URLSearchParams(window.location.search)
       const billingStatus = params.get('billing')
-      const planParam = params.get('plan')
+      const planParam = (params.get('plan') || '').trim().toLowerCase()
+      if (active && !billingStatus && planParam) setSelectedPlan(planParam)
       const sessionId = params.get('session_id') || undefined
       const identityStatus = params.get('identity')
 
@@ -201,22 +203,22 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#020817] text-white flex flex-col overflow-x-clip">
+    <div className="min-h-screen bg-[#020617] text-white flex flex-col overflow-x-clip">
       <PublicHeader />
-      <main className="flex-1 flex flex-col px-4 py-10 sm:py-14">
+      <main className="flex-1 flex flex-col px-4 pt-28 pb-14 sm:pt-32 sm:pb-20">
         {loading ? (
           <div className="my-auto max-w-md mx-auto text-center py-20 px-4">
-            <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+            <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
             <p className="text-sm text-slate-300 font-medium">{statusText}</p>
           </div>
         ) : (
           <div className="my-auto w-full space-y-6">
             {showLocalQaUnlock && (
               <div className="max-w-3xl mx-auto px-4">
-                <div className="rounded-2xl border-2 border-emerald-500/60 bg-emerald-950/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="rounded-2xl border border-emerald-500/50 bg-emerald-950/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 block">
-                      🧪 QA Controls (Local Only)
+                      QA Controls (Local Only)
                     </span>
                     <p className="text-xs text-slate-200 mt-0.5">
                       Account was reset to Unsubscribed during QA. Restore verified access to return to your dashboard.
@@ -225,7 +227,7 @@ export default function OnboardingPage() {
                   <button
                     type="button"
                     onClick={handleLocalQaRestore}
-                    className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition-colors shrink-0 cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition-colors shrink-0 cursor-pointer"
                   >
                     Restore Verified Access &amp; Enter Dashboard →
                   </button>
@@ -235,6 +237,7 @@ export default function OnboardingPage() {
             <OnboardingPlanStep
               role={role}
               userEmail={email}
+              selectedPlan={selectedPlan}
               onSignOut={handleSignOut}
               alreadyPaid={alreadyPaid}
               onVerifyIdentity={launchStripeIdentityOrEnterDashboard}

@@ -73,7 +73,9 @@ export async function verifyAccountSignupOtp(otpInput: string): Promise<{ succes
   await supabase.from('profiles').update({ role: ch.role }).eq('id', si.user.id)
   await recordHandshakeTelemetry({ handshakeId: ch.role === 'employer' ? 'employer_auth_signup' : 'candidate_auth_signup', label: ch.role === 'employer' ? 'Employer Auth & Registration' : 'Professional Auth & Registration', platformArea: 'Onboarding & Authentication', ok: true, latencyMs: Date.now() - startMs })
   revalidatePath('/', 'layout')
-  return { success: true, redirectTo: '/onboarding' }
+  const allowedPlans = ch.role === 'employer' ? ['employer_verify', 'starter', 'growth', 'enterprise'] : ['explorer', 'professional', 'prestige']
+  const safePlan = allowedPlans.includes(ch.selectedPlan) ? ch.selectedPlan : ''
+  return { success: true, redirectTo: safePlan ? `/onboarding?plan=${encodeURIComponent(safePlan)}` : '/onboarding' }
 }
 export async function signupCandidate(formData: FormData) {
   const email = ((formData.get('email') as string) || '').trim(); const password = formData.get('password') as string; const plan = ((formData.get('plan') as string) || '').trim().toLowerCase()

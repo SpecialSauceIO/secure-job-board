@@ -12,6 +12,7 @@ import {
 } from './actions'
 import Link from 'next/link'
 import { PublicHeader } from '@/components/PublicHeader'
+import { PublicFooter } from '@/components/PublicFooter'
 import { createClient } from '@/utils/supabase/client'
 
 function LoginContent() {
@@ -28,7 +29,7 @@ function LoginContent() {
     ? safeNextShield
     : planParam === 'explorer' || planParam === 'professional' || planParam === 'prestige'
       ? `/dashboard/membership?select=${encodeURIComponent(planParam)}`
-      : planParam === 'starter' || planParam === 'growth' || planParam === 'enterprise'
+      : planParam === 'employer_verify' || planParam === 'starter' || planParam === 'growth' || planParam === 'enterprise'
         ? `/dashboard/employer/membership?select=${encodeURIComponent(planParam)}`
         : '/dashboard'
 
@@ -45,7 +46,7 @@ function LoginContent() {
   const [rememberMe, setRememberMe] = useState(false)
   const [ newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [lookupRole, setLookupRole] = useState<'candidate' | 'employer'>('candidate')
+  const [lookupRole, setLookupRole] = useState<'candidate' | 'employer'>('employer')
   const [lookupQuery, setLookupQuery] = useState('')
   const [lookupHintItems, setLookupHintItems] = useState<AccountHintItem[]>([])
   const [sendingToken, setSendingToken] = useState<string | null>(null)
@@ -297,35 +298,38 @@ function LoginContent() {
   }
 
   return (
-    <div className="w-full max-w-md rounded-2xl bg-white p-5 sm:p-10 shadow-sm border-2 border-slate-300">
+    <div className="w-full max-w-md rounded-2xl bg-[#0b1220] p-5 sm:p-9 shadow-2xl border border-slate-800 border-t-2 border-t-sky-500">
       <div className="text-center mb-7">
-        <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">
+          2-Step Secured Sign-In
+        </span>
+        <h1 className="text-2xl font-extrabold text-white tracking-tight">
           {mode === 'new_password'
-            ? 'Choose a new password'
+            ? 'Choose a New Password'
             : mode === 'reset'
-            ? 'Reset your password'
+            ? 'Reset Your Password'
             : mode === "lookup"
-            ? "Find your account email"
+            ? "Find Your Account Email"
             : mode === "otp"
             ? "Enter 6-Digit Security Code"
-            : "Welcome back"}
-        </h2>
-        <p className="mt-2 text-sm text-slate-600 font-light tracking-[0.03em]">
+            : "Welcome Back"}
+        </h1>
+        <p className="mt-2 text-sm text-slate-400 font-medium">
           {mode === 'new_password'
-            ? 'Enter and confirm your new Special Sauce password below'
+            ? 'Enter and confirm your new Special Sauce password below.'
             : mode === 'reset'
-            ? 'We will send a branded Special Sauce recovery link to your email'
+            ? 'We will send a branded Special Sauce recovery link to your email.'
             : mode === "lookup"
-            ? "Look up a privacy-masked hint of the email linked to your account"
+            ? "Look up a privacy-masked hint of the email linked to your account."
             : mode === "otp"
-            ? "Enter the 6-digit code sent to " + (otpMaskedEmail || "your email")
-            : "Sign in to your account to continue"}
+            ? "Enter the 6-digit code sent to " + (otpMaskedEmail || "your email") + "."
+            : "Sign in to your Employer or Professional workspace."}
         </p>
       </div>
 
       {/* URL Error Banner */}
       {mode === 'login' && urlError && !feedback && (
-        <div className="mb-6 p-4 rounded-xl bg-rose-50 text-rose-800 border border-rose-300 text-xs font-extrabold space-y-2">
+        <div className="mb-6 p-4 rounded-xl bg-rose-950/50 text-rose-200 border border-rose-500/40 text-xs font-extrabold space-y-2">
           <p>{urlError}</p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
@@ -334,18 +338,18 @@ function LoginContent() {
                 setMode('reset')
                 setFeedback(null)
               }}
-              className="text-indigo-700 hover:underline cursor-pointer"
+              className="text-sky-400 hover:underline cursor-pointer"
             >
               Reset your password →
             </button>
-            <span className="text-rose-300">•</span>
+            <span className="text-slate-600">•</span>
             <button
               type="button"
               onClick={() => {
                 setMode('lookup')
                 setFeedback(null)
               }}
-              className="text-indigo-700 hover:underline cursor-pointer"
+              className="text-sky-400 hover:underline cursor-pointer"
             >
               Forgot which email you used? →
             </button>
@@ -355,10 +359,10 @@ function LoginContent() {
 
       {/* Selected Hint Reminder Banner on Sign-In Screen */}
       {mode === 'login' && selectedHintBadge && (
-        <div className="mb-6 p-3.5 rounded-xl bg-indigo-50 text-indigo-950 border border-indigo-300 text-xs font-bold flex items-center justify-between gap-2">
+        <div className="mb-6 p-3.5 rounded-xl bg-sky-950/40 text-sky-200 border border-sky-500/40 text-xs font-bold flex items-center justify-between gap-2">
           <span>
             Account Hint:{' '}
-            <strong className="font-mono text-indigo-700">
+            <strong className="font-mono text-sky-300">
               {selectedHintBadge}
             </strong>{' '}
             (type full email below)
@@ -366,7 +370,7 @@ function LoginContent() {
           <button
             type="button"
             onClick={() => setSelectedHintBadge(null)}
-            className="text-slate-400 hover:text-slate-700 font-black cursor-pointer"
+            className="text-slate-400 hover:text-white font-black cursor-pointer"
           >
             ✕
           </button>
@@ -378,8 +382,8 @@ function LoginContent() {
         <div
           className={`mb-6 p-4 rounded-xl text-xs font-extrabold border space-y-3 ${
             feedback.type === 'error'
-              ? 'bg-rose-50 text-rose-800 border-rose-300'
-              : 'bg-emerald-50 text-emerald-900 border-emerald-300'
+              ? 'bg-rose-950/50 text-rose-200 border-rose-500/40'
+              : 'bg-emerald-950/40 text-emerald-200 border-emerald-500/40'
           }`}
         >
           <p className="leading-relaxed">{feedback.text}</p>
@@ -389,13 +393,13 @@ function LoginContent() {
               {lookupHintItems.map((item) => (
                 <div
                   key={item.encryptedToken}
-                  className="p-3 rounded-xl bg-white border border-emerald-300 shadow-2xs space-y-2.5"
+                  className="p-3 rounded-xl bg-[#0f172a] border border-emerald-500/40 space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-sm font-black text-slate-900">
+                    <span className="font-mono text-sm font-black text-white">
                       {item.maskedEmail}
                     </span>
-                    <span className="text-[10px] font-sans font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-300">
+                    <span className="text-[10px] font-sans font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
                       {item.roleLabel}
                     </span>
                   </div>
@@ -405,7 +409,7 @@ function LoginContent() {
                       type="button"
                       disabled={sendingToken === item.encryptedToken}
                       onClick={() => handleSendResetToMatchedHint(item)}
-                      className="py-1.5 px-2.5 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white text-[11px] font-extrabold transition-colors cursor-pointer disabled:opacity-50"
+                      className="py-1.5 px-2.5 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[11px] font-extrabold transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {sendingToken === item.encryptedToken
                         ? 'Sending Link...'
@@ -415,7 +419,7 @@ function LoginContent() {
                     <button
                       type="button"
                       onClick={() => handleSelectHintForLogin(item)}
-                      className="py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-extrabold transition-colors cursor-pointer"
+                      className="py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-extrabold transition-colors cursor-pointer"
                     >
                       Sign In with This →
                     </button>
@@ -430,8 +434,8 @@ function LoginContent() {
       {mode === 'new_password' ? (
         isVerifyingToken ? (
           <div className="py-8 text-center space-y-3">
-            <div className="inline-block w-6 h-6 border-3 border-slate-300 border-t-indigo-600 rounded-full animate-spin" />
-            <p className="text-xs font-bold text-slate-500">
+            <div className="inline-block w-6 h-6 border-2 border-slate-700 border-t-sky-500 rounded-full animate-spin" />
+            <p className="text-xs font-bold text-slate-400">
               Verifying your Special Sauce security token...
             </p>
           </div>
@@ -440,9 +444,9 @@ function LoginContent() {
             <div>
               <label
                 htmlFor="new-password"
-                className="block text-sm font-bold text-slate-700 mb-1.5"
+                className="block text-sm font-bold text-slate-200 mb-1.5"
               >
-                New password
+                New Password
               </label>
               <input
                 id="new-password"
@@ -451,7 +455,7 @@ function LoginContent() {
                 minLength={6}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 sm:text-sm transition-all shadow-sm"
+                className="block w-full rounded-xl border border-slate-700 bg-[#0f172a] px-4 py-2.5 text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 sm:text-sm transition-all"
                 placeholder="At least 6 characters"
               />
             </div>
@@ -459,9 +463,9 @@ function LoginContent() {
             <div>
               <label
                 htmlFor="confirm-password"
-                className="block text-sm font-bold text-slate-700 mb-1.5"
+                className="block text-sm font-bold text-slate-200 mb-1.5"
               >
-                Confirm new password
+                Confirm New Password
               </label>
               <input
                 id="confirm-password"
@@ -470,7 +474,7 @@ function LoginContent() {
                 minLength={6}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 sm:text-sm transition-all shadow-sm"
+                className="block w-full rounded-xl border border-slate-700 bg-[#0f172a] px-4 py-2.5 text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 sm:text-sm transition-all"
                 placeholder="Re-enter your new password"
               />
             </div>
@@ -478,7 +482,7 @@ function LoginContent() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex justify-center items-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-600 transition-all disabled:opacity-50 cursor-pointer"
+              className="w-full flex justify-center items-center rounded-xl bg-[#0077D4] px-4 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-sky-500 transition-all disabled:opacity-50 cursor-pointer"
             >
               {isLoading ? 'Updating Password...' : 'Save New Password & Sign In →'}
             </button>
@@ -489,14 +493,14 @@ function LoginContent() {
           <div>
             <label
               htmlFor="reset-email"
-              className="block text-sm font-bold text-slate-700 mb-1.5"
+              className="block text-sm font-bold text-slate-200 mb-1.5"
             >
-              Account email address
+              Account Email Address
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <svg
-                  className="h-5 w-5 text-slate-400"
+                  className="h-5 w-5 text-slate-500"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -515,7 +519,7 @@ function LoginContent() {
                 required
                 value={resetEmail}
                 onChange={(e) => setResetEmail(e.target.value)}
-                className="block w-full rounded-lg border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 sm:text-sm transition-all shadow-sm"
+                className="block w-full rounded-xl border border-slate-700 bg-[#0f172a] pl-10 pr-4 py-2.5 text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 sm:text-sm transition-all"
                 placeholder="name@company.com"
               />
             </div>
@@ -525,7 +529,7 @@ function LoginContent() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex justify-center items-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 transition-all disabled:opacity-50 cursor-pointer"
+              className="w-full flex justify-center items-center rounded-xl bg-[#0077D4] px-4 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-sky-500 transition-all disabled:opacity-50 cursor-pointer"
             >
               {isLoading ? 'Sending Reset Link...' : 'Send Password Reset Link →'}
             </button>
@@ -537,7 +541,7 @@ function LoginContent() {
                   setMode('login')
                   setFeedback(null)
                 }}
-                className="text-slate-600 hover:text-slate-900 cursor-pointer"
+                className="text-slate-400 hover:text-white cursor-pointer"
               >
                 ← Back to Sign In
               </button>
@@ -547,7 +551,7 @@ function LoginContent() {
                   setMode('lookup')
                   setFeedback(null)
                 }}
-                className="text-indigo-600 hover:underline cursor-pointer"
+                className="text-sky-400 hover:underline cursor-pointer"
               >
                 Forgot which email you used?
               </button>
@@ -556,22 +560,7 @@ function LoginContent() {
         </form>
       ) : mode === 'lookup' ? (
         <form onSubmit={handleUsernameLookup} className="space-y-5">
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 border-2 border-slate-300 border-slate-300">
-            <button
-              type="button"
-              onClick={() => {
-                setLookupRole('candidate')
-                setFeedback(null)
-                setLookupHintItems([])
-              }}
-              className={`py-2 px-3 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
-                lookupRole === 'candidate'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Professional Account
-            </button>
+          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#0f172a] border border-slate-800">
             <button
               type="button"
               onClick={() => {
@@ -581,18 +570,33 @@ function LoginContent() {
               }}
               className={`py-2 px-3 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
                 lookupRole === 'employer'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               Employer Account
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLookupRole('candidate')
+                setFeedback(null)
+                setLookupHintItems([])
+              }}
+              className={`py-2 px-3 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
+                lookupRole === 'candidate'
+                  ? 'bg-[#0077D4] text-white shadow-xs'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Professional Account
             </button>
           </div>
 
           <div>
             <label
               htmlFor="lookup-query"
-              className="block text-sm font-bold text-slate-700 mb-1.5"
+              className="block text-sm font-bold text-slate-200 mb-1.5"
             >
               {lookupRole === 'employer'
                 ? 'Company Domain or Organization Name'
@@ -604,14 +608,14 @@ function LoginContent() {
               required
               value={lookupQuery}
               onChange={(e) => setLookupQuery(e.target.value)}
-              className="block w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 sm:text-sm transition-all shadow-sm"
+              className="block w-full rounded-xl border border-slate-700 bg-[#0f172a] px-4 py-2.5 text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 sm:text-sm transition-all"
               placeholder={
                 lookupRole === 'employer'
                   ? 'e.g. acmecorp.com or Acme Corp'
                   : 'e.g. Alex Rivera'
               }
             />
-            <p className="text-[11px] text-slate-500 mt-1.5">
+            <p className="text-[11px] text-slate-400 mt-1.5">
               🔒 For your security, only a masked email hint (e.g.,{' '}
               <code className="font-mono">a***a@gmail.com</code>) is displayed.
             </p>
@@ -621,7 +625,7 @@ function LoginContent() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex justify-center items-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-slate-800 transition-all disabled:opacity-50 cursor-pointer"
+              className={`w-full flex justify-center items-center rounded-xl px-4 py-3 text-sm font-extrabold text-white shadow-sm transition-all disabled:opacity-50 cursor-pointer ${lookupRole === 'employer' ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-[#0077D4] hover:bg-sky-500'}`}
             >
               {isLoading ? 'Searching...' : 'Look Up Account Email Hint →'}
             </button>
@@ -634,7 +638,7 @@ function LoginContent() {
                   setFeedback(null)
                   setLookupHintItems([])
                 }}
-                className="text-slate-600 hover:text-slate-900 cursor-pointer"
+                className="text-slate-400 hover:text-white cursor-pointer"
               >
                 ← Back to Sign In
               </button>
@@ -644,7 +648,7 @@ function LoginContent() {
                   setMode('reset')
                   setFeedback(null)
                 }}
-                className="text-indigo-600 hover:underline cursor-pointer"
+                className="text-sky-400 hover:underline cursor-pointer"
               >
                 Reset password instead →
               </button>
@@ -656,7 +660,7 @@ function LoginContent() {
           <div>
             <label
               htmlFor="otp-code"
-              className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2 text-center"
+              className="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2 text-center"
             >
               6-Digit Email Verification Code
             </label>
@@ -670,14 +674,14 @@ function LoginContent() {
               value={otpCode}
               onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
               placeholder="000000"
-              className="block w-full rounded-xl border-2 border-indigo-500 bg-slate-50 px-4 py-3.5 text-center font-mono text-2xl font-black tracking-[0.35em] text-slate-900 focus:border-indigo-600 focus:bg-white focus:outline-none shadow-sm"
+              className="block w-full rounded-xl border-2 border-slate-700 bg-[#0f172a] px-4 py-3.5 text-center font-mono text-2xl font-black tracking-[0.35em] text-white focus:border-sky-500 focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={isLoading || otpCode.length !== 6}
-            className="w-full flex justify-center items-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-600 transition-all disabled:opacity-50 cursor-pointer"
+            className="w-full flex justify-center items-center rounded-xl bg-[#0077D4] px-4 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-sky-500 transition-all disabled:opacity-50 cursor-pointer"
           >
             {isLoading ? "Verifying 6-Digit Code..." : "Verify 6-Digit Code & Sign In →"}
           </button>
@@ -691,7 +695,7 @@ function LoginContent() {
                 setFeedback(null)
                 setOtpCode("")
               }}
-              className="text-slate-600 hover:text-slate-900 cursor-pointer"
+              className="text-slate-400 hover:text-white cursor-pointer"
             >
               ← Back to Email / Password
             </button>
@@ -699,7 +703,7 @@ function LoginContent() {
               type="button"
               disabled={isLoading}
               onClick={handleInitiateLoginOtp}
-              className="text-indigo-600 hover:underline cursor-pointer"
+              className="text-sky-400 hover:underline cursor-pointer"
             >
               Resend 6-Digit Code
             </button>
@@ -712,9 +716,9 @@ function LoginContent() {
               <div className="flex items-center justify-between mb-1.5">
                 <label
                   htmlFor="email"
-                  className="block text-sm font-bold text-slate-700"
+                  className="block text-sm font-bold text-slate-200"
                 >
-                  Email address
+                  Email Address
                 </label>
                 <button
                   type="button"
@@ -722,7 +726,7 @@ function LoginContent() {
                     setMode("lookup")
                     setFeedback(null)
                   }}
-                  className="text-xs font-bold text-slate-500 hover:text-indigo-600 hover:underline cursor-pointer"
+                  className="text-xs font-bold text-slate-400 hover:text-sky-400 hover:underline cursor-pointer"
                 >
                   Forgot email?
                 </button>
@@ -730,7 +734,7 @@ function LoginContent() {
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <svg
-                    className="h-5 w-5 text-slate-400"
+                    className="h-5 w-5 text-slate-500"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -751,7 +755,7 @@ function LoginContent() {
                   required
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  className="block w-full rounded-lg border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 sm:text-sm transition-all shadow-sm"
+                  className="block w-full rounded-xl border border-slate-700 bg-[#0f172a] pl-10 pr-4 py-2.5 text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 sm:text-sm transition-all"
                   placeholder={
                     selectedHintBadge
                       ? "Enter full email for " + selectedHintBadge
@@ -765,7 +769,7 @@ function LoginContent() {
               <div className="flex items-center justify-between mb-1.5">
                 <label
                   htmlFor="password"
-                  className="block text-sm font-bold text-slate-700"
+                  className="block text-sm font-bold text-slate-200"
                 >
                   Password
                 </label>
@@ -775,7 +779,7 @@ function LoginContent() {
                     setMode("reset")
                     setFeedback(null)
                   }}
-                  className="text-xs font-bold text-indigo-600 hover:underline cursor-pointer"
+                  className="text-xs font-bold text-sky-400 hover:underline cursor-pointer"
                 >
                   Forgot password?
                 </button>
@@ -783,7 +787,7 @@ function LoginContent() {
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <svg
-                    className="h-5 w-5 text-slate-400"
+                    className="h-5 w-5 text-slate-500"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -803,13 +807,13 @@ function LoginContent() {
                   required
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  className="block w-full rounded-lg border border-slate-300 bg-white pl-10 pr-16 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 sm:text-sm transition-all shadow-sm"
+                  className="block w-full rounded-xl border border-slate-700 bg-[#0f172a] pl-10 pr-16 py-2.5 text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 sm:text-sm transition-all"
                   placeholder="••••••••"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-extrabold text-slate-500 hover:text-indigo-600 cursor-pointer"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-extrabold text-slate-400 hover:text-sky-400 cursor-pointer"
                 >
                   {showPassword ? "Hide" : "Show"}
                 </button>
@@ -827,13 +831,13 @@ function LoginContent() {
                         type="checkbox"
                         checked={rememberMe}
                         onChange={(e) => setRememberMe(e.target.checked)}
-                        className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                        className="h-4 w-4 rounded border-slate-600 bg-[#0f172a] text-sky-500 focus:ring-sky-500 cursor-pointer"
                       />
-                      <span className="text-xs font-bold text-slate-700 group-hover:text-slate-900">
+                      <span className="text-xs font-bold text-slate-300 group-hover:text-white">
                         Keep me signed in
                       </span>
                     </label>
-                    <span className="text-[11px] font-medium text-slate-500">
+                    <span className="text-[11px] font-medium text-slate-400">
                       {rememberMe ? "Stays signed in for 30 days" : "12-hour security timeout"}
                     </span>
                   </div>
@@ -843,24 +847,24 @@ function LoginContent() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex justify-center items-center rounded-lg bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 transition-all disabled:opacity-50 cursor-pointer"
+              className="w-full flex justify-center items-center rounded-xl bg-[#0077D4] px-4 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-sky-500 transition-all disabled:opacity-50 cursor-pointer"
             >
               {isLoading ? "Verifying & Sending 6-Digit Code..." : "Sign In Securely (2-Step OTP) →"}
             </button>
 
             <div className="relative flex items-center py-1">
-              <div className="flex-grow border-t border-slate-300"></div>
-              <span className="shrink-0 px-4 text-xs font-bold text-slate-400 uppercase tracking-wider">
+              <div className="flex-grow border-t border-slate-800"></div>
+              <span className="shrink-0 px-4 text-xs font-bold text-slate-500 uppercase tracking-wider">
                 Or
               </span>
-              <div className="flex-grow border-t border-slate-300"></div>
+              <div className="flex-grow border-t border-slate-800"></div>
             </div>
 
             <Link
               href={planParam ? `/signup?plan=${encodeURIComponent(planParam)}` : "/signup"}
-              className="w-full flex justify-center items-center rounded-lg bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm border border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-200 focus:ring-offset-2 transition-all"
+              className="w-full flex justify-center items-center rounded-xl bg-[#0f172a] px-4 py-3 text-sm font-bold text-slate-200 border border-slate-700 hover:border-slate-500 hover:text-white transition-all"
             >
-              Create a new account
+              Create a New Account
             </Link>
           </div>
         </form>
@@ -871,32 +875,34 @@ function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-screen flex flex-col bg-[#020617] text-white overflow-x-clip">
       <PublicHeader />
-      <div className="flex-1 flex flex-col items-center px-4 py-10 sm:px-8 sm:py-14"><div className="my-auto w-full flex flex-col items-center">
-        <Suspense
-          fallback={
-            <div className="w-full max-w-md rounded-2xl bg-white p-5 sm:p-10 shadow-sm border-2 border-slate-300 text-center text-xs font-bold text-slate-400">
-              Loading secure sign-in...
-            </div>
-          }
-        >
-          <LoginContent />
-        </Suspense>
+      <main className="flex-1 flex flex-col items-center px-4 pt-28 pb-14 sm:px-8 sm:pt-32 sm:pb-20">
+        <div className="my-auto w-full flex flex-col items-center">
+          <Suspense
+            fallback={
+              <div className="w-full max-w-md rounded-2xl bg-[#0b1220] p-5 sm:p-9 shadow-2xl border border-slate-800 text-center text-xs font-bold text-slate-400">
+                Loading secure sign-in...
+              </div>
+            }
+          >
+            <LoginContent />
+          </Suspense>
 
-        {/* Footer text */}
-        <p className="mt-8 text-center text-xs text-slate-500 font-medium px-4">
-          By continuing, you agree to Special Sauce&apos;s{' '}
-          <Link href="/terms" className="text-indigo-600 hover:underline">
-            Terms of Service
-          </Link>{' '}
-          and{' '}
-          <Link href="/privacy" className="text-indigo-600 hover:underline">
-            Privacy Policy
-          </Link>
-          .
-        </p></div>
-      </div>
+          <p className="mt-8 text-center text-xs text-slate-400 font-medium px-4">
+            By continuing, you agree to Special Sauce&apos;s{' '}
+            <Link href="/terms" className="text-sky-400 hover:underline">
+              Terms of Service
+            </Link>{' '}
+            and{' '}
+            <Link href="/privacy" className="text-sky-400 hover:underline">
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </div>
+      </main>
+      <PublicFooter />
     </div>
   )
 }
