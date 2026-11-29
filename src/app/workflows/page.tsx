@@ -90,6 +90,40 @@ export default function WorkflowsPage() {
             activeTabProp={activeTab}
             onSelectTabProp={handleSelectTab}
           />
+
+          <section className="mt-12 sm:mt-16 rounded-3xl bg-[#0b1220] border border-slate-800 p-6 sm:p-10 text-center space-y-5 shadow-xl">
+            <div className="space-y-2 max-w-2xl mx-auto">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold uppercase tracking-wider">
+                100% Credited Toward Month 1
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                Ready to Put the 5-Step Lifecycle to Work?
+              </h2>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                Verify once to preview real matches in $0/mo Practice Mode or Explorer Mode—subscribe only when you are ready.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-1">
+              <Link
+                href="/signup/employer"
+                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition-colors shadow-md"
+              >
+                Verify Organization ($25) →
+              </Link>
+              <Link
+                href="/signup/professional"
+                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#0077D4] hover:bg-[#0284C7] text-white font-extrabold text-sm transition-colors shadow-md"
+              >
+                Start Explorer ($5) →
+              </Link>
+              <Link
+                href={activeTab === "employer" ? "/pricing#employers" : "/pricing#professionals"}
+                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 text-sm font-extrabold transition-colors"
+              >
+                Compare Plans &amp; Pricing →
+              </Link>
+            </div>
+          </section>
         </main>
       </div>
 

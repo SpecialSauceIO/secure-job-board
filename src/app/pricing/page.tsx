@@ -15,61 +15,16 @@ export default function PricingMatrixPage() {
       <PublicHeader />
       <div className="flex-1">
 
-        {/* Hero Header */}
-        <section className="relative overflow-hidden bg-[#0f172a] border-b border-slate-800 py-14 sm:py-18 md:py-24 mb-12 sm:mb-16">
+        {/* Hero Header (Clean Flat-2D Architectural Dot Grid) */}
+        <section className="relative overflow-hidden bg-[#0b1220] border-b border-slate-800 py-14 sm:py-18 md:py-22 mb-12 sm:mb-16">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-24 -left-24 w-[36rem] h-[36rem] rounded-full bg-sky-500/10 blur-3xl z-0"
+            className="pointer-events-none absolute inset-0 opacity-20"
+            style={{
+              backgroundImage: 'radial-gradient(#38bdf8 1px, transparent 1px)',
+              backgroundSize: '28px 28px',
+            }}
           />
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
-          >
-            <div className="absolute top-1/2 right-[-6%] -translate-y-1/2 w-[42rem] h-[42rem] rounded-full bg-gradient-to-tr from-[#0077D4]/25 via-sky-500/15 to-emerald-500/12 blur-3xl" />
-
-            <div
-              className="absolute inset-0"
-              style={{
-                WebkitMaskImage:
-                  'linear-gradient(to right, transparent 0%, transparent 46%, rgba(0,0,0,0.22) 60%, rgba(0,0,0,0.78) 76%, rgba(0,0,0,0.96) 92%)',
-                maskImage:
-                  'linear-gradient(to right, transparent 0%, transparent 46%, rgba(0,0,0,0.22) 60%, rgba(0,0,0,0.78) 76%, rgba(0,0,0,0.96) 92%)',
-              }}
-            >
-              <div
-                className="absolute -top-[2%] sm:-top-[5%] lg:-top-[8%] right-[-18%] sm:right-[-8%] lg:right-[-1%] w-[920px] sm:w-[1120px] lg:w-[1260px] opacity-85"
-                style={{
-                  transform:
-                    'perspective(1350px) rotateY(-34deg) rotateX(12deg) rotateZ(-4deg) scale(1.06)',
-                  transformOrigin: 'center right',
-                }}
-              >
-                <div className="rounded-2xl border border-sky-400/25 bg-[#0a0f1c] p-2 shadow-[0_35px_90px_rgba(0,0,0,0.9)]">
-                  <div className="flex items-center justify-between px-4 py-2 bg-slate-900 border-b border-white/10 rounded-t-xl">
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-slate-700" />
-                      <span className="w-2.5 h-2.5 rounded-full bg-slate-700" />
-                      <span className="w-2.5 h-2.5 rounded-full bg-slate-700" />
-                    </div>
-                    <span className="text-[11px] font-mono text-sky-400 tracking-wider">
-                      specialsauce.io • Verified Pay Bands &amp; Roles
-                    </span>
-                  </div>
-                  <div className="relative aspect-[16/9] w-full overflow-hidden rounded-b-xl bg-[#0a0f1c]">
-                    <img
-                      src="/media/ui-card-employer-roles.webp"
-                      alt=""
-                      className="w-full h-full object-cover object-left-top"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#0f172a] to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0f172a] via-[#0f172a]/90 to-transparent" />
-          </div>
 
           <div className="relative z-10 px-4 sm:px-6 md:px-12 max-w-5xl mx-auto text-center space-y-5">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs sm:text-sm font-extrabold uppercase tracking-wide backdrop-blur-xs">
@@ -467,7 +422,7 @@ export default function PricingMatrixPage() {
               {/* Tier 2: Professional ($12/mo) */}
               <div className="bg-[#0f172a] p-6 sm:p-8 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-6 relative overflow-hidden">
                 <div className="absolute top-0 right-0 bg-slate-800 text-sky-300 border-l border-b border-slate-700 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-bl-xl">
-                  🛡️ Active Job Seeker
+                  🛡️ Direct Outreach • 15/Mo
                 </div>
                 <div className="space-y-5 pt-2">
                   <div>
@@ -575,6 +530,38 @@ export default function PricingMatrixPage() {
               </div>
             </div>
           </div>
+
+          {/* Closing Trust, Security & FAQ Reassurance Band */}
+          <section className="rounded-3xl bg-[#0b1220] border border-slate-800 p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-5 shadow-xl">
+            <div className="space-y-1.5 text-center lg:text-left max-w-2xl">
+              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                Questions Before You Verify?
+              </h2>
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                Review how Stripe Identity and the 2-Stage Privacy Vault protect your data, walk through the 5-step lifecycle, or browse answers to common billing questions.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
+              <Link
+                href="/how-it-works"
+                className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white border border-slate-700 hover:border-emerald-400 text-xs sm:text-sm font-extrabold transition-colors"
+              >
+                How It Works →
+              </Link>
+              <Link
+                href="/security"
+                className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white border border-slate-700 hover:border-sky-400 text-xs sm:text-sm font-extrabold transition-colors"
+              >
+                🛡️ Security &amp; Privacy →
+              </Link>
+              <Link
+                href="/faq"
+                className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 text-xs sm:text-sm font-extrabold transition-colors"
+              >
+                Help &amp; FAQ →
+              </Link>
+            </div>
+          </section>
         </main>
       </div>
 

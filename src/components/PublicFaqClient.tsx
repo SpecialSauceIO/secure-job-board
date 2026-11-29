@@ -3,14 +3,14 @@ import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import type { FAQ } from '@/constants/faqs'
 export default function PublicFaqClient({ faqs }: { faqs: FAQ[] }) {
-  const [audienceFilter, setAudienceFilter] = useState<'all' | 'candidate' | 'employer'>('all')
+  const [audienceFilter, setAudienceFilter] = useState<'all' | 'employer' | 'professional'>('all')
   const [categoryFilter, setCategoryFilter] = useState<string>('All')
   const [searchQuery, setSearchQuery] = useState('')
   const [openId, setOpenId] = useState<string | null>(faqs[0]?.id || null)
   const categories = useMemo(() => {
     const set = new Set<string>()
     faqs.forEach((f) => {
-      const matchesTarget = audienceFilter === 'all' || f.target === 'all' || f.target === audienceFilter
+      const matchesTarget = audienceFilter === 'all' || f.target === 'all' || (audienceFilter === 'employer' ? f.target === 'employer' : f.target !== 'employer')
       if (matchesTarget && f.category) set.add(f.category)
     })
     return ['All', ...Array.from(set)]
@@ -43,7 +43,7 @@ export default function PublicFaqClient({ faqs }: { faqs: FAQ[] }) {
       return h.includes(needle)
     }
     return faqs.filter((f) => {
-      const matchesTarget = audienceFilter === 'all' || f.target === 'all' || f.target === audienceFilter
+      const matchesTarget = audienceFilter === 'all' || f.target === 'all' || (audienceFilter === 'employer' ? f.target === 'employer' : f.target !== 'employer')
       if (matchesTarget === false) return false
       if (categoryFilter !== 'All' && f.category !== categoryFilter) return false
       if (queryTokens.length === 0) return true
@@ -62,7 +62,7 @@ export default function PublicFaqClient({ faqs }: { faqs: FAQ[] }) {
       <div className="bg-[#0b1220] rounded-2xl border border-slate-800 p-4 sm:p-6 shadow-lg mb-8 space-y-4">
         <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
           <div className="inline-flex rounded-xl bg-[#020617] p-1 border border-slate-800">
-            {([{ id: 'all', label: 'All Topics' }, { id: 'candidate', label: 'For Professionals' }, { id: 'employer', label: 'For Employers' }] as const).map((tab) => (
+            {([{ id: 'all', label: 'All Topics' }, { id: 'employer', label: 'For Employers' }, { id: 'professional', label: 'For Professionals' }] as const).map((tab) => (
               <button key={tab.id} type="button" onClick={() => { setAudienceFilter(tab.id); setCategoryFilter('All') }} className={audienceFilter === tab.id ? (tab.id === 'employer' ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all bg-emerald-600 text-white shadow-sm cursor-pointer' : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all bg-[#0077D4] text-white shadow-sm cursor-pointer') : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-white cursor-pointer'}>{tab.label}</button>
             ))}
           </div>
@@ -113,14 +113,15 @@ export default function PublicFaqClient({ faqs }: { faqs: FAQ[] }) {
           )
         })}
       </div>
-      <div className="mt-10 bg-[#0b1220] text-white rounded-2xl border border-slate-800 p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-lg">
-        <div>
-          <h3 className="text-lg font-extrabold text-white">Ready to get verified?</h3>
-          <p className="text-xs sm:text-sm text-slate-300 mt-1">Explore how Special Sauce works, review our security standards, or view transparent plans.</p>
+      <div className="mt-10 bg-[#0b1220] text-white rounded-3xl border border-slate-800 p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-5 shadow-xl">
+        <div className="text-center lg:text-left">
+          <h3 className="text-xl font-black text-white tracking-tight">Ready to Get Verified?</h3>
+          <p className="text-xs sm:text-sm text-slate-300 mt-1">Verify once ($25 Employer Practice Mode or $5 Professional Explorer—100% credited toward Month 1) or compare plans.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link href="/how-it-works" className="px-4 py-2.5 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold border border-slate-700 transition-colors">How It Works</Link>
-          <Link href="/pricing" className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold transition-colors">View Plans &amp; Pricing →</Link>
+        <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
+          <Link href="/signup/employer" className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold transition-colors shadow-md">Verify Organization ($25) →</Link>
+          <Link href="/signup/professional" className="px-5 py-3 rounded-xl bg-[#0077D4] hover:bg-[#0284C7] text-white text-xs sm:text-sm font-extrabold transition-colors shadow-md">Start Explorer ($5) →</Link>
+          <Link href="/pricing" className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-slate-200 hover:text-white text-xs sm:text-sm font-extrabold border border-slate-700 transition-colors">Plans &amp; Pricing →</Link>
         </div>
       </div>
     </div>
