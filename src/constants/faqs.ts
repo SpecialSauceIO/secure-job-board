@@ -164,9 +164,9 @@ export const PLAYBOOK_GUIDES: Record<'employer' | 'candidate', PlaybookGuide> = 
     steps: [
       {
         step: 'Step 1',
-        title: 'Unlock Practice Mode ($25 Once · $0/Mo)',
+        title: 'Start Free (Founding Offer) or Unlock Practice Mode ($25 Once)',
         description:
-          'Complete the $25 Employer Verification Pass to set up your company profile, draft roles, and preview verified talent matches in Practice Mode at $0/mo.',
+          'While Founding Employer spots remain open, eligible new companies verify for $0 (no card required) and receive 1 free open Protected Role with up to 10 free external applicant ID checks. When Founding spots fill (or for standard Practice Mode), the $25 one-time Employer Verification Pass unlocks $0/mo Practice Mode (100% credited toward Month 1 on any paid Base Membership).',
       },
       {
         step: 'Step 2',
@@ -184,7 +184,7 @@ export const PLAYBOOK_GUIDES: Record<'employer' | 'candidate', PlaybookGuide> = 
         step: 'Step 4',
         title: 'Free Inbound Unlocks, Verified Hiring Bridge & Refund-Protected Invites',
         description:
-          'Unlocking inbound applicants is 100% free, one-time Verified Hiring Bridge links screen external leads on LinkedIn or email with ID and 40%+ TrueFit™ checks, and declined invitations auto-refund.',
+          'Unlocking inbound applicants is 100% free, Verified Hiring Bridge links screen external leads on LinkedIn or email with 40%+ TrueFit™ and ID checks, and declined invitations auto-refund.',
       },
       {
         step: 'Step 5',
@@ -198,7 +198,7 @@ SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
 ====================================================================
 
 1. HOW IT WORKS (5 STEPS):
-- Step 1 ($25 Practice Mode Pass): Complete your one-time verification to draft roles and preview matches in Practice Mode at $0/mo.
+- Step 1 ($0 Founding Offer or $25 Practice Mode Pass): While Founding Employer spots remain open, eligible new companies verify for $0 (no card required) and receive 1 free open Protected Role + up to 10 free external applicant ID checks. When Founding spots fill (or for standard Practice Mode), the $25 one-time Employer Verification Pass unlocks $0/mo Practice Mode (100% credited toward Month 1 on any paid Base Membership).
 - Step 2 (Business Verification): Confirm your company domain, EIN, and admin ID via Stripe.
 - Step 3 (Post Roles): Publish roles with upfront pay bands. Every role expires after 30 days unless renewed.
 - Step 4 (Connect): Inbound applicants are 100% free to unlock. Talent Search invitations use 1 credit and are auto-refunded if declined.
@@ -472,7 +472,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How does Verified Hiring Bridge work for external sourcing and inbound leads?',
     answer:
-      'Verified Hiring Bridge lets active Employer members generate Protected Role links to share on LinkedIn, GitHub, careers pages, or email—displaying your verified company brand while gating bots and spam. External applicants first confirm pay, location, and minimum experience alignment, then complete a $0 Employer-Sponsored Stripe ID check (up to your role\u0027s 25, 50, or 100 sponsored allowance) and clear your 40%+ TrueFit Score™ floor before reaching your inbox, while already-verified Ecosystem Professionals apply unlimited at $0 without using your sponsored allowance.',
+      'Verified Hiring Bridge lets verified Employers generate Protected Role links to share on LinkedIn, GitHub, careers pages, or email—displaying your verified company brand while stopping bots and spam. External applicants first confirm pay, location, and minimum experience alignment and upload their resume to clear your 40%+ TrueFit Score™ floor before running a $0 Employer-Sponsored Stripe ID check (1 resume check attempt per role; anyone below 40% is blocked before using your sponsored ID checks and offered $5 Explorer instead). Each active role includes up to 10 free external applicant ID checks on the Founding Employer free role, or up to 25 / 50 / 100 per role on Starter / Growth / Enterprise Base Memberships (+25 on $199 Extra Protected Role Slots), while already-verified Ecosystem Professionals always apply unlimited at $0 without using your sponsored allowance.',
   },
   {
     id: 'e10',
@@ -531,9 +531,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     target: 'all',
     category: 'Account Access & Self-Service',
     question:
-      'What support is included on Explorer ($0/mo) and Employer Verification Pass ($0/mo) vs. active monthly plans?',
+      'What support is included on $0/mo tiers (Explorer, Founding Employer Launch, and Employer Verification Pass) vs. active monthly plans?',
     answer:
-      'Members on $0/mo tiers (Explorer and Employer Verification Pass Practice Mode) have 24/7 access to our searchable FAQs, security architecture docs, and 1-way product feedback stream inside Support. Active monthly members (Professional, Prestige, Starter, Growth, and Enterprise) unlock 2-way 1-on-1 U.S. human support tickets directly inside the Support center with live reply notifications.',
+      'Members on $0/mo tiers—including Explorer ($0/mo), $0 Founding Employer Launch accounts, and $25 Employer Verification Pass ($0/mo Practice Mode)—have 24/7 access to our searchable FAQs, security architecture docs, and the 1-way product feedback stream inside Support. Active monthly subscribers (Professional, Prestige, Starter, Growth, and Enterprise) unlock 2-way 1-on-1 U.S. human support tickets directly inside the Support center with live reply notifications.',
   },
   {
     id: 'all8',
@@ -623,7 +623,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Do Verified Hiring Bridge links cost Invitation Credits upfront, and what happens if someone scores below 40% TrueFit™?',
     answer:
-      'Generating and sharing Verified Hiring Bridge links for external sourcing, careers pages, or inbound message gating uses zero Invitation Credits upfront. Visitors see your verified company brand and confirm pay, location, and minimum experience before using a $0 Employer-Sponsored ID check (up to 25, 50, or 100 per role, while already-verified Ecosystem Professionals apply unlimited at $0). If someone scores below 40% TrueFit™, alignment protection blocks submission before reaching your inbox, and you can retire any link anytime.',
+      'Generating and sharing Verified Hiring Bridge links for external sourcing, careers pages, or inbound message gating uses zero Invitation Credits upfront. External applicants first confirm pay, location, and minimum experience alignment and upload their resume to clear your 40%+ TrueFit Score™ floor before running a $0 Employer-Sponsored Stripe ID check (1 resume check attempt per role). If someone scores below 40% TrueFit™, alignment protection blocks their submission before using any of your sponsored ID checks—up to 10 on the Founding Employer free role, 25 / 50 / 100 per role on Starter / Growth / Enterprise, or +25 on a $199 Extra Protected Role Slot—and offers them $5 Explorer instead, while already-verified Ecosystem Professionals apply unlimited at $0. You can retire any link anytime.',
   },
   {
     id: 'e16',
@@ -633,5 +633,14 @@ export const SUPPORT_FAQS: FAQ[] = [
       'When can we permanently delete a role listing, and why are some roles locked from deletion?',
     answer:
       'From "Manage Roles," you can permanently delete draft or closed listings via the checkbox-gated "Delete Role" modal, which automatically retires any open Verified Hiring Bridge links tied to that role. To protect compliance and active Professionals, deletion is automatically locked whenever a role has an active W-2 engagement, unreturned company hardware, or inbound applicants still waiting for a response.',
+  },
+  {
+    id: 'e17',
+    target: 'employer',
+    category: 'Plans, Role Slots & Credits',
+    question:
+      'How does the Founding Employer Launch Offer ($0 company verification + 1 free open role) work?',
+    answer:
+      'While Founding Employer spots remain open, eligible new companies can verify their business for $0 with no credit card required—confirming their work-email domain, 9-digit Federal EIN and state of registration, and a 60-second admin Stripe ID check. Approved Founding Employers receive 1 free open Protected Role with up to 10 free external applicant ID checks via Verified Hiring Bridge links, while already-verified Special Sauce Professionals always apply unlimited at $0. Three simple rules apply: (1) the offer is limited to one claim per company across your corporate domain, Federal EIN, and admin ID; (2) your 1 free Founding role is non-reusable once closed or deleted (upgrading to Starter at $299/mo, Growth at $599/mo, or Enterprise at $999/mo unlocks 2, 5, or 15 reusable concurrent Active Protected Roles); and (3) because company verification is $0 under this launch offer, no $25 Month-1 credit applies when you upgrade to a paid plan.',
   },
 ]
