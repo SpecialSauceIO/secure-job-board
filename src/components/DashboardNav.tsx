@@ -222,6 +222,8 @@ export default function DashboardNav({
 
   const activeNavItem =
     navLinks.find((item) => isActive(item.href, item.exact)) || navLinks[0]
+  const [planNameLine, ...planAllowanceParts] = (tierLabel || '').split(' · ')
+  const planAllowanceLine = planAllowanceParts.join(' · ')
 
   return (
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-300 shadow-2xs">
@@ -457,22 +459,36 @@ export default function DashboardNav({
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-white border-2 border-slate-300 shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-                  <div className="px-4 py-3 border-b border-slate-300 space-y-1.5">
-                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                      Signed in as
-                    </p>
-                    <p className="text-xs font-extrabold text-slate-900 truncate">
-                      {userEmail}
-                    </p>
+                <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-white border-2 border-slate-300 shadow-xl py-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="px-4 py-4 border-b border-slate-300">
+                    <div className="space-y-1">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                        Signed in as
+                      </p>
+                      <p className="text-xs font-extrabold text-slate-900 truncate">
+                        {userEmail}
+                      </p>
+                    </div>
                     {tierLabel && (
-                      <div className="pt-1 flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-slate-500">
-                          Current Plan:
-                        </span>
-                        <span className="text-[11px] font-extrabold text-[#0077D4] dark:text-sky-400 truncate">
-                          {tierLabel}
-                        </span>
+                      <div className="mt-3.5 pt-3.5 border-t border-slate-200 dark:border-slate-700/80">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                          Current Plan
+                        </p>
+                        <Link
+                          href={billingHref}
+                          onClick={() => {
+                            setMenuOpen(false)
+                            markNavPending(billingHref)
+                          }}
+                          className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-extrabold text-[#0077D4] dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 underline-offset-4 hover:underline transition-colors cursor-pointer"
+                        >
+                          <span>{planNameLine}</span>
+                        </Link>
+                        {planAllowanceLine && (
+                          <p className="mt-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 leading-relaxed">
+                            {planAllowanceLine}
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -669,8 +685,8 @@ export default function DashboardNav({
 
             {/* Section 2: Account, Plan & Security Settings */}
             <div className="pt-3 border-t border-slate-200 space-y-2">
-              <div className="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-                <div className="min-w-0">
+              <div className="px-3.5 py-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="min-w-0 space-y-1">
                   <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
                     Signed in as
                   </p>
@@ -679,9 +695,26 @@ export default function DashboardNav({
                   </p>
                 </div>
                 {tierLabel && (
-                  <span className="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 text-[10px] font-extrabold shrink-0">
-                    {tierLabel}
-                  </span>
+                  <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700/80">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                      Current Plan
+                    </p>
+                    <Link
+                      href={billingHref}
+                      onClick={() => {
+                        setMobileNavOpen(false)
+                        markNavPending(billingHref)
+                      }}
+                      className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-extrabold text-[#0077D4] dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 underline-offset-4 hover:underline transition-colors cursor-pointer"
+                    >
+                      <span>{planNameLine}</span>
+                    </Link>
+                    {planAllowanceLine && (
+                      <p className="mt-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {planAllowanceLine}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
 

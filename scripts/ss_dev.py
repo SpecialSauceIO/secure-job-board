@@ -715,6 +715,83 @@ def cmd_audit_copy(repo_dir, args):
     copy_clip("```text\n" + final_out + "\n```")
     print(final_out)
 
+def cmd_audit_workspace(repo_dir, args):
+    targets = [repo_dir / x for x in args] if args else [repo_dir / "src/app/dashboard", repo_dir / "src/components"]
+    files = []
+    for t in targets:
+        if t.is_file():
+            files.append(t)
+        elif t.is_dir():
+            for p in sorted(t.rglob("*")):
+                if p.is_file() and p.suffix in (".ts", ".tsx"):
+                    files.append(p)
+    legacy_hrefs = (
+        "/dashboard/workflows", "/dashboard/security", "/dashboard/inbound-shield",
+        "/dashboard/talent-shield", "/dashboard/shield", "/dashboard/jobs",
+        "/dashboard/requests", "/dashboard/billing", "/dashboard/post-job",
+        "/dashboard/employer/jobs", "/dashboard/employer/pitches",
+        "/dashboard/employer/billing", "/dashboard/employer/shield",
+        "/dashboard/employer/talent-shield", "/signup/candidate",
+        "/talent-shield", "/inbound-shield", "/workflows", "/shield/",
+    )
+    pub_hrefs = ("/pricing", "/security", "/about", "/how-it-works", "/hiring-bridge", "/w2-hiring", "/signup")
+    extra_pats = FORBIDDEN_COPY_PATTERNS + [(r"\bmarketplaces?\b", "Legacy term Marketplace")]
+    receipt_path = repo_dir / ".git" / ".ss_inspect_receipt.json"
+    receipt = load_json(receipt_path, {"files": {}})
+    now_ts = int(time.time())
+    report = ["=== WORKSPACE COPY & ROUTE DRIFT SCAN (" + str(len(files)) + " files) ==="]
+    flagged_files = 0
+    for p in dict.fromkeys(files):
+        rel = str(p.relative_to(repo_dir))
+        if "/horizon/" in "/" + rel or p.name in ("InboundShieldGuideView.tsx", "TrueHorizonClient.tsx"):
+            continue
+        raw_b = p.read_bytes()
+        f_hash = sha256_bytes(raw_b)[:16]
+        flines = raw_b.decode("utf-8", errors="replace").splitlines()
+        is_dash = rel.startswith("src/app/dashboard/") or any(k in p.name for k in ("Dashboard", "Employer", "Candidate", "Application", "SupportCenter", "SecureMessageThread", "Onboarding"))
+        hits = []
+        hit_ranges = []
+        for idx, rln in enumerate(flines, 1):
+            s = rln.strip()
+            if not s or s.startswith(("//", "/*", "*", "import ")):
+                continue
+            reasons = []
+            if "href=" in s and "revalidatePath" not in s:
+                for lh in legacy_hrefs:
+                    if any(q + lh + sep in s for q in ("\"", "\x27", "`") for sep in ("\"", "\x27", "`", "?", "#", "/")):
+                        reasons.append("LEGACY_HREF:" + lh)
+                if is_dash and "isDashboard" not in s:
+                    for ph in pub_hrefs:
+                        if any(q + ph + sep in s for q in ("\"", "\x27", "`") for sep in ("\"", "\x27", "`", "?", "#")):
+                            reasons.append("PUBLIC_LEAK:" + ph)
+            scrub = re.sub(r"\$\{[^}]*\}", " ", ALLOWED_CODE_IDENT_RX.sub("", rln))
+            if not s.startswith("console.") and not any(neg in scrub.upper() for neg in ("NEVER ", "FORBIDDEN", "ZERO ", "DO NOT ")):
+                chunks = [m.group(1) for m in re.finditer(r"[\x27\"`]([^\x27\"`]{3,})[\x27\"`]", scrub) if " " in m.group(1) and not re.search(r"^⚡?\s*Sandbox(\s+(Routing|Fallback|Override))?:", m.group(1))]
+                for jm in re.finditer(r">([^<>{}]+)<", scrub):
+                    jtxt = jm.group(1).strip()
+                    if jtxt and re.search(r"[A-Za-z]{3,}", jtxt):
+                        chunks.append(jtxt)
+                surf = " | ".join(chunks)
+                if surf:
+                    for pat, msg in extra_pats:
+                        if re.search(pat, surf, re.I):
+                            reasons.append(msg.split("—")[0].strip())
+            if reasons:
+                hits.append("  L" + str(idx) + " [" + ", ".join(dict.fromkeys(reasons)) + "]: " + re.sub(r"\s+", " ", s).replace("<", "(").replace(">", ")")[:125])
+                hit_ranges.append([max(1, idx - 15), min(len(flines), idx + 15)])
+        if hits:
+            flagged_files += 1
+            report.append(rel + " (" + str(len(flines)) + "L | sha:" + f_hash + "):")
+            report.extend(hits[:12])
+            receipt["files"][rel] = {"sha16": f_hash, "ranges": merge_ranges(hit_ranges), "updated_at": now_ts}
+    if flagged_files == 0:
+        report.append("[0 DRIFT HITS ACROSS ALL SCANNED FILES]")
+    receipt_path.parent.mkdir(parents=True, exist_ok=True)
+    receipt_path.write_text(json.dumps(receipt, indent=2))
+    out = "\n".join(report)[:3600]
+    copy_clip(out)
+    print(out)
+
 def main():
     raw_argv = sys.argv[1:]
     repo_dir = SJB_DIR
@@ -764,6 +841,33 @@ def main():
         cmd_doc_check(rest)
     elif cmd == "audit-copy":
         cmd_audit_copy(repo_dir, rest)
+    elif cmd == "audit-workspace":
+        cmd_audit_workspace(repo_dir, rest)
+    elif cmd == "compact-audit":
+        ap = repo_dir / "AUDIT_STATE.md"
+        if not ap.exists():
+            print("[MISSING AUDIT_STATE.md]")
+            sys.exit(1)
+        raw_lines = [ln.replace("<=", "up to ").replace(">=", "at least ").replace("->", "to").replace("<", "").replace(">", "") for ln in ap.read_text().splitlines()]
+        done_idx = [i for i, ln in enumerate(raw_lines) if ln.strip().startswith("- [x] ")]
+        cutoff = set(done_idx[:-6]) if len(done_idx) > 6 else set()
+        compacted = []
+        for i, ln in enumerate(raw_lines):
+            if not ln.strip() and compacted and not compacted[-1].strip():
+                continue
+            if i in cutoff and " (" in ln:
+                compacted.append(ln.split(" (", 1)[0].rstrip())
+            elif i in done_idx and len(ln) > 220 and " — " in ln:
+                head = ln.split(" (", 1)[0]
+                tail = ln.split(" — ", 1)[1].rstrip(")")
+                compacted.append(head + " — " + tail[:150].rstrip(",; "))
+            else:
+                compacted.append(ln)
+        new_txt = "\n".join(compacted).strip() + "\n"
+        ap.write_text(new_txt)
+        msg = "[AUDIT_STATE COMPACTED] " + str(len(new_txt)) + " chars (" + str(len(compacted)) + " lines)"
+        copy_clip(msg)
+        print(msg)
     elif cmd == "audit-security":
         cmd_audit_security(repo_dir, rest)
     elif cmd == "upgrade-next":

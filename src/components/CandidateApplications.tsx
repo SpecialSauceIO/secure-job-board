@@ -493,7 +493,7 @@ export function CandidateApplications() {
             </button>
           ) : (
             <Link
-              href="/dashboard/jobs"
+              href="/dashboard/roles"
               className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700 transition-colors shadow-sm"
             >
               Browse Open Roles →

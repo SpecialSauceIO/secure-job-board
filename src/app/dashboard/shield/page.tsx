@@ -193,7 +193,7 @@ export default function InboundShieldPage() {
             </p>
           </div>
           <Link
-            href="/dashboard/billing"
+            href="/dashboard/membership"
             className="shrink-0 inline-flex items-center justify-center rounded-xl bg-amber-600 hover:bg-amber-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition"
           >
             Complete Verification →
@@ -395,7 +395,7 @@ export default function InboundShieldPage() {
                 <div className="flex items-center gap-2">
                   {item.status === 'redeemed' && (
                     <Link
-                      href="/dashboard/requests"
+                      href="/dashboard/invitations"
                       className="inline-flex items-center justify-center rounded-lg bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 transition">
                       Open Invitation →
                     </Link>

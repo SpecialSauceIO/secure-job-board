@@ -2414,7 +2414,7 @@ export async function applyBlind(formData: FormData) {
   if (jobMeta.is_sandbox_benchmark) {
     return {
       error:
-        '⚡ Sandbox Benchmark Role (0 Applications Used): This is a practice role for testing your TrueFit Score™ score. Your anonymous profile is live in Employer Search and you will be notified as verified employers post live roles in your vertical!',
+        '⚡ Practice Mode Sample Role (0 Applications Used): This is a sample role for testing your TrueFit Score™. Your anonymous profile is live in Employer Search and you will be notified as verified employers post live roles in your industry!',
     }
   }
   if (jobMeta.is_expired) {
@@ -7430,7 +7430,7 @@ export async function verifyOrganizationDomain(domainInput?: string) {
       createSecTicket: false,
     })
     return {
-      error: `Domain Mismatch: Your account email (${user.email}) does not match @${targetDomain}, and the DNS TXT token (${expectedTxtToken}) was not found on ${targetDomain}. Either sign in with an @${targetDomain} email, add the DNS TXT record, or use the Sandbox Verification button below for local testing.`,
+      error: `Domain Mismatch: Your account email (${user.email}) does not match @${targetDomain}, and the DNS TXT token (${expectedTxtToken}) was not found on ${targetDomain}. Either sign in with an @${targetDomain} email, add the DNS TXT record, or use the Dev QA Verification button below for local testing.`,
     }
   }
 

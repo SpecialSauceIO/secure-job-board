@@ -110,7 +110,10 @@ def main():
         if recent:
             lines.append("Recent Commits:\n" + recent)
         if audit_file.exists():
-            lines.append("--- AUDIT_STATE.md ---\n" + audit_file.read_text().strip())
+            atxt = audit_file.read_text().strip()
+            if len(atxt) > 6000:
+                atxt = atxt[:6000].rsplit("\n", 1)[0] + "\n[...AUDIT_STATE TRUNCATED AT 6000 CHARS — COMPACT AUDIT_STATE.md...]"
+            lines.append("--- AUDIT_STATE.md ---\n" + atxt)
         out_text = "\n".join(lines)
         try:
             subprocess.run(["pbcopy"], input=out_text, text=True, check=False)

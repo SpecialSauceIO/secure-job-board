@@ -481,20 +481,20 @@ export default function CandidateJobsPage() {
         </div>
       </header>
 
-      {/* SEGMENTED LIVE MARKETPLACE VS. AI FIT BENCHMARK SANDBOX SWITCHER */}
+      {/* SEGMENTED LIVE ECOSYSTEM VS. PRACTICE MODE SWITCHER */}
       <div className="rounded-2xl border-2 border-slate-800 bg-slate-900 p-4 sm:p-5 text-white shadow-sm space-y-3.5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-950 p-1.5 border border-slate-800">
+          <div className="inline-flex flex-wrap sm:flex-nowrap shrink-0 self-start lg:self-auto items-center gap-1.5 rounded-xl bg-slate-950 p-1.5 border border-slate-800">
             <button
               type="button"
               onClick={() => switchViewMode('live')}
-              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
+              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
                 viewMode === 'live'
                   ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-xs'
-                  : 'text-slate-400 hover:text-white'
+                  : 'border border-transparent text-slate-400 hover:text-white'
               }`}
             >
-              <span>🟢 Live Marketplace</span>
+              <span>🟢 Live Ecosystem</span>
               <span className="px-2 py-0.5 rounded-md bg-slate-900 text-[11px] font-black text-emerald-300 border border-slate-700">
                 {liveRolesCount}
               </span>
@@ -503,10 +503,10 @@ export default function CandidateJobsPage() {
             <button
               type="button"
               onClick={() => switchViewMode('sandbox')}
-              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer flex items-center gap-2 ${
+              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
                 viewMode === 'sandbox'
                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-xs'
-                  : 'text-slate-400 hover:text-white'
+                  : 'border border-transparent text-slate-400 hover:text-white'
               }`}
             >
               <span>⚡ Practice Mode (Sample Roles)</span>
@@ -516,7 +516,7 @@ export default function CandidateJobsPage() {
             </button>
           </div>
 
-          <p className="text-xs text-slate-300 font-medium">
+          <p className="min-w-0 text-xs text-slate-300 font-medium leading-relaxed">
             {viewMode === 'live'
               ? 'Showing 100% verified, active roles from Founding Partner employers.'
               : 'Practice Mode: Check your TrueFit Score™ on sample roles across all 28 industries without using any monthly applications.'}
@@ -556,7 +556,7 @@ export default function CandidateJobsPage() {
               onClick={() => switchViewMode('live')}
               className="shrink-0 w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 text-xs font-extrabold text-center transition-colors cursor-pointer whitespace-normal sm:whitespace-nowrap"
             >
-              ← Return to 🟢 Live Marketplace
+              ← Return to 🟢 Live Ecosystem
             </button>
           </div>
         )}

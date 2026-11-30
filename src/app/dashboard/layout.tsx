@@ -90,14 +90,14 @@ export default async function DashboardLayout({
       if (isEmpVerified === false) {
         redirect('/onboarding')
       }
-    const shortTierMap = { enterprise: "Enterprise Plan", growth: "Growth Plan", starter: "Starter Plan", free: isEmpVerified ? "Verification Pass ($0/mo)" : "No Active Plan" }; const shortLabel = shortTierMap[tInfo.tier] || tInfo.label; const seatText = tInfo.tier === "free" ? (isEmpVerified ? "1 Admin Seat" : "Select Plan") : (tInfo.maxSeats >= 100 ? "Unlimited Seats" : `${tInfo.maxSeats} ${tInfo.maxSeats === 1 ? "Seat" : "Seats"}`); tierLabel = `${shortLabel} · ${seatText}`
+    const shortTierMap = { enterprise: "Enterprise", growth: "Growth", starter: "Starter", free: isEmpVerified ? "Verification Pass ($0/mo)" : "Inactive" }; const shortLabel = shortTierMap[tInfo.tier] || tInfo.label; const seatText = tInfo.tier === "free" ? (isEmpVerified ? "1 Admin Seat" : "Activate Membership") : (tInfo.maxSeats >= 100 ? "Unlimited Seats" : `${tInfo.maxSeats} ${tInfo.maxSeats === 1 ? "Seat" : "Seats"}`); const empAllowance = tInfo.tier === "free" ? (isEmpVerified ? `Practice Mode · ${seatText}` : "Activate Membership") : `${tInfo.totalCreditsRemaining} Invitations · ${seatText}`; tierLabel = `${shortLabel} · ${empAllowance}`
   } else if (role === 'candidate') {
     const cInfo = await resolveCandidateTierInfo(user.id)
     const isCandVerified = Boolean((profile as any)?.identity_verified === true || (profile as any)?.is_verified === true)
       if (isCandVerified === false) {
         redirect('/onboarding')
       }
-    tierLabel = cInfo.tier === "prestige" || cInfo.tier === "pro" ? "★ Prestige Plan · Unlimited Apps" : cInfo.tier === "professional" || cInfo.tier === "trial" ? `★ Professional Plan · ${cInfo.freeAppsRemaining}/15 Apps` : cInfo.tier === "explorer" ? "★ Explorer Plan · Verified Vault" : "Unsubscribed · Select Plan"
+    tierLabel = cInfo.tier === "prestige" || cInfo.tier === "pro" ? "Prestige · Unlimited Protected Applications" : cInfo.tier === "professional" || cInfo.tier === "trial" ? `Professional · ${cInfo.freeAppsRemaining} of 15 Protected Applications` : cInfo.tier === "explorer" ? "Explorer ($0/mo) · 0 Monthly Applications · Verified Vault" : "Inactive · Activate Membership"
   }
 
   const initialStatusBanner = await statusBannerPromise

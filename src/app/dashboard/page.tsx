@@ -1138,7 +1138,7 @@ export default async function DashboardPage({
             <span>Private Resume Vault Active</span>
             <span>·</span>
             <span
-              title="Your Anonymous Marketplace ID"
+              title="Your Anonymous Ecosystem ID"
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 font-mono text-[11px] font-bold text-indigo-800"
             >
               Protected ID: #{String(user.id).slice(0, 6).toUpperCase()}

@@ -1784,10 +1784,10 @@ export default function SupportCenterClient({
                 {copiedGuideId ? '✓ Copied Quick-Start Brief!' : '📋 Copy Quick-Start Brief'}
               </button>
               <Link
-                href="/dashboard/workflows"
+                href="/dashboard/how-it-works"
                 className="px-5 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 text-white text-xs sm:text-sm font-extrabold transition-colors"
               >
-                View Platform Workflows →
+                How It Works →
               </Link>
             </div>
           </div>
@@ -1797,7 +1797,7 @@ export default function SupportCenterClient({
             <div className="relative flex-1 flex items-center gap-2">
               <input
                 type="text"
-                placeholder="Search FAQs (e.g. Intro/Convo Vault, 30-day expiry, shortlist, W-2 vs 1099, Stripe)..."
+                placeholder="Search FAQs (e.g. 2-Stage Privacy Vault, Hiring Bridge, shortlist, W-2, Stripe)..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full px-4 py-3.5 rounded-xl border-2 border-slate-600 bg-slate-900 focus:border-indigo-400 text-base font-medium text-white placeholder:text-slate-400 transition-all"
