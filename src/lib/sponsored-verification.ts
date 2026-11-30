@@ -246,7 +246,7 @@ export function getJobSponsoredVerificationStatus(jobRowOrMeta: any): {
     ? rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
     : jobRowOrMeta || {}
   const rawCap = Number(meta?.sponsored_cap)
-  const cap = [25, 50, 100].includes(rawCap) ? rawCap : 25
+  const cap = [10, 25, 50, 100].includes(rawCap) ? rawCap : 25
   const used = Math.max(0, Math.floor(Number(meta?.sponsored_used) || 0))
   return {
     cap,

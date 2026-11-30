@@ -11,7 +11,12 @@ import {
   listEmployerTalentShieldLinks,
   revokeEmployerTalentShieldLink,
 } from '@/lib/inbound-shield'
-import { getOpsServiceClient } from '@/lib/ops-bridge'
+import {
+  getOpsServiceClient,
+  getFoundingEmployerOfferStatus,
+  findFoundingOfferRedemption,
+  markFoundingLaunchRoleConsumed,
+} from '@/lib/ops-bridge'
 import {
   EXTRA_PROTECTED_ROLE_SLOT,
   consumeOverflowRoleSlot,
@@ -200,7 +205,7 @@ function enrichJobForManagementTable(job: any): EnrichedEmployerJobRow {
     expiresAtIso: new Date(expiresMs).toISOString(),
     renewedAtIso: metaItem.renewed_at || null,
     isPracticeDraft: Boolean(metaItem.practice_draft === true && !job.is_active),
-    sponsoredCap: [25, 50, 100].includes(Number(metaItem.sponsored_cap)) ? Number(metaItem.sponsored_cap) : 25,
+    sponsoredCap: [10, 25, 50, 100].includes(Number(metaItem.sponsored_cap)) ? Number(metaItem.sponsored_cap) : 25,
     sponsoredUsed: Math.max(0, Math.floor(Number(metaItem.sponsored_used) || 0)),
     rolePassTier: typeof metaItem.role_pass_tier === 'string' ? metaItem.role_pass_tier : 'role_25',
     openingsCount: seatSummary.openingsCount,
@@ -396,16 +401,22 @@ export default async function JobManagementPage() {
       return
     }
 
-    // Reopening, Publishing, or Renewing a role for a fresh 30-day window: require active monthly plan + check slot limits
+    // Reopening, Publishing, or Renewing a role for a fresh 30-day window: require active monthly plan OR unconsumed Founding Launch slot
     const actionTierNorm = String(orgRecord?.subscription_tier || '').toLowerCase()
     const actionStatusNorm = String(orgRecord?.subscription_status || '').toLowerCase()
-    if (!(actionStatusNorm === 'active' && ['starter', 'growth', 'enterprise'].includes(actionTierNorm))) {
-      revalidatePath('/dashboard/employer/roles')
-      revalidatePath('/dashboard/employer/jobs')
-      return
-    }
     const currentTier = await resolveEmployerTierInfo(orgRecord)
-    if (currentTier.tier === 'free' || currentTier.maxActiveJobs < 1) {
+    const isPaidActivePlan =
+      actionStatusNorm === 'active' &&
+      ['starter', 'growth', 'enterprise'].includes(actionTierNorm) &&
+      currentTier.tier !== 'free' &&
+      currentTier.maxActiveJobs >= 1
+    const isUnconsumedFoundingLaunch = Boolean(
+      !isPaidActivePlan &&
+        currentTier.isFoundingLaunch &&
+        !currentTier.foundingRoleConsumed &&
+        currentTier.maxActiveJobs >= 1
+    )
+    if (!isPaidActivePlan && !isUnconsumedFoundingLaunch) {
       revalidatePath('/dashboard/employer/roles')
       revalidatePath('/dashboard/employer/jobs')
       return
@@ -526,18 +537,38 @@ export default async function JobManagementPage() {
     const nowIso = new Date().toISOString()
     const isInitialDraftPublish = Boolean(existingMeta.practice_draft === true && !targetJob.is_active)
     const isReactivatingInactiveRole = !targetJob.is_active || isCurrentlyExpired
+    if (isUnconsumedFoundingLaunch && !isInitialDraftPublish) {
+      revalidatePath('/dashboard/employer/roles')
+      revalidatePath('/dashboard/employer/jobs')
+      return
+    }
+    if (isUnconsumedFoundingLaunch) {
+      const offerCheck = await getFoundingEmployerOfferStatus(true)
+      const ledgerMatch = findFoundingOfferRedemption(offerCheck.offer.redemptions, {
+        orgId: memberRow.organization_id,
+        domain: orgRecord?.domain || '',
+      })
+      if (ledgerMatch?.record?.launch_role_id) {
+        revalidatePath('/dashboard/employer/roles')
+        revalidatePath('/dashboard/employer/jobs')
+        return
+      }
+    }
     let overflowSlotsToConsume = 0
-    let assignedSponsoredCap = [25, 50, 100].includes(Number(existingMeta.sponsored_cap))
+    let assignedSponsoredCap = isUnconsumedFoundingLaunch
+      ? 10
+      : [10, 25, 50, 100].includes(Number(existingMeta.sponsored_cap))
       ? Number(existingMeta.sponsored_cap)
       : actionTierNorm === 'enterprise'
       ? 100
       : actionTierNorm === 'growth'
       ? 50
       : 25
-    let assignedSlotTag =
-      typeof existingMeta.role_pass_tier === 'string' && existingMeta.role_pass_tier
-        ? existingMeta.role_pass_tier
-        : 'included_tier_slot'
+    let assignedSlotTag = isUnconsumedFoundingLaunch
+      ? 'founding_launch'
+      : typeof existingMeta.role_pass_tier === 'string' && existingMeta.role_pass_tier
+      ? existingMeta.role_pass_tier
+      : 'included_tier_slot'
 
     if (isReactivatingInactiveRole) {
       const adminDb = getOpsServiceClient() || supabaseAction
@@ -594,6 +625,7 @@ export default async function JobManagementPage() {
       ...existingMeta,
       _ss_job_meta: true,
       practice_draft: false,
+      ...(isUnconsumedFoundingLaunch ? { openings_count: 1 } : {}),
       renewed_at: nowIso,
       renewal_count: isInitialDraftPublish ? currentRenewalCount : currentRenewalCount + 1,
       ...(isInitialDraftPublish
@@ -616,7 +648,26 @@ export default async function JobManagementPage() {
       .eq('id', jobId)
       .eq('organization_id', memberRow.organization_id)
 
-    if (overflowSlotsToConsume > 0) {
+    if (isUnconsumedFoundingLaunch) {
+      const adminDb = getOpsServiceClient() || supabaseAction
+      const baseDesc = String(orgRecord?.description || '')
+        .replace(/\s*\[FOUNDING_ROLE_USED\]/gi, '')
+        .replace(/\s*\[FOUNDING_ROLE_ID:[^\]]*\]/gi, '')
+        .trim()
+      const nextDesc = `${baseDesc} [FOUNDING_ROLE_USED] [FOUNDING_ROLE_ID:${jobId}]`
+        .replace(/\s+/g, ' ')
+        .trim()
+      await adminDb
+        .from('organizations')
+        .update({ description: nextDesc })
+        .eq('id', memberRow.organization_id)
+      await markFoundingLaunchRoleConsumed({
+        orgId: memberRow.organization_id,
+        jobId,
+        domain: orgRecord?.domain || '',
+        adminUserId: actionUser.id,
+      })
+    } else if (overflowSlotsToConsume > 0) {
       const adminDb = getOpsServiceClient() || supabaseAction
       let nextDesc = String(orgRecord?.description || '')
       for (let i = 0; i < overflowSlotsToConsume; i++) {
@@ -641,7 +692,13 @@ export default async function JobManagementPage() {
 
   const orgTierNorm = String(orgObj?.subscription_tier || '').toLowerCase()
   const orgStatusNorm = String(orgObj?.subscription_status || '').toLowerCase()
-  const isPracticeMode = !(orgStatusNorm === 'active' && ['starter', 'growth', 'enterprise'].includes(orgTierNorm))
+  const hasPaidActivePlan =
+    orgStatusNorm === 'active' &&
+    ['starter', 'growth', 'enterprise'].includes(orgTierNorm)
+  const hasUnconsumedFoundingSlot = Boolean(
+    tierInfo.isFoundingLaunch && !tierInfo.foundingRoleConsumed
+  )
+  const isPracticeMode = !(hasPaidActivePlan || hasUnconsumedFoundingSlot)
   const practiceDraftCount = enrichedRows.filter((j) => j.isPracticeDraft).length
   const activeJobsCount = enrichedRows
     .filter((j) => j.is_active)

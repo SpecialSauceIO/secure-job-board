@@ -10,6 +10,26 @@ import { PrivacyHandshakeScrollStage } from '@/components/PrivacyHandshakeScroll
 export default function LandingPage() {
   const [currentSlide, setCurrentSlide] = useState(0)
   const [activeTourRole, setActiveTourRole] = useState<null | 'professional' | 'employer'>(null)
+  const [foundingOffer, setFoundingOffer] = useState<{
+    isAvailable: boolean
+    remainingSlots: number
+    sponsoredBridgeChecksPerRole: number
+  } | null>(null)
+
+  useEffect(() => {
+    let active = true
+    fetch('/api/founding-offer', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data && typeof data === 'object') {
+          setFoundingOffer(data)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
   const extractYouTubeId = (raw: string | undefined, fallback: string): string => {
     const v = (raw || '').trim()
     if (v.length === 0) return fallback
@@ -393,7 +413,7 @@ export default function LandingPage() {
           {/* CTAs */}
           <div className="flex flex-col sm:flex-row gap-3.5 w-full sm:w-auto relative z-20">
             <Link
-              href="/signup/employer"
+              href={foundingOffer?.isAvailable ? '/signup/employer?plan=founding_launch' : '/signup/employer'}
               className="px-7 py-3 bg-emerald-600 text-white text-sm sm:text-base font-bold rounded-xl hover:bg-emerald-500 hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
             >
               I&apos;m an Employer
@@ -424,6 +444,25 @@ export default function LandingPage() {
               View Plans &amp; Pricing
             </Link>
           </div>
+
+          {foundingOffer?.isAvailable && (
+            <div className="mt-4 relative z-20">
+              <Link
+                href="/signup/employer?plan=founding_launch"
+                className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full bg-slate-950/90 hover:bg-slate-900 border border-amber-500/45 px-4 py-1.5 text-xs font-bold text-slate-200 transition-colors shadow-md"
+              >
+                <span className="rounded-full bg-amber-500/15 border border-amber-500/35 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                  Founding Employer Launch Offer
+                </span>
+                <span>
+                  Verify your company for $0 (No card) · Post your first open role free + {foundingOffer.sponsoredBridgeChecksPerRole || 10} free applicant ID checks
+                </span>
+                <span className="text-emerald-300 font-extrabold">
+                  {foundingOffer.remainingSlots} Spots Left →
+                </span>
+              </Link>
+            </div>
+          )}
 
           {/* 6 Slide Indicators */}
           <div className="flex gap-2.5 mt-5 sm:mt-6 z-20 relative">

@@ -47,6 +47,7 @@ export default function NewJobPage() {
   const [isCheckingAccess, setIsCheckingAccess] = useState(true)
   const [isOrgVerified, setIsOrgVerified] = useState(false)
   const [isPracticeMode, setIsPracticeMode] = useState(false)
+  const [isFoundingLaunchSlot, setIsFoundingLaunchSlot] = useState(false)
   const [hasSavedOrgEorDefaults, setHasSavedOrgEorDefaults] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [billingNotice, setBillingNotice] = useState<string | null>(null)
@@ -121,8 +122,16 @@ export default function NewJobPage() {
         const tierNorm = String(orgObj?.subscription_tier || '').toLowerCase()
         const statusNorm = String(orgObj?.subscription_status || '').toLowerCase()
         const resolvedTier = await resolveEmployerTierInfo(orgObj)
-        const hasPaidActivePlan = resolvedTier.tier !== 'free' && resolvedTier.maxActiveJobs > 0
-        setIsPracticeMode(!hasPaidActivePlan)
+        const hasUnconsumedFoundingSlot = Boolean(
+          resolvedTier.tier === 'free' &&
+            resolvedTier.isFoundingLaunch &&
+            !resolvedTier.foundingRoleConsumed
+        )
+        const hasLiveSlotAuthority =
+          (resolvedTier.tier !== 'free' && resolvedTier.maxActiveJobs > 0) ||
+          hasUnconsumedFoundingSlot
+        setIsFoundingLaunchSlot(hasUnconsumedFoundingSlot)
+        setIsPracticeMode(!hasLiveSlotAuthority)
         setMaxActiveJobs(resolvedTier.maxActiveJobs)
         setRolePasses(resolvedTier.rolePasses)
 
@@ -152,7 +161,7 @@ export default function NewJobPage() {
           }
         }
         setActiveSlotsUsed(sumActiveRoleSlots(liveJobs, appsByJob))
-        setIsOrgVerified(Boolean(orgObj?.verification_status === 'verified' || (orgObj as any)?.domain_verified === true || ['active', 'verified_sandbox'].includes(statusNorm) || ['explorer', 'starter', 'growth', 'enterprise'].includes(tierNorm)))
+        setIsOrgVerified(Boolean(orgObj?.verification_status === 'verified' || (orgObj as any)?.domain_verified === true || ['active', 'verified_sandbox', 'founding_launch'].includes(statusNorm) || ['explorer', 'starter', 'growth', 'enterprise'].includes(tierNorm)))
 
         const rawDesc = orgObj?.description || ''
         const indMatch = rawDesc.match(/\[IND:([^\]]+)\]/i)
@@ -1137,33 +1146,45 @@ export default function NewJobPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-300 pb-3">
                 <div>
                   <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-800">
-                    5. Active Protected Role Capacity &amp; Sponsored Bridge Access
+                    5. Active Protected Role Capacity &amp; External Applicant ID Check Allowance
                   </h3>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    Already-verified Ecosystem Professionals always apply unlimited at $0; external Verified Hiring Bridge applicants verify free up to your role's sponsored cap (pre-gated before Stripe ID).
+                    {isFoundingLaunchSlot
+                      ? 'Your Founding Employer Launch Offer covers your first open role free (one-time, non-reusable slot) plus 10 free government ID checks for qualified external applicants via your custom apply link. Already-verified SpecialSauce Professionals apply unlimited at $0.'
+                      : 'Already-verified SpecialSauce Professionals always apply unlimited at $0; external applicants using your custom apply link receive free government ID checks up to your role\'s included cap (25, 50, or 100 per role) after clearing the 40%+ match check.'}
                   </p>
                 </div>
                 <span className="shrink-0 px-3 py-1 rounded-full bg-white border border-slate-300 text-xs font-extrabold text-slate-800">
-                  {Math.min(activeSlotsUsed, maxActiveJobs)} / {maxActiveJobs} Plan Slots Active{rolePasses.totalPasses > 0 ? ` · +${rolePasses.totalPasses} Extra Banked` : ''}
+                  {isFoundingLaunchSlot
+                    ? '0 / 1 Free Founding Role Ready'
+                    : `${Math.min(activeSlotsUsed, maxActiveJobs)} / ${maxActiveJobs} Plan Slots Active${rolePasses.totalPasses > 0 ? ` · +${rolePasses.totalPasses} Extra Banked` : ''}`}
                 </span>
               </div>
 
               {overflowSlotsNeeded === 0 ? (
                 <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <p className="text-xs font-semibold text-emerald-950 leading-relaxed">
-                    ✓ <strong>Included in Your Plan ($0 Extra):</strong> Publishing this role uses {requestedOpenings} of your {remainingIncludedSlots} open included plan {remainingIncludedSlots === 1 ? 'slot' : 'slots'}. Closing or pausing a filled role frees its slot right away.
+                    {isFoundingLaunchSlot ? (
+                      <>
+                        ✓ <strong>Included in Your Founding Employer Launch Offer ($0):</strong> Publishing this role uses your one-time free role slot (non-reusable) and includes <strong>10 free applicant ID checks</strong> for external applicants via your custom apply link.
+                      </>
+                    ) : (
+                      <>
+                        ✓ <strong>Included in Your Plan ($0 Extra):</strong> Publishing this role uses {requestedOpenings} of your {remainingIncludedSlots} open included plan {remainingIncludedSlots === 1 ? 'slot' : 'slots'}. Closing or pausing a filled role frees its slot right away.
+                      </>
+                    )}
                   </p>
                 </div>
               ) : shortfallSlots === 0 ? (
-                <div className="rounded-xl border border-indigo-300 bg-indigo-50/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <p className="text-xs font-semibold text-indigo-950 leading-relaxed">
+                <div className="rounded-xl border border-sky-300 bg-sky-50/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-xs font-semibold text-sky-950 leading-relaxed">
                     ★ <strong>Overflow Covered by Banked Extra Slot:</strong> Publishing this role applies {overflowSlotsNeeded} banked Extra Protected Role {overflowSlotsNeeded === 1 ? 'Slot' : 'Slots'} ({rolePasses.totalPasses} available in balance).
                   </p>
                   <button
                     type="button"
                     disabled={buyingPassId !== null}
                     onClick={handleBuyExtraSlotInline}
-                    className="shrink-0 px-3.5 py-2 rounded-lg border border-indigo-300 bg-white hover:bg-indigo-100 text-indigo-900 text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                    className="shrink-0 px-3.5 py-2 rounded-lg border border-sky-300 bg-white hover:bg-sky-100 text-sky-900 text-xs font-extrabold cursor-pointer disabled:opacity-50"
                   >
                     {buyingPassId ? 'Opening Checkout...' : '+ Add Another Slot ($199)'}
                   </button>
@@ -1182,7 +1203,7 @@ export default function NewJobPage() {
                     type="button"
                     disabled={buyingPassId !== null}
                     onClick={handleBuyExtraSlotInline}
-                    className="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shadow-xs cursor-pointer disabled:opacity-50"
+                    className="shrink-0 px-4 py-2.5 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-xs font-extrabold shadow-xs cursor-pointer disabled:opacity-50"
                   >
                     {buyingPassId ? 'Opening Checkout...' : '+ Add Extra Role Slot ($199) →'}
                   </button>

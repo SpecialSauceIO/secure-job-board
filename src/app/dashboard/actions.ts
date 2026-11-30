@@ -39,8 +39,16 @@ import {
 } from '@/constants/availability'
 import { isSeasonZeroFounder } from '@/constants/gamification'
 import { autoSyncStage2VaultToEnterpriseAts } from '@/app/dashboard/ats-actions'
-import { pushToOpsControlPlane,
-  getUserOpsTickets, getOpsServiceClient } from '@/lib/ops-bridge'
+import {
+  pushToOpsControlPlane,
+  getUserOpsTickets,
+  getOpsServiceClient,
+  getFoundingEmployerOfferStatus,
+  hashEmployerEin,
+  findFoundingOfferRedemption,
+  recordFoundingOfferRedemption,
+  markFoundingLaunchRoleConsumed,
+} from '@/lib/ops-bridge'
 import {
   listShieldLinksForProfessional,
   mintShieldLinkForProfessional,
@@ -562,7 +570,7 @@ function extractJobMeta(rawReqs: any, jobRow?: any): JobExtendedMeta {
     equipment_notes: metaItem?.equipment_notes || '',
     bridge_min_years: Number.isFinite(Number(metaItem?.bridge_min_years)) && Number(metaItem?.bridge_min_years) > 0 ? Math.min(40, Math.round(Number(metaItem?.bridge_min_years))) : null,
     bridge_min_years_field: typeof metaItem?.bridge_min_years_field === 'string' ? metaItem.bridge_min_years_field.trim() : '',
-    sponsored_cap: [25, 50, 100].includes(Number(metaItem?.sponsored_cap)) ? Number(metaItem.sponsored_cap) : 25,
+    sponsored_cap: [10, 25, 50, 100].includes(Number(metaItem?.sponsored_cap)) ? Number(metaItem.sponsored_cap) : 25,
     sponsored_used: Math.max(0, Math.floor(Number(metaItem?.sponsored_used) || 0)),
     role_pass_tier: typeof metaItem?.role_pass_tier === 'string' ? metaItem.role_pass_tier : 'role_25',
     renewed_at: metaItem?.renewed_at || null,
@@ -873,23 +881,42 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   rolloverCreditsRemaining: number
   totalCreditsRemaining: number
   rolePasses: RolePassInventory
+  isFoundingLaunch: boolean
+  foundingRoleConsumed: boolean
+  foundingLaunchRoleId: string | null
+  hasPaidVerifyDeposit: boolean
 }> {
   const totalCredits = Math.max(0, org?.connection_credits || 0)
-  const storedRollover = Math.min(totalCredits, parseRolloverCreditsTag(org?.description))
+  const rawDesc = String(org?.description || '')
+  const storedRollover = Math.min(totalCredits, parseRolloverCreditsTag(rawDesc))
   const computedPlanCredits = Math.max(0, totalCredits - storedRollover)
-  const rolePasses = parseRolePassInventory(org?.description)
+  const rolePasses = parseRolePassInventory(rawDesc)
+  const subStatusLower = String(org?.subscription_status || '').toLowerCase().trim()
+  const rawTierCol = (org?.subscription_tier || '').toLowerCase().trim()
+  const isFoundingLaunch =
+    subStatusLower === 'founding_launch' || /\[FOUNDING_LAUNCH\]/i.test(rawDesc)
+  const foundingRoleIdMatch = rawDesc.match(/\[FOUNDING_ROLE_ID:([^\]]+)\]/i)
+  const foundingLaunchRoleId = foundingRoleIdMatch?.[1]?.trim() || null
+  const foundingRoleConsumed =
+    /\[FOUNDING_ROLE_USED\]/i.test(rawDesc) || Boolean(foundingLaunchRoleId)
+  const hasPaidVerifyDeposit =
+    /\[VERIFY_PAID\]/i.test(rawDesc) ||
+    (!isFoundingLaunch && (subStatusLower === 'verified_sandbox' || rawTierCol === 'explorer'))
+
   const bucketFields = {
     planCreditsRemaining: computedPlanCredits,
     rolloverCreditsRemaining: storedRollover,
     totalCreditsRemaining: totalCredits,
     rolePasses,
+    isFoundingLaunch,
+    foundingRoleConsumed,
+    foundingLaunchRoleId,
+    hasPaidVerifyDeposit,
   }
-  const descMatch = (org?.description || '').match(
+  const descMatch = rawDesc.match(
     /\[TIER:(free|starter|growth|enterprise)\]/i
   )
   const descTier = descMatch ? descMatch[1].toLowerCase() : ''
-
-  const rawTierCol = (org?.subscription_tier || '').toLowerCase().trim()
 
   let cookieTier = ''
   try {
@@ -937,6 +964,18 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   }
 
   if (explicitTier === 'free') {
+    if (isFoundingLaunch) {
+      return {
+        tier: 'free',
+        label: foundingRoleConsumed
+          ? 'Founding Employer Launch ($0 · Free Role Used)'
+          : 'Founding Employer Launch ($0 · 1 Free Role)',
+        maxActiveJobs: foundingRoleConsumed ? 0 : 1,
+        monthlyCredits: 0,
+        maxSeats: 1,
+        ...bucketFields,
+      }
+    }
     return {
       tier: 'free',
       label: (org?.verification_status === 'verified' || org?.domain_verified) ? 'Verification Pass ($0/mo)' : 'No Active Plan - Select Plan',
@@ -982,13 +1021,26 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
     }
   }
 
+  if (isFoundingLaunch) {
+    return {
+      tier: 'free',
+      label: foundingRoleConsumed
+        ? 'Founding Employer Launch ($0 · Free Role Used)'
+        : 'Founding Employer Launch ($0 · 1 Free Role)',
+      maxActiveJobs: foundingRoleConsumed ? 0 : 1,
+      monthlyCredits: 0,
+      maxSeats: 1,
+      ...bucketFields,
+    }
+  }
+
   return {
     tier: 'free',
     label: (org?.verification_status === 'verified' || org?.domain_verified) ? 'Verification Pass ($0/mo)' : 'No Active Plan - Select Plan',
     maxActiveJobs: 0,
     monthlyCredits: 0,
     maxSeats: 1,
-      ...bucketFields,
+    ...bucketFields,
   }
 }
 
@@ -1012,6 +1064,9 @@ export async function stripTierTag(description?: string | null): Promise<string>
     .replace(/\s*\[EXTRA_ROLE_SLOTS:[^\]]*\]/gi, '')
     .replace(/\s*\[ROLE_PASSES:[^\]]*\]/gi, '')
     .replace(/\s*\[FIRST_ROLE_GRANTED\]/gi, '')
+    .replace(/\s*\[FOUNDING_LAUNCH\]/gi, '')
+    .replace(/\s*\[FOUNDING_ROLE_USED\]/gi, '')
+    .replace(/\s*\[FOUNDING_ROLE_ID:[^\]]*\]/gi, '')
     .replace(/\s*\[RP_CS:[^\]]*\]/gi, '')
     .replace(/\s*\[ERS_CS:[^\]]*\]/gi, '')
     .replace(/\s*\[SEATS:[^\]]*\]/gi, '')
@@ -5083,11 +5138,24 @@ export async function createStructuredJob(formData: FormData) {
   }
 
   const tierInfo = await resolveEmployerTierInfo(orgObj)
-  const isPracticeModeDraft = tierInfo.tier === 'free' || tierInfo.maxActiveJobs < 1
+  const isFoundingLaunchPublish = Boolean(
+    tierInfo.tier === 'free' &&
+      tierInfo.isFoundingLaunch &&
+      !tierInfo.foundingRoleConsumed &&
+      tierInfo.maxActiveJobs >= 1
+  )
+  const isPracticeModeDraft =
+    !isFoundingLaunchPublish && (tierInfo.tier === 'free' || tierInfo.maxActiveJobs < 1)
 
   let overflowSlotsToConsume = 0
-  let assignedSponsoredCap: number = EXTRA_PROTECTED_ROLE_SLOT.cap
-  let assignedRoleSlotTag = 'included_tier_slot'
+  let assignedSponsoredCap: number = isFoundingLaunchPublish
+    ? 10
+    : tierInfo.tier === 'enterprise'
+    ? 100
+    : tierInfo.tier === 'growth'
+    ? 50
+    : EXTRA_PROTECTED_ROLE_SLOT.cap
+  let assignedRoleSlotTag = isFoundingLaunchPublish ? 'founding_launch' : 'included_tier_slot'
   if (isPracticeModeDraft) {
     const { count: existingDraftCount } = await supabase
       .from('jobs')
@@ -5099,6 +5167,20 @@ export async function createStructuredJob(formData: FormData) {
           'Practice Mode Draft Limit Reached: Practice Mode supports up to 5 saved role drafts. Activate Starter ($299/mo — 2 Active Protected Roles), Growth ($599/mo — 5 Active Protected Roles), or Enterprise ($999/mo — 15 Active Protected Roles) in Membership & Plan Settings to publish live Protected Roles.',
       }
     }
+  } else if (isFoundingLaunchPublish) {
+    // Double-check Ops Vault ledger to guarantee this org has not already consumed its 1 free launch role
+    const offerCheck = await getFoundingEmployerOfferStatus(true)
+    const ledgerMatch = findFoundingOfferRedemption(offerCheck.offer.redemptions, {
+      orgId: currentMember.organization_id,
+      domain: orgObj?.domain || '',
+    })
+    if (ledgerMatch?.record?.launch_role_id) {
+      return {
+        error:
+          'Your one-time Founding Employer Launch Protected Role has already been used. Activate Starter ($299/mo), Growth ($599/mo), or Enterprise ($999/mo) in Membership & Plan Settings to publish additional Protected Roles.',
+      }
+    }
+    assignedSponsoredCap = offerCheck.sponsoredBridgeChecksPerRole || 10
   } else {
     const slotCheckDb = getAdminSupabaseClient() || supabase
     const { data: rawActiveJobs } = await slotCheckDb
@@ -5303,6 +5385,7 @@ export async function createStructuredJob(formData: FormData) {
       item && typeof item === 'object' && item._ss_job_meta === true
         ? {
             ...item,
+            ...(isFoundingLaunchPublish ? { openings_count: 1 } : {}),
             sponsored_cap: assignedSponsoredCap,
             sponsored_used: 0,
             role_pass_tier: assignedRoleSlotTag,
@@ -5311,21 +5394,47 @@ export async function createStructuredJob(formData: FormData) {
     )
   }
 
-  const { error } = await supabase.from('jobs').insert({
-    organization_id: currentMember.organization_id,
-    employer_id: user.id,
-    title,
-    work_model,
-    description,
-    salary_min,
-    salary_max,
-    structured_requirements,
-    is_active: !isPracticeModeDraft,
-  })
+  const { data: insertedJob, error } = await supabase
+    .from('jobs')
+    .insert({
+      organization_id: currentMember.organization_id,
+      employer_id: user.id,
+      title,
+      work_model,
+      description,
+      salary_min,
+      salary_max,
+      structured_requirements,
+      is_active: !isPracticeModeDraft,
+    })
+    .select('id')
+    .single()
 
   if (error) {
     console.error('Insert Job Error:', error)
     return { error: 'Failed to create job' }
+  }
+
+  if (isFoundingLaunchPublish && insertedJob?.id) {
+    const adminDb = getAdminSupabaseClient() || supabase
+    const baseOrgDesc = String(orgObj?.description || '')
+      .replace(/\s*\[FOUNDING_ROLE_USED\]/gi, '')
+      .replace(/\s*\[FOUNDING_ROLE_ID:[^\]]*\]/gi, '')
+      .trim()
+    const nextFoundingDesc = `${baseOrgDesc} [FOUNDING_ROLE_USED] [FOUNDING_ROLE_ID:${insertedJob.id}]`
+      .replace(/\s+/g, ' ')
+      .trim()
+    await adminDb
+      .from('organizations')
+      .update({ description: nextFoundingDesc })
+      .eq('id', currentMember.organization_id)
+
+    await markFoundingLaunchRoleConsumed({
+      orgId: currentMember.organization_id,
+      jobId: insertedJob.id,
+      domain: orgObj?.domain || '',
+      adminUserId: user.id,
+    })
   }
 
   if (!isPracticeModeDraft && overflowSlotsToConsume > 0) {
@@ -6843,8 +6952,10 @@ export async function saveOrganizationProfile(formData: FormData) {
     if (eorMatch) existingAtsTag = `${existingAtsTag} ${eorMatch[0]}`.trim()
     const topupMatch = (currentOrg?.description || '').match(/\[TOPUP:\d+\]/i)
     if (topupMatch) existingAtsTag = `${existingAtsTag} ${topupMatch[0]}`.trim()
-    const verifyFlags = (currentOrg?.description || '').match(/\[(VERIFY_PAID|CREDIT25_USED)\]/gi)
+    const verifyFlags = (currentOrg?.description || '').match(/\[(VERIFY_PAID|CREDIT25_USED|FOUNDING_LAUNCH|FOUNDING_ROLE_USED)\]/gi)
     if (verifyFlags?.length) existingAtsTag = `${existingAtsTag} ${Array.from(new Set(verifyFlags.map((f: string) => f.toUpperCase()))).join(' ')}`.trim()
+    const foundingRoleIdTag = (currentOrg?.description || '').match(/\[FOUNDING_ROLE_ID:[^\]]+\]/i)
+    if (foundingRoleIdTag) existingAtsTag = `${existingAtsTag} ${foundingRoleIdTag[0]}`.trim()
     const rolePassTags = extractPreservedRolePassTags(currentOrg?.description)
     if (rolePassTags) existingAtsTag = `${existingAtsTag} ${rolePassTags}`.trim()
   }
@@ -7654,8 +7765,11 @@ export async function activateSandboxEmployerTier(
   const existingAtsTag = atsMatch ? atsMatch[0] : ''
   const eorMatch = rawDescStr.match(/\[EOR_CFG:[A-Za-z0-9+/=]+\]/i)
   const existingEorTag = eorMatch ? eorMatch[0] : ''
-  const verifyPaidTag = (targetTier === 'free' && Boolean(stripeSessionId)) || targetTier !== 'free' || /\[VERIFY_PAID\]/i.test(rawDescStr) ? '[VERIFY_PAID]' : ''
-  const creditUsedTag = targetTier !== 'free' || /\[CREDIT25_USED\]/i.test(rawDescStr) ? '[CREDIT25_USED]' : ''
+  const verifyPaidTag = (targetTier === 'free' && Boolean(stripeSessionId)) || /\[VERIFY_PAID\]/i.test(rawDescStr) ? '[VERIFY_PAID]' : ''
+  const creditUsedTag = (targetTier !== 'free' && Boolean(verifyPaidTag)) || /\[CREDIT25_USED\]/i.test(rawDescStr) ? '[CREDIT25_USED]' : ''
+  const foundingFlags = (rawDescStr.match(/\[(FOUNDING_LAUNCH|FOUNDING_ROLE_USED)\]/gi) || []).map((f) => f.toUpperCase())
+  const foundingRoleIdTag = (rawDescStr.match(/\[FOUNDING_ROLE_ID:[^\]]+\]/i) || [])[0] || ''
+  const preservedFoundingTags = `${Array.from(new Set(foundingFlags)).join(' ')} ${foundingRoleIdTag}`.trim()
   const topupTag = preservedRollover > 0 ? `[TOPUP:${preservedRollover}]` : ''
   const inv = parseRolePassInventory(rawDescStr)
   const rolePassTags =
@@ -7670,7 +7784,7 @@ export async function activateSandboxEmployerTier(
           role_100: inv.role_100,
           firstRoleGranted: true,
         })} ${(rawDescStr.match(/\[RP_CS:[^\]]+\]/gi) || []).slice(-8).join(' ')}`.trim()
-  const taggedDesc = `${cleanDesc} [TIER:${targetTier === 'free' && Boolean(stripeSessionId) ? 'explorer' : targetTier}] ${verifyPaidTag} ${creditUsedTag} ${topupTag} ${rolePassTags} ${existingSeatsTag} ${existingAtsTag} ${existingEorTag}`.replace(/\s+/g, ' ').trim()
+  const taggedDesc = `${cleanDesc} [TIER:${targetTier === 'free' && Boolean(stripeSessionId) ? 'explorer' : targetTier}] ${verifyPaidTag} ${creditUsedTag} ${preservedFoundingTags} ${topupTag} ${rolePassTags} ${existingSeatsTag} ${existingAtsTag} ${existingEorTag}`.replace(/\s+/g, ' ').trim()
 
   try {
     const cookieStore = await cookies()
@@ -7746,6 +7860,265 @@ export async function activateSandboxEmployerTier(
       targetTier === 'free'
         ? 'Organization reset to No Active Plan (Unsubscribed — Practice Mode).'
         : `✓ Activated ${chosen.label}! Includes up to ${chosen.maxActiveJobs} concurrent Active Protected Roles + ${chosen.credits} monthly Accepted-Only Invitation Credits.`,
+  }
+}
+
+export async function claimFoundingEmployerOfferAction(input: {
+  companyName: string
+  ein: string
+  incorporationState: string
+}): Promise<{
+  success?: boolean
+  error?: string
+  fallbackToStandard?: boolean
+  orgId?: string
+  domain?: string
+}> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { error: 'Please sign in with your corporate work email to continue.' }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, role')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  if (profile?.role !== 'employer') {
+    return { error: 'The Founding Employer Launch Offer is exclusively for verified Employer accounts.' }
+  }
+
+  const companyName = String(input.companyName || '').trim()
+  const rawEin = String(input.ein || '').trim()
+  const incState = String(input.incorporationState || '').trim()
+
+  if (!companyName || companyName.length < 2) {
+    return { error: 'Please enter your legal Company Name.' }
+  }
+  if (!rawEin) {
+    return { error: 'Please enter your 9-digit Federal EIN (XX-XXXXXXX).' }
+  }
+  if (!incState) {
+    return { error: 'Please select your State of Incorporation.' }
+  }
+
+  const einCheck = validateAndFormatEin(rawEin)
+  if (!einCheck.valid) {
+    return { error: einCheck.error || 'Please enter a valid 9-digit Federal EIN (XX-XXXXXXX).' }
+  }
+
+  const userEmailDomain = normalizeDomainInput((user.email || '').split('@')[1] || '')
+  if (!userEmailDomain || !userEmailDomain.includes('.') || FREE_EMAIL_DOMAINS.has(userEmailDomain)) {
+    return {
+      error:
+        'A verified corporate work email domain is required for the $0 Founding Employer Launch Offer. Personal or disposable email domains (such as Gmail, Yahoo, Outlook, or Proton) are not eligible.',
+    }
+  }
+
+  const rdapCheck = await checkDomainAgeViaRdap(userEmailDomain)
+  if (!rdapCheck.ok) {
+    return {
+      error:
+        rdapCheck.error ||
+        `Your corporate domain "${userEmailDomain}" did not pass automated domain age verification.`,
+    }
+  }
+
+  const offerStatus = await getFoundingEmployerOfferStatus(true)
+  if (!offerStatus.enabled || offerStatus.remainingSlots <= 0) {
+    return {
+      error:
+        'All Founding Employer Launch Offer spots are currently claimed. Complete the $25 Employer Verification Pass (100% credited toward Month 1) or choose a monthly plan below.',
+      fallbackToStandard: true,
+    }
+  }
+
+  const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+  const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+  const sbAdmin = sbUrl && sbKey ? createSupabaseAdminClient(sbUrl, sbKey) : supabase
+
+  const { data: existingMember } = await sbAdmin
+    .from('organization_members')
+    .select('organization_id')
+    .eq('user_id', user.id)
+    .limit(1)
+    .maybeSingle()
+
+  let orgId: string | null = existingMember?.organization_id || null
+  let currentOrg: any = null
+  if (orgId) {
+    const { data: fetchedOrg } = await sbAdmin
+      .from('organizations')
+      .select('*')
+      .eq('id', orgId)
+      .maybeSingle()
+    currentOrg = fetchedOrg
+  }
+
+  const einHash = hashEmployerEin(einCheck.formatted)
+
+  // Check Ops Vault ledger deduplication by org_id, domain, ein_hash, or admin_user_id
+  const ledgerDup = findFoundingOfferRedemption(offerStatus.offer.redemptions, {
+    orgId,
+    domain: userEmailDomain,
+    einHash,
+    adminUserId: user.id,
+  })
+  const isSameOrgResuming =
+    ledgerDup &&
+    orgId &&
+    ledgerDup.record.org_id === orgId &&
+    ledgerDup.record.admin_user_id === user.id
+
+  if (ledgerDup && !isSameOrgResuming) {
+    return {
+      error:
+        'This corporate domain, federal EIN, or administrator account has already claimed the one-time Founding Employer Launch Offer. You can still verify with the $25 Employer Verification Pass or select a monthly plan below.',
+      fallbackToStandard: true,
+    }
+  }
+
+  // Cross-check Supabase organizations table to block a second org with the same corporate domain or EIN
+  const { data: domainMatches } = await sbAdmin
+    .from('organizations')
+    .select('id, domain, verification_status, subscription_status, description')
+    .ilike('domain', userEmailDomain)
+    .limit(10)
+
+  const otherDomainClaim = (domainMatches || []).find(
+    (o: any) =>
+      o.id !== orgId &&
+      (String(o.subscription_status || '').toLowerCase() === 'founding_launch' ||
+        /\[FOUNDING_LAUNCH\]/i.test(String(o.description || '')) ||
+        String(o.verification_status || '').toLowerCase() === 'verified')
+  )
+  if (otherDomainClaim) {
+    return {
+      error:
+        `The corporate domain "${userEmailDomain}" is already registered to a verified organization on SpecialSauce.io and cannot claim another $0 Founding Launch Offer. Please sign in with your team account or select a standard plan below.`,
+      fallbackToStandard: true,
+    }
+  }
+
+  const { data: einMatches } = await sbAdmin
+    .from('organizations')
+    .select('id, description')
+    .ilike('description', `%[EIN:${einCheck.formatted}]%`)
+    .limit(5)
+
+  const otherEinClaim = (einMatches || []).find((o: any) => o.id !== orgId)
+  if (otherEinClaim) {
+    return {
+      error:
+        'This Federal EIN is already registered to an organization on SpecialSauce.io and is not eligible for a second $0 Founding Employer Launch Offer. Continue with the $25 Verification Pass or a monthly plan below.',
+      fallbackToStandard: true,
+    }
+  }
+
+  const existingDesc = String(currentOrg?.description || '')
+  const cleanUserDesc = (await stripTierTag(existingDesc))
+    .replace(/\[(VERIFY_PAID|CREDIT25_USED)\]/gi, '')
+    .trim()
+  const seatsMatch = existingDesc.match(/\[SEATS:[^\]]+\]/i)
+  const existingSeatsTag = seatsMatch ? seatsMatch[0] : ''
+  const atsMatch = existingDesc.match(/\[ATS_CFG:[^\]]+\]/i)
+  const existingAtsTag = atsMatch ? atsMatch[0] : ''
+  const eorMatch = existingDesc.match(/\[EOR_CFG:[A-Za-z0-9+/=]+\]/i)
+  const existingEorTag = eorMatch ? eorMatch[0] : ''
+  const existingFoundingUsed = /\[FOUNDING_ROLE_USED\]/i.test(existingDesc) ? '[FOUNDING_ROLE_USED]' : ''
+  const existingFoundingRoleId = (existingDesc.match(/\[FOUNDING_ROLE_ID:[^\]]+\]/i) || [])[0] || ''
+
+  const entityTags = `[EIN:${einCheck.formatted}] [INC_STATE:${incState}] ${rdapCheck.rdapTag}`.trim()
+  const storedDescription = `${cleanUserDesc} ${entityTags} [TIER:free] [FOUNDING_LAUNCH] ${existingFoundingUsed} ${existingFoundingRoleId} ${existingSeatsTag} ${existingAtsTag} ${existingEorTag}`
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  if (orgId) {
+    const { error: updErr } = await sbAdmin
+      .from('organizations')
+      .update({
+        name: companyName,
+        domain: userEmailDomain,
+        description: storedDescription,
+        verification_status: 'verified',
+        subscription_status: 'founding_launch',
+        subscription_tier: 'free',
+        connection_credits: Math.max(0, Number(currentOrg?.connection_credits || 0)),
+      })
+      .eq('id', orgId)
+
+    if (updErr) {
+      return { error: `Unable to save organization details: ${updErr.message}` }
+    }
+  } else {
+    const { data: newOrg, error: insErr } = await sbAdmin
+      .from('organizations')
+      .insert({
+        name: companyName,
+        domain: userEmailDomain,
+        description: storedDescription,
+        verification_status: 'verified',
+        subscription_status: 'founding_launch',
+        subscription_tier: 'free',
+        connection_credits: 0,
+      })
+      .select('id')
+      .single()
+
+    if (insErr || !newOrg?.id) {
+      return { error: insErr?.message || 'Unable to register organization.' }
+    }
+    orgId = newOrg.id
+
+    const { error: memErr } = await sbAdmin
+      .from('organization_members')
+      .insert({
+        organization_id: orgId,
+        user_id: user.id,
+        role: 'admin',
+      })
+    if (memErr) {
+      return { error: `Unable to link organization admin: ${memErr.message}` }
+    }
+  }
+
+  const ledgerRes = await recordFoundingOfferRedemption({
+    orgId: orgId!,
+    domain: userEmailDomain,
+    einHash,
+    adminUserId: user.id,
+  })
+  if (!ledgerRes.success) {
+    return {
+      error:
+        ledgerRes.error ||
+        'Unable to claim the Founding Employer Launch Offer. Please continue with the $25 Verification Pass or a monthly plan below.',
+      fallbackToStandard: true,
+    }
+  }
+
+  try {
+    const cookieStore = await cookies()
+    cookieStore.set('ss_employer_tier', 'free', {
+      path: '/',
+      maxAge: 60 * 60 * 24 * 30,
+      sameSite: 'lax',
+    })
+  } catch {}
+
+  revalidatePath('/onboarding')
+  revalidatePath('/dashboard')
+  revalidatePath('/dashboard/employer/membership')
+  revalidatePath('/dashboard/employer/billing')
+  revalidatePath('/dashboard/employer/roles')
+  revalidatePath('/dashboard/employer/jobs')
+
+  return {
+    success: true,
+    orgId: orgId!,
+    domain: userEmailDomain,
   }
 }
 
@@ -9169,7 +9542,9 @@ export async function getEmployerTalentShieldWorkspaceAction() {
     hasValidEntityMeta: Boolean(entityTrust.hasValidEntityMeta),
     isAdminIdVerified,
     isFullyVerified3of3: Boolean(isDomainVerified && entityTrust.hasValidEntityMeta && isAdminIdVerified),
-    hasActivePaidPlan: tierInfo.tier !== 'free',
+    hasActivePaidPlan:
+      tierInfo.tier !== 'free' ||
+      (tierInfo.isFoundingLaunch && activeJobs.length > 0),
     tierLabel: tierInfo.label || tierInfo.tier,
     credits,
     activeJobs,
@@ -9234,15 +9609,17 @@ export async function createEmployerTalentShieldLinkAction(params: {
   }
 
   const tierInfo = await resolveEmployerTierInfo(orgObj)
-  if (tierInfo.tier === 'free') {
-    return {
-      error:
-        'Active Base Membership Required: Activate Starter ($299/mo), Growth ($599/mo), or Enterprise ($999/mo) — your $25 verification fee is 100% credited toward Month 1 — to issue Verified Hiring Bridge Protected Role links.',
-    }
-  }
-
   const mode: EmployerTalentShieldMode =
     params.mode === 'inbound_dm_gate' ? 'inbound_dm_gate' : 'outbound_sourcing'
+  if (tierInfo.tier === 'free') {
+    if (!(tierInfo.isFoundingLaunch && mode === 'inbound_dm_gate')) {
+      return {
+        error: tierInfo.isFoundingLaunch
+          ? 'Your $0 Founding Launch Offer supports Inbound Verified Hiring Bridge links on your active Launch Role (0 credits). Upgrade to Starter, Growth, or Enterprise for Outbound Sourcing invitation links.'
+          : 'Active Base Membership Required: Activate Starter ($299/mo), Growth ($599/mo), or Enterprise ($999/mo) in Membership & Plan Settings to issue Verified Hiring Bridge Protected Role links.',
+      }
+    }
+  }
   const credits = Number(orgObj?.connection_credits || 0)
   if (mode === 'outbound_sourcing' && credits < 1) {
     return {
@@ -9440,12 +9817,9 @@ export async function getTalentShieldProfessionalContextAction(rawToken: string,
     try {
       const { data: sponsorOrg } = await db
         .from('organizations')
-        .select('subscription_tier, subscription_status, sponsored_verifications_monthly_allowance, sponsored_verifications_monthly_remaining, sponsored_verifications_rollover_balance')
+        .select('subscription_tier, subscription_status, description, sponsored_verifications_monthly_allowance, sponsored_verifications_monthly_remaining, sponsored_verifications_rollover_balance')
         .eq('id', resolved.organizationId)
         .maybeSingle()
-      const isSponsorActive =
-        String(sponsorOrg?.subscription_status || '').toLowerCase() === 'active' &&
-        ['starter', 'growth', 'enterprise'].includes(String(sponsorOrg?.subscription_tier || '').toLowerCase())
       const { data: gateRawJob } = await db
         .from('jobs')
         .select('id, is_active, title, created_at, description, salary_min, salary_max, work_model, structured_requirements')
@@ -9454,6 +9828,14 @@ export async function getTalentShieldProfessionalContextAction(rawToken: string,
         .maybeSingle()
       if (gateRawJob) {
         const gateJob = enrichJobRecord(gateRawJob)
+        const isFoundingLaunchRole =
+          (String(sponsorOrg?.subscription_status || '').toLowerCase() === 'founding_launch' ||
+            /\[FOUNDING_LAUNCH\]/i.test(String(sponsorOrg?.description || ''))) &&
+          String(gateJob.job_meta?.role_pass_tier || '').toLowerCase() === 'founding_launch'
+        const isSponsorActive =
+          (String(sponsorOrg?.subscription_status || '').toLowerCase() === 'active' &&
+            ['starter', 'growth', 'enterprise'].includes(String(sponsorOrg?.subscription_tier || '').toLowerCase())) ||
+          isFoundingLaunchRole
         if (!gateJob.is_expired && gateRawJob.is_active !== false && gateJob.job_meta?.practice_draft !== true) {
           employerSponsoredAvailable =
             isSponsorActive &&
@@ -9850,16 +10232,6 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
     .select('*')
     .eq('id', target.organizationId)
     .maybeSingle()
-  const isSponsorActive =
-    orgObj?.verification_status === 'verified' &&
-    String(orgObj?.subscription_status || '').toLowerCase() === 'active' &&
-    ['starter', 'growth', 'enterprise'].includes(String(orgObj?.subscription_tier || '').toLowerCase())
-  if (!isSponsorActive) {
-    return {
-      error: 'This Employer does not currently have an active Sponsored Verification allowance for this Protected Role.',
-    }
-  }
-
   const { data: rawJob } = await db
     .from('jobs')
     .select('id, title, created_at, is_active, description, salary_min, salary_max, work_model, structured_requirements')
@@ -9869,6 +10241,21 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
   if (!rawJob) return { error: 'This Protected Role is no longer available.' }
 
   const job = enrichJobRecord(rawJob)
+  const isFoundingLaunchSponsor =
+    orgObj?.verification_status === 'verified' &&
+    (String(orgObj?.subscription_status || '').toLowerCase() === 'founding_launch' ||
+      /\[FOUNDING_LAUNCH\]/i.test(String(orgObj?.description || ''))) &&
+    String(job.job_meta?.role_pass_tier || '').toLowerCase() === 'founding_launch'
+  const isSponsorActive =
+    (orgObj?.verification_status === 'verified' &&
+      String(orgObj?.subscription_status || '').toLowerCase() === 'active' &&
+      ['starter', 'growth', 'enterprise'].includes(String(orgObj?.subscription_tier || '').toLowerCase())) ||
+    isFoundingLaunchSponsor
+  if (!isSponsorActive) {
+    return {
+      error: 'This Employer does not currently have an active Sponsored Verification allowance for this Protected Role.',
+    }
+  }
   if (job.is_expired || !rawJob.is_active || job.job_meta?.practice_draft === true) {
     return { error: 'This Protected Role is no longer active.' }
   }

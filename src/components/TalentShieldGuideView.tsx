@@ -38,9 +38,17 @@ const CAPACITY_TILES = [
 
 export default function TalentShieldGuideView({
   isDashboard = false,
+  foundingOffer,
 }: {
   isDashboard?: boolean
+  foundingOffer?: {
+    isAvailable: boolean
+    remainingSlots: number
+    sponsoredBridgeChecksPerRole: number
+  } | null
 }) {
+  const showFoundingOffer = Boolean(!isDashboard && foundingOffer?.isAvailable)
+  const foundingChecks = foundingOffer?.sponsoredBridgeChecksPerRole || 10
   return (
     <div className="space-y-8 sm:space-y-10">
       {/* Hero Banner with Live Link Visual */}
@@ -77,14 +85,29 @@ export default function TalentShieldGuideView({
               ✓ Your Company Name Shown
             </span>
             <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold">
-              ✓ $0 ID Check for Applicants
+              {showFoundingOffer
+                ? `✓ Up to ${foundingChecks} Free External ID Checks Included`
+                : "✓ Up to 25–100 Free External ID Checks / Role"}
             </span>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <Link href={isDashboard ? "/dashboard/employer/hiring-bridge" : "/signup/employer"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition-colors">
-            {isDashboard ? "Open Verified Hiring Bridge →" : "Verify Organization ($25 Credited Toward Month 1) →"}
+          <Link
+            href={
+              isDashboard
+                ? "/dashboard/employer/hiring-bridge"
+                : showFoundingOffer
+                ? "/signup/employer?plan=founding_launch"
+                : "/signup/employer"
+            }
+            className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition-colors"
+          >
+            {isDashboard
+              ? "Open Verified Hiring Bridge →"
+              : showFoundingOffer
+              ? `Verify Company for $0 (No Card) — Post Your First Role Free →`
+              : "Verify Organization ($25 Credited Toward Month 1) →"}
           </Link>
           <Link href={isDashboard ? "/dashboard/employer/membership" : "/pricing#employers"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-sm transition-colors">
             {isDashboard ? "Back to Membership & Plan Settings" : "Compare Employer Plans"}
@@ -188,7 +211,7 @@ export default function TalentShieldGuideView({
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="text-emerald-400 font-extrabold shrink-0">✓</span>
-                <span>Stripe photo ID check ($0 cost to applicants)</span>
+                <span>Stripe photo ID check ($0 to qualified applicants, up to your plan&apos;s per-role cap: 10 Launch or 25/50/100 paid)</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="text-emerald-400 font-extrabold shrink-0">✓</span>

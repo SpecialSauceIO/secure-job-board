@@ -186,7 +186,7 @@ export default function EmployerTalentShieldPage() {
           Verified Hiring Bridge
         </h1>
         <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
-          Drop a Verified Hiring Bridge link on your careers page, LinkedIn post, or external listing—or send it directly to a standout person. Every applicant completes a quick Real-Person ID check at $0 cost (covered by your plan) and clears your 40%+ TrueFit Score™ before reaching your Inbound Applications.
+          Drop a Verified Hiring Bridge link on your careers page, LinkedIn post, or external listing—or send it directly to a standout person. Qualified external applicants complete a quick Real-Person ID check at $0 cost up to your role&apos;s included cap (10 on Founding Launch, or 25/50/100 per role on paid plans) and clear your 40%+ TrueFit Score™ before reaching your Inbound Applications.
         </p>
 
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -267,7 +267,7 @@ export default function EmployerTalentShieldPage() {
               Activate a Base Membership to Issue Verified Hiring Bridge Links
             </p>
             <p className="mt-1 text-xs sm:text-sm text-sky-900 dark:text-sky-300">
-              Activate Starter ($299/mo · 2 Active Roles), Growth ($599/mo · 5 Active Roles), or Enterprise ($999/mo · 15 Active Roles) — your $25 verification fee is credited toward Month 1.
+              Publish a live Protected Role or activate Starter ($299/mo · 2 Active Roles), Growth ($599/mo · 5 Active Roles), or Enterprise ($999/mo · 15 Active Roles) in Membership &amp; Plan Settings to issue Verified Hiring Bridge links.
             </p>
           </div>
           <Link

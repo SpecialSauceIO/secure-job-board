@@ -1,6 +1,9 @@
 import Link from "next/link"
 import { PublicHeader } from "@/components/PublicHeader"
 import { PublicFooter } from "@/components/PublicFooter"
+import { getPublicFoundingEmployerOfferSummary } from "@/lib/ops-bridge"
+
+export const dynamic = "force-dynamic"
 
 export const metadata = {
   alternates: { canonical: "/pricing" },
@@ -9,7 +12,11 @@ export const metadata = {
     "Verify once ($25 Employer Verification Pass with $0/mo Practice Mode / $5 Professional Explorer Mode), or activate Employer Base Memberships ($299, $599, or $999/mo with 2, 5, or 15 Active Protected Roles included) and Professional plans ($12 or $19/mo) when ready.",
 }
 
-export default function PricingMatrixPage() {
+export default async function PricingMatrixPage() {
+  const foundingOffer = await getPublicFoundingEmployerOfferSummary()
+  const isFoundingLive = foundingOffer.isAvailable
+  const foundingChecks = foundingOffer.sponsoredBridgeChecksPerRole || 10
+
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[#020617] font-sans selection:bg-sky-500/30 selection:text-white flex flex-col justify-between">
       <PublicHeader />
@@ -42,25 +49,50 @@ export default function PricingMatrixPage() {
 
             {/* Split-Screen Onboarding Callout */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto pt-3 text-left">
-              <div className="p-4 sm:p-5 rounded-xl bg-slate-900/90 backdrop-blur-md border border-emerald-500/40 shadow-lg flex flex-col justify-between space-y-3">
+              <div className={`p-4 sm:p-5 rounded-xl bg-slate-900/90 backdrop-blur-md shadow-lg flex flex-col justify-between space-y-3 ${isFoundingLive ? 'border border-amber-500/50' : 'border border-emerald-500/40'}`}>
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">For Employers</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-black text-emerald-300">$25 Once</span>
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+                      {isFoundingLive ? 'Founding Employer Launch Offer' : 'For Employers'}
+                    </span>
+                    {isFoundingLive ? (
+                      <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-[11px] font-black text-amber-300">
+                        $0 · No Card · {foundingOffer.remainingSlots} Left
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-black text-emerald-300">$25 Once</span>
+                    )}
                   </div>
-                  <ul className="space-y-1.5 text-xs sm:text-sm text-slate-200">
-                    <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span><span>Domain, EIN &amp; Admin ID check</span></li>
-                    <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span><span><strong className="text-emerald-300">$0/mo Practice Mode</strong> — draft roles &amp; preview matches</span></li>
-                    <li className="flex items-center gap-2"><span className="text-amber-400 font-bold">★</span><span><strong className="text-amber-300">100% credited</strong> toward Month 1</span></li>
-                  </ul>
+                  {isFoundingLive ? (
+                    <ul className="space-y-1.5 text-xs sm:text-sm text-slate-200">
+                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">✓</span><span><strong className="text-emerald-300">$0 company verification (no credit card required):</strong> One-time business &amp; admin ID check free during launch (normally $25).</span></li>
+                      <li className="flex items-start gap-2"><span className="text-amber-400 font-bold shrink-0">★</span><span><strong className="text-amber-300">Post your first open role free:</strong> 1 live Protected Role at $0—resumes scored automatically for at least a 40% match (one-time free role slot).</span></li>
+                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">✓</span><span><strong className="text-white">{foundingChecks} free applicant ID checks included:</strong> Share your custom apply link on LinkedIn or your careers page—we cover ID checks for up to {foundingChecks} qualified external applicants at $0.</span></li>
+                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">✓</span><span><strong className="text-white">Unlimited verified SpecialSauce Professionals ($0)</strong> + <strong className="text-white">Practice Mode</strong> (save up to 5 role drafts &amp; preview matches).</span></li>
+                    </ul>
+                  ) : (
+                    <ul className="space-y-1.5 text-xs sm:text-sm text-slate-200">
+                      <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span><span>Domain, EIN &amp; Admin ID check</span></li>
+                      <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span><span><strong className="text-emerald-300">$0/mo Practice Mode</strong> — draft roles &amp; preview matches</span></li>
+                      <li className="flex items-center gap-2"><span className="text-amber-400 font-bold">★</span><span><strong className="text-amber-300">100% credited</strong> toward Month 1</span></li>
+                    </ul>
+                  )}
                 </div>
-                <div className="pt-2.5 border-t border-slate-800/80">
+                <div className="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
                   <a
                     href="#employers"
                     className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-emerald-300 hover:text-emerald-200 transition-colors"
                   >
                     View Employer Plans ($299–$999/mo) ↓
                   </a>
+                  {isFoundingLive && (
+                    <Link
+                      href="/signup/employer?plan=founding_launch"
+                      className="text-xs font-extrabold text-amber-300 hover:text-amber-200 underline underline-offset-2"
+                    >
+                      Claim $0 Offer →
+                    </Link>
+                  )}
                 </div>
               </div>
               <div className="p-4 sm:p-5 rounded-xl bg-slate-900/90 backdrop-blur-md border border-sky-500/40 shadow-lg flex flex-col justify-between space-y-3">
@@ -97,23 +129,37 @@ export default function PricingMatrixPage() {
             <div className="rounded-2xl bg-[#0f172a] text-white p-6 sm:p-8 border border-slate-800 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-2 text-emerald-400 text-xs sm:text-sm font-extrabold uppercase tracking-wider">
-                  <span>★ Employer Base Memberships • 2, 5, or 15 Active Protected Roles Included</span>
+                  <span>
+                    {isFoundingLive
+                      ? `★ Founding Employer Launch Offer (${foundingOffer.remainingSlots} of ${foundingOffer.maxOrgs} Spots Remaining) • Base Memberships Below`
+                      : '★ Employer Base Memberships • 2, 5, or 15 Active Protected Roles Included'}
+                  </span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                  Verify Your Organization for $25 • Preview Matches Free
+                  {isFoundingLive
+                    ? `Verify your company for $0 (No card) · Post your first open role free + ${foundingChecks} free applicant ID checks`
+                    : 'Verify Your Organization for $25 • Preview Matches Free'}
                 </h2>
                 <div className="flex flex-wrap gap-2 pt-1 text-xs font-bold">
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">✓ Verified Pros Apply Unlimited at $0</span>
-                  <span className="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300">✓ Free Bridge Checks Included/Role</span>
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">✓ Declined Invitations Auto-Refund</span>
+                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">✓ Unlimited Verified SpecialSauce Professionals ($0)</span>
+                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                    {isFoundingLive
+                      ? `✓ ${foundingChecks} Free External Applicant ID Checks Included`
+                      : '✓ Up to 25–100 Free External Applicant ID Checks / Role'}
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                    {isFoundingLive
+                      ? '✓ No Credit Card Required ($0 Verification)'
+                      : '✓ Declined Invitations Auto-Refund'}
+                  </span>
                 </div>
               </div>
               <div className="shrink-0">
                 <Link
-                  href="/signup/employer"
+                  href={isFoundingLive ? "/signup/employer?plan=founding_launch" : "/signup/employer"}
                   className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm sm:text-base font-extrabold transition-colors shadow-md"
                 >
-                  Verify Organization ($25) →
+                  {isFoundingLive ? 'Verify Company for $0 (No Card) — Post Your First Role Free →' : 'Verify Organization ($25) →'}
                 </Link>
               </div>
             </div>
@@ -147,7 +193,7 @@ export default function PricingMatrixPage() {
                   <ul className="space-y-2.5 pt-4 border-t border-slate-800 text-sm sm:text-base text-slate-100">
                     <li className="flex items-start gap-2.5 text-amber-300 font-bold">
                       <span className="shrink-0">★</span>
-                      <span><strong className="text-white">2 Active Protected Roles</strong> (25 Bridge checks/role)</span>
+                      <span><strong className="text-white">2 Active Protected Roles</strong> — up to 25 free external applicant ID checks per role via your Verified Hiring Bridge link</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
@@ -206,7 +252,7 @@ export default function PricingMatrixPage() {
                   <ul className="space-y-2.5 pt-4 border-t border-slate-800 text-sm sm:text-base text-slate-100">
                     <li className="flex items-start gap-2.5 text-amber-300 font-bold">
                       <span className="shrink-0">★</span>
-                      <span><strong className="text-white">5 Active Protected Roles</strong> (50 Bridge checks/role)</span>
+                      <span><strong className="text-white">5 Active Protected Roles</strong> — up to 50 free external applicant ID checks per role via your Verified Hiring Bridge link</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
@@ -265,7 +311,7 @@ export default function PricingMatrixPage() {
                   <ul className="space-y-2.5 pt-4 border-t border-slate-800 text-sm sm:text-base text-slate-100">
                     <li className="flex items-start gap-2.5 text-amber-300 font-bold">
                       <span className="shrink-0">★</span>
-                      <span><strong className="text-white">15 Active Protected Roles</strong> (100 Bridge checks/role)</span>
+                      <span><strong className="text-white">15 Active Protected Roles</strong> — up to 100 free external applicant ID checks per role via your Verified Hiring Bridge link</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
@@ -304,7 +350,7 @@ export default function PricingMatrixPage() {
                 <div className="space-y-1.5">
                   <div className="text-xs font-extrabold uppercase tracking-wider text-sky-400">Need Extra Concurrent Roles?</div>
                   <h3 className="text-lg sm:text-xl font-black text-white">Extra Protected Role Slot</h3>
-                  <p className="text-xs sm:text-sm text-slate-300">Closing a filled role frees its slot immediately. Need an extra live role at once? Add 1 slot + 25 Bridge checks with zero tier jump.</p>
+                  <p className="text-xs sm:text-sm text-slate-300">Closing a filled role frees its slot immediately. Need an extra live role at once? Add 1 extra role slot + 25 free external applicant ID checks with zero tier jump.</p>
                 </div>
                 <div className="shrink-0 sm:text-right bg-slate-950 px-4 py-3 rounded-xl border border-slate-800">
                   <div className="text-2xl sm:text-3xl font-black text-white">$199</div>

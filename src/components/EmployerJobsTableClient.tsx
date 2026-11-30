@@ -123,6 +123,8 @@ export default function EmployerJobsTableClient({
   const [confirmIntentChecked, setConfirmIntentChecked] = useState(false)
   const [pendingRoleDelete, setPendingRoleDelete] = useState<EnrichedEmployerJobRow | null>(null)
   const [confirmRoleDeleteChecked, setConfirmRoleDeleteChecked] = useState(false)
+  const [pendingFoundingClose, setPendingFoundingClose] = useState<EnrichedEmployerJobRow | null>(null)
+  const [confirmFoundingCloseChecked, setConfirmFoundingCloseChecked] = useState(false)
   const [pendingDraftPublish, setPendingDraftPublish] = useState<EnrichedEmployerJobRow | null>(null)
   const [buyingPassId, setBuyingPassId] = useState<string | null>(null)
   const [passNotice, setPassNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
@@ -210,6 +212,11 @@ export default function EmployerJobsTableClient({
   const openRoleDeleteConfirm = (job: EnrichedEmployerJobRow) => {
     setConfirmRoleDeleteChecked(false)
     setPendingRoleDelete(job)
+  }
+
+  const openFoundingCloseConfirm = (job: EnrichedEmployerJobRow) => {
+    setConfirmFoundingCloseChecked(false)
+    setPendingFoundingClose(job)
   }
 
   const openContractConfirm = (
@@ -820,15 +827,25 @@ export default function EmployerJobsTableClient({
                         value={job.is_active.toString()}
                       />
                       {job.is_active ? (
-                        <>
-                          <input type="hidden" name="action_type" value="close" />
-                          <SubmitButton
-                            pendingText="..."
+                        job.rolePassTier === 'founding_launch' ? (
+                          <button
+                            type="button"
+                            onClick={() => openFoundingCloseConfirm(job)}
                             className="w-full px-3 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-300 cursor-pointer"
                           >
                             Close Role
-                          </SubmitButton>
-                        </>
+                          </button>
+                        ) : (
+                          <>
+                            <input type="hidden" name="action_type" value="close" />
+                            <SubmitButton
+                              pendingText="..."
+                              className="w-full px-3 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-300 cursor-pointer"
+                            >
+                              Close Role
+                            </SubmitButton>
+                          </>
+                        )
                       ) : isPracticeMode ? (
                         <Link
                           href="/dashboard/employer/membership"
@@ -1269,19 +1286,29 @@ export default function EmployerJobsTableClient({
                             />
 
                             {job.is_active ? (
-                              <>
-                                <input
-                                  type="hidden"
-                                  name="action_type"
-                                  value="close"
-                                />
-                                <SubmitButton
-                                  pendingText="..."
+                              job.rolePassTier === 'founding_launch' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => openFoundingCloseConfirm(job)}
                                   className="px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-300 hover:border-rose-300 dark:hover:border-rose-500/40 transition-colors cursor-pointer"
                                 >
                                   Close
-                                </SubmitButton>
-                              </>
+                                </button>
+                              ) : (
+                                <>
+                                  <input
+                                    type="hidden"
+                                    name="action_type"
+                                    value="close"
+                                  />
+                                  <SubmitButton
+                                    pendingText="..."
+                                    className="px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-300 hover:border-rose-300 dark:hover:border-rose-500/40 transition-colors cursor-pointer"
+                                  >
+                                    Close
+                                  </SubmitButton>
+                                </>
+                              )
                             ) : isPracticeMode ? (
                               <Link
                                 href="/dashboard/employer/membership"
@@ -1541,7 +1568,12 @@ export default function EmployerJobsTableClient({
               <p>
                 Deleting this Protected Role permanently removes it from your Protected Roles table, automatically retires any open Verified Hiring Bridge links tied to it, and clears its archived application threads.
               </p>
-              {pendingRoleDelete.is_active && (
+              {pendingRoleDelete.rolePassTier === 'founding_launch' && (
+                <p className="rounded-lg border border-amber-500/40 bg-amber-950/40 p-2.5 font-bold text-amber-200">
+                  Founding Launch Offer Notice: Your 1 free Founding Launch Protected Role slot is one-time and non-reusable. Deleting this role will NOT restore a free Active Protected Role slot—publishing another live role requires activating Starter, Growth, or Enterprise.
+                </p>
+              )}
+              {pendingRoleDelete.is_active && pendingRoleDelete.rolePassTier !== 'founding_launch' && (
                 <p className="font-semibold text-rose-900 dark:text-rose-200">
                   Note: If you just want to pause new applications while keeping history, click Cancel and use Close instead.
                 </p>
@@ -1593,6 +1625,85 @@ export default function EmployerJobsTableClient({
                   type="button"
                   disabled
                   className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-extrabold text-slate-400 dark:text-slate-500 cursor-not-allowed"
+                >
+                  Check Box Above to Confirm
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pendingFoundingClose && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-2xl bg-slate-900 border border-amber-500/40 shadow-2xl p-6 space-y-4 text-white">
+            <div className="space-y-1">
+              <span className="inline-flex items-center rounded-md bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                Founding Launch Offer Safeguard
+              </span>
+              <h3 className="text-lg font-extrabold text-white">
+                Close Your One-Time Founding Launch Role?
+              </h3>
+              <p className="text-xs text-slate-300">
+                <strong className="text-white">{pendingFoundingClose.title}</strong>
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-amber-500/35 bg-amber-950/35 p-3.5 text-xs text-amber-100 space-y-1.5 leading-relaxed">
+              <p>
+                Your 1 free Founding Employer Launch Protected Role slot is <strong>one-time and non-reusable</strong>.
+              </p>
+              <p className="text-slate-200">
+                Closing this role stops new inbound applications and permanently ends your free launch slot. You will not be able to reopen this role or publish another live role until you activate Starter ($299/mo), Growth ($599/mo), or Enterprise ($999/mo).
+              </p>
+            </div>
+
+            <label className="flex items-start gap-2.5 rounded-xl border border-slate-800 bg-slate-950 p-3 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={confirmFoundingCloseChecked}
+                onChange={(e) => setConfirmFoundingCloseChecked(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-slate-600 text-amber-500 focus:ring-amber-500"
+              />
+              <span className="text-xs font-semibold text-slate-200">
+                I understand my free Founding Launch slot is one-time and closing {pendingFoundingClose.title} will not restore a free Active Protected Role slot.
+              </span>
+            </label>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingFoundingClose(null)
+                  setConfirmFoundingCloseChecked(false)
+                }}
+                className="px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-800 text-xs font-bold text-slate-200 hover:bg-slate-700 cursor-pointer"
+              >
+                Keep Role Open
+              </button>
+              {confirmFoundingCloseChecked ? (
+                <form
+                  action={async (fd) => {
+                    await toggleOrRenewJobStatus(fd)
+                    setPendingFoundingClose(null)
+                    setConfirmFoundingCloseChecked(false)
+                  }}
+                >
+                  <input type="hidden" name="job_id" value={pendingFoundingClose.id} />
+                  <input type="hidden" name="action_type" value="close" />
+                  <input type="hidden" name="current_status" value="true" />
+                  <SubmitButton
+                    pendingText="Closing..."
+                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-extrabold text-white cursor-pointer"
+                  >
+                    Confirm Close Role
+                  </SubmitButton>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className="px-4 py-2 rounded-xl bg-slate-800 text-xs font-extrabold text-slate-500 cursor-not-allowed"
                 >
                   Check Box Above to Confirm
                 </button>

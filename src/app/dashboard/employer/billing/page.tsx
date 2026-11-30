@@ -43,6 +43,9 @@ export default function EmployerBillingPage() {
   const [maxActiveJobs, setMaxActiveJobs] = useState<number>(2)
   const [maxSeats, setMaxSeats] = useState<number>(2)
   const [activeJobsCount, setActiveJobsCount] = useState<number>(0)
+  const [isFoundingLaunch, setIsFoundingLaunch] = useState<boolean>(false)
+  const [foundingRoleConsumed, setFoundingRoleConsumed] = useState<boolean>(false)
+  const [hasPaidVerifyDeposit, setHasPaidVerifyDeposit] = useState<boolean>(false)
   const [credits, setCredits] = useState<number>(0)
   const [planCredits, setPlanCredits] = useState<number>(0)
   const [rolloverCredits, setRolloverCredits] = useState<number>(0)
@@ -87,7 +90,7 @@ export default function EmployerBillingPage() {
 
       if (fetchedOrg) {
         setOrgData(fetchedOrg)
-        setIsOrgVerified(Boolean(fetchedOrg?.verification_status === 'verified' || (fetchedOrg as any)?.domain_verified === true || ['active', 'verified_sandbox'].includes(String(fetchedOrg?.subscription_status || '').toLowerCase()) || ['explorer', 'starter', 'growth', 'enterprise'].includes(String(fetchedOrg?.subscription_tier || '').toLowerCase())))
+        setIsOrgVerified(Boolean(fetchedOrg?.verification_status === 'verified' || (fetchedOrg as any)?.domain_verified === true || ['active', 'verified_sandbox', 'founding_launch'].includes(String(fetchedOrg?.subscription_status || '').toLowerCase()) || ['explorer', 'starter', 'growth', 'enterprise'].includes(String(fetchedOrg?.subscription_tier || '').toLowerCase())))
         setCredits(fetchedOrg.connection_credits ?? 0)
 
         const resolved = await resolveEmployerTierInfo(fetchedOrg)
@@ -98,6 +101,9 @@ export default function EmployerBillingPage() {
         setPlanCredits(resolved.planCreditsRemaining)
         setRolloverCredits(resolved.rolloverCreditsRemaining)
         setRolePasses(resolved.rolePasses)
+        setIsFoundingLaunch(resolved.isFoundingLaunch)
+        setFoundingRoleConsumed(resolved.foundingRoleConsumed)
+        setHasPaidVerifyDeposit(resolved.hasPaidVerifyDeposit)
       }
 
       const { data: orgJobs } = await supabase
@@ -394,7 +400,13 @@ export default function EmployerBillingPage() {
               </h2>
 
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                {maxActiveJobs < 1
+                {activeTier === 'free' && isFoundingLaunch
+                  ? foundingRoleConsumed
+                    ? activeJobsCount > 0
+                      ? 'Your first free Protected Role is live with up to 10 free government ID checks for external applicants via your custom apply link (plus unlimited $0 applications from already-verified SpecialSauce Professionals). Activate Starter, Growth, or Enterprise anytime for reusable concurrent role slots and monthly invitation credits.'
+                      : 'Your one-time free Founding Employer role slot has been used. Activate Starter (2 Active Roles), Growth (5 Active Roles), or Enterprise (15 Active Roles) below to publish new roles and unlock monthly invitation credits.'
+                    : 'Your $0 Founding Employer Launch Offer lets you post your first open role free (one-time, non-reusable slot) with 10 free government ID checks for external applicants via your custom apply link, plus unlimited $0 applications from verified SpecialSauce Professionals and Practice Mode drafting.'
+                  : maxActiveJobs < 1
                   ? 'Draft roles in $0/mo Practice Mode and activate Starter (2 Active Roles), Growth (5 Active Roles), or Enterprise (15 Active Roles) whenever you are ready to publish.'
                   : `Your plan includes ${maxActiveJobs} Active Protected Roles at a time, plus flat $199 Extra Protected Role Slots whenever you open additional concurrent roles. Monthly invitation credits are used first, and rollover credits never expire while active.`}
               </p>
@@ -410,10 +422,26 @@ export default function EmployerBillingPage() {
                   Active Roles
                 </span>
                 <span className="text-lg font-black text-white mt-0.5 block">
-                  {maxActiveJobs < 1 ? '0 / 0' : `${activeJobsCount} / ${maxActiveJobs + rolePasses.totalPasses}`}
+                  {activeTier === 'free' && isFoundingLaunch
+                    ? foundingRoleConsumed
+                      ? activeJobsCount > 0
+                        ? `${activeJobsCount} / 1`
+                        : '0 / 0'
+                      : `${activeJobsCount} / 1`
+                    : maxActiveJobs < 1
+                    ? '0 / 0'
+                    : `${activeJobsCount} / ${maxActiveJobs + rolePasses.totalPasses}`}
                 </span>
                 <span className="block text-[10px] font-bold text-sky-300">
-                  {maxActiveJobs < 1 ? 'Practice Mode →' : `${maxActiveJobs} Plan + ${rolePasses.totalPasses} Extra →`}
+                  {activeTier === 'free' && isFoundingLaunch
+                    ? foundingRoleConsumed
+                      ? activeJobsCount > 0
+                        ? '1 Free Role Live →'
+                        : 'Free Role Slot Used →'
+                      : '1 Free Role Ready →'
+                    : maxActiveJobs < 1
+                    ? 'Practice Mode →'
+                    : `${maxActiveJobs} Plan + ${rolePasses.totalPasses} Extra →`}
                 </span>
               </Link>
               <div className="px-2 sm:border-l border-slate-700">
@@ -541,11 +569,13 @@ export default function EmployerBillingPage() {
 
             <ul className="space-y-2.5 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 font-medium">
               <li className="text-sky-900 dark:text-sky-300 font-bold">
-                ★ <strong>2 Active Protected Roles Included</strong> (up to 25 sponsored Bridge verifications/role)
+                ★ <strong>2 Active Protected Roles Included</strong> (up to 25 free external applicant ID checks per role via your Verified Hiring Bridge link)
               </li>
-              <li className="text-emerald-700 dark:text-emerald-400 font-bold">
-                ✓ <strong>$25 Verification Fee Credited</strong> toward Month 1
-              </li>
+              {hasPaidVerifyDeposit && (
+                <li className="text-emerald-700 dark:text-emerald-400 font-bold">
+                  ✓ <strong>$25 Verification Fee Credited</strong> toward Month 1
+                </li>
+              )}
               <li>
                 ✓ <strong>+$199 Extra Protected Role Slots</strong> anytime you need more concurrent roles
               </li>
@@ -621,11 +651,13 @@ export default function EmployerBillingPage() {
 
             <ul className="space-y-2.5 pt-4 border-t border-slate-800 text-xs text-slate-200 font-medium">
               <li className="text-amber-300 font-bold">
-                ★ <strong>5 Active Protected Roles Included</strong> (up to 50 sponsored Bridge verifications/role)
+                ★ <strong>5 Active Protected Roles Included</strong> (up to 50 free external applicant ID checks per role via your Verified Hiring Bridge link)
               </li>
-              <li className="text-emerald-300 font-bold">
-                ✓ <strong>$25 Verification Fee Credited</strong> toward Month 1
-              </li>
+              {hasPaidVerifyDeposit && (
+                <li className="text-emerald-300 font-bold">
+                  ✓ <strong>$25 Verification Fee Credited</strong> toward Month 1
+                </li>
+              )}
               <li>
                 ✓ <strong>+$199 Extra Protected Role Slots</strong> anytime you need more concurrent roles
               </li>
@@ -703,11 +735,13 @@ export default function EmployerBillingPage() {
 
             <ul className="space-y-2.5 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 font-medium">
               <li className="text-sky-900 dark:text-sky-300 font-bold">
-                ★ <strong>15 Active Protected Roles Included</strong> (up to 100 sponsored Bridge verifications/role)
+                ★ <strong>15 Active Protected Roles Included</strong> (up to 100 free external applicant ID checks per role via your Verified Hiring Bridge link)
               </li>
-              <li className="text-emerald-700 dark:text-emerald-400 font-bold">
-                ✓ <strong>$25 Verification Fee Credited</strong> toward Month 1
-              </li>
+              {hasPaidVerifyDeposit && (
+                <li className="text-emerald-700 dark:text-emerald-400 font-bold">
+                  ✓ <strong>$25 Verification Fee Credited</strong> toward Month 1
+                </li>
+              )}
               <li>
                 ✓ <strong>+$199 Extra Protected Role Slots</strong> anytime you need more concurrent roles
               </li>

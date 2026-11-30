@@ -86,11 +86,40 @@ export default async function DashboardLayout({
     }
 
     const tInfo = await resolveEmployerTierInfo(orgData)
-    const isEmpVerified = Boolean(((profile as any)?.identity_verified === true || (profile as any)?.is_verified === true) && ((orgData as any)?.verification_status === 'verified' || (orgData as any)?.domain_verified || tInfo.tier !== 'free'))
+    const isEmpVerified = Boolean(((profile as any)?.identity_verified === true || (profile as any)?.is_verified === true) && ((orgData as any)?.verification_status === 'verified' || (orgData as any)?.domain_verified || tInfo.isFoundingLaunch || tInfo.tier !== 'free'))
       if (isEmpVerified === false) {
         redirect('/onboarding')
       }
-    const shortTierMap = { enterprise: "Enterprise", growth: "Growth", starter: "Starter", free: isEmpVerified ? "Verification Pass ($0/mo)" : "Inactive" }; const shortLabel = shortTierMap[tInfo.tier] || tInfo.label; const seatText = tInfo.tier === "free" ? (isEmpVerified ? "1 Admin Seat" : "Activate Membership") : (tInfo.maxSeats >= 100 ? "Unlimited Seats" : `${tInfo.maxSeats} ${tInfo.maxSeats === 1 ? "Seat" : "Seats"}`); const empAllowance = tInfo.tier === "free" ? (isEmpVerified ? `Practice Mode · ${seatText}` : "Activate Membership") : `${tInfo.totalCreditsRemaining} Invitations · ${seatText}`; tierLabel = `${shortLabel} · ${empAllowance}`
+    const shortTierMap = {
+      enterprise: "Enterprise",
+      growth: "Growth",
+      starter: "Starter",
+      free: tInfo.isFoundingLaunch
+        ? "Founding Launch ($0)"
+        : isEmpVerified
+        ? "Verification Pass ($0/mo)"
+        : "Inactive",
+    }
+    const shortLabel = shortTierMap[tInfo.tier] || tInfo.label
+    const seatText =
+      tInfo.tier === "free"
+        ? isEmpVerified
+          ? "1 Admin Seat"
+          : "Activate Membership"
+        : tInfo.maxSeats >= 100
+        ? "Unlimited Seats"
+        : `${tInfo.maxSeats} ${tInfo.maxSeats === 1 ? "Seat" : "Seats"}`
+    const empAllowance =
+      tInfo.tier === "free"
+        ? tInfo.isFoundingLaunch
+          ? tInfo.foundingRoleConsumed
+            ? `Free Role Used · ${seatText}`
+            : `1 Free Role Ready · ${seatText}`
+          : isEmpVerified
+          ? `Practice Mode · ${seatText}`
+          : "Activate Membership"
+        : `${tInfo.totalCreditsRemaining} Invitations · ${seatText}`
+    tierLabel = `${shortLabel} · ${empAllowance}`
   } else if (role === 'candidate') {
     const cInfo = await resolveCandidateTierInfo(user.id)
     const isCandVerified = Boolean((profile as any)?.identity_verified === true || (profile as any)?.is_verified === true)

@@ -307,7 +307,7 @@ export default async function DashboardPage({
     }
 
     const hasOrg = Boolean(member?.organization_id && orgData)
-    const isOrgVerified = Boolean(orgData?.verification_status === 'verified' || (orgData as any)?.domain_verified === true || ['active', 'verified_sandbox'].includes(String(orgData?.subscription_status || '').toLowerCase()) || ['explorer', 'starter', 'growth', 'enterprise'].includes(String(orgData?.subscription_tier || '').toLowerCase()))
+    const isOrgVerified = Boolean(orgData?.verification_status === 'verified' || (orgData as any)?.domain_verified === true || ['active', 'verified_sandbox', 'founding_launch'].includes(String(orgData?.subscription_status || '').toLowerCase()) || ['explorer', 'starter', 'growth', 'enterprise'].includes(String(orgData?.subscription_tier || '').toLowerCase()))
     const connectionCredits = orgData?.connection_credits ?? 0
     const tierInfo = await resolveEmployerTierInfo(orgData)
 
@@ -414,6 +414,7 @@ export default async function DashboardPage({
       }
     })
 
+    const isFoundingLaunchFree = tierInfo.tier === 'free' && tierInfo.isFoundingLaunch
     const isPracticeEmployer = isOrgVerified && tierInfo.maxActiveJobs === 0
     const canPostNewJob = isOrgVerified && tierInfo.maxActiveJobs > 0
     const canDraftPracticeJob = isPracticeEmployer && practiceDraftsCount < 5
@@ -422,11 +423,17 @@ export default async function DashboardPage({
       orgData?.name || orgData?.domain || 'Set Up Your Company'
     const totalRoleSlotCapacity =
       Math.max(activeJobsCount, tierInfo.maxActiveJobs) + tierInfo.rolePasses.totalPasses
-    const rolesBadgeText = isPracticeEmployer
+    const rolesBadgeText = isFoundingLaunchFree
+      ? tierInfo.foundingRoleConsumed
+        ? activeJobsCount > 0
+          ? `${activeJobsCount} / 1 Free Role`
+          : 'Free Slot Used'
+        : '0 / 1 Free Role'
+      : isPracticeEmployer
       ? `${practiceDraftsCount} / 5 Drafts`
       : tierInfo.maxActiveJobs >= 500 || tierInfo.maxActiveJobs === 0
-        ? `${activeJobsCount} Active`
-        : `${activeJobsCount} / ${totalRoleSlotCapacity}`
+      ? `${activeJobsCount} Active`
+      : `${activeJobsCount} / ${totalRoleSlotCapacity}`
 
     return (
       <div className="max-w-6xl mx-auto py-3 space-y-6">
@@ -529,16 +536,22 @@ export default async function DashboardPage({
             ) : canPostNewJob || canDraftPracticeJob ? (
               <Link
                 href="/dashboard/employer/roles/new"
-                className="inline-flex items-center justify-center px-4 sm:px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold shadow-sm transition-colors"
+                className="inline-flex items-center justify-center px-4 sm:px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-[#0077D4] text-white text-xs font-bold shadow-sm transition-colors"
               >
-                {canDraftPracticeJob ? '+ Draft Role (Practice)' : '+ Post New Role'}
+                {canDraftPracticeJob
+                  ? '+ Draft Role (Practice)'
+                  : isFoundingLaunchFree
+                  ? '+ Post Your First Role Free'
+                  : '+ Post New Role'}
               </Link>
             ) : (
               <Link
                 href="/dashboard/employer/membership"
-                className="inline-flex items-center justify-center px-4 sm:px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-colors"
+                className="inline-flex items-center justify-center px-4 sm:px-5 py-2.5 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-xs font-bold shadow-sm transition-colors"
               >
-                {isPracticeEmployer
+                {isFoundingLaunchFree && tierInfo.foundingRoleConsumed
+                  ? 'Free Role Slot Used · Activate Plan →'
+                  : isPracticeEmployer
                   ? 'Practice Drafts Full (5/5) · Activate Plan →'
                   : 'Select Plan to Post Roles →'}
               </Link>

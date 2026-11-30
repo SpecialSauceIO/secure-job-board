@@ -208,10 +208,18 @@ export default function OnboardingPage() {
         if (mem?.organization_id) {
           const { data: org } = await supabase
             .from('organizations')
-            .select('verification_status, subscription_tier, subscription_status')
+            .select('verification_status, subscription_tier, subscription_status, description')
             .eq('id', mem.organization_id)
             .single()
-          const orgPaid = Boolean(org?.verification_status === 'verified' || org?.subscription_status === 'active' || (org?.subscription_tier && org.subscription_tier !== 'free'))
+          const isFoundingOrg =
+            String(org?.subscription_status || '').toLowerCase() === 'founding_launch' ||
+            /\[FOUNDING_LAUNCH\]/i.test(String(org?.description || ''))
+          const orgPaid = Boolean(
+            org?.verification_status === 'verified' ||
+              org?.subscription_status === 'active' ||
+              isFoundingOrg ||
+              (org?.subscription_tier && org.subscription_tier !== 'free')
+          )
           if (orgPaid && Boolean(prof?.identity_verified || prof?.is_verified)) {
             router.replace(consumeShieldReturnPath('/dashboard'))
             return

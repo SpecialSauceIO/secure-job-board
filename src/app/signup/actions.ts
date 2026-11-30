@@ -111,7 +111,7 @@ export async function verifyAccountSignupOtp(otpInput: string, nextPathInput?: s
   if (bridgeReturn) {
     return { success: true, redirectTo: bridgeReturn }
   }
-  const allowedPlans = ch.role === 'employer' ? ['employer_verify', 'starter', 'growth', 'enterprise'] : ['explorer', 'professional', 'prestige']
+  const allowedPlans = ch.role === 'employer' ? ['founding_launch', 'employer_verify', 'starter', 'growth', 'enterprise'] : ['explorer', 'professional', 'prestige']
   const safePlan = allowedPlans.includes(ch.selectedPlan) ? ch.selectedPlan : ''
   return { success: true, redirectTo: safePlan ? `/onboarding?plan=${encodeURIComponent(safePlan)}` : '/onboarding' }
 }

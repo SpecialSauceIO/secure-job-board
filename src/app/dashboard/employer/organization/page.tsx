@@ -51,7 +51,8 @@ function extractOrgIndustryAndSize(rawDescription?: string | null): {
     .replace(/\s*\[RDAP:[^\]]*\]/gi, '')
     .replace(/\s*\[ATS_CFG:[A-Za-z0-9+/=]+\]/gi, '')
     .replace(/\s*\[EOR_CFG:[A-Za-z0-9+/=]+\]/gi, '')
-    .replace(/\s*\[(VERIFY_PAID|CREDIT25_USED)\]/gi, '')
+    .replace(/\s*\[(VERIFY_PAID|CREDIT25_USED|FOUNDING_LAUNCH|FOUNDING_ROLE_USED)\]/gi, '')
+    .replace(/\s*\[FOUNDING_ROLE_ID:[^\]]*\]/gi, '')
     .trim()
 
   return {

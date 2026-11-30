@@ -68,6 +68,151 @@ export function getOpsServiceClient() {
   })
 }
 
+export interface FoundingEmployerRedemption {
+  org_id: string
+  domain: string
+  ein_hash: string
+  admin_user_id: string
+  redeemed_at: string
+  launch_role_id: string | null
+  launch_role_consumed_at: string | null
+}
+
+export interface FoundingEmployerOfferConfig {
+  enabled: boolean
+  max_orgs: number
+  sponsored_bridge_checks_per_role: number
+  updated_at: string
+  redemptions: FoundingEmployerRedemption[]
+}
+
+export interface PublicFoundingEmployerOfferSummary {
+  enabled: boolean
+  maxOrgs: number
+  claimedCount: number
+  remainingSlots: number
+  isAvailable: boolean
+  sponsoredBridgeChecksPerRole: number
+}
+
+export const DEFAULT_FOUNDING_EMPLOYER_OFFER: FoundingEmployerOfferConfig = {
+  enabled: true,
+  max_orgs: 100,
+  sponsored_bridge_checks_per_role: 10,
+  updated_at: "2026-01-01T00:00:00.000Z",
+  redemptions: [],
+}
+
+export function normalizeFoundingEmployerOffer(
+  raw?: Partial<FoundingEmployerOfferConfig> | null
+): FoundingEmployerOfferConfig {
+  const src = raw && typeof raw === "object" ? raw : {}
+  const maxOrgsNum = Number(src.max_orgs)
+  const checksNum = Number(src.sponsored_bridge_checks_per_role)
+  const rawRedemptions = Array.isArray(src.redemptions) ? src.redemptions : []
+  const cleanedRedemptions: FoundingEmployerRedemption[] = rawRedemptions
+    .filter((r: any) => r && (r.org_id || r.domain))
+    .map((r: any) => ({
+      org_id: String(r.org_id || "").trim(),
+      domain: String(r.domain || "").toLowerCase().trim(),
+      ein_hash: String(r.ein_hash || "").trim(),
+      admin_user_id: String(r.admin_user_id || "").trim(),
+      redeemed_at: String(r.redeemed_at || new Date(0).toISOString()),
+      launch_role_id: r.launch_role_id ? String(r.launch_role_id).trim() : null,
+      launch_role_consumed_at: r.launch_role_consumed_at
+        ? String(r.launch_role_consumed_at)
+        : null,
+    }))
+
+  return {
+    enabled:
+      typeof src.enabled === "boolean"
+        ? src.enabled
+        : DEFAULT_FOUNDING_EMPLOYER_OFFER.enabled,
+    max_orgs:
+      Number.isFinite(maxOrgsNum) && maxOrgsNum >= 0
+        ? Math.min(100000, Math.floor(maxOrgsNum))
+        : DEFAULT_FOUNDING_EMPLOYER_OFFER.max_orgs,
+    sponsored_bridge_checks_per_role:
+      Number.isFinite(checksNum) && checksNum > 0
+        ? Math.min(100, Math.floor(checksNum))
+        : DEFAULT_FOUNDING_EMPLOYER_OFFER.sponsored_bridge_checks_per_role,
+    updated_at: String(src.updated_at || DEFAULT_FOUNDING_EMPLOYER_OFFER.updated_at),
+    redemptions: cleanedRedemptions,
+  }
+}
+
+export function mergeFoundingEmployerOffer(
+  a?: Partial<FoundingEmployerOfferConfig> | null,
+  b?: Partial<FoundingEmployerOfferConfig> | null
+): FoundingEmployerOfferConfig {
+  if (!a && !b) return { ...DEFAULT_FOUNDING_EMPLOYER_OFFER, redemptions: [] }
+  if (!a) return normalizeFoundingEmployerOffer(b)
+  if (!b) return normalizeFoundingEmployerOffer(a)
+
+  const normA = normalizeFoundingEmployerOffer(a)
+  const normB = normalizeFoundingEmployerOffer(b)
+  const tsA = new Date(normA.updated_at || 0).getTime()
+  const tsB = new Date(normB.updated_at || 0).getTime()
+  const newer = tsB >= tsA ? normB : normA
+
+  const byKey = new Map<string, FoundingEmployerRedemption>()
+  const domainToKey = new Map<string, string>()
+
+  const upsertRedemption = (r: FoundingEmployerRedemption) => {
+    const orgKey = r.org_id ? `org:${r.org_id}` : ""
+    const domKey = r.domain ? `dom:${r.domain}` : ""
+    const existingKey =
+      (orgKey && byKey.has(orgKey) ? orgKey : "") ||
+      (r.domain && domainToKey.get(r.domain)) ||
+      (domKey && byKey.has(domKey) ? domKey : "")
+    const canonicalKey = existingKey || orgKey || domKey
+    if (!canonicalKey) return
+
+    const prev = byKey.get(canonicalKey)
+    if (!prev) {
+      byKey.set(canonicalKey, { ...r })
+      if (r.domain) domainToKey.set(r.domain, canonicalKey)
+      return
+    }
+
+    const prevRedeemedTs = new Date(prev.redeemed_at || 0).getTime()
+    const nextRedeemedTs = new Date(r.redeemed_at || 0).getTime()
+    const earliestRedeemedAt =
+      prevRedeemedTs > 0 && (nextRedeemedTs <= 0 || prevRedeemedTs <= nextRedeemedTs)
+        ? prev.redeemed_at
+        : r.redeemed_at
+
+    const merged: FoundingEmployerRedemption = {
+      org_id: prev.org_id || r.org_id,
+      domain: prev.domain || r.domain,
+      ein_hash: prev.ein_hash || r.ein_hash,
+      admin_user_id: prev.admin_user_id || r.admin_user_id,
+      redeemed_at: earliestRedeemedAt,
+      launch_role_id: prev.launch_role_id || r.launch_role_id || null,
+      launch_role_consumed_at:
+        prev.launch_role_consumed_at || r.launch_role_consumed_at || null,
+    }
+    byKey.set(canonicalKey, merged)
+    if (merged.domain) domainToKey.set(merged.domain, canonicalKey)
+  }
+
+  for (const r of normA.redemptions) upsertRedemption(r)
+  for (const r of normB.redemptions) upsertRedemption(r)
+
+  const mergedRedemptions = Array.from(byKey.values()).sort(
+    (x, y) => new Date(y.redeemed_at || 0).getTime() - new Date(x.redeemed_at || 0).getTime()
+  )
+
+  return {
+    enabled: newer.enabled,
+    max_orgs: newer.max_orgs,
+    sponsored_bridge_checks_per_role: newer.sponsored_bridge_checks_per_role,
+    updated_at: newer.updated_at,
+    redemptions: mergedRedemptions,
+  }
+}
+
 export interface UserVisibleTicketMessage {
   id: string
   author: string
@@ -155,11 +300,16 @@ export async function loadMergedOpsVault(
           const prevHm = String(mergedMeta.last_health_matrix_at || "")
           const nextHm = String(parsed.monitor_meta.last_health_matrix_at || "")
           const bestHm = prevHm > nextHm ? prevHm : nextHm
+          const mergedOffer = mergeFoundingEmployerOffer(
+            mergedMeta.founding_employer_offer,
+            parsed.monitor_meta.founding_employer_offer
+          )
           mergedMeta = {
             ...mergedMeta,
             ...parsed.monitor_meta,
             ...(bestHb ? { last_gmail_heartbeat_at: bestHb } : {}),
             ...(bestHm ? { last_health_matrix_at: bestHm } : {}),
+            founding_employer_offer: mergedOffer,
           }
           }
         } catch {}
@@ -217,7 +367,13 @@ export async function loadMergedOpsVault(
       (a, b) =>
         new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
     )
-    vault.monitor_meta = mergedMeta
+    vault.monitor_meta = {
+      ...mergedMeta,
+      founding_employer_offer: mergeFoundingEmployerOffer(
+        mergedMeta?.founding_employer_offer,
+        null
+      ),
+    }
   } catch {}
 
   return vault
@@ -260,6 +416,26 @@ export async function saveMergedOpsVault(
           (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
         )
       }
+      if (currentParsed?.monitor_meta && typeof currentParsed.monitor_meta === "object") {
+        const remoteMeta = currentParsed.monitor_meta
+        const localMeta = vault.monitor_meta || {}
+        const prevHb = String(remoteMeta.last_gmail_heartbeat_at || "")
+        const nextHb = String(localMeta.last_gmail_heartbeat_at || "")
+        const bestHb = prevHb > nextHb ? prevHb : nextHb
+        const prevHm = String(remoteMeta.last_health_matrix_at || "")
+        const nextHm = String(localMeta.last_health_matrix_at || "")
+        const bestHm = prevHm > nextHm ? prevHm : nextHm
+        vault.monitor_meta = {
+          ...remoteMeta,
+          ...localMeta,
+          ...(bestHb ? { last_gmail_heartbeat_at: bestHb } : {}),
+          ...(bestHm ? { last_health_matrix_at: bestHm } : {}),
+          founding_employer_offer: mergeFoundingEmployerOffer(
+            remoteMeta.founding_employer_offer,
+            localMeta.founding_employer_offer
+          ),
+        }
+      }
     }
   } catch {}
   if (vault.monitor_meta) {
@@ -267,6 +443,7 @@ export async function saveMergedOpsVault(
   }
   bannerVaultCache = null
   bannerVaultInFlight = null
+  foundingOfferCache = null
   const nowTs = Date.now()
   const newVersionPath = `${OPS_VAULT_DIR}/${OPS_VAULT_PREFIX}${nowTs}.json`
   const payloadBuffer = serializeOpsVaultBuffer(vault)
@@ -1020,4 +1197,244 @@ export async function getMergedPublicSupportFaqs<
   } catch {
     return staticFaqs
   }
+}
+
+// ============================================================================
+// FOUNDING EMPLOYER LAUNCH OFFER ($0 NO-CARD VERIFICATION + 1 LAUNCH ROLE)
+// ============================================================================
+
+let foundingOfferCache: { ts: number; offer: FoundingEmployerOfferConfig } | null = null
+const FOUNDING_OFFER_CACHE_TTL_MS = 10_000
+
+export function hashEmployerEin(rawEin: string): string {
+  const digits = String(rawEin || "").replace(/\D/g, "").slice(0, 9)
+  if (digits.length !== 9) return ""
+  const secret =
+    cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY) || "specialsauce-ein-salt-v1"
+  return crypto
+    .createHmac("sha256", secret)
+    .update(`ein:${digits}`)
+    .digest("hex")
+}
+
+export async function getFoundingEmployerOfferStatus(forceFresh = false): Promise<{
+  offer: FoundingEmployerOfferConfig
+  enabled: boolean
+  maxOrgs: number
+  claimedCount: number
+  remainingSlots: number
+  isAvailable: boolean
+  sponsoredBridgeChecksPerRole: number
+}> {
+  let offer: FoundingEmployerOfferConfig = {
+    ...DEFAULT_FOUNDING_EMPLOYER_OFFER,
+    redemptions: [],
+  }
+
+  if (
+    !forceFresh &&
+    foundingOfferCache &&
+    Date.now() - foundingOfferCache.ts < FOUNDING_OFFER_CACHE_TTL_MS
+  ) {
+    offer = foundingOfferCache.offer
+  } else {
+    const client = getOpsServiceClient()
+    if (client) {
+      try {
+        const vault = await loadMergedOpsVault(client)
+        offer = mergeFoundingEmployerOffer(vault.monitor_meta?.founding_employer_offer, null)
+        foundingOfferCache = { ts: Date.now(), offer }
+      } catch {
+        if (foundingOfferCache) {
+          offer = foundingOfferCache.offer
+        }
+      }
+    }
+  }
+
+  const claimedCount = offer.redemptions.length
+  const remainingSlots = Math.max(0, offer.max_orgs - claimedCount)
+  const isAvailable = Boolean(offer.enabled && remainingSlots > 0)
+
+  return {
+    offer,
+    enabled: offer.enabled,
+    maxOrgs: offer.max_orgs,
+    claimedCount,
+    remainingSlots,
+    isAvailable,
+    sponsoredBridgeChecksPerRole: offer.sponsored_bridge_checks_per_role || 10,
+  }
+}
+
+export async function getPublicFoundingEmployerOfferSummary(
+  forceFresh = false
+): Promise<PublicFoundingEmployerOfferSummary> {
+  const status = await getFoundingEmployerOfferStatus(forceFresh)
+  return {
+    enabled: status.enabled,
+    maxOrgs: status.maxOrgs,
+    claimedCount: status.claimedCount,
+    remainingSlots: status.remainingSlots,
+    isAvailable: status.isAvailable,
+    sponsoredBridgeChecksPerRole: status.sponsoredBridgeChecksPerRole,
+  }
+}
+
+export function findFoundingOfferRedemption(
+  redemptions: FoundingEmployerRedemption[],
+  criteria: {
+    orgId?: string | null
+    domain?: string | null
+    einHash?: string | null
+    adminUserId?: string | null
+  }
+): { matchedBy: "org_id" | "domain" | "ein_hash" | "admin_user_id"; record: FoundingEmployerRedemption } | null {
+  const cleanOrgId = String(criteria.orgId || "").trim()
+  const cleanDomain = String(criteria.domain || "").toLowerCase().trim()
+  const cleanEinHash = String(criteria.einHash || "").trim()
+  const cleanAdminId = String(criteria.adminUserId || "").trim()
+
+  for (const r of redemptions || []) {
+    if (cleanOrgId && r.org_id && r.org_id === cleanOrgId) {
+      return { matchedBy: "org_id", record: r }
+    }
+    if (cleanDomain && r.domain && r.domain.toLowerCase().trim() === cleanDomain) {
+      return { matchedBy: "domain", record: r }
+    }
+    if (cleanEinHash && r.ein_hash && r.ein_hash === cleanEinHash) {
+      return { matchedBy: "ein_hash", record: r }
+    }
+    if (cleanAdminId && r.admin_user_id && r.admin_user_id === cleanAdminId) {
+      return { matchedBy: "admin_user_id", record: r }
+    }
+  }
+  return null
+}
+
+export async function recordFoundingOfferRedemption(input: {
+  orgId: string
+  domain: string
+  einHash: string
+  adminUserId: string
+}): Promise<{
+  success: boolean
+  error?: string
+  duplicateReason?: "org_id" | "domain" | "ein_hash" | "admin_user_id"
+  offer?: FoundingEmployerOfferConfig
+}> {
+  const client = getOpsServiceClient()
+  if (!client) {
+    return { success: false, error: "Platform verification ledger is temporarily unavailable." }
+  }
+
+  const vault = await loadMergedOpsVault(client)
+  const offer = mergeFoundingEmployerOffer(vault.monitor_meta?.founding_employer_offer, null)
+
+  const existing = findFoundingOfferRedemption(offer.redemptions, {
+    orgId: input.orgId,
+    domain: input.domain,
+    einHash: input.einHash,
+    adminUserId: input.adminUserId,
+  })
+  if (existing) {
+    // Allow idempotent re-entry if the exact same org + admin is resuming ID verification before publishing
+    if (
+      existing.record.org_id === input.orgId &&
+      existing.record.admin_user_id === input.adminUserId
+    ) {
+      return { success: true, offer }
+    }
+    return {
+      success: false,
+      duplicateReason: existing.matchedBy,
+      error:
+        "This company domain, federal EIN, or administrator account has already claimed the one-time Founding Employer Launch Offer. You can continue with the $25 Employer Verification Pass or select a monthly plan.",
+    }
+  }
+
+  if (!offer.enabled || offer.redemptions.length >= offer.max_orgs) {
+    return {
+      success: false,
+      error:
+        "All Founding Employer Launch Offer spots have been claimed. Complete the $25 one-time Employer Verification Pass (100% credited toward Month 1) to continue.",
+    }
+  }
+
+  const nowIso = new Date().toISOString()
+  const newRedemption: FoundingEmployerRedemption = {
+    org_id: String(input.orgId).trim(),
+    domain: String(input.domain).toLowerCase().trim(),
+    ein_hash: String(input.einHash).trim(),
+    admin_user_id: String(input.adminUserId).trim(),
+    redeemed_at: nowIso,
+    launch_role_id: null,
+    launch_role_consumed_at: null,
+  }
+
+  const updatedOffer: FoundingEmployerOfferConfig = {
+    ...offer,
+    redemptions: [newRedemption, ...offer.redemptions],
+  }
+
+  vault.monitor_meta = {
+    ...(vault.monitor_meta || {}),
+    founding_employer_offer: updatedOffer,
+  }
+
+  await saveMergedOpsVault(client, vault)
+  foundingOfferCache = { ts: Date.now(), offer: updatedOffer }
+  return { success: true, offer: updatedOffer }
+}
+
+export async function markFoundingLaunchRoleConsumed(input: {
+  orgId: string
+  jobId: string
+  domain?: string | null
+  adminUserId?: string | null
+}): Promise<{ success: boolean; alreadyConsumedRoleId?: string | null }> {
+  const client = getOpsServiceClient()
+  if (!client) return { success: false }
+
+  const vault = await loadMergedOpsVault(client)
+  const offer = mergeFoundingEmployerOffer(vault.monitor_meta?.founding_employer_offer, null)
+  const cleanOrgId = String(input.orgId || "").trim()
+  const cleanDomain = String(input.domain || "").toLowerCase().trim()
+
+  const idx = offer.redemptions.findIndex(
+    (r) =>
+      (cleanOrgId && r.org_id === cleanOrgId) ||
+      (cleanDomain && r.domain === cleanDomain)
+  )
+
+  const nowIso = new Date().toISOString()
+  if (idx >= 0) {
+    const existing = offer.redemptions[idx]
+    if (existing.launch_role_id && existing.launch_role_id !== input.jobId) {
+      return { success: false, alreadyConsumedRoleId: existing.launch_role_id }
+    }
+    offer.redemptions[idx] = {
+      ...existing,
+      launch_role_id: existing.launch_role_id || input.jobId,
+      launch_role_consumed_at: existing.launch_role_consumed_at || nowIso,
+    }
+  } else if (cleanOrgId) {
+    offer.redemptions.unshift({
+      org_id: cleanOrgId,
+      domain: cleanDomain,
+      ein_hash: "",
+      admin_user_id: String(input.adminUserId || "").trim(),
+      redeemed_at: nowIso,
+      launch_role_id: input.jobId,
+      launch_role_consumed_at: nowIso,
+    })
+  }
+
+  vault.monitor_meta = {
+    ...(vault.monitor_meta || {}),
+    founding_employer_offer: offer,
+  }
+  await saveMergedOpsVault(client, vault)
+  foundingOfferCache = { ts: Date.now(), offer }
+  return { success: true }
 }

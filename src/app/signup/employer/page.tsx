@@ -8,9 +8,21 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 export default function EmployerSignupPage({ searchParams }: { searchParams: Promise<{ message?: string; plan?: string; step?: string; next?: string }> }) {
   const resolvedParams = use(searchParams)
-  const selectedPlan = resolvedParams.plan === 'employer_verify' || resolvedParams.plan === 'starter' || resolvedParams.plan === 'growth' || resolvedParams.plan === 'enterprise' ? resolvedParams.plan : ''
+  const selectedPlan =
+    resolvedParams.plan === 'founding_launch' ||
+    resolvedParams.plan === 'employer_verify' ||
+    resolvedParams.plan === 'starter' ||
+    resolvedParams.plan === 'growth' ||
+    resolvedParams.plan === 'enterprise'
+      ? resolvedParams.plan
+      : ''
   const nextPath = typeof resolvedParams.next === 'string' && (resolvedParams.next.startsWith('/hiring-bridge/') || resolvedParams.next.startsWith('/shield/')) ? resolvedParams.next : ''
   const router = useRouter()
+  const [foundingOffer, setFoundingOffer] = useState<{
+    isAvailable: boolean
+    remainingSlots: number
+    sponsoredBridgeChecksPerRole: number
+  } | null>(null)
   const [step, setStep] = useState<'credentials' | 'otp'>(resolvedParams.step === 'otp' ? 'otp' : 'credentials')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -23,6 +35,28 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState(resolvedParams.message || '')
   const [infoMsg, setInfoMsg] = useState('')
+  useEffect(() => {
+    let active = true
+    fetch('/api/founding-offer', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data && typeof data === 'object') {
+          setFoundingOffer(data)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const isFoundingOfferDisplay = Boolean(
+    foundingOffer?.isAvailable &&
+      !['starter', 'growth', 'enterprise', 'employer_verify'].includes(selectedPlan)
+  )
+  const effectiveSignupPlan =
+    selectedPlan || (isFoundingOfferDisplay ? 'founding_launch' : '')
+
   useEffect(() => {
     if (nextPath && typeof window !== 'undefined') {
       try { window.sessionStorage.setItem('ss_shield_return_to', nextPath) } catch {}
@@ -45,7 +79,7 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault(); if (emailError) return; setErrorMsg(''); setInfoMsg(''); setIsSubmitting(true)
     try {
-      const res = await requestAccountSignupOtp(email, password, 'employer', selectedPlan)
+      const res = await requestAccountSignupOtp(email, password, 'employer', effectiveSignupPlan)
       if (!res.success) { setErrorMsg(res.error || 'Unable to send verification code.'); setIsSubmitting(false); return }
       setMaskedEmail(res.maskedEmail || email); setRoutedToFallback(Boolean(res.routedToFallback)); setExistingAccountSignIn(Boolean(res.existingAccountSignIn)); setOtpCode(''); setStep('otp')
     } catch { setErrorMsg('Network error while requesting verification code.') } finally { setIsSubmitting(false) }
@@ -71,14 +105,36 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
           <div className="text-center mb-6">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">Verified Employers &amp; Hiring Teams</span>
             <h1 className="text-2xl font-extrabold text-white tracking-tight">{step === 'otp' ? 'Verify Your Work Email (6-Digit Code)' : 'Employer Sign Up'}</h1>
-            <p className="mt-1.5 text-sm text-slate-400 font-medium">{step === 'otp' ? `Enter the 6-digit verification code sent to ${maskedEmail || email || 'your work email'}.` : selectedPlan === 'enterprise' ? 'Create your work account to verify your company and start Enterprise ($999/mo).' : selectedPlan === 'growth' ? 'Create your work account to verify your company and start Growth ($599/mo).' : selectedPlan === 'starter' ? 'Create your work account to verify your company and start Starter ($299/mo).' : 'Verify once for $25 ($0/mo Practice Mode — 100% credited toward Month 1).'}</p>
+            <p className="mt-1.5 text-sm text-slate-400 font-medium">
+              {step === 'otp'
+                ? `Enter the 6-digit verification code sent to ${maskedEmail || email || 'your work email'}.`
+                : selectedPlan === 'enterprise'
+                ? 'Create your work account to verify your company and start Enterprise ($999/mo).'
+                : selectedPlan === 'growth'
+                ? 'Create your work account to verify your company and start Growth ($599/mo).'
+                : selectedPlan === 'starter'
+                ? 'Create your work account to verify your company and start Starter ($299/mo).'
+                : isFoundingOfferDisplay
+                ? `Founding Employer Launch Offer (${foundingOffer?.remainingSlots ?? 0} spots left): Verify your company for $0 (No card) · Post your first open role free + ${foundingOffer?.sponsoredBridgeChecksPerRole || 10} free applicant ID checks.`
+                : 'Verify once for $25 ($0/mo Practice Mode — 100% credited toward Month 1).'}
+            </p>
           </div>
           {step === 'credentials' && (
-            <div className="mb-6 p-4 rounded-xl bg-[#0f172a]/80 border border-slate-800 space-y-2.5 text-xs text-slate-300">
-              <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Stop Bot Floods &amp; Spam:</strong> Drop your Verified Hiring Bridge link on LinkedIn or your careers page so only ID-verified humans can apply.</span></div>
-              <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">No More Broken ATS Filters:</strong> Every applicant is matched on real skills, pay, and work model—no great people lost to bad keyword settings.</span></div>
-              <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">2, 5, or 15 Active Roles &amp; W-2 Hiring:</strong> Base Memberships include concurrent Active Protected Roles (+$199 Extra Role Slots anytime), unlimited verified Ecosystem applicants ($0), and Built-In W-2 Contract-to-Hire ($0 Conversion).</span></div>
-            </div>
+            isFoundingOfferDisplay ? (
+              <div className="mb-6 p-4 rounded-xl bg-[#0f172a]/90 border border-amber-500/35 space-y-2.5 text-xs text-slate-300">
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">$0 company verification (no credit card required):</strong> Complete our one-time business and admin ID check free during our Founding Employer Launch (normally $25).</span></div>
+                <div className="flex items-start gap-2"><span className="text-amber-400 font-black mt-0.5">★</span><span><strong className="text-white">Post your first open role free:</strong> Publish 1 live Protected Role at $0—every resume is scored automatically for at least a 40% match before anyone reaches you (one-time free role slot).</span></div>
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">{foundingOffer?.sponsoredBridgeChecksPerRole || 10} free applicant ID checks included:</strong> Share your role&apos;s custom apply link on LinkedIn or your careers page—we cover the government ID check for up to {foundingOffer?.sponsoredBridgeChecksPerRole || 10} qualified external applicants at $0.</span></div>
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Unlimited verified SpecialSauce Professionals at $0:</strong> Already-verified Professionals inside our ecosystem can apply to your role with no cap.</span></div>
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Practice Mode included:</strong> Save up to 5 role drafts and preview live match counts anytime before choosing a monthly plan.</span></div>
+              </div>
+            ) : (
+              <div className="mb-6 p-4 rounded-xl bg-[#0f172a]/80 border border-slate-800 space-y-2.5 text-xs text-slate-300">
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Stop Bot Floods &amp; Spam:</strong> Drop your Verified Hiring Bridge link on LinkedIn or your careers page so only ID-verified humans can apply.</span></div>
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">No More Broken ATS Filters:</strong> Every applicant is matched on real skills, pay, and work model—no great people lost to bad keyword settings.</span></div>
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">2, 5, or 15 Active Roles &amp; W-2 Hiring:</strong> Base Memberships include concurrent Active Protected Roles (+$199 Extra Role Slots anytime), unlimited verified Ecosystem applicants ($0), and Built-In W-2 Contract-to-Hire ($0 Conversion).</span></div>
+              </div>
+            )
           )}
           {errorMsg && <div className="mb-6 p-4 bg-rose-950/50 border border-rose-500/40 text-rose-200 text-sm font-bold rounded-xl text-center">{errorMsg}</div>}
           {infoMsg && <div className="mb-6 p-4 bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 text-xs font-bold rounded-xl text-center">{infoMsg}</div>}
@@ -101,7 +157,17 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
               </div>
               <div className="pt-2">
                 <button type="submit" disabled={Boolean(emailError) || isSubmitting} className={`w-full flex justify-center items-center rounded-xl px-4 py-3 text-sm font-extrabold text-white shadow-sm transition-all ${emailError || isSubmitting ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-500 cursor-pointer'}`}>
-                  {isSubmitting ? 'Sending 6-Digit Verification Code...' : selectedPlan === 'enterprise' ? 'Create Account & Select Enterprise ($999/mo) →' : selectedPlan === 'growth' ? 'Create Account & Select Growth ($599/mo) →' : selectedPlan === 'starter' ? 'Create Account & Select Starter ($299/mo) →' : 'Create Employer Account ($25 Once) →'}
+                  {isSubmitting
+                    ? 'Sending 6-Digit Verification Code...'
+                    : selectedPlan === 'enterprise'
+                    ? 'Create Account & Select Enterprise ($999/mo) →'
+                    : selectedPlan === 'growth'
+                    ? 'Create Account & Select Growth ($599/mo) →'
+                    : selectedPlan === 'starter'
+                    ? 'Create Account & Select Starter ($299/mo) →'
+                    : isFoundingOfferDisplay
+                    ? 'Verify Company for $0 (No Card) — Post Your First Role Free →'
+                    : 'Create Employer Account ($25 Once) →'}
                 </button>
               </div>
               <p className="text-[11px] text-center text-slate-400 leading-relaxed">By signing up, you agree to our <Link href="/terms" className="underline hover:text-slate-200">Terms of Service</Link> and <Link href="/privacy" className="underline hover:text-slate-200">Privacy Policy</Link>.</p>

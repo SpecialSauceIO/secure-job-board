@@ -700,10 +700,14 @@ export async function POST(req: Request) {
       .maybeSingle()
     const orgDesc = String(orgRecord?.description || '')
     const orgTierLower = String(orgRecord?.subscription_tier || '').toLowerCase()
+    const isFoundingLaunchOrg =
+      orgRecord?.subscription_status === 'founding_launch' ||
+      /\[FOUNDING_LAUNCH\]/i.test(orgDesc)
     const hasPaidVerifyDeposit =
       /\[VERIFY_PAID\]/i.test(orgDesc) ||
-      orgRecord?.subscription_status === 'verified_sandbox' ||
-      orgTierLower === 'explorer'
+      (!isFoundingLaunchOrg &&
+        (orgRecord?.subscription_status === 'verified_sandbox' ||
+          orgTierLower === 'explorer'))
     const hasUsedVerifyCredit =
       /\[CREDIT25_USED\]/i.test(orgDesc) ||
       orgRecord?.subscription_status === 'active' ||

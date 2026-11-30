@@ -57,7 +57,7 @@ export async function POST(req: Request) {
     if (isEmployer) {
       const { data: memberRow } = await supabase
         .from('organization_members')
-        .select('organization_id, organizations(subscription_status, subscription_tier)')
+        .select('organization_id, organizations(subscription_status, subscription_tier, description)')
         .eq('user_id', user.id)
         .limit(1)
         .maybeSingle()
@@ -66,9 +66,14 @@ export async function POST(req: Request) {
         : memberRow?.organizations
       const subStatus = String(orgObj?.subscription_status || '').toLowerCase()
       const subTier = String(orgObj?.subscription_tier || '').toLowerCase()
+      const orgDescStr = String(orgObj?.description || '')
+      const isFoundingLaunchOrg =
+        subStatus === 'founding_launch' || /\[FOUNDING_LAUNCH\]/i.test(orgDescStr)
       const hasEmployerPlan =
         subStatus === 'active' ||
         subStatus === 'verified_sandbox' ||
+        subStatus === 'founding_launch' ||
+        isFoundingLaunchOrg ||
         subStatus === 'trialing' ||
         subTier === 'explorer' ||
         subTier === 'starter' ||
@@ -79,7 +84,7 @@ export async function POST(req: Request) {
         return NextResponse.json(
           {
             error:
-              '1-Time Admin Stripe Identity Verification unlocks automatically as soon as you complete your $25 One-Time Organization Verification Pass (or activate a monthly Ecosystem Membership) in Membership & Plan Settings.',
+              '1-Time Admin Stripe Identity Verification unlocks automatically as soon as you complete your company verification or activate a monthly Ecosystem Membership.',
           },
           { status: 403 }
         )
@@ -149,12 +154,21 @@ export async function POST(req: Request) {
       }
       const { data: orgObj } = await sbAdmin
         .from('organizations')
-        .select('id, subscription_tier, subscription_status, sponsored_verifications_monthly_allowance, sponsored_verifications_monthly_remaining, sponsored_verifications_rollover_balance')
+        .select('id, subscription_tier, subscription_status, description, sponsored_verifications_monthly_allowance, sponsored_verifications_monthly_remaining, sponsored_verifications_rollover_balance')
         .eq('id', target.organizationId)
         .maybeSingle()
+      const gateJobReqs = Array.isArray(gateJobRow?.structured_requirements)
+        ? gateJobRow.structured_requirements
+        : []
+      const gateJobMeta = gateJobReqs.find((r: any) => r && r._ss_job_meta === true) || null
+      const isFoundingLaunchSponsor =
+        (String(orgObj?.subscription_status || '').toLowerCase() === 'founding_launch' ||
+          /\[FOUNDING_LAUNCH\]/i.test(String(orgObj?.description || ''))) &&
+        String(gateJobMeta?.role_pass_tier || '').toLowerCase() === 'founding_launch'
       const isSponsorActive =
-        String(orgObj?.subscription_status || '').toLowerCase() === 'active' &&
-        ['starter', 'growth', 'enterprise'].includes(String(orgObj?.subscription_tier || '').toLowerCase())
+        (String(orgObj?.subscription_status || '').toLowerCase() === 'active' &&
+          ['starter', 'growth', 'enterprise'].includes(String(orgObj?.subscription_tier || '').toLowerCase())) ||
+        isFoundingLaunchSponsor
       const jobCapAvailable = target.jobId
         ? Boolean(gateJobRow?.is_active !== false && getJobSponsoredVerificationStatus(gateJobRow).remaining > 0)
         : getEmployerSponsoredVerificationBalance(orgObj).totalAvailable > 0
