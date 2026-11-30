@@ -14,6 +14,11 @@ import Link from 'next/link'
 import { PublicHeader } from '@/components/PublicHeader'
 import { PublicFooter } from '@/components/PublicFooter'
 import { createClient } from '@/utils/supabase/client'
+import {
+  getPendingBridgeReturnPath,
+  persistBridgeReturnCookie,
+} from '@/app/signup/actions'
+import { BRIDGE_RETURN_STORAGE_KEY, sanitizeBridgeReturnPath } from '@/lib/trusted-origin'
 
 function LoginContent() {
   const router = useRouter()
@@ -24,9 +29,12 @@ function LoginContent() {
   const authCode = searchParams.get('code')
   const planParam = (searchParams.get('plan') || '').trim().toLowerCase()
   const nextParam = (searchParams.get('next') || '').trim()
-  const safeNextShield = /^\/(?:hiring-bridge|shield)\/ss_(?:air|inv)_[A-Za-z0-9_-]{24,64}$/.test(nextParam) ? nextParam : ''
-  const postLoginDestination = safeNextShield
-    ? safeNextShield
+  const urlBridgeNext = sanitizeBridgeReturnPath(nextParam) || ''
+  const [storedBridgeNext, setStoredBridgeNext] = useState<string>(urlBridgeNext)
+  const effectiveBridgeNext = urlBridgeNext || storedBridgeNext
+  const isBridgeMode = Boolean(effectiveBridgeNext)
+  const postLoginDestination = effectiveBridgeNext
+    ? effectiveBridgeNext
     : planParam === 'explorer' || planParam === 'professional' || planParam === 'prestige'
       ? `/dashboard/membership?select=${encodeURIComponent(planParam)}`
       : planParam === 'employer_verify' || planParam === 'starter' || planParam === 'growth' || planParam === 'enterprise'
@@ -120,6 +128,33 @@ function LoginContent() {
       subscription.unsubscribe()
     }
   }, [tokenHash, recoveryType, authCode])
+
+  useEffect(() => {
+    let active = true
+    async function syncPendingBridge() {
+      if (urlBridgeNext) {
+        if (typeof window !== 'undefined') {
+          try { window.sessionStorage.setItem(BRIDGE_RETURN_STORAGE_KEY, urlBridgeNext) } catch {}
+        }
+        persistBridgeReturnCookie(urlBridgeNext).catch(() => {})
+        return
+      }
+      let recovered = ''
+      if (typeof window !== 'undefined') {
+        try {
+          recovered = sanitizeBridgeReturnPath(window.sessionStorage.getItem(BRIDGE_RETURN_STORAGE_KEY)) || ''
+        } catch {}
+      }
+      if (!recovered) {
+        recovered = (await getPendingBridgeReturnPath().catch(() => null)) || ''
+      }
+      if (recovered && active) {
+        setStoredBridgeNext(recovered)
+      }
+    }
+    syncPendingBridge()
+    return () => { active = false }
+  }, [urlBridgeNext])
 
   const handlePasswordReset = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -226,7 +261,7 @@ function LoginContent() {
     setIsLoading(true)
     setFeedback(null)
 
-    const res = await requestAccountLoginOtp(loginEmail, loginPassword, rememberMe)
+    const res = await requestAccountLoginOtp(loginEmail, loginPassword, rememberMe, effectiveBridgeNext)
     setIsLoading(false)
 
     if (!res.success) {
@@ -240,9 +275,11 @@ function LoginContent() {
     if ((res as any).bypassedOtp) {
       setFeedback({
         type: "success",
-        text: "✓ Demo Studio session verified! Redirecting to your workspace...",
+        text: isBridgeMode
+          ? "✓ Session verified! Returning directly to your Protected Role..."
+          : "✓ Demo Studio session verified! Redirecting to your workspace...",
       })
-      router.replace(postLoginDestination)
+      router.replace(res.redirectTo || postLoginDestination)
       router.refresh()
       return
     }
@@ -263,7 +300,7 @@ function LoginContent() {
     setIsLoading(true)
     setFeedback(null)
 
-    const res = await verifyAccountLoginOtp(otpCode, rememberMe)
+    const res = await verifyAccountLoginOtp(otpCode, rememberMe, effectiveBridgeNext)
     if (!res.success) {
       setIsLoading(false)
       setFeedback({
@@ -275,9 +312,11 @@ function LoginContent() {
 
     setFeedback({
       type: "success",
-      text: "✓ 2-Step Verification complete! Redirecting to your workspace...",
+      text: isBridgeMode
+        ? "✓ 2-Step Verification complete! Returning directly to your Protected Role..."
+        : "✓ 2-Step Verification complete! Redirecting to your workspace...",
     })
-    router.replace(postLoginDestination)
+    router.replace(res.redirectTo || postLoginDestination)
     router.refresh()
   }
 
@@ -298,11 +337,17 @@ function LoginContent() {
   }
 
   return (
-    <div className="w-full max-w-md rounded-2xl bg-[#0b1220] p-5 sm:p-9 shadow-2xl border border-slate-800 border-t-2 border-t-sky-500">
+    <div className={`w-full max-w-md rounded-2xl bg-[#0b1220] p-5 sm:p-9 shadow-2xl border border-slate-800 border-t-2 ${isBridgeMode ? 'border-t-emerald-500' : 'border-t-sky-500'}`}>
       <div className="text-center mb-7">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">
-          2-Step Secured Sign-In
-        </span>
+        {isBridgeMode ? (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">
+            Verified Hiring Bridge · Direct Return to Role
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">
+            2-Step Secured Sign-In
+          </span>
+        )}
         <h1 className="text-2xl font-extrabold text-white tracking-tight">
           {mode === 'new_password'
             ? 'Choose a New Password'
@@ -312,6 +357,8 @@ function LoginContent() {
             ? "Find Your Account Email"
             : mode === "otp"
             ? "Enter 6-Digit Security Code"
+            : isBridgeMode
+            ? "Sign In to Continue to Role"
             : "Welcome Back"}
         </h1>
         <p className="mt-2 text-sm text-slate-400 font-medium">
@@ -323,6 +370,8 @@ function LoginContent() {
             ? "Look up a privacy-masked hint of the email linked to your account."
             : mode === "otp"
             ? "Enter the 6-digit code sent to " + (otpMaskedEmail || "your email") + "."
+            : isBridgeMode
+            ? "Sign in with your Professional account and you’ll be returned directly to this Protected Role."
             : "Sign in to your Employer or Professional workspace."}
         </p>
       </div>
@@ -681,9 +730,13 @@ function LoginContent() {
           <button
             type="submit"
             disabled={isLoading || otpCode.length !== 6}
-            className="w-full flex justify-center items-center rounded-xl bg-[#0077D4] px-4 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-sky-500 transition-all disabled:opacity-50 cursor-pointer"
+            className={`w-full flex justify-center items-center rounded-xl px-4 py-3 text-sm font-extrabold text-white shadow-sm transition-all disabled:opacity-50 cursor-pointer ${isBridgeMode ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-[#0077D4] hover:bg-sky-500'}`}
           >
-            {isLoading ? "Verifying 6-Digit Code..." : "Verify 6-Digit Code & Sign In →"}
+            {isLoading
+              ? "Verifying 6-Digit Code..."
+              : isBridgeMode
+                ? "Verify 6-Digit Code & Return to Role →"
+                : "Verify 6-Digit Code & Sign In →"}
           </button>
 
           <div className="flex items-center justify-between pt-2 text-xs font-bold">
@@ -861,10 +914,16 @@ function LoginContent() {
             </div>
 
             <Link
-              href={planParam ? `/signup?plan=${encodeURIComponent(planParam)}` : "/signup"}
+              href={
+                effectiveBridgeNext
+                  ? `/signup/professional?next=${encodeURIComponent(effectiveBridgeNext)}`
+                  : planParam
+                    ? `/signup?plan=${encodeURIComponent(planParam)}`
+                    : "/signup"
+              }
               className="w-full flex justify-center items-center rounded-xl bg-[#0f172a] px-4 py-3 text-sm font-bold text-slate-200 border border-slate-700 hover:border-slate-500 hover:text-white transition-all"
             >
-              Create a New Account
+              {isBridgeMode ? "Create a Free Account for This Role" : "Create a New Account"}
             </Link>
           </div>
         </form>

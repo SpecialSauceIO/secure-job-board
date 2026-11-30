@@ -23,6 +23,7 @@ export interface StoredShieldRecord {
   last_below_threshold_score?: number | null
   below_threshold_attempts?: number
   last_checked_at?: string | null
+  locked_below_threshold?: boolean
 }
 
 interface DecryptedShieldPayload {
@@ -138,6 +139,9 @@ function mergeShieldRecordLists(lists: StoredShieldRecord[][]): StoredShieldReco
         const mergedCheckedAt = itemCheckedNewer
           ? (itemCheckedStr || existingCheckedStr || null)
           : (existingCheckedStr || itemCheckedStr || null)
+        const mergedLockedBelow = Boolean(
+          existing.locked_below_threshold || item.locked_below_threshold
+        )
         if (shieldStatusRank(item.status) >= shieldStatusRank(existing.status)) {
           byId.set(item.id, {
             ...existing,
@@ -148,6 +152,7 @@ function mergeShieldRecordLists(lists: StoredShieldRecord[][]): StoredShieldReco
             below_threshold_attempts: mergedAttempts,
             last_below_threshold_score: mergedScore,
             last_checked_at: mergedCheckedAt,
+            locked_below_threshold: mergedLockedBelow,
           })
         } else {
           byId.set(item.id, {
@@ -155,6 +160,7 @@ function mergeShieldRecordLists(lists: StoredShieldRecord[][]): StoredShieldReco
             below_threshold_attempts: mergedAttempts,
             last_below_threshold_score: mergedScore,
             last_checked_at: mergedCheckedAt,
+            locked_below_threshold: mergedLockedBelow,
           })
         }
       }
@@ -530,6 +536,7 @@ export interface EmployerTalentShieldLinkView {
   last_below_threshold_score?: number | null
   below_threshold_attempts?: number
   last_checked_at?: string | null
+  locked_below_threshold?: boolean
 }
 
 function hashEmployerOrgId(organizationId: string): string {
@@ -890,6 +897,7 @@ export async function revokeEmployerTalentShieldLink(params: {
 export async function inspectPublicEmployerTalentShieldToken(rawToken: string): Promise<{
   active: boolean
   mode?: EmployerTalentShieldMode
+  lockedBelowThreshold?: boolean
 }> {
   if (!isWellFormedEmployerTalentShieldToken(rawToken)) return { active: false }
   const vault = await loadEmployerShieldVault()
@@ -901,7 +909,11 @@ export async function inspectPublicEmployerTalentShieldToken(rawToken: string): 
   }
   const dec = decryptEmployerPayload(rec.encrypted_payload)
   if (!dec) return { active: false }
-  return { active: true, mode: dec.mode }
+  return {
+    active: true,
+    mode: dec.mode,
+    lockedBelowThreshold: dec.mode === "outbound_sourcing" && Boolean(rec.locked_below_threshold),
+  }
 }
 
 export async function resolveActiveEmployerTalentShieldTarget(rawToken: string): Promise<{
@@ -915,6 +927,7 @@ export async function resolveActiveEmployerTalentShieldTarget(rawToken: string):
   privateMemo?: string
   minYearsExperience?: number | null
   minYearsField?: string
+  lockedBelowThreshold?: boolean
 }> {
   if (!isWellFormedEmployerTalentShieldToken(rawToken)) return { active: false }
   const vault = await loadEmployerShieldVault()
@@ -937,6 +950,7 @@ export async function resolveActiveEmployerTalentShieldTarget(rawToken: string):
     privateMemo: dec.private_memo,
     minYearsExperience: dec.min_years_experience ?? null,
     minYearsField: dec.min_years_field || "",
+    lockedBelowThreshold: dec.mode === "outbound_sourcing" && Boolean(rec.locked_below_threshold),
   }
 }
 
@@ -964,14 +978,19 @@ export async function markEmployerTalentShieldTokenRedeemed(params: {
 export async function recordEmployerTalentShieldBelowThresholdCheck(params: {
   rawToken: string
   matchScore: number
+  lockSingleRecipientToken?: boolean
 }): Promise<boolean> {
   if (!isWellFormedEmployerTalentShieldToken(params.rawToken)) return false
-  const vault = await loadEmployerShieldVault()
+  const vault = await loadEmployerShieldVault(true)
   const tokenSha = hashEmployerToken(params.rawToken)
   const nowMs = Date.now()
   const idx = vault.records.findIndex((r) => r.token_sha256 === tokenSha)
   if (idx === -1) return false
   if (computeEffectiveStatus(vault.records[idx], nowMs) !== "active") return false
+
+  const dec = decryptEmployerPayload(vault.records[idx].encrypted_payload)
+  const shouldLockToken =
+    params.lockSingleRecipientToken !== false && dec?.mode === "outbound_sourcing"
 
   const prevAttempts = Number(vault.records[idx].below_threshold_attempts || 0)
   const cleanScore = Math.max(0, Math.min(100, Math.round(Number(params.matchScore || 0))))
@@ -980,6 +999,354 @@ export async function recordEmployerTalentShieldBelowThresholdCheck(params: {
     last_below_threshold_score: cleanScore,
     below_threshold_attempts: prevAttempts + 1,
     last_checked_at: new Date(nowMs).toISOString(),
+    ...(shouldLockToken ? { locked_below_threshold: true } : {}),
   }
   return await saveEmployerShieldVault(vault)
+}
+
+// ============================================================================
+// VERIFIED HIRING BRIDGE: PRE-STRIPE TRUEFIT™ PASS & 1-ATTEMPT ROLE LOCK LEDGER
+// ============================================================================
+
+const BRIDGE_TRUEFIT_LEDGER_PREFIX = "bridge_truefit_ledger_v1_"
+const BRIDGE_TRUEFIT_LEDGER_PATH =
+  "_isolated_employer_talent_shield/bridge_truefit_ledger_v1.json"
+
+export interface BridgeTrueFitLedgerEntry {
+  id: string
+  job_id: string
+  organization_id: string
+  user_id_hash: string
+  email_hash: string
+  token_sha256: string
+  mode: EmployerTalentShieldMode
+  outcome: "passed" | "locked_below_threshold"
+  match_score: number
+  created_at: string
+  updated_at: string
+}
+
+interface BridgeTrueFitLedgerFile {
+  version: 1
+  updated_at: string
+  entries: BridgeTrueFitLedgerEntry[]
+}
+
+const BRIDGE_LEDGER_CACHE_TTL_MS = 10_000
+let bridgeLedgerCache: { data: BridgeTrueFitLedgerFile; expiresAt: number } | null = null
+let bridgeLedgerInFlight: Promise<BridgeTrueFitLedgerFile> | null = null
+
+function hashBridgeActorId(userId: string): string {
+  const clean = String(userId || "").trim()
+  if (!clean) return ""
+  return crypto
+    .createHmac("sha256", getShieldKey())
+    .update("ss_bridge_uid_v1:" + clean)
+    .digest("hex")
+}
+
+function hashBridgeEmail(email?: string | null): string {
+  const clean = String(email || "").trim().toLowerCase()
+  if (!clean || !clean.includes("@")) return ""
+  return crypto
+    .createHmac("sha256", getShieldKey())
+    .update("ss_bridge_email_v1:" + clean)
+    .digest("hex")
+}
+
+function mergeBridgeLedgerLists(
+  lists: BridgeTrueFitLedgerEntry[][]
+): BridgeTrueFitLedgerEntry[] {
+  const byId = new Map<string, BridgeTrueFitLedgerEntry>()
+  for (const list of lists) {
+    for (const item of list) {
+      if (!item || !item.id || !item.job_id) continue
+      const existing = byId.get(item.id)
+      if (!existing) {
+        byId.set(item.id, item)
+      } else {
+        // Hard-lock precedence: locked_below_threshold is strictly irreversible
+        if (existing.outcome === "locked_below_threshold") {
+          byId.set(item.id, {
+            ...item,
+            ...existing,
+            outcome: "locked_below_threshold",
+          })
+        } else if (item.outcome === "locked_below_threshold") {
+          byId.set(item.id, {
+            ...existing,
+            ...item,
+            outcome: "locked_below_threshold",
+          })
+        } else {
+          const itemTs = new Date(item.updated_at || item.created_at || 0).getTime()
+          const existTs = new Date(existing.updated_at || existing.created_at || 0).getTime()
+          byId.set(item.id, itemTs >= existTs ? item : existing)
+        }
+      }
+    }
+  }
+  return Array.from(byId.values()).sort(
+    (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+  )
+}
+
+async function loadBridgeTrueFitLedgerUncached(): Promise<BridgeTrueFitLedgerFile> {
+  const client = getOpsServiceClient()
+  const empty: BridgeTrueFitLedgerFile = {
+    version: 1,
+    updated_at: new Date().toISOString(),
+    entries: [],
+  }
+  if (!client) return empty
+  try {
+    const { data: fileList } = await client.storage
+      .from(SHIELD_BUCKET)
+      .list(EMPLOYER_SHIELD_VAULT_DIR, {
+        limit: 40,
+        sortBy: { column: "name", order: "desc" },
+      })
+
+    const versionedPaths = (fileList || [])
+      .filter(
+        (f) => f.name.startsWith(BRIDGE_TRUEFIT_LEDGER_PREFIX) && f.name.endsWith(".json")
+      )
+      .sort((a, b) => b.name.localeCompare(a.name))
+      .slice(0, 4)
+      .map((f) => `${EMPLOYER_SHIELD_VAULT_DIR}/${f.name}`)
+
+    const pathsToRead =
+      versionedPaths.length > 0
+        ? Array.from(new Set([BRIDGE_TRUEFIT_LEDGER_PATH, ...versionedPaths.reverse()]))
+        : [BRIDGE_TRUEFIT_LEDGER_PATH]
+
+    const downloads = await Promise.all(
+      pathsToRead.map((p) => client.storage.from(SHIELD_BUCKET).download(p))
+    )
+
+    const batches: BridgeTrueFitLedgerEntry[][] = []
+    let latestUpdatedAt = empty.updated_at
+    for (const res of downloads) {
+      if (res?.data && !res.error) {
+        try {
+          const parsed = JSON.parse(await res.data.text())
+          if (Array.isArray(parsed?.entries)) {
+            batches.push(parsed.entries)
+          }
+          if (typeof parsed?.updated_at === "string" && parsed.updated_at > latestUpdatedAt) {
+            latestUpdatedAt = parsed.updated_at
+          }
+        } catch {}
+      }
+    }
+
+    return {
+      version: 1,
+      updated_at: latestUpdatedAt,
+      entries: mergeBridgeLedgerLists(batches),
+    }
+  } catch {
+    return empty
+  }
+}
+
+async function loadBridgeTrueFitLedger(forceFresh = false): Promise<BridgeTrueFitLedgerFile> {
+  if (!forceFresh && bridgeLedgerCache && Date.now() < bridgeLedgerCache.expiresAt) {
+    return bridgeLedgerCache.data
+  }
+  if (!forceFresh && bridgeLedgerInFlight) {
+    return bridgeLedgerInFlight
+  }
+  const run = loadBridgeTrueFitLedgerUncached()
+  bridgeLedgerInFlight = run
+  try {
+    const data = await run
+    bridgeLedgerCache = { data, expiresAt: Date.now() + BRIDGE_LEDGER_CACHE_TTL_MS }
+    return data
+  } finally {
+    if (bridgeLedgerInFlight === run) bridgeLedgerInFlight = null
+  }
+}
+
+async function saveBridgeTrueFitLedger(
+  newEntries: BridgeTrueFitLedgerEntry[]
+): Promise<boolean> {
+  const client = getOpsServiceClient()
+  if (!client) return false
+  const latest = await loadBridgeTrueFitLedger(true)
+  const mergedEntries = mergeBridgeLedgerLists([latest.entries, newEntries]).slice(0, 5000)
+  const nowIso = new Date().toISOString()
+  const payload: BridgeTrueFitLedgerFile = {
+    version: 1,
+    updated_at: nowIso,
+    entries: mergedEntries,
+  }
+  const body = Buffer.from(JSON.stringify(payload, null, 2), "utf8")
+  const snapshotPath = `${EMPLOYER_SHIELD_VAULT_DIR}/${BRIDGE_TRUEFIT_LEDGER_PREFIX}${Date.now()}_${crypto.randomBytes(3).toString("hex")}.json`
+
+  const [snapRes, baseRes] = await Promise.all([
+    client.storage.from(SHIELD_BUCKET).upload(snapshotPath, body, {
+      contentType: "application/json",
+      cacheControl: "0",
+      upsert: true,
+    }),
+    client.storage.from(SHIELD_BUCKET).upload(BRIDGE_TRUEFIT_LEDGER_PATH, body, {
+      contentType: "application/json",
+      cacheControl: "0",
+      upsert: true,
+    }),
+  ])
+
+  if (!snapRes.error || !baseRes.error) {
+    bridgeLedgerCache = { data: payload, expiresAt: Date.now() + BRIDGE_LEDGER_CACHE_TTL_MS }
+  }
+
+  try {
+    const { data: list } = await client.storage
+      .from(SHIELD_BUCKET)
+      .list(EMPLOYER_SHIELD_VAULT_DIR, {
+        limit: 100,
+        sortBy: { column: "name", order: "desc" },
+      })
+    const stalePaths = (list || [])
+      .filter(
+        (f) => f.name.startsWith(BRIDGE_TRUEFIT_LEDGER_PREFIX) && f.name.endsWith(".json")
+      )
+      .sort((a, b) => b.name.localeCompare(a.name))
+      .slice(15)
+      .map((f) => `${EMPLOYER_SHIELD_VAULT_DIR}/${f.name}`)
+    if (stalePaths.length > 0) {
+      await client.storage.from(SHIELD_BUCKET).remove(stalePaths)
+    }
+  } catch {}
+
+  return Boolean(!snapRes.error || !baseRes.error)
+}
+
+export async function checkBridgeTrueFitStatus(params: {
+  rawToken: string
+  jobId: string
+  mode: EmployerTalentShieldMode
+  userId?: string | null
+  userEmail?: string | null
+  forceFresh?: boolean
+}): Promise<{
+  locked: boolean
+  passed: boolean
+  passedMatchScore: number | null
+}> {
+  const cleanJobId = String(params.jobId || "").trim()
+  if (!cleanJobId) {
+    return { locked: false, passed: false, passedMatchScore: null }
+  }
+
+  const tokenSha = isWellFormedEmployerTalentShieldToken(params.rawToken)
+    ? hashEmployerToken(params.rawToken)
+    : ""
+  const uidHash = params.userId ? hashBridgeActorId(params.userId) : ""
+  const emailHash = params.userEmail ? hashBridgeEmail(params.userEmail) : ""
+
+  const ledger = await loadBridgeTrueFitLedger(Boolean(params.forceFresh))
+
+  // 1. Check hard-lock first (irreversible across job+user, job+email, and single-recipient outbound token)
+  for (const entry of ledger.entries) {
+    if (entry.outcome !== "locked_below_threshold") continue
+    const sameJob = entry.job_id === cleanJobId
+    const matchesUser = sameJob && Boolean(uidHash) && entry.user_id_hash === uidHash
+    const matchesEmail = sameJob && Boolean(emailHash) && entry.email_hash === emailHash
+    const matchesSingleRecipientToken =
+      params.mode === "outbound_sourcing" &&
+      Boolean(tokenSha) &&
+      entry.token_sha256 === tokenSha
+    if (matchesUser || matchesEmail || matchesSingleRecipientToken) {
+      return { locked: true, passed: false, passedMatchScore: null }
+    }
+  }
+
+  // Also honor token-level lock flag on single-recipient outbound_sourcing records
+  if (params.mode === "outbound_sourcing" && tokenSha) {
+    const empVault = await loadEmployerShieldVault(Boolean(params.forceFresh))
+    const rec = empVault.records.find((r) => r.token_sha256 === tokenSha)
+    if (rec?.locked_below_threshold) {
+      return { locked: true, passed: false, passedMatchScore: null }
+    }
+  }
+
+  // 2. Check for a verified >= 40% pre-Stripe pass bound to (user_id, job_id, token)
+  if (uidHash && tokenSha) {
+    const passEntry = ledger.entries.find(
+      (entry) =>
+        entry.outcome === "passed" &&
+        entry.job_id === cleanJobId &&
+        entry.user_id_hash === uidHash &&
+        entry.token_sha256 === tokenSha &&
+        Number(entry.match_score || 0) >= 40
+    )
+    if (passEntry) {
+      return {
+        locked: false,
+        passed: true,
+        passedMatchScore: Math.round(Number(passEntry.match_score)),
+      }
+    }
+  }
+
+  return { locked: false, passed: false, passedMatchScore: null }
+}
+
+export async function recordBridgeTrueFitOutcome(params: {
+  rawToken: string
+  jobId: string
+  organizationId: string
+  mode: EmployerTalentShieldMode
+  userId: string
+  userEmail?: string | null
+  outcome: "passed" | "locked_below_threshold"
+  matchScore: number
+}): Promise<boolean> {
+  if (!isWellFormedEmployerTalentShieldToken(params.rawToken)) return false
+  const cleanJobId = String(params.jobId || "").trim()
+  const cleanOrgId = String(params.organizationId || "").trim()
+  const uidHash = hashBridgeActorId(params.userId)
+  if (!cleanJobId || !cleanOrgId || !uidHash) return false
+
+  const tokenSha = hashEmployerToken(params.rawToken)
+  const emailHash = hashBridgeEmail(params.userEmail)
+  const nowIso = new Date().toISOString()
+  const cleanScore = Math.max(0, Math.min(100, Math.round(Number(params.matchScore || 0))))
+
+  // Deterministic entry ID per (job, user, token) so concurrent saves collapse cleanly
+  const entryId =
+    "btf_" +
+    crypto
+      .createHash("sha256")
+      .update(`${cleanJobId}:${uidHash}:${tokenSha}`)
+      .digest("hex")
+      .slice(0, 20)
+
+  const entry: BridgeTrueFitLedgerEntry = {
+    id: entryId,
+    job_id: cleanJobId,
+    organization_id: cleanOrgId,
+    user_id_hash: uidHash,
+    email_hash: emailHash,
+    token_sha256: tokenSha,
+    mode: params.mode,
+    outcome: params.outcome,
+    match_score: cleanScore,
+    created_at: nowIso,
+    updated_at: nowIso,
+  }
+
+  const saved = await saveBridgeTrueFitLedger([entry])
+
+  if (params.outcome === "locked_below_threshold") {
+    await recordEmployerTalentShieldBelowThresholdCheck({
+      rawToken: params.rawToken,
+      matchScore: cleanScore,
+      lockSingleRecipientToken: params.mode === "outbound_sourcing",
+    })
+  }
+
+  return saved
 }

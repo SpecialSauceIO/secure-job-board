@@ -2,13 +2,20 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
+import Link from 'next/link'
 import { PublicHeader } from '@/components/PublicHeader'
 import { PublicFooter } from '@/components/PublicFooter'
 import OnboardingPlanStep from '@/components/OnboardingPlanStep'
 import {
   activateSandboxCandidateTier,
   activateSandboxEmployerTier,
+  getTalentShieldProfessionalContextAction,
 } from '@/app/dashboard/actions'
+import {
+  clearBridgeReturnCookie,
+  getPendingBridgeReturnPath,
+} from '@/app/signup/actions'
+import { BRIDGE_RETURN_STORAGE_KEY, sanitizeBridgeReturnPath } from '@/lib/trusted-origin'
 
 export default function OnboardingPage() {
   const router = useRouter()
@@ -19,6 +26,7 @@ export default function OnboardingPage() {
   const [email, setEmail] = useState<string>('')
   const [selectedPlan, setSelectedPlan] = useState<string>('')
   const [alreadyPaid, setAlreadyPaid] = useState(false)
+  const [pendingBridgePath, setPendingBridgePath] = useState<string | null>(null)
   const [showLocalQaUnlock, setShowLocalQaUnlock] = useState(
     process.env.NODE_ENV === 'development'
   )
@@ -36,9 +44,9 @@ export default function OnboardingPage() {
   const consumeShieldReturnPath = (fallbackPath: string): string => {
     if (typeof window === 'undefined') return fallbackPath
     try {
-      const saved = window.sessionStorage.getItem('ss_shield_return_to')
-      if (saved && (saved.startsWith('/hiring-bridge/') || saved.startsWith('/shield/'))) {
-        window.sessionStorage.removeItem('ss_shield_return_to')
+      const saved = sanitizeBridgeReturnPath(window.sessionStorage.getItem(BRIDGE_RETURN_STORAGE_KEY))
+      if (saved) {
+        window.sessionStorage.removeItem(BRIDGE_RETURN_STORAGE_KEY)
         return saved
       }
     } catch {}
@@ -165,6 +173,31 @@ export default function OnboardingPage() {
         if (hasPaidMeta && active) {
           setAlreadyPaid(true)
         }
+        // Check if this unverified Professional holds an active, unlocked Verified Hiring Bridge link
+        try {
+          let candidateBridgePath = ''
+          if (typeof window !== 'undefined') {
+            candidateBridgePath =
+              sanitizeBridgeReturnPath(window.sessionStorage.getItem(BRIDGE_RETURN_STORAGE_KEY)) || ''
+          }
+          if (!candidateBridgePath) {
+            candidateBridgePath = (await getPendingBridgeReturnPath().catch(() => null)) || ''
+          }
+          if (candidateBridgePath) {
+            const tokenMatch = candidateBridgePath.match(/\/(?:hiring-bridge|shield)\/(ss_inv_[A-Za-z0-9_-]+)/)
+            if (tokenMatch?.[1]) {
+              const bridgeCtx: any = await getTalentShieldProfessionalContextAction(tokenMatch[1]).catch(() => null)
+              if (bridgeCtx?.active && !bridgeCtx?.lockedBelowThreshold) {
+                if (active) setPendingBridgePath(candidateBridgePath)
+              } else {
+                if (typeof window !== 'undefined') {
+                  try { window.sessionStorage.removeItem(BRIDGE_RETURN_STORAGE_KEY) } catch {}
+                }
+                clearBridgeReturnCookie().catch(() => {})
+              }
+            }
+          }
+        } catch {}
       } else if (resolvedRole === 'employer') {
         const { data: mem } = await supabase
           .from('organization_members')
@@ -213,6 +246,29 @@ export default function OnboardingPage() {
           </div>
         ) : (
           <div className="my-auto w-full space-y-6">
+            {role === 'candidate' && pendingBridgePath && (
+              <div className="max-w-5xl mx-auto">
+                <div className="rounded-2xl border border-emerald-500/50 bg-emerald-950/45 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+                      Verified Hiring Bridge · $0 Employer-Sponsored Check
+                    </span>
+                    <p className="text-sm sm:text-base font-bold text-white">
+                      Applying via an Employer&apos;s Verified Hiring Bridge?
+                    </p>
+                    <p className="text-xs sm:text-sm text-slate-300">
+                      You do not need to select a paid plan here. Return directly to your role to check 40%+ TrueFit™ alignment and unlock your $0 Employer-Sponsored Real-Person ID check.
+                    </p>
+                  </div>
+                  <Link
+                    href={pendingBridgePath}
+                    className="shrink-0 inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-5 py-3 text-xs sm:text-sm font-extrabold text-white shadow-sm transition"
+                  >
+                    Return to Your $0 Employer-Sponsored Role Check →
+                  </Link>
+                </div>
+              </div>
+            )}
             {showLocalQaUnlock && (
               <div className="max-w-3xl mx-auto px-4">
                 <div className="rounded-2xl border border-emerald-500/50 bg-emerald-950/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

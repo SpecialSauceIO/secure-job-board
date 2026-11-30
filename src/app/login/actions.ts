@@ -6,7 +6,11 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { checkActionVelocityAndSpray, recordHandshakeTelemetry } from '@/lib/security-telemetry'
-import { resolveTrustedOriginCandidate } from '@/lib/trusted-origin'
+import {
+  BRIDGE_RETURN_COOKIE,
+  resolveTrustedOriginCandidate,
+  sanitizeBridgeReturnPath,
+} from '@/lib/trusted-origin'
 import { createClient as createSupabaseAdminClient } from '@supabase/supabase-js'
 
 export interface AccountHintItem {
@@ -141,6 +145,13 @@ export async function login(formData: FormData) {
     ok: true,
   })
   revalidatePath('/', 'layout')
+  const cookieStore = await cookies()
+  const bridgeReturn =
+    sanitizeBridgeReturnPath(formData.get('next')) ||
+    sanitizeBridgeReturnPath(cookieStore.get(BRIDGE_RETURN_COOKIE)?.value)
+  if (bridgeReturn) {
+    redirect(bridgeReturn)
+  }
   if (selectedPlan === 'professional' || selectedPlan === 'prestige') {
     redirect('/dashboard/membership?select=' + encodeURIComponent(selectedPlan))
   }
@@ -572,16 +583,32 @@ function decryptJsonPayload<T = any>(token?: string | null): T | null {
 export async function requestAccountLoginOtp(
   emailInput: string,
   passwordInput: string,
-  rememberMe = false
+  rememberMe = false,
+  nextPathInput?: string
 ): Promise<{
   success: boolean
   maskedEmail?: string
   routedToFallback?: boolean
   bypassedOtp?: boolean
+  redirectTo?: string
   error?: string
 }> {
   const email = (emailInput || "").trim().toLowerCase()
   const password = passwordInput || ""
+  const initialCookies = await cookies()
+  const bridgeNextPath =
+    sanitizeBridgeReturnPath(nextPathInput) ||
+    sanitizeBridgeReturnPath(initialCookies.get(BRIDGE_RETURN_COOKIE)?.value) ||
+    ""
+  if (bridgeNextPath) {
+    initialCookies.set(BRIDGE_RETURN_COOKIE, bridgeNextPath, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24,
+      sameSite: "lax",
+    })
+  }
 
   if (!email || !password) {
     return {
@@ -656,6 +683,7 @@ export async function requestAccountLoginOtp(
       success: true,
       bypassedOtp: true,
       maskedEmail: maskEmailAddress(email) || email,
+      ...(bridgeNextPath ? { redirectTo: bridgeNextPath } : {}),
     }
   }
 
@@ -671,6 +699,7 @@ export async function requestAccountLoginOtp(
     otpHash,
     attempts: 0,
     rememberMe: Boolean(rememberMe),
+    nextPath: bridgeNextPath,
     exp: Date.now() + 5 * 60 * 1000,
   })
 
@@ -781,9 +810,11 @@ export async function requestAccountLoginOtp(
 
 export async function verifyAccountLoginOtp(
   otpInput: string,
-  rememberMeInput?: boolean
+  rememberMeInput?: boolean,
+  nextPathInput?: string
 ): Promise<{
   success: boolean
+  redirectTo?: string
   error?: string
 }> {
   const code = (otpInput || "").replace(/\D/g, "").trim()
@@ -803,6 +834,7 @@ export async function verifyAccountLoginOtp(
     attempts: number
     exp: number
     rememberMe?: boolean
+    nextPath?: string
   }>(rawToken)
 
   if (!challenge) {
@@ -888,5 +920,9 @@ export async function verifyAccountLoginOtp(
   })
 
   revalidatePath("/", "layout")
-  return { success: true }
+  const bridgeReturn =
+    sanitizeBridgeReturnPath(nextPathInput) ||
+    sanitizeBridgeReturnPath(challenge.nextPath) ||
+    sanitizeBridgeReturnPath(cookieStore.get(BRIDGE_RETURN_COOKIE)?.value)
+  return { success: true, ...(bridgeReturn ? { redirectTo: bridgeReturn } : {}) }
 }

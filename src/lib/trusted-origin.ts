@@ -65,3 +65,28 @@ export function sanitizeInternalReturnPath(rawPath?: unknown): string | null {
     return null
   }
 }
+
+export const BRIDGE_RETURN_COOKIE = 'ss_bridge_return_to'
+export const BRIDGE_RETURN_STORAGE_KEY = 'ss_shield_return_to'
+
+const BRIDGE_PATHNAME_RE = /^\/(?:hiring-bridge|shield)\/ss_inv_[A-Za-z0-9_-]+$/
+
+export function sanitizeBridgeReturnPath(rawPath?: unknown): string | null {
+  const internal = sanitizeInternalReturnPath(rawPath)
+  if (!internal) return null
+  try {
+    const parsed = new URL(internal, CANONICAL_PROD_ORIGIN)
+    if (parsed.origin !== CANONICAL_PROD_ORIGIN) return null
+    if (!BRIDGE_PATHNAME_RE.test(parsed.pathname)) return null
+    const safeParams = new URLSearchParams()
+    parsed.searchParams.forEach((val, key) => {
+      if (['preview_gate', 'identity'].includes(key)) {
+        safeParams.set(key, val.slice(0, 32))
+      }
+    })
+    const qs = safeParams.toString()
+    return qs ? `${parsed.pathname}?${qs}` : parsed.pathname
+  } catch {
+    return null
+  }
+}

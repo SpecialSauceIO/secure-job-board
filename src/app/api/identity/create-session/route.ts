@@ -4,8 +4,15 @@ import { cookies } from 'next/headers'
 import { createClient } from '@/utils/supabase/server'
 import { createClient as createSupabaseAdminClient } from '@supabase/supabase-js'
 import { resolveCandidateTierInfo } from '@/app/dashboard/actions'
-import { resolveTrustedAppOrigin, sanitizeInternalReturnPath } from '@/lib/trusted-origin'
-import { resolveActiveEmployerTalentShieldTarget } from '@/lib/inbound-shield'
+import {
+  resolveTrustedAppOrigin,
+  sanitizeBridgeReturnPath,
+  sanitizeInternalReturnPath,
+} from '@/lib/trusted-origin'
+import {
+  checkBridgeTrueFitStatus,
+  resolveActiveEmployerTalentShieldTarget,
+} from '@/lib/inbound-shield'
 import { getEmployerSponsoredVerificationBalance, getJobSponsoredVerificationStatus } from '@/lib/sponsored-verification'
 import {
   checkAndRecordStripeIdentityCircuitBreaker,
@@ -90,9 +97,35 @@ export async function POST(req: Request) {
 
     if (!isEmployer && !isVerified && bridgeToken.startsWith('ss_inv_')) {
       const target = await resolveActiveEmployerTalentShieldTarget(bridgeToken)
-      if (!target.active || !target.organizationId) {
+      if (!target.active || !target.organizationId || !target.jobId || !target.mode) {
         return NextResponse.json(
           { error: 'This Verified Hiring Bridge link is no longer active.' },
+          { status: 403 }
+        )
+      }
+      const bridgeTrueFit = await checkBridgeTrueFitStatus({
+        rawToken: bridgeToken,
+        jobId: target.jobId,
+        mode: target.mode,
+        userId: user.id,
+        userEmail: profile?.contact_email || profile?.email || user.email || '',
+        forceFresh: true,
+      })
+      if (bridgeTrueFit.locked || target.lockedBelowThreshold) {
+        return NextResponse.json(
+          {
+            error:
+              'Your alignment check for this Protected Role did not meet the minimum 40% TrueFit™ requirement. Each role allows one alignment check. You can still join SpecialSauce.io with the one-time $5 Explorer Verification ($0/mo forever, 100% credited toward Month 1).',
+          },
+          { status: 403 }
+        )
+      }
+      if (!bridgeTrueFit.passed) {
+        return NextResponse.json(
+          {
+            error:
+              'Please complete your 40%+ TrueFit™ alignment check on this Verified Hiring Bridge page before starting Employer-Sponsored ID Verification.',
+          },
           { status: 403 }
         )
       }
@@ -105,10 +138,6 @@ export async function POST(req: Request) {
       const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
       const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
       const sbAdmin = sbUrl && sbKey ? createSupabaseAdminClient(sbUrl, sbKey) : supabase
-      let requiredMinYears =
-        typeof target.minYearsExperience === 'number' && target.minYearsExperience > 0
-          ? target.minYearsExperience
-          : 0
       let gateJobRow: any = null
       if (target.jobId) {
         const { data: fetchedGateJob } = await sbAdmin
@@ -117,21 +146,6 @@ export async function POST(req: Request) {
           .eq('id', target.jobId)
           .maybeSingle()
         gateJobRow = fetchedGateJob
-        const gateMeta = Array.isArray(gateJobRow?.structured_requirements)
-          ? gateJobRow.structured_requirements.find((r: any) => r && r._ss_job_meta === true)
-          : null
-        if (typeof gateMeta?.bridge_min_years === 'number' && gateMeta.bridge_min_years > 0) {
-          requiredMinYears = gateMeta.bridge_min_years
-        }
-      }
-      if (requiredMinYears > 0) {
-        const enteredYears = Number(body?.yearsExperience)
-        if (!Number.isFinite(enteredYears) || enteredYears < requiredMinYears) {
-          return NextResponse.json(
-            { error: `This role requires at least ${requiredMinYears} years of experience for Employer-Sponsored ID Verification. You can still verify on your own with the one-time $5 Explorer Verification Pass.` },
-            { status: 403 }
-          )
-        }
       }
       const { data: orgObj } = await sbAdmin
         .from('organizations')
@@ -168,6 +182,17 @@ export async function POST(req: Request) {
 
     const customReturnPath = sanitizeInternalReturnPath(body?.returnTo)
     const origin = resolveTrustedAppOrigin(req)
+    const bridgeReturnUrl = sponsoredByOrgId && bridgeToken
+      ? (() => {
+          const safeBridgeCustom = sanitizeBridgeReturnPath(body?.returnTo)
+          if (safeBridgeCustom) {
+            return safeBridgeCustom.includes('identity=complete')
+              ? `${origin}${safeBridgeCustom}`
+              : `${origin}${safeBridgeCustom}${safeBridgeCustom.includes('?') ? '&' : '?'}identity=complete`
+          }
+          return `${origin}/hiring-bridge/${encodeURIComponent(bridgeToken)}?identity=complete`
+        })()
+      : null
 
     const verificationSession =
       await stripe.identity.verificationSessions.create({
@@ -190,7 +215,13 @@ export async function POST(req: Request) {
             require_matching_selfie: true,
           },
         },
-        return_url: customReturnPath ? `${origin}${customReturnPath}` : ( isEmployer ? `${origin}/dashboard/employer/organization?verification=pending` : `${origin}/dashboard?verification=pending`),
+        return_url:
+          bridgeReturnUrl ||
+          (customReturnPath
+            ? `${origin}${customReturnPath}`
+            : isEmployer
+              ? `${origin}/dashboard/employer/organization?verification=pending`
+              : `${origin}/dashboard?verification=pending`),
       })
 
     const cookieStore = await cookies()
@@ -265,7 +296,6 @@ export async function PUT() {
           identity_verified: true,
           is_verified: true,
           ...(isEmployerRole ? {} : { is_discoverable: true }),
-          updated_at: new Date().toISOString(),
         })
         .eq("id", user.id)
       return NextResponse.json({ verified: true, status: "verified" })
