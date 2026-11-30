@@ -657,7 +657,7 @@ export default async function JobManagementPage() {
           <div>
             <Link
               href="/dashboard"
-              className="text-indigo-600 font-bold text-sm inline-flex items-center gap-1 mb-3 hover:text-indigo-700"
+              className="text-[#0077D4] dark:text-sky-400 font-bold text-sm inline-flex items-center gap-1 mb-3 hover:text-sky-700 dark:hover:text-sky-300 transition-colors"
             >
               <svg
                 className="w-4 h-4"
@@ -674,18 +674,18 @@ export default async function JobManagementPage() {
               </svg>
               Back to Employer Dashboard
             </Link>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-              Job Management
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              Protected Roles
             </h1>
-            <p className="text-slate-500 mt-1 text-sm">
+            <p className="text-slate-600 dark:text-slate-400 mt-1 text-sm">
               {isPracticeMode ? (
                 <>
-                  <strong>Practice Mode ($0/mo):</strong> Draft protected roles ({practiceDraftCount} saved) and preview verified professional match counts before activating a monthly plan.
+                  <strong className="text-slate-900 dark:text-slate-200">Practice Mode ($0/mo):</strong> Draft Protected Roles ({practiceDraftCount} saved) and preview verified professional match counts before activating a monthly plan.
                 </>
               ) : (
                 <>
-                  Manage your Protected Roles (<strong>{Math.min(activeJobsCount, tierInfo.maxActiveJobs)} / {tierInfo.maxActiveJobs} included plan slots active</strong>{tierInfo.rolePasses.totalPasses > 0 ? <> • <strong>+{tierInfo.rolePasses.totalPasses} Extra Slot{tierInfo.rolePasses.totalPasses === 1 ? '' : 's'} banked</strong></> : null}). Add flat $199 Extra Protected Role Slots anytime; listings auto-close after{' '}
-                  <strong>{JOB_EXPIRATION_DAYS} days</strong> unless manually renewed.
+                  Manage your Protected Roles (<strong className="text-slate-900 dark:text-slate-200">{Math.min(activeJobsCount, tierInfo.maxActiveJobs)} / {tierInfo.maxActiveJobs} included plan slots active</strong>{tierInfo.rolePasses.totalPasses > 0 ? <> • <strong className="text-slate-900 dark:text-slate-200">+{tierInfo.rolePasses.totalPasses} Extra Slot{tierInfo.rolePasses.totalPasses === 1 ? '' : 's'} banked</strong></> : null}). Add flat $199 Extra Protected Role Slots anytime; roles auto-close after{' '}
+                  <strong className="text-slate-900 dark:text-slate-200">{JOB_EXPIRATION_DAYS} days</strong> unless manually renewed.
                 </>
               )}
             </p>
@@ -694,14 +694,14 @@ export default async function JobManagementPage() {
             {isOrgVerified ? (
               <Link
                 href="/dashboard/employer/roles/new"
-                className="w-full sm:w-auto text-center justify-center px-5 py-2.5 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 shadow-sm transition-all text-sm"
+                className="w-full sm:w-auto text-center justify-center px-5 py-2.5 bg-[#0077D4] text-white font-bold rounded-xl hover:bg-sky-600 shadow-sm transition-all text-sm"
               >
-                {isPracticeMode ? '+ Draft New Role' : '+ Post New Job'}
+                {isPracticeMode ? '+ Draft New Protected Role' : '+ Post Protected Role'}
               </Link>
             ) : (
               <Link
                 href="/dashboard/employer/organization"
-                className="px-5 py-2.5 bg-amber-500 text-white font-bold rounded-xl hover:bg-amber-600 shadow-sm transition-all text-sm inline-flex items-center gap-2"
+                className="px-5 py-2.5 bg-amber-600 text-white font-bold rounded-xl hover:bg-amber-500 shadow-sm transition-all text-sm inline-flex items-center gap-2"
               >
                 <svg
                   className="w-4 h-4"
@@ -716,23 +716,23 @@ export default async function JobManagementPage() {
                     d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
                   />
                 </svg>
-                Verify Domain to Post Jobs →
+                Verify Domain to Post Roles →
               </Link>
             )}
           </div>
         </header>
 
         {isPracticeMode && isOrgVerified && (
-          <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-            <div className="text-xs text-indigo-950 leading-relaxed">
-              <span className="font-extrabold block text-sm mb-0.5">
+          <div className="p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div className="text-xs text-sky-950 dark:text-sky-100 leading-relaxed">
+              <span className="font-extrabold block text-sm mb-0.5 text-sky-950 dark:text-white">
                 Practice Mode Active ($0/mo)
               </span>
               Build and refine up to 5 Protected Role drafts right now at $0/mo. Activate Starter ($299/mo · 2 Active Roles), Growth ($599/mo · 5 Active Roles), or Enterprise ($999/mo · 15 Active Roles) whenever you are ready to publish live.
             </div>
             <Link
               href="/dashboard/employer/membership"
-              className="shrink-0 px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-lg hover:bg-indigo-700 transition-colors text-center"
+              className="shrink-0 px-4 py-2 bg-[#0077D4] text-white text-xs font-bold rounded-lg hover:bg-sky-600 transition-colors text-center"
             >
               Activate Monthly Plan →
             </Link>
@@ -740,25 +740,25 @@ export default async function JobManagementPage() {
         )}
 
         {/* Anti-Harvesting 30-Day Expiration Policy Callout */}
-        <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-2xl bg-sky-50/70 dark:bg-[#0b1220] border border-sky-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <span className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 text-xs font-black mt-0.5">
+            <span className="w-8 h-8 rounded-xl bg-[#0077D4] text-white flex items-center justify-center shrink-0 text-xs font-black mt-0.5">
               30d
             </span>
-            <div className="text-xs text-slate-600 leading-relaxed">
-              <span className="font-extrabold text-slate-900 block">
+            <div className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <span className="font-extrabold text-slate-900 dark:text-white block">
                 Anti-Harvesting Freshness Policy (30-Day Auto-Expiry)
               </span>
-              Every open role is active for 30 days and automatically closes at Day 30 so professionals never apply to ghost roles. To prevent perpetual listing resets and passive resume harvesting, renewals unlock only during the final 5 days of a cycle (Days 25–30), require zero unanswered applicants in your inbox, and are capped at 2 renewals (90 days max per role).
+              Every open role is active for 30 days and automatically closes at Day 30 so professionals never apply to ghost roles. To prevent perpetual role resets and passive resume harvesting, renewals unlock only during the final 5 days of a cycle (Days 25–30), require zero unanswered applicants in your inbox, and are capped at 2 renewals (90 days max per role).
             </div>
           </div>
         </div>
 
         {!isOrgVerified && (
-          <div className="p-5 rounded-2xl bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
             <div className="flex items-start gap-3">
               <svg
-                className="w-5 h-5 text-amber-600 shrink-0 mt-0.5"
+                className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -771,17 +771,17 @@ export default async function JobManagementPage() {
                 />
               </svg>
               <div>
-                <h3 className="text-sm font-bold text-amber-950">
-                  Corporate Domain Verification Required to Post New Roles
+                <h3 className="text-sm font-bold text-amber-950 dark:text-amber-200">
+                  Corporate Domain Verification Required to Post Protected Roles
                 </h3>
-                <p className="text-xs text-amber-800 mt-0.5">
-                  You must verify your company domain on your Company Profile before creating new protected job listings.
+                <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
+                  You must verify your company domain on your Company Profile before creating new Protected Roles.
                 </p>
               </div>
             </div>
             <Link
               href="/dashboard/employer/organization"
-              className="shrink-0 px-4 py-2 bg-amber-600 text-white text-xs font-bold rounded-lg hover:bg-amber-700 transition-colors text-center"
+              className="shrink-0 px-4 py-2 bg-amber-600 text-white text-xs font-bold rounded-lg hover:bg-amber-500 transition-colors text-center"
             >
               Verify Domain →
             </Link>
@@ -790,10 +790,10 @@ export default async function JobManagementPage() {
 
         <section>
           {enrichedRows.length === 0 ? (
-            <div className="bg-white p-12 rounded-2xl border-2 border-slate-300 shadow-sm text-center border-slate-300">
-              <div className="w-16 h-16 bg-slate-50 border border-slate-300 rounded-full flex items-center justify-center mx-auto mb-4">
+            <div className="bg-white dark:bg-slate-900 p-12 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm text-center">
+              <div className="w-16 h-16 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
                 <svg
-                  className="w-8 h-8 text-slate-300"
+                  className="w-8 h-8 text-slate-400 dark:text-slate-500"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -806,27 +806,27 @@ export default async function JobManagementPage() {
                   ></path>
                 </svg>
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">
-                {isPracticeMode ? 'No role drafts saved yet' : 'No jobs posted yet'}
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
+                {isPracticeMode ? 'No Protected Role drafts saved yet' : 'No Protected Roles posted yet'}
               </h3>
-              <p className="text-slate-500 mb-6">
+              <p className="text-slate-600 dark:text-slate-400 mb-6">
                 {!isOrgVerified
-                  ? 'Verify your corporate domain first to unlock protected job postings.'
+                  ? 'Verify your corporate domain first to unlock Protected Roles.'
                   : isPracticeMode
-                    ? 'Draft your first protected role in Practice Mode and preview verified match counts before activating a monthly plan.'
-                    : 'Create your first protected job listing to start receiving anonymous applications.'}
+                    ? 'Draft your first Protected Role in Practice Mode and preview verified match counts before activating a monthly plan.'
+                    : 'Create your first Protected Role to start receiving verified applications.'}
               </p>
               {isOrgVerified ? (
                 <Link
                   href="/dashboard/employer/roles/new"
-                  className="px-6 py-3 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700 shadow-sm transition-all"
+                  className="inline-flex items-center justify-center px-6 py-3 bg-[#0077D4] text-white font-bold rounded-xl hover:bg-sky-600 shadow-sm transition-all"
                 >
-                  {isPracticeMode ? 'Draft your first role' : 'Post your first job'}
+                  {isPracticeMode ? 'Draft your first Protected Role' : 'Post your first Protected Role'}
                 </Link>
               ) : (
                 <Link
                   href="/dashboard/employer/organization"
-                  className="px-6 py-3 bg-slate-900 text-white font-bold rounded-lg hover:bg-indigo-600 shadow-sm transition-all"
+                  className="inline-flex items-center justify-center px-6 py-3 bg-slate-900 dark:bg-[#0077D4] text-white font-bold rounded-xl hover:bg-sky-600 shadow-sm transition-all"
                 >
                   Verify Corporate Domain →
                 </Link>

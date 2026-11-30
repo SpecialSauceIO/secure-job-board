@@ -2,18 +2,11 @@ import { STANDARD_INDUSTRY_VERTICALS, normalizeIndustryVertical } from '@/consta
 
 /**
  * DLC Feature Gate:
- * Keeps True Horizon™ active in local development (localhost) or when
- * NEXT_PUBLIC_ENABLE_TRUE_HORIZON='true', while keeping it hidden on live
- * production until the official DLC release.
+ * Keeps True Horizon™ strictly hidden everywhere (including localhost) unless
+ * NEXT_PUBLIC_ENABLE_TRUE_HORIZON='true' is explicitly enabled. Deferred until 2027.
  */
 export function isTrueHorizonDlcEnabled(): boolean {
-  if (process.env.NEXT_PUBLIC_ENABLE_TRUE_HORIZON === 'true') return true
-  if (process.env.NODE_ENV === 'development') return true
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname
-    if (host === 'localhost' || host === '127.0.0.1') return true
-  }
-  return false
+  return process.env.NEXT_PUBLIC_ENABLE_TRUE_HORIZON === 'true'
 }
 
 export type BridgeAcquisitionModality =

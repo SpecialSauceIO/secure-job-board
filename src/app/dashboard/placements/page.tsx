@@ -31,37 +31,37 @@ function formatStatusMeta(status?: string | null, partnerStatusDisplay?: string 
         label: partnerStatusDisplay
           ? partnerStatusDisplay.replace(/\bEOR\b/g, 'W-2 Payroll').trim()
           : 'Active W-2 Payroll Onboarding',
-        badgeClass: 'bg-indigo-600 text-white border-indigo-700',
+        badgeClass: 'bg-[#0077D4] text-white border-sky-500',
         dotClass: 'bg-emerald-300',
       }
     case 'converted_direct':
       return {
         label: 'Converted Full-Time Direct ($0 Fee)',
-        badgeClass: 'bg-emerald-100 text-emerald-900 border-emerald-300',
-        dotClass: 'bg-emerald-600',
+        badgeClass: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-500/40',
+        dotClass: 'bg-emerald-600 dark:bg-emerald-400',
       }
     case 'ended':
       return {
         label: 'Engagement Completed',
-        badgeClass: 'bg-slate-100 text-slate-800 border-slate-300',
+        badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700',
         dotClass: 'bg-slate-500',
       }
     case 'declined':
       return {
         label: 'Offer Declined',
-        badgeClass: 'bg-rose-50 text-rose-800 border-rose-200',
+        badgeClass: 'bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-500/40',
         dotClass: 'bg-rose-500',
       }
     case 'withdrawn':
       return {
         label: 'Offer Withdrawn',
-        badgeClass: 'bg-slate-100 text-slate-600 border-slate-300',
+        badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700',
         dotClass: 'bg-slate-400',
       }
     default:
       return {
         label: 'W-2 Engagement',
-        badgeClass: 'bg-slate-100 text-slate-800 border-slate-300',
+        badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700',
         dotClass: 'bg-slate-500',
       }
   }
@@ -136,17 +136,17 @@ export default function ProfessionalPlacementsPage() {
   return (
     <div className="max-w-6xl mx-auto space-y-6 pb-14">
       {/* Header */}
-      <div className="bg-white rounded-2xl border-2 border-slate-300 p-5 sm:p-7 shadow-xs">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-[11px] font-extrabold uppercase tracking-wider text-indigo-800 mb-2.5">
-              <span className="h-2 w-2 rounded-full bg-indigo-600" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-500/30 text-[11px] font-extrabold uppercase tracking-wider text-[#0077D4] dark:text-sky-300 mb-2.5">
+              <span className="h-2 w-2 rounded-full bg-[#0077D4] dark:bg-sky-400" />
               Protected W-2 Placements &amp; Payroll
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
               My Placements
             </h1>
-            <p className="text-sm text-slate-600 mt-1 max-w-2xl">
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
               Review protected W-2 Contract-to-Hire offers, track W-2 Payroll onboarding packets, and manage active engagements with $0 direct-hire conversion friction.
             </p>
           </div>
@@ -154,13 +154,13 @@ export default function ProfessionalPlacementsPage() {
             <button
               type="button"
               onClick={loadPlacements}
-              className="px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 transition-colors cursor-pointer"
             >
               Refresh Status
             </button>
             <Link
               href="/dashboard/profile"
-              className="px-3.5 py-2 rounded-xl border-2 border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-900 transition-colors"
+              className="px-3.5 py-2 rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-xs font-bold text-[#0077D4] dark:text-sky-300 transition-colors"
             >
               Profile &amp; Preferences →
             </Link>
@@ -168,31 +168,47 @@ export default function ProfessionalPlacementsPage() {
         </div>
 
         {/* Summary KPI Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-200">
-          <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-200 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={() => setActiveTab('all')}
+            className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#0b1220] hover:border-sky-400 dark:hover:border-sky-500/50 p-3.5 transition-colors cursor-pointer"
+          >
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Total Engagements
             </p>
-            <p className="text-2xl font-extrabold text-slate-900 mt-1">{counts.all}</p>
-          </div>
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+            <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{counts.all}</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('proposed')}
+            className="text-left rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/35 hover:border-emerald-400 dark:hover:border-emerald-400/60 p-3.5 transition-colors cursor-pointer"
+          >
+            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
               Pending Offers
             </p>
-            <p className="text-2xl font-extrabold text-emerald-950 mt-1">{counts.proposed}</p>
-          </div>
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+            <p className="text-2xl font-extrabold text-emerald-950 dark:text-emerald-200 mt-1">{counts.proposed}</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('active')}
+            className="text-left rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50/70 dark:bg-sky-950/35 hover:border-sky-400 dark:hover:border-sky-400/60 p-3.5 transition-colors cursor-pointer"
+          >
+            <p className="text-[11px] font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300">
               Active / Converted
             </p>
-            <p className="text-2xl font-extrabold text-indigo-950 mt-1">{counts.active}</p>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <p className="text-2xl font-extrabold text-sky-950 dark:text-sky-200 mt-1">{counts.active}</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('completed')}
+            className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#0b1220] hover:border-sky-400 dark:hover:border-sky-500/50 p-3.5 transition-colors cursor-pointer"
+          >
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Past / Closed
             </p>
-            <p className="text-2xl font-extrabold text-slate-800 mt-1">{counts.completed}</p>
-          </div>
+            <p className="text-2xl font-extrabold text-slate-800 dark:text-slate-200 mt-1">{counts.completed}</p>
+          </button>
         </div>
       </div>
 
@@ -208,10 +224,10 @@ export default function ProfessionalPlacementsPage() {
             key={tab.key}
             type="button"
             onClick={() => setActiveTab(tab.key)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 transition-all cursor-pointer ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
               activeTab === tab.key
-                ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                ? 'bg-slate-900 dark:bg-[#0077D4] text-white border-slate-900 dark:border-sky-500 shadow-xs'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             {tab.label}
@@ -220,22 +236,22 @@ export default function ProfessionalPlacementsPage() {
       </div>
 
       {errorMsg && (
-        <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 text-xs font-bold text-rose-900">
+        <div className="rounded-2xl border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/40 p-4 text-xs font-bold text-rose-900 dark:text-rose-200">
           {errorMsg}
         </div>
       )}
 
       {loading ? (
-        <div className="bg-white rounded-2xl border-2 border-slate-300 p-10 text-center">
-          <p className="text-sm font-bold text-slate-600">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
+          <p className="text-sm font-bold text-slate-600 dark:text-slate-400">
             Loading your W-2 placements &amp; onboarding packets...
           </p>
         </div>
       ) : filteredRecords.length === 0 ? (
-        <div className="bg-white rounded-2xl border-2 border-slate-300 p-8 sm:p-10 text-center space-y-4">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-slate-100 border border-slate-300 flex items-center justify-center">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 sm:p-10 text-center space-y-4">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
             <svg
-              className="w-6 h-6 text-slate-600"
+              className="w-6 h-6 text-slate-600 dark:text-slate-400"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -249,25 +265,25 @@ export default function ProfessionalPlacementsPage() {
             </svg>
           </div>
           <div>
-            <h2 className="text-lg font-extrabold text-slate-900">
+            <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
               {records.length === 0
                 ? 'No W-2 Placements Yet'
                 : 'No Placements Match This Filter'}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-xl mx-auto">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-xl mx-auto">
               When a Verified Employer extends a protected W-2 Contract-to-Hire or W-2 Contract offer inside your conversation thread, your pay rate, start date, and W-2 onboarding packet appear right here.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
               href="/dashboard/invitations"
-              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition-colors"
+              className="px-4 py-2 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-xs font-extrabold transition-colors"
             >
               Check Professional Invitations →
             </Link>
             <Link
               href="/dashboard/roles"
-              className="px-4 py-2 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-extrabold transition-colors"
+              className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-extrabold transition-colors"
             >
               Browse Protected Roles →
             </Link>
@@ -290,7 +306,7 @@ export default function ProfessionalPlacementsPage() {
             return (
               <div
                 key={item.id}
-                className="bg-white rounded-2xl border-2 border-slate-300 shadow-xs overflow-hidden"
+                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden"
               >
                 <div className="p-5 sm:p-6 space-y-5">
                   {/* Card Top Bar */}
@@ -303,24 +319,24 @@ export default function ProfessionalPlacementsPage() {
                           <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`} />
                           {statusMeta.label}
                         </span>
-                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300 text-[11px] font-bold text-slate-800">
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-800 dark:text-slate-200">
                           {trackLabel}
                         </span>
                         {p.eor_packet_id && (
-                          <span className="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] font-mono font-extrabold text-indigo-900">
+                          <span className="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-500/30 text-[11px] font-mono font-extrabold text-[#0077D4] dark:text-sky-300">
                             Packet {p.eor_packet_id}
                           </span>
                         )}
                         {item.has_unread && (
-                          <span className="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-300 text-[11px] font-extrabold text-amber-950">
+                          <span className="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-500/40 text-[11px] font-extrabold text-amber-950 dark:text-amber-200">
                             Unread Message
                           </span>
                         )}
                       </div>
-                      <h2 className="text-xl font-extrabold text-slate-900 pt-1">
+                      <h2 className="text-xl font-extrabold text-slate-900 dark:text-white pt-1">
                         {item.job_title}
                       </h2>
-                      <p className="text-xs sm:text-sm font-semibold text-slate-600">
+                      <p className="text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400">
                         {item.employer_name}
                         {item.employer_domain ? ` (${item.employer_domain})` : ''} • Ref {item.reference_id}
                       </p>
@@ -329,7 +345,7 @@ export default function ProfessionalPlacementsPage() {
                     <button
                       type="button"
                       onClick={() => toggleExpanded(item.id)}
-                      className="self-start px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-extrabold text-slate-900 transition-colors cursor-pointer"
+                      className="self-start px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 hover:border-sky-400 dark:hover:border-sky-500/50 text-xs font-extrabold text-slate-900 dark:text-white transition-colors cursor-pointer"
                     >
                       {isExpanded
                         ? 'Hide Offer & Thread'
@@ -341,51 +357,51 @@ export default function ProfessionalPlacementsPage() {
 
                   {/* Terms Grid */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0b1220] p-3">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         Gross W-2 Pay Rate
                       </p>
-                      <p className="text-lg font-extrabold text-slate-900 mt-0.5">
+                      <p className="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">
                         ${payRate.toFixed(2)}/hr
                       </p>
-                      <p className="text-[11px] font-semibold text-slate-600">
+                      <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                         ~${estWeeklyGross.toLocaleString()}/wk ({weeklyHours} hrs/wk)
                       </p>
                     </div>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0b1220] p-3">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         Target Start &amp; State
                       </p>
-                      <p className="text-base font-extrabold text-slate-900 mt-0.5">
+                      <p className="text-base font-extrabold text-slate-900 dark:text-white mt-0.5">
                         {p.target_start_date || 'TBD'}
                       </p>
-                      <p className="text-[11px] font-semibold text-slate-600">
+                      <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                         Work State: {p.work_state || 'US'}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0b1220] p-3">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         Direct Conversion Fee
                       </p>
-                      <p className="text-base font-extrabold text-emerald-800 mt-0.5">
+                      <p className="text-base font-extrabold text-emerald-700 dark:text-emerald-400 mt-0.5">
                         ${Number(p.conversion_fee_usd || 0).toLocaleString()}
                       </p>
-                      <p className="text-[11px] font-semibold text-slate-600">
+                      <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                         Zero agency buyout penalty
                       </p>
                     </div>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0b1220] p-3">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         Onboarding &amp; Equipment
                       </p>
-                      <p className="text-xs font-extrabold text-slate-900 mt-0.5 line-clamp-2">
+                      <p className="text-xs font-extrabold text-slate-900 dark:text-white mt-0.5 line-clamp-2">
                         {p.eor_associate_onboarded
                           ? 'W-2 Payroll Onboarded'
                           : p.eor_packet_id
                           ? `Queued (${p.eor_packet_id})`
                           : 'Awaiting Offer Acceptance'}
                       </p>
-                      <p className="text-[11px] font-semibold text-slate-600 truncate">
+                      <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 truncate">
                         {(p.equipment_policy || 'Standard Equipment Policy').replace('Request EOR Managed Laptop Add-On', 'Request Managed Laptop Add-On')}
                       </p>
                     </div>
@@ -393,22 +409,22 @@ export default function ProfessionalPlacementsPage() {
 
                   {/* Additional EOR Metadata Bar */}
                   {(p.supervisor_name || p.timecard_approver_name || p.scope_note) && (
-                    <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 px-4 py-3 text-xs text-slate-700 space-y-1">
+                    <div className="rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50/50 dark:bg-sky-950/30 px-4 py-3 text-xs text-slate-700 dark:text-slate-300 space-y-1">
                       <div className="flex flex-wrap gap-x-5 gap-y-1">
                         {p.supervisor_name && (
                           <span>
-                            <strong className="text-slate-900">Supervisor:</strong> {p.supervisor_name}
+                            <strong className="text-slate-900 dark:text-white">Supervisor:</strong> {p.supervisor_name}
                           </span>
                         )}
                         {p.timecard_approver_name && (
                           <span>
-                            <strong className="text-slate-900">Timecard Approver:</strong>{' '}
+                            <strong className="text-slate-900 dark:text-white">Timecard Approver:</strong>{' '}
                             {p.timecard_approver_name}
                           </span>
                         )}
                         {(p.require_background_check || p.require_drug_screening) && (
                           <span>
-                            <strong className="text-slate-900">Screenings:</strong>{' '}
+                            <strong className="text-slate-900 dark:text-white">Screenings:</strong>{' '}
                             {[
                               p.require_background_check ? 'Background Check' : null,
                               p.require_drug_screening ? 'Drug Screening' : null,
@@ -419,8 +435,8 @@ export default function ProfessionalPlacementsPage() {
                         )}
                       </div>
                       {p.scope_note && (
-                        <p className="text-slate-700 pt-0.5">
-                          <strong className="text-slate-900">Engagement Scope:</strong> {p.scope_note}
+                        <p className="text-slate-700 dark:text-slate-300 pt-0.5">
+                          <strong className="text-slate-900 dark:text-white">Engagement Scope:</strong> {p.scope_note}
                         </p>
                       )}
                     </div>
@@ -428,7 +444,7 @@ export default function ProfessionalPlacementsPage() {
 
                   {/* Expandable Live Placement & Message Thread */}
                   {isExpanded && (
-                    <div className="pt-3 border-t border-slate-200">
+                    <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
                       <SecureMessageThread
                         applicationId={item.id}
                         referenceId={item.reference_id}

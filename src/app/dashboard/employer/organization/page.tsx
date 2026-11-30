@@ -203,19 +203,19 @@ export default async function EmployerOrganizationPage({
 
   return (
     <div className="max-w-6xl mx-auto py-3 space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-300">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
             Company Profile, Verification &amp; Team Seats
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Verify your business domain, EIN, and admin identity to post roles and invite matched professionals.
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            Verify your business domain, EIN, and admin identity to post Protected Roles and invite matched professionals.
           </p>
         </div>
 
         <Link
           href="/dashboard/employer/membership"
-          className="shrink-0 inline-flex items-center px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 text-xs font-extrabold hover:bg-slate-50 transition-colors"
+          className="shrink-0 inline-flex items-center px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-extrabold hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-sky-400 dark:hover:border-sky-500/50 transition-colors"
         >
           Manage Plan &amp; Credits →
         </Link>

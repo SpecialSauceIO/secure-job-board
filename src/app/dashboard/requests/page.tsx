@@ -368,19 +368,19 @@ export default function CandidateRequestsInboxPage() {
   return (
     <div className="max-w-6xl mx-auto py-3 space-y-6">
       {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-300">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
             Professional Invitations
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Verified employers invited you directly to these roles. Accepting is free and opens a private chat while keeping your resume protected.
           </p>
         </div>
 
         <Link
           href="/dashboard/roles"
-          className="shrink-0 inline-flex items-center px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-indigo-600 transition-colors shadow-xs"
+          className="shrink-0 inline-flex items-center px-5 py-2.5 rounded-xl bg-[#0077D4] text-white text-xs font-extrabold hover:bg-sky-600 transition-colors shadow-xs"
         >
           Browse Open Roles →
         </Link>
@@ -388,12 +388,12 @@ export default function CandidateRequestsInboxPage() {
 
       {/* Verification Gate Banner */}
       {!isLoading && (!hasActivePlan || !isCandidateVerified) && (
-        <div className="p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-500/40 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-900">
+            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-300">
               <span>🔒 Unlock Employer Invitations &amp; Private Chat</span>
             </div>
-            <p className="text-xs sm:text-sm text-amber-950 font-medium leading-relaxed">
+            <p className="text-xs sm:text-sm text-amber-950 dark:text-amber-200/90 font-medium leading-relaxed">
               {!hasActivePlan
                 ? 'Complete your $5 one-time ID verification to unlock Explorer ($0/mo forever) and accept employer invitations.'
                 : 'Your plan is active! Complete your 60-second Stripe ID check on your Dashboard to accept invitations and message employers.'}
@@ -401,7 +401,7 @@ export default function CandidateRequestsInboxPage() {
           </div>
           <Link
             href={!hasActivePlan ? '/dashboard/membership' : '/dashboard'}
-            className="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-extrabold transition-colors shadow-xs"
+            className="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-xs font-extrabold transition-colors shadow-xs"
           >
             {!hasActivePlan
               ? 'Verify & Unlock ($5) →'
@@ -411,7 +411,7 @@ export default function CandidateRequestsInboxPage() {
       )}
 
       {/* Filter & Search Bar */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border-2 border-slate-300 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {[
@@ -426,8 +426,8 @@ export default function CandidateRequestsInboxPage() {
                 onClick={() => setStatusFilter(tab.id)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
                   statusFilter === tab.id
-                    ? 'bg-slate-900 text-white shadow-2xs'
-                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-300'
+                    ? 'bg-slate-900 dark:bg-[#0077D4] text-white shadow-2xs'
+                    : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
                 }`}
               >
                 {tab.label} ({statusCounts[tab.id] ?? 0})
@@ -436,13 +436,13 @@ export default function CandidateRequestsInboxPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Timeframe:
             </span>
             <select
               value={daysFilter}
               onChange={(e) => setDaysFilter(Number(e.target.value))}
-              className="rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+              className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs font-extrabold text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-950 focus:border-sky-500 focus:outline-none cursor-pointer"
             >
               <option value={0}>All Time</option>
               <option value={7}>Last 7 Days</option>
@@ -453,7 +453,7 @@ export default function CandidateRequestsInboxPage() {
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-300 text-xs font-extrabold hover:bg-rose-100 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40 text-xs font-extrabold hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors cursor-pointer"
               >
                 Clear Filters
               </button>
@@ -463,18 +463,18 @@ export default function CandidateRequestsInboxPage() {
 
         <form
           onSubmit={handleSearchSubmit}
-          className="pt-3 border-t border-slate-300 flex flex-col sm:flex-row gap-2"
+          className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-2"
         >
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by role title, skill, certification, location, Reference ID (SS-...), or unlocked company..."
-            className="w-full min-w-0 sm:flex-1 rounded-xl border-2 border-slate-300 bg-slate-50 px-3.5 sm:px-4 py-2.5 sm:py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+            className="w-full min-w-0 sm:flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 sm:px-4 py-2.5 sm:py-2 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-950 focus:border-sky-500 focus:outline-none"
           />
           <button
             type="submit"
-            className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-indigo-600 transition-colors cursor-pointer shrink-0"
+            className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-[#0077D4] text-white text-xs font-extrabold hover:bg-sky-600 transition-colors cursor-pointer shrink-0"
           >
             Search
           </button>
@@ -485,34 +485,34 @@ export default function CandidateRequestsInboxPage() {
                 setSearchQuery('')
                 setAppliedSearch('')
               }}
-              className="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200 cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
             >
               Reset
             </button>
           )}
         </form>
 
-        <div className="text-xs font-bold text-emerald-700">
+        <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
           🛡️ Accepting employer invitations is always 100% free
         </div>
       </div>
 
       {/* Invitations List */}
       {isLoading ? (
-        <div className="bg-white p-12 rounded-2xl border-2 border-slate-300 text-center shadow-xs">
-          <div className="inline-block w-8 h-8 border-4 border-slate-300 border-t-indigo-600 rounded-full animate-spin mb-3" />
-          <p className="text-sm font-bold text-slate-500">
+        <div className="bg-white dark:bg-slate-900 p-12 rounded-2xl border border-slate-200 dark:border-slate-800 text-center shadow-xs">
+          <div className="inline-block w-8 h-8 border-4 border-slate-300 dark:border-slate-700 border-t-sky-500 rounded-full animate-spin mb-3" />
+          <p className="text-sm font-bold text-slate-500 dark:text-slate-400">
             Loading your invitations...
           </p>
         </div>
       ) : filteredRequests.length === 0 ? (
-        <div className="bg-white p-12 rounded-2xl border-2 border-slate-300 text-center shadow-xs space-y-3">
-          <h3 className="text-lg font-extrabold text-slate-900">
+        <div className="bg-white dark:bg-slate-900 p-12 rounded-2xl border border-slate-200 dark:border-slate-800 text-center shadow-xs space-y-3">
+          <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
             {hasActiveFilters
               ? 'No invitations match your active filters'
               : 'No employer invitations yet'}
           </h3>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
             {hasActiveFilters
               ? 'Clear your active status, timeframe, or keyword filters to view all invitations.'
               : 'Keep your skills and preferences updated so verified employers can discover and invite you.'}
@@ -521,14 +521,14 @@ export default function CandidateRequestsInboxPage() {
             <button
               type="button"
               onClick={clearAllFilters}
-              className="inline-flex items-center px-5 py-2.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-300 text-xs font-extrabold hover:bg-rose-100 transition-colors cursor-pointer"
+              className="inline-flex items-center px-5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40 text-xs font-extrabold hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors cursor-pointer"
             >
               Clear All Filters
             </button>
           ) : (
             <Link
               href="/dashboard/profile"
-              className="inline-flex items-center px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-indigo-600 transition-colors"
+              className="inline-flex items-center px-5 py-2.5 rounded-xl bg-[#0077D4] text-white text-xs font-extrabold hover:bg-sky-600 transition-colors"
             >
               Update My Profile →
             </Link>
@@ -586,26 +586,26 @@ export default function CandidateRequestsInboxPage() {
             return (
               <div
                 key={req.id}
-                className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all ${
+                className={`bg-white dark:bg-slate-900 rounded-2xl border shadow-sm overflow-hidden transition-all ${
                   isAccepted
-                    ? 'border-emerald-300 ring-2 ring-emerald-50'
+                    ? 'border-emerald-300 dark:border-emerald-500/40 ring-1 ring-emerald-500/15'
                     : isDeclined
-                    ? 'border-slate-300 opacity-75'
+                    ? 'border-slate-200 dark:border-slate-800 opacity-75'
                     : rankInfo.isFounder
-                    ? 'border-2 border-slate-300 shadow-sm'
-                    : 'border-slate-300 hover:border-slate-400'
+                    ? 'border-amber-300/90 dark:border-amber-500/40 shadow-sm'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-500/50'
                 }`}
               >
                 <div className="p-4 sm:p-6 md:p-8 space-y-4">
                   {/* Top Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-3 border-b border-slate-300">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-3 border-b border-slate-200 dark:border-slate-800">
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider ${
                             isAccepted
                               ? 'bg-emerald-600 text-white'
-                              : 'bg-slate-900 text-white'
+                              : 'bg-slate-900 dark:bg-slate-800 border border-slate-700 text-white'
                           }`}
                         >
                           {isAccepted ? '🔓' : '🔒'} {companyHeading}
@@ -619,34 +619,34 @@ export default function CandidateRequestsInboxPage() {
                           size="xs"
                         />
 
-                        <span className="font-mono text-xs text-slate-500">
+                        <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                           Ref: {req.reference_id}
                         </span>
 
                         {req.inbound_shield_verified && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px] font-extrabold">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-[11px] font-extrabold">
                             🛡️ Inbound Shield Verified
                           </span>
                         )}
                       </div>
 
                       {req.inbound_shield_memo && (
-                        <p className="text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1 inline-block">
+                        <p className="text-xs font-semibold text-[#0077D4] dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-500/30 rounded-lg px-2.5 py-1 inline-block">
                           🔒 Your Private Link Note: {req.inbound_shield_memo}
                         </p>
                       )}
 
-                      <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                      <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
                         {job.title || 'Open Role'}
                       </h2>
                     </div>
 
                     <div className="flex flex-col sm:items-end gap-1 shrink-0">
-                      <div className="px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 font-black text-sm">
+                      <div className="px-3.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 font-black text-sm">
                         {payBand}
                       </div>
                       {matchScore !== null && (
-                        <span className="text-xs font-bold text-indigo-700">
+                        <span className="text-xs font-bold text-[#0077D4] dark:text-sky-400">
                           {matchScore}% TrueFit
                         </span>
                       )}
@@ -654,8 +654,8 @@ export default function CandidateRequestsInboxPage() {
                   </div>
 
                   {/* Role Metadata */}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 font-medium">
-                    <span className="font-bold text-slate-800 uppercase">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400 font-medium">
+                    <span className="font-bold text-slate-800 dark:text-slate-200 uppercase">
                       {job.work_model || 'Flexible'}
                     </span>
                     <span>•</span>
@@ -698,21 +698,21 @@ export default function CandidateRequestsInboxPage() {
 
                   {/* Role Description */}
                   {job.description && (
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-3">
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3">
                       {job.description}
                     </p>
                   )}
 
                   {/* Match Summary */}
-                  <div className="p-3.5 rounded-xl bg-slate-50 border-2 border-slate-300/80 text-xs text-slate-700 space-y-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-indigo-700">
+                  <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-[#0077D4] dark:text-sky-400">
                       <span>Why You Matched (TrueFit Score™)</span>
                       <div className="flex items-center gap-3">
                         <button
                           type="button"
                           disabled={recalculatingId === req.id}
                           onClick={() => void handleRecalculateMatch(req.id)}
-                          className="underline cursor-pointer disabled:opacity-50"
+                          className="underline hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer disabled:opacity-50"
                         >
                           {recalculatingId === req.id
                             ? 'Refreshing Score...'
@@ -727,7 +727,7 @@ export default function CandidateRequestsInboxPage() {
                                 [req.id]: !prev[req.id],
                               }))
                             }
-                            className="underline cursor-pointer"
+                            className="underline hover:text-sky-700 dark:hover:text-sky-300 cursor-pointer"
                           >
                             {showRadar ? 'Hide Breakdown' : 'View Breakdown'}
                           </button>
@@ -743,17 +743,17 @@ export default function CandidateRequestsInboxPage() {
 
                   {/* Expandable Radar */}
                   {isMounted && showRadar && radarData && (
-                    <div className="p-4 rounded-xl bg-slate-50 border-2 border-slate-300 flex flex-col lg:flex-row items-center gap-4">
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row items-center gap-4">
                       <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {radarData.map((item: any, idx: number) => (
                           <div
                             key={idx}
-                            className="bg-white px-3 py-2 rounded-md border border-slate-300 flex justify-between items-center text-xs"
+                            className="bg-white dark:bg-slate-900 px-3 py-2 rounded-md border border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs"
                           >
-                            <span className="font-semibold text-slate-600">
+                            <span className="font-semibold text-slate-600 dark:text-slate-300">
                               {item.subject}
                             </span>
-                            <span className="font-black text-indigo-600">
+                            <span className="font-black text-[#0077D4] dark:text-sky-400">
                               {item.score}%
                             </span>
                           </div>
@@ -783,7 +783,7 @@ export default function CandidateRequestsInboxPage() {
                             <Radar
                               name="Match"
                               dataKey="score"
-                              stroke="#4f46e5"
+                              stroke="#0077D4"
                               strokeWidth={2}
                               fill="#10b981"
                               fillOpacity={0.3}
@@ -799,8 +799,8 @@ export default function CandidateRequestsInboxPage() {
                     <div
                       className={`p-3 rounded-xl text-xs font-bold border ${
                         cardMsg.type === 'error'
-                          ? 'bg-rose-50 text-rose-700 border-rose-300'
-                          : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                          ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-200 border-rose-300 dark:border-rose-500/40'
+                          : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-500/40'
                       }`}
                     >
                       {cardMsg.text}
@@ -842,16 +842,16 @@ export default function CandidateRequestsInboxPage() {
 
                   {/* Action Footer */}
                   {isDeclined && req.match_data?.candidate_decline_reason && (
-                    <div className="px-3.5 py-2.5 rounded-xl bg-rose-50/80 border border-rose-200 text-xs text-rose-900">
+                    <div className="px-3.5 py-2.5 rounded-xl bg-rose-50/80 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-500/40 text-xs text-rose-900 dark:text-rose-200">
                       <strong className="font-extrabold">Declined Reason:</strong>{' '}
                       {req.match_data.candidate_decline_reason}
                     </div>
                   )}
                   {!isAccepted && !isDeclined && (
-                    <div className="pt-3 border-t border-slate-300 space-y-3 text-xs">
+                    <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3 text-xs">
                       {declineUndoMap[req.id] ? (
-                        <div className="p-3.5 rounded-xl bg-amber-50 border-2 border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5 text-amber-950 font-bold">
+                        <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="flex items-center gap-2.5 text-amber-950 dark:text-amber-200 font-bold">
                             <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-400 text-slate-950 font-black text-[11px] tabular-nums">
                               {declineUndoMap[req.id].seconds}s
                             </span>
@@ -863,7 +863,7 @@ export default function CandidateRequestsInboxPage() {
                             <button
                               type="button"
                               onClick={() => handleUndoDecline(req.id)}
-                              className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white font-extrabold transition-colors cursor-pointer shadow-2xs"
+                              className="px-3.5 py-1.5 rounded-lg bg-[#0077D4] hover:bg-sky-600 text-white font-extrabold transition-colors cursor-pointer shadow-2xs"
                             >
                               ↺ Undo ({declineUndoMap[req.id].seconds}s)
                             </button>
@@ -872,9 +872,9 @@ export default function CandidateRequestsInboxPage() {
                       ) : (
                         <>
                           {decliningId === req.id && (
-                            <div className="p-3.5 rounded-xl bg-rose-50/70 border-2 border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                               <div className="flex-1 space-y-1">
-                                <label className="font-extrabold text-rose-950 block">
+                                <label className="font-extrabold text-rose-950 dark:text-rose-200 block">
                                   Reason for declining:
                                 </label>
                                 <select
@@ -885,7 +885,7 @@ export default function CandidateRequestsInboxPage() {
                                       [req.id]: e.target.value,
                                     }))
                                   }
-                                  className="w-full rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-rose-500"
+                                  className="w-full rounded-lg border border-rose-300 dark:border-rose-500/40 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-rose-500"
                                 >
                                   {CANDIDATE_DECLINE_REASONS.map((r) => (
                                     <option key={r} value={r}>
@@ -899,7 +899,7 @@ export default function CandidateRequestsInboxPage() {
                                   type="button"
                                   disabled={processingId === req.id}
                                   onClick={() => setDecliningId(null)}
-                                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 font-bold hover:bg-slate-50 cursor-pointer"
+                                  className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-200 font-bold hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
                                 >
                                   Cancel
                                 </button>
@@ -921,8 +921,8 @@ export default function CandidateRequestsInboxPage() {
                             </div>
                           )}
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <span className="text-slate-500">
-                              <strong>Chat First:</strong> Accepting opens a private chat while keeping your resume private.
+                            <span className="text-slate-500 dark:text-slate-400">
+                              <strong className="text-slate-700 dark:text-slate-200">Chat First:</strong> Accepting opens a private chat while keeping your resume private.
                             </span>
 
                             <div className="flex items-center gap-2 shrink-0">
@@ -930,7 +930,7 @@ export default function CandidateRequestsInboxPage() {
                                 type="button"
                                 disabled={processingId === req.id}
                                 onClick={() => setDecliningId(req.id)}
-                                className="px-3.5 py-2 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-bold hover:bg-rose-50 transition-colors cursor-pointer"
+                                className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300 transition-colors cursor-pointer"
                               >
                                 Decline
                               </button>
@@ -938,7 +938,7 @@ export default function CandidateRequestsInboxPage() {
                                 type="button"
                                 disabled={processingId === req.id}
                                 onClick={() => handleDecision(req.id, 'accepted')}
-                                className="px-4 py-2 rounded-xl bg-slate-900 text-white font-extrabold hover:bg-emerald-600 transition-colors shadow-2xs cursor-pointer"
+                                className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-extrabold hover:bg-emerald-500 transition-colors shadow-2xs cursor-pointer"
                               >
                                 {processingId === req.id && decliningId !== req.id ? 'Connecting...' : '🔓 Accept & Chat'}
                               </button>
@@ -952,21 +952,21 @@ export default function CandidateRequestsInboxPage() {
               </div>
             )
           })}
-          <div className="bg-white px-5 py-4 rounded-2xl border-2 border-slate-300 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-            <div className="flex flex-wrap items-center gap-3 text-slate-600 font-medium">
+          <div className="bg-white dark:bg-slate-900 px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <div className="flex flex-wrap items-center gap-3 text-slate-600 dark:text-slate-400 font-medium">
               <span>
                 Showing{' '}
-                <strong className="text-slate-900 font-extrabold">
+                <strong className="text-slate-900 dark:text-white font-extrabold">
                   {startIndex + 1}–{endIndex}
                 </strong>{' '}
                 of{' '}
-                <strong className="text-slate-900 font-extrabold">
+                <strong className="text-slate-900 dark:text-white font-extrabold">
                   {totalFilteredRequests}
                 </strong>{' '}
                 {totalFilteredRequests === 1 ? 'invitation' : 'invitations'}
               </span>
-              <span className="hidden sm:inline text-slate-300">|</span>
-              <label className="inline-flex items-center gap-2 font-bold text-slate-700">
+              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+              <label className="inline-flex items-center gap-2 font-bold text-slate-700 dark:text-slate-300">
                 <span>Per page:</span>
                 <select
                   value={itemsPerPage}
@@ -978,7 +978,7 @@ export default function CandidateRequestsInboxPage() {
                       localStorage.setItem('ss_cand_pitches_per_page_v1', String(nextSize))
                     } catch {}
                   }}
-                  className="rounded-lg border-2 border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                  className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1 text-xs font-extrabold text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-950 focus:border-sky-500 focus:outline-none cursor-pointer"
                 >
                   <option value={5}>5</option>
                   <option value={10}>10</option>
@@ -996,7 +996,7 @@ export default function CandidateRequestsInboxPage() {
                   setCurrentPage(Math.max(1, safeCurrentPage - 1))
                   if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
                 }}
-                className="px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-extrabold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
               >
                 ← Prev
               </button>
@@ -1026,8 +1026,8 @@ export default function CandidateRequestsInboxPage() {
                         }}
                         className={`min-w-[32px] h-8 px-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
                           safeCurrentPage === item
-                            ? 'bg-slate-900 text-white border-slate-900'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                            ? 'bg-slate-900 dark:bg-[#0077D4] text-white border-slate-900 dark:border-sky-500'
+                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
                         }`}
                       >
                         {item}
@@ -1043,7 +1043,7 @@ export default function CandidateRequestsInboxPage() {
                   setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))
                   if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
                 }}
-                className="px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-extrabold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
               >
                 Next →
               </button>

@@ -266,12 +266,12 @@ export default function CandidateBillingPage() {
   return (
     <div className="max-w-6xl mx-auto py-3 space-y-8">
       {/* Page Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-300">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
             Membership &amp; Plan Settings
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Start with Explorer ($5 once, $0/mo forever) for employer invitations, or upgrade anytime to apply to roles directly.
           </p>
         </div>
@@ -282,20 +282,20 @@ export default function CandidateBillingPage() {
               type="button"
               onClick={handleOpenCustomerPortal}
               disabled={isProcessing}
-              className="px-4 py-2.5 rounded-xl border-2 border-indigo-200 bg-indigo-50/80 text-indigo-950 text-xs font-extrabold hover:bg-indigo-100 transition-colors cursor-pointer disabled:opacity-50"
+              className="px-4 py-2.5 rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50/80 dark:bg-sky-950/40 text-sky-950 dark:text-sky-200 text-xs font-extrabold hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors cursor-pointer disabled:opacity-50"
             >
               Manage Subscription &amp; Invoices ↗
             </button>
           )}
           <Link
             href="/dashboard/profile"
-            className="px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 text-xs font-extrabold hover:bg-slate-50 transition-colors"
+            className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-extrabold hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-sky-400 dark:hover:border-sky-500/50 transition-colors"
           >
             My Profile
           </Link>
           <Link
             href="/dashboard/roles"
-            className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-indigo-600 transition-colors shadow-sm"
+            className="px-4 py-2.5 rounded-xl bg-[#0077D4] text-white text-xs font-extrabold hover:bg-sky-600 transition-colors shadow-sm"
           >
             Browse Open Roles →
           </Link>
@@ -304,15 +304,15 @@ export default function CandidateBillingPage() {
 
       {/* Step 2 Verification Callout for Subscribed Professionals */}
       {!isLoading && normalizedTier !== 'free' && !isVerified && (
-        <div className="p-6 rounded-2xl border-2 border-amber-400 bg-amber-50 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="p-6 rounded-2xl border border-amber-400/70 bg-amber-50 dark:bg-amber-950/35 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-200/80 text-amber-950 text-[11px] font-black uppercase tracking-wider">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-200/80 dark:bg-amber-900/60 text-amber-950 dark:text-amber-200 text-[11px] font-black uppercase tracking-wider">
               🛡️ Final Step • Quick Photo ID Check
             </div>
-            <h2 className="text-base sm:text-lg font-black text-slate-900">
+            <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
               Complete Your 1-Time Stripe ID Check to Go Live
             </h2>
-            <p className="text-xs sm:text-sm text-slate-700 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-700 dark:text-amber-200/90 max-w-2xl leading-relaxed">
               Your <strong>{tierInfo?.label}</strong> plan is active! Complete your 60-second photo ID check to earn your Verified Shield, appear in Employer Search, and connect with hiring teams.
             </p>
           </div>
@@ -327,8 +327,8 @@ export default function CandidateBillingPage() {
         <div
           className={`p-4 rounded-2xl text-xs font-extrabold border break-words [overflow-wrap:anywhere] ${
             feedback.type === 'error'
-              ? 'bg-rose-50 text-rose-800 border-rose-300'
-              : 'bg-emerald-50 text-emerald-900 border-emerald-300'
+              ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-500/40'
+              : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-500/40'
           }`}
         >
           {feedback.text}
@@ -336,9 +336,9 @@ export default function CandidateBillingPage() {
       )}
 
       {/* Plan Cards Container */}
-      <div className="rounded-3xl border-2 border-slate-300 bg-gradient-to-b from-amber-50/60 via-white to-white p-4 sm:p-8 shadow-md space-y-8">
+      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-4 sm:p-8 shadow-sm space-y-8">
         {/* Top Status Banner */}
-        <div className="rounded-2xl bg-slate-900 text-white p-4 sm:p-7 border border-slate-300/60 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="rounded-2xl bg-slate-900 dark:bg-[#0b1220] text-white p-4 sm:p-7 border border-slate-800 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wider">
               <span className="text-amber-300">
@@ -362,12 +362,12 @@ export default function CandidateBillingPage() {
             </h2>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Stay in Explorer at $0/mo forever, and subscribe only when you're ready to submit applications. Every verified member is automatically entered into our Weekly Drawing for a free 1-Year Prestige membership.
+              Stay in Explorer at $0/mo forever, and subscribe only when you&apos;re ready to submit applications. Every verified member is automatically entered into our Weekly Drawing for a free 1-Year Prestige membership.
             </p>
           </div>
 
           {/* Live Status Box */}
-          <div className="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 sm:p-5 shrink-0 w-full lg:w-auto lg:min-w-[260px] space-y-1.5">
+          <div className="bg-slate-800/80 dark:bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 sm:p-5 shrink-0 w-full lg:w-auto lg:min-w-[260px] space-y-1.5">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
               Current Plan
             </span>
@@ -414,40 +414,40 @@ export default function CandidateBillingPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Card 1: Explorer ($5 One-Time · $0/mo Forever) */}
           <div
-            className={`bg-white rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
+            className={`bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
               normalizedTier === 'explorer'
-                ? 'border-2 border-slate-900 shadow-md'
-                : 'border border-slate-300 shadow-xs'
+                ? 'border-2 border-[#0077D4] dark:border-sky-400 shadow-md'
+                : 'border border-slate-200 dark:border-slate-800 shadow-xs'
             }`}
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between text-xs font-extrabold">
-                <span className="text-emerald-700 uppercase tracking-wider">
+                <span className="text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
                   🛡️ $0/Mo Forever After ID Check
                 </span>
                 {normalizedTier === 'explorer' && (
-                  <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-300">
+                  <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
                     Current Plan
                   </span>
                 )}
               </div>
 
               <div>
-                <h3 className="text-xl font-black text-slate-900">Explorer</h3>
+                <h3 className="text-xl font-black text-slate-900 dark:text-white">Explorer</h3>
                 <div className="mt-2 flex items-baseline gap-1.5">
-                  <span className="text-3xl font-black text-slate-900">$0</span>
-                  <span className="text-xs font-bold text-slate-500">/ month forever</span>
+                  <span className="text-3xl font-black text-slate-900 dark:text-white">$0</span>
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">/ month forever</span>
                 </div>
-                <div className="mt-1.5 inline-flex items-center px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[11px] font-extrabold text-emerald-800">
+                <div className="mt-1.5 inline-flex items-center px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-500/30 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300">
                   ✓ $5 One-Time ID Verification
                 </div>
-                <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
                   Get discovered by verified employers and accept unlimited invitations at $0/mo.
                 </p>
               </div>
 
-              <ul className="space-y-2.5 pt-4 border-t border-slate-300 text-xs text-slate-700 font-medium">
-                <li className="text-emerald-700 font-bold">
+              <ul className="space-y-2.5 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 font-medium">
+                <li className="text-emerald-700 dark:text-emerald-400 font-bold">
                   🛡️ <strong>Includes Real-Person ID Verification</strong> ($5 once)
                 </li>
                 <li>
@@ -457,16 +457,16 @@ export default function CandidateBillingPage() {
                   ✓ <strong>Unlimited Employer Invitations</strong> &amp; Private Chat
                 </li>
                 <li>✓ Free TrueFit Score™ checks &amp; Weekly Drawing entry</li>
-                <li className="text-emerald-700 font-bold">
+                <li className="text-emerald-700 dark:text-emerald-400 font-bold">
                   ✓ <strong>$5 credited toward Month 1</strong> if you ever subscribe
                 </li>
-                <li className="text-slate-400">
+                <li className="text-slate-400 dark:text-slate-500">
                   ✕ Protected Applications (Upgrade anytime)
                 </li>
               </ul>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-slate-300">
+            <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
               <button
                   type="button"
                   disabled={isProcessing || normalizedTier === 'explorer'}
@@ -475,7 +475,7 @@ export default function CandidateBillingPage() {
                       ? handlePlanSwitch('explorer')
                       : handleStripeCandidateCheckout('explorer')
                   }
-                  className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition-colors disabled:opacity-60 cursor-pointer"
+                  className="w-full py-2.5 px-4 rounded-xl bg-slate-900 dark:bg-slate-800 dark:border dark:border-slate-700 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-extrabold transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   {normalizedTier === 'explorer'
                     ? '✓ Explorer Plan Active ($0/mo Forever)'
@@ -488,41 +488,41 @@ export default function CandidateBillingPage() {
 
           {/* Card 2: Professional ($12/mo) */}
           <div
-            className={`bg-white rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
+            className={`bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
               normalizedTier === 'professional'
                 ? 'border-2 border-amber-500 shadow-md'
-                : 'border border-slate-300 shadow-xs'
+                : 'border border-slate-200 dark:border-slate-800 shadow-xs'
             }`}
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between text-xs font-extrabold">
-                <span className="text-amber-700">🛡️ Active Job Seeker</span>
+                <span className="text-amber-700 dark:text-amber-400">🛡️ Active Professional</span>
                 {normalizedTier === 'professional' && (
-                  <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-300">
+                  <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
                     Current Plan
                   </span>
                 )}
               </div>
 
               <div>
-                <h3 className="text-xl font-black text-slate-900">
+                <h3 className="text-xl font-black text-slate-900 dark:text-white">
                   Professional
                 </h3>
                 <div className="mt-2 flex items-baseline gap-2">
-                  <span className="text-3xl font-black text-slate-900">$12</span>
-                  <span className="text-xs font-bold text-slate-500">
+                  <span className="text-3xl font-black text-slate-900 dark:text-white">$12</span>
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                     / month
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
                   {tierInfo?.verifyCreditEligible
                     ? '$7 due today (your $5 Explorer ID credit applied to Month 1), then $12/mo. Downgrade to Explorer ($0/mo) anytime.'
                     : 'Includes Real-Person ID Verification at no extra fee. Downgrade to Explorer ($0/mo) anytime.'}
                 </p>
               </div>
 
-              <ul className="space-y-2.5 pt-4 border-t border-slate-300 text-xs text-slate-700 font-medium">
-                <li className="text-emerald-700 font-bold">
+              <ul className="space-y-2.5 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 font-medium">
+                <li className="text-emerald-700 dark:text-emerald-400 font-bold">
                   🛡️ <strong>Includes Real-Person ID Verification</strong> &amp; Shield
                 </li>
                 <li>
@@ -531,14 +531,14 @@ export default function CandidateBillingPage() {
                 <li>
                   ✓ <strong>Unlimited Employer Invitations</strong> &amp; Private Chat
                 </li>
-                <li className="text-amber-800 font-bold">
+                <li className="text-amber-800 dark:text-amber-300 font-bold">
                   ★ <strong>Permanent Founding Member Badge</strong>
                 </li>
                 <li>✓ Elevated placement in Employer Talent Search</li>
               </ul>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-slate-300">
+            <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 disabled={isProcessing || normalizedTier === 'professional'}
@@ -558,17 +558,17 @@ export default function CandidateBillingPage() {
 
           {/* Card 3: Prestige ($19/mo) */}
           <div
-            className={`bg-slate-900 text-white rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
+            className={`bg-slate-900 dark:bg-[#0b1220] text-white rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
               normalizedTier === 'prestige'
                 ? 'border-2 border-amber-400 shadow-lg'
-                : 'border-2 border-indigo-500 shadow-md'
+                : 'border-2 border-sky-500/70 shadow-md'
             }`}
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between text-xs font-extrabold">
-                <span className="text-indigo-300">★ Priority &amp; Unlimited</span>
+                <span className="text-sky-300">★ Priority &amp; Unlimited</span>
                 {normalizedTier === 'prestige' && (
-                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-slate-300/30">
+                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
                     Current Plan
                   </span>
                 )}
@@ -611,7 +611,7 @@ export default function CandidateBillingPage() {
                 type="button"
                 disabled={isProcessing || normalizedTier === 'prestige'}
                 onClick={() => handleStripeCandidateCheckout('prestige')}
-                className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-xs font-black transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
               >
                 {normalizedTier === 'prestige'
                   ? '✓ Prestige Plan Active (Unlimited Apps)'
@@ -626,13 +626,13 @@ export default function CandidateBillingPage() {
 
       {/* QA Stress-Testing Bar */}
       {showQaControls && (
-        <div className="bg-slate-100 rounded-2xl border-2 border-slate-300 p-5 space-y-3">
+        <div className="bg-slate-100 dark:bg-[#0b1220] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                 🧪 QA Controls (Local Only)
               </span>
-              <p className="text-xs text-slate-600 mt-0.5">
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                 Switch between Unsubscribed, Explorer ($0/mo), Professional ($12/mo), and Prestige ($19/mo).
               </p>
             </div>
@@ -642,10 +642,10 @@ export default function CandidateBillingPage() {
                 type="button"
                 disabled={isProcessing}
                 onClick={() => handlePlanSwitch('free')}
-                className={`px-3 py-2 rounded-xl border-2 text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
+                className={`px-3 py-2 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
                   normalizedTier === 'free'
                     ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                    : 'bg-white border-slate-300 text-slate-700 hover:bg-rose-50 hover:text-rose-700'
+                    : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300'
                 }`}
               >
                 0. Reset (Unsubscribed)
@@ -654,10 +654,10 @@ export default function CandidateBillingPage() {
                 type="button"
                 disabled={isProcessing}
                 onClick={() => handlePlanSwitch('explorer', true)}
-                className={`px-3 py-2 rounded-xl border-2 text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
+                className={`px-3 py-2 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
                   normalizedTier === 'explorer'
                     ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                    : 'bg-white border-slate-300 text-slate-700 hover:bg-emerald-50'
+                    : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
                 }`}
               >
                 1. Explorer ($0/mo)
@@ -666,10 +666,10 @@ export default function CandidateBillingPage() {
                 type="button"
                 disabled={isProcessing}
                 onClick={() => handlePlanSwitch('professional')}
-                className={`px-3 py-2 rounded-xl border-2 text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
+                className={`px-3 py-2 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
                   normalizedTier === 'professional'
                     ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs'
-                    : 'bg-white border-slate-300 text-slate-700 hover:bg-amber-50'
+                    : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-amber-950/40'
                 }`}
               >
                 2. Professional ($12/mo)
@@ -678,10 +678,10 @@ export default function CandidateBillingPage() {
                 type="button"
                 disabled={isProcessing}
                 onClick={() => handlePlanSwitch('prestige')}
-                className={`px-3 py-2 rounded-xl border-2 text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
+                className={`px-3 py-2 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
                   normalizedTier === 'prestige'
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                    : 'bg-slate-900 border-slate-900 text-white hover:bg-indigo-600'
+                    ? 'bg-[#0077D4] text-white border-sky-500 shadow-xs'
+                    : 'bg-slate-900 dark:bg-slate-800 border-slate-800 dark:border-slate-700 text-white hover:bg-[#0077D4]'
                 }`}
               >
                 3. Prestige ($19/mo)
@@ -692,8 +692,8 @@ export default function CandidateBillingPage() {
             <div
               className={`px-3.5 py-2.5 rounded-xl text-xs font-extrabold border ${
                 feedback.type === 'error'
-                  ? 'bg-rose-50 text-rose-800 border-rose-300'
-                  : 'bg-emerald-50 text-emerald-900 border-emerald-300'
+                  ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-500/40'
+                  : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-500/40'
               }`}
             >
               {feedback.text}

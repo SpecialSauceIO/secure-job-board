@@ -359,8 +359,8 @@ export default function EmployerJobsTableClient({
         <div
           className={`p-4 rounded-2xl text-xs font-extrabold border ${
             passNotice.type === 'error'
-              ? 'bg-rose-50 text-rose-800 border-rose-300'
-              : 'bg-emerald-50 text-emerald-900 border-emerald-300'
+              ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-500/40'
+              : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-500/40'
           }`}
         >
           {passNotice.text}
@@ -368,7 +368,7 @@ export default function EmployerJobsTableClient({
       )}
 
       {!isPracticeMode && (
-        <div className="bg-slate-900 text-white px-4 py-3.5 rounded-2xl border border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="bg-slate-900 dark:bg-[#0b1220] text-white px-4 py-3.5 rounded-2xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-extrabold text-emerald-400 uppercase tracking-wider">
               🛡️ Active Protected Role Capacity:
@@ -376,7 +376,7 @@ export default function EmployerJobsTableClient({
             <span className="px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 font-bold text-slate-200">
               Plan Slots: {Math.min(activeJobsCount, maxActiveJobs)} / {maxActiveJobs} Active
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 font-bold text-indigo-300">
+            <span className="px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 font-bold text-sky-300">
               Extra Role Slots Banked: {effectivePasses.totalPasses}
             </span>
           </div>
@@ -385,7 +385,7 @@ export default function EmployerJobsTableClient({
               type="button"
               disabled={buyingPassId !== null}
               onClick={handleBuyExtraSlotFromJobs}
-              className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-[11px] transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg bg-[#0077D4] hover:bg-sky-600 text-white font-extrabold text-[11px] transition-colors cursor-pointer disabled:opacity-50"
             >
               {buyingPassId ? 'Opening Checkout...' : '+ Add Extra Role Slot ($199)'}
             </button>
@@ -394,7 +394,7 @@ export default function EmployerJobsTableClient({
       )}
 
       {/* Toolbar */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border-2 border-slate-300 shadow-sm space-y-4">
+      <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -402,8 +402,8 @@ export default function EmployerJobsTableClient({
               onClick={() => setStatusFilter('all')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 statusFilter === 'all'
-                  ? 'bg-slate-900 text-white shadow-2xs'
-                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-300'
+                  ? 'bg-slate-900 dark:bg-[#0077D4] text-white shadow-2xs'
+                  : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
               }`}
             >
               All Roles ({jobs.length})
@@ -414,8 +414,8 @@ export default function EmployerJobsTableClient({
               onClick={() => setStatusFilter('active')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 statusFilter === 'active'
-                  ? 'bg-slate-900 text-white shadow-2xs'
-                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-300'
+                  ? 'bg-slate-900 dark:bg-[#0077D4] text-white shadow-2xs'
+                  : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
               }`}
             >
               Active Hiring ({activeCount})
@@ -426,8 +426,8 @@ export default function EmployerJobsTableClient({
               onClick={() => setStatusFilter('placed')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 statusFilter === 'placed'
-                  ? 'bg-indigo-700 text-white shadow-2xs'
-                  : 'bg-indigo-50/70 text-indigo-800 hover:bg-indigo-100 border border-indigo-200'
+                  ? 'bg-[#0077D4] text-white shadow-2xs'
+                  : 'bg-sky-50/70 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 border border-sky-200 dark:border-sky-500/30'
               }`}
             >
               Filled / Placed ({placedCount})
@@ -438,8 +438,8 @@ export default function EmployerJobsTableClient({
               onClick={() => setStatusFilter('closed')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 statusFilter === 'closed'
-                  ? 'bg-slate-900 text-white shadow-2xs'
-                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-300'
+                  ? 'bg-slate-900 dark:bg-[#0077D4] text-white shadow-2xs'
+                  : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
               }`}
             >
               Closed / Expired ({closedCount})
@@ -449,7 +449,7 @@ export default function EmployerJobsTableClient({
           <div className="flex items-center gap-2 flex-1 max-w-md">
             <div className="relative flex-1 min-w-0">
               <svg
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -466,7 +466,7 @@ export default function EmployerJobsTableClient({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search roles by title, US metro, skill, or certification..."
-                className="w-full pl-10 pr-4 py-2 rounded-xl border-2 border-slate-300 bg-slate-50 text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-950 focus:border-sky-500 focus:outline-none"
               />
             </div>
             {(statusFilter !== 'all' ||
@@ -481,7 +481,7 @@ export default function EmployerJobsTableClient({
                   setEmploymentTypeFilter('all')
                   setSearchQuery('')
                 }}
-                className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-600 text-xs font-bold hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
+                className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-200 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
               >
                 Clear Filters
               </button>
@@ -489,11 +489,11 @@ export default function EmployerJobsTableClient({
           </div>
         </div>
 
-        <div className="pt-3 border-t border-slate-300 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+        <div className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
           <div className="md:col-span-3 flex items-center gap-2">
             <label
               htmlFor="manage-jobs-industry"
-              className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap shrink-0"
+              className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0"
             >
               Industry:
             </label>
@@ -501,7 +501,7 @@ export default function EmployerJobsTableClient({
               id="manage-jobs-industry"
               value={industryFilter}
               onChange={(e) => setIndustryFilter(e.target.value)}
-              className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs font-extrabold text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-950 focus:border-sky-500 focus:outline-none cursor-pointer"
             >
               <option value="all">All Industries</option>
               {STANDARD_INDUSTRY_VERTICALS.map((vertical) => (
@@ -515,7 +515,7 @@ export default function EmployerJobsTableClient({
           <div className="md:col-span-3 flex items-center gap-2">
             <label
               htmlFor="manage-jobs-emp-type"
-              className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap shrink-0"
+              className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0"
             >
               Type:
             </label>
@@ -523,7 +523,7 @@ export default function EmployerJobsTableClient({
               id="manage-jobs-emp-type"
               value={employmentTypeFilter}
               onChange={(e) => setEmploymentTypeFilter(e.target.value)}
-              className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs font-extrabold text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-950 focus:border-sky-500 focus:outline-none cursor-pointer"
             >
               <option value="all">All Employment Types</option>
               {EMPLOYMENT_TYPES.map((t) => (
@@ -537,7 +537,7 @@ export default function EmployerJobsTableClient({
           <div className="md:col-span-5 flex items-center gap-2">
             <label
               htmlFor="manage-jobs-sort"
-              className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap shrink-0"
+              className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0"
             >
               Sort:
             </label>
@@ -547,7 +547,7 @@ export default function EmployerJobsTableClient({
               onChange={(e) =>
                 setSortBy(e.target.value as EmployerJobSortOption)
               }
-              className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs font-extrabold text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-950 focus:border-sky-500 focus:outline-none cursor-pointer"
             >
               <option value="closing_soon">
                 Closing Soonest (30-Day Countdown)
@@ -563,9 +563,9 @@ export default function EmployerJobsTableClient({
           </div>
 
           <div className="md:col-span-1 text-right whitespace-nowrap">
-            <span className="text-xs font-bold text-slate-500">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
               Showing{' '}
-              <strong className="text-slate-900">
+              <strong className="text-slate-900 dark:text-white">
                 {filteredAndSortedJobs.length}
               </strong>{' '}
               of {jobs.length}
@@ -574,11 +574,11 @@ export default function EmployerJobsTableClient({
         </div>
       </div>
 
-      {/* Jobs Table or Empty Filter State */}
+      {/* Protected Roles Table or Empty Filter State */}
       {filteredAndSortedJobs.length === 0 ? (
-        <div className="bg-white p-12 rounded-2xl border-2 border-slate-300 text-center shadow-sm">
-          <p className="text-sm font-bold text-slate-700 mb-2">
-            No roles match your current filters.
+        <div className="bg-white dark:bg-slate-900 p-12 rounded-2xl border border-slate-200 dark:border-slate-800 text-center shadow-sm">
+          <p className="text-sm font-bold text-slate-700 dark:text-slate-200 mb-2">
+            No Protected Roles match your current filters.
           </p>
           <button
             type="button"
@@ -588,34 +588,34 @@ export default function EmployerJobsTableClient({
               setEmploymentTypeFilter('all')
               setSearchQuery('')
             }}
-            className="px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold hover:bg-indigo-100 transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-500/30 text-[#0077D4] dark:text-sky-300 text-xs font-extrabold hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors cursor-pointer"
           >
             Reset Filters →
           </button>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border-2 border-slate-300 shadow-sm overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           {/* Mobile Stacked Cards */}
-          <div className="md:hidden divide-y divide-slate-300">
+          <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
             {filteredAndSortedJobs.map((job) => {
               const isExpiringSoon =
                 job.is_active && !job.isExpired && job.daysRemaining <= 7
               return (
                 <div key={job.id} className="p-4 space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <p className="font-extrabold text-slate-900 text-sm leading-snug">
+                    <p className="font-extrabold text-slate-900 dark:text-white text-sm leading-snug">
                       {job.title}
                     </p>
-                    <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-black shrink-0">
+                    <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30 text-xs font-black shrink-0">
                       {job.formattedPay}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 font-medium">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400 font-medium">
                     {job.industry && (
-                      <span className="font-bold text-slate-700">{job.industry}</span>
+                      <span className="font-bold text-slate-700 dark:text-slate-200">{job.industry}</span>
                     )}
-                    <span className="font-semibold text-slate-700 capitalize">
+                    <span className="font-semibold text-slate-700 dark:text-slate-200 capitalize">
                       • {job.work_model}
                     </span>
                     {job.employmentType && <span>• {job.employmentType}</span>}
@@ -628,20 +628,20 @@ export default function EmployerJobsTableClient({
                         <span
                           className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${
                             (job.sponsoredUsed ?? 0) >= (job.sponsoredCap ?? 25)
-                              ? 'bg-amber-50 border-amber-300 text-amber-900'
-                              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-500/30 text-amber-900 dark:text-amber-200'
+                              : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
                           }`}
                         >
                           🎟️ Sponsored Bridge IDs: {job.sponsoredUsed ?? 0}/{job.sponsoredCap ?? 25} • Ecosystem Pros: Unlimited ($0)
                         </span>
                       )}
                       {(getSeatsTotal(job) > 1 || getSeatsFilled(job) > 0) && (
-                        <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${getSeatsRemaining(job) === 0 ? 'bg-indigo-50 border-indigo-200 text-indigo-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'}`}>
+                        <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${getSeatsRemaining(job) === 0 ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-200 dark:border-sky-500/30 text-sky-800 dark:text-sky-300' : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300'}`}>
                           👥 {getSeatsFilled(job)}/{getSeatsTotal(job)} Filled{getSeatsTotal(job) > 1 && getSeatsRemaining(job) > 0 ? ` • ${getSeatsRemaining(job)} Open` : ''}
                         </span>
                       )}
                       {job.eorContractTrack && job.eorContractTrack !== 'none' && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-bold text-indigo-800">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-500/30 px-2 py-0.5 text-[11px] font-bold text-sky-800 dark:text-sky-300">
                           🛡️{' '}
                           {job.eorContractTrack === 'fixed_term_w2'
                             ? `${job.eorDurationMonths || 6}-Mo Fixed-Term W-2`
@@ -653,7 +653,7 @@ export default function EmployerJobsTableClient({
                         </span>
                       )}
                       {job.equipmentPolicy && job.equipmentPolicy !== 'No Equipment Needed / Not Applicable' && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 border border-slate-300 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                           💻 {job.equipmentPolicy.replace(' (Laptop / Security Key)', '').replace(' (Virtual Desktop & Passkey Only)', '').replace('Request EOR Managed Laptop Add-On', 'Request Managed Laptop Add-On')}
                         </span>
                       )}
@@ -661,14 +661,14 @@ export default function EmployerJobsTableClient({
                   )}
 
                   {job.eorContractTrack && job.eorContractTrack !== 'none' && (!job.w2Engagements || job.w2Engagements.length === 0) && (
-                    <div className="rounded-lg border border-indigo-200/80 bg-indigo-50/40 px-2.5 py-1.5 text-[11px] flex flex-wrap items-center justify-between gap-1.5">
-                      <span className="font-semibold text-slate-600">
-                        <strong className="text-indigo-900">W-2 Lifecycle Controls:</strong> Unlocks on active W-2 offer
+                    <div className="rounded-lg border border-sky-200/80 dark:border-sky-500/30 bg-sky-50/40 dark:bg-sky-950/30 px-2.5 py-1.5 text-[11px] flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="font-semibold text-slate-600 dark:text-slate-300">
+                        <strong className="text-sky-900 dark:text-sky-200">W-2 Lifecycle Controls:</strong> Unlocks on active W-2 offer
                       </span>
                       <div className="flex flex-wrap items-center gap-1">
-                        <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-400">Extend Term</span>
-                        <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-400">Convert ($0)</span>
-                        <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-400">Wrap Up</span>
+                        <span className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-400 dark:text-slate-500">Extend Term</span>
+                        <span className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-400 dark:text-slate-500">Convert ($0)</span>
+                        <span className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-400 dark:text-slate-500">Wrap Up</span>
                       </div>
                     </div>
                   )}
@@ -676,39 +676,39 @@ export default function EmployerJobsTableClient({
                   {manageActiveW2Engagement && Array.isArray(job.w2Engagements) && job.w2Engagements.length > 0 && (
                     <div className="space-y-2">
                       {job.w2Engagements.map((eng) => (
-                        <div key={eng.applicationId} className="rounded-lg border border-indigo-200 bg-indigo-50/50 px-2.5 py-2 text-xs space-y-1.5">
+                        <div key={eng.applicationId} className="rounded-lg border border-sky-200 dark:border-sky-500/30 bg-sky-50/50 dark:bg-sky-950/30 px-2.5 py-2 text-xs space-y-1.5">
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <span className="font-extrabold text-indigo-950">{eng.professionalLabel}</span>
-                            <span className="rounded bg-white border border-indigo-200 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                            <span className="font-extrabold text-sky-950 dark:text-white">{eng.professionalLabel}</span>
+                            <span className="rounded bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-500/30 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
                               {eng.status === 'proposed' ? 'Offer Pending Review' : eng.status === 'converted_direct' ? 'Converted Direct ($0 Fee)' : eng.status === 'ended' ? 'Assignment Wrapped Up' : `Active W-2${eng.extensionCount > 0 ? ` (+${eng.extensionCount * Math.max(1, Number(eng.durationMonths) || 3)}mo Ext)` : ''}`}
                             </span>
                           </div>
                           {eng.status === 'accepted_pending_eor' && (
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <button type="button" onClick={() => openContractConfirm(job.title, eng, 'extend_90d')} className="px-2 py-1 rounded bg-white border border-indigo-300 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer">Extend +{Math.max(1, Number(eng.durationMonths) || 3)}mo</button>
+                              <button type="button" onClick={() => openContractConfirm(job.title, eng, 'extend_90d')} className="px-2 py-1 rounded bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-500/40 text-[11px] font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 cursor-pointer">Extend +{Math.max(1, Number(eng.durationMonths) || 3)}mo</button>
                               <button type="button" onClick={() => openContractConfirm(job.title, eng, 'convert_direct')} className="px-2 py-1 rounded bg-emerald-600 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer">Convert Direct ($0)</button>
-                              <button type="button" onClick={() => openContractConfirm(job.title, eng, 'wrap_up_assignment')} className="px-2 py-1 rounded bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-700 cursor-pointer">Wrap Up</button>
+                              <button type="button" onClick={() => openContractConfirm(job.title, eng, 'wrap_up_assignment')} className="px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300 cursor-pointer">Wrap Up</button>
                             </div>
                           )}
                           {(eng.status === 'converted_direct' || eng.status === 'ended' || eng.equipmentReturnStatus === 'return_requested' || eng.equipmentReturnStatus === 'returned') && (
                             <div className="flex flex-wrap items-center gap-1.5">
                               {eng.equipmentReturnStatus === 'return_requested' && (
-                                <span className="rounded bg-amber-100 border border-amber-300 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900">📦 Hardware Return Pending</span>
+                                <span className="rounded bg-amber-100 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-500/40 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900 dark:text-amber-200">📦 Hardware Return Pending</span>
                               )}
                               {eng.equipmentReturnStatus === 'returned' && (
-                                <span className="rounded bg-emerald-100 border border-emerald-300 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">✓ Hardware Returned</span>
+                                <span className="rounded bg-emerald-100 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-500/40 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">✓ Hardware Returned</span>
                               )}
                               {eng.status === 'converted_direct' && (
-                                <button type="button" onClick={() => openContractConfirm(job.title, eng, 'wrap_up_assignment')} className="px-2 py-1 rounded bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-700 cursor-pointer">Wrap Up</button>
+                                <button type="button" onClick={() => openContractConfirm(job.title, eng, 'wrap_up_assignment')} className="px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300 cursor-pointer">Wrap Up</button>
                               )}
                               {eng.equipmentReturnStatus === 'return_requested' && (
-                                <button type="button" onClick={() => openContractConfirm(job.title, eng, 'mark_gear_returned')} className="px-2 py-1 rounded bg-amber-600 text-[11px] font-bold text-white hover:bg-amber-700 cursor-pointer">Confirm Gear Returned</button>
+                                <button type="button" onClick={() => openContractConfirm(job.title, eng, 'mark_gear_returned')} className="px-2 py-1 rounded bg-amber-600 text-[11px] font-bold text-white hover:bg-amber-500 cursor-pointer">Confirm Gear Returned</button>
                               )}
                               {eng.status === 'ended' && eng.equipmentReturnStatus !== 'return_requested' && eng.equipmentReturnStatus !== 'returned' && (
-                                <button type="button" onClick={() => openContractConfirm(job.title, eng, 'request_gear_return')} className="px-2 py-1 rounded bg-amber-50 border border-amber-300 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer">Request Gear Return</button>
+                                <button type="button" onClick={() => openContractConfirm(job.title, eng, 'request_gear_return')} className="px-2 py-1 rounded bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-500/40 text-[11px] font-bold text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/40 cursor-pointer">Request Gear Return</button>
                               )}
                               {eng.status === 'ended' && (
-                                <button type="button" onClick={() => openContractConfirm(job.title, eng, 'reopen_assignment')} className="px-2 py-1 rounded bg-white border border-indigo-300 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer">Reopen W-2</button>
+                                <button type="button" onClick={() => openContractConfirm(job.title, eng, 'reopen_assignment')} className="px-2 py-1 rounded bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-500/40 text-[11px] font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 cursor-pointer">Reopen W-2</button>
                               )}
                             </div>
                           )}
@@ -717,36 +717,36 @@ export default function EmployerJobsTableClient({
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-xs">
                     <div className="flex flex-col gap-0.5">
                       {isJobPlaced(job) ? (
-                        <span className="inline-flex items-center gap-1.5 font-extrabold text-indigo-700">
-                          <span className="w-2 h-2 rounded-full bg-indigo-600"></span>
+                        <span className="inline-flex items-center gap-1.5 font-extrabold text-[#0077D4] dark:text-sky-400">
+                          <span className="w-2 h-2 rounded-full bg-[#0077D4] dark:bg-sky-400"></span>
                           {isJobConvertedDirect(job) ? 'Filled • Direct Hire' : 'Active Placement'}
                         </span>
                       ) : job.is_active ? (
-                        <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-700">
+                        <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-700 dark:text-emerald-400">
                           <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                           Active ({job.daysRemaining}d left)
                         </span>
                       ) : job.isPracticeDraft ? (
-                        <span className="inline-flex items-center gap-1.5 font-extrabold text-indigo-700">
-                          <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
+                        <span className="inline-flex items-center gap-1.5 font-extrabold text-[#0077D4] dark:text-sky-400">
+                          <span className="w-2 h-2 rounded-full bg-sky-500"></span>
                           Practice Draft
                         </span>
                       ) : job.isExpired ? (
-                        <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-700">
+                        <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-700 dark:text-amber-400">
                           <span className="w-2 h-2 rounded-full bg-amber-500"></span>
                           Expired (30d Limit)
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 font-bold text-slate-500">
-                          <span className="w-2 h-2 rounded-full bg-slate-400"></span>
+                        <span className="inline-flex items-center gap-1.5 font-bold text-slate-500 dark:text-slate-400">
+                          <span className="w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-500"></span>
                           Closed
                         </span>
                       )}
                       {job.is_active && (
-                        <span className={`text-[11px] font-semibold ${isExpiringSoon ? 'text-amber-700' : 'text-slate-400'}`}>
+                        <span className={`text-[11px] font-semibold ${isExpiringSoon ? 'text-amber-700 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}`}>
                           Closes {new Date(job.expiresAtIso).toLocaleDateString()}
                         </span>
                       )}
@@ -754,10 +754,10 @@ export default function EmployerJobsTableClient({
 
                     <Link
                       href="/dashboard/employer/applications"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 font-bold text-slate-800"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-slate-800 dark:text-slate-100 hover:border-sky-400 dark:hover:border-sky-500/50 transition-colors"
                     >
                       <span className="font-extrabold">{job.applicantCount}</span>
-                      <span className="text-slate-500">
+                      <span className="text-slate-500 dark:text-slate-400">
                         {job.applicantCount === 1 ? 'applicant' : 'applicants'}
                       </span>
                     </Link>
@@ -766,7 +766,7 @@ export default function EmployerJobsTableClient({
                   <div className="grid grid-cols-2 sm:flex items-center gap-2 pt-1">
                     <Link
                       href={`/dashboard/employer/roles/${job.id}/edit`}
-                      className="px-3 py-2 text-xs font-bold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 text-center"
+                      className="px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 text-center"
                     >
                       Edit Role
                     </Link>
@@ -774,8 +774,8 @@ export default function EmployerJobsTableClient({
                     {job.is_active && (
                       job.renewalCount >= job.maxRenewals ? (
                         <span
-                          title="Maximum of 2 consecutive renewals (90 days total) reached for this listing."
-                          className="w-full px-3 py-2 text-xs font-bold text-slate-400 bg-slate-100 border border-slate-300 rounded-xl text-center select-none cursor-not-allowed"
+                          title="Maximum of 2 consecutive renewals (90 days total) reached for this Protected Role."
+                          className="w-full px-3 py-2 text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl text-center select-none cursor-not-allowed"
                         >
                           🔒 Max 2 Renewals Used
                         </span>
@@ -783,14 +783,14 @@ export default function EmployerJobsTableClient({
                         <Link
                           href="/dashboard/employer/applications"
                           title="Please message or decline waiting applicants on this role before renewing."
-                          className="w-full px-3 py-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-300 rounded-xl text-center"
+                          className="w-full px-3 py-2 text-xs font-bold text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-500/30 rounded-xl text-center"
                         >
                           ⚡ Reply to {job.unactionedApplicantCount} Applicant{job.unactionedApplicantCount === 1 ? '' : 's'} to Renew
                         </Link>
                       ) : !job.inRenewalWindow ? (
                         <span
-                          title={`Renewals open during the final 5 days of a listing (Days 25–30). Opens in ${job.daysRemaining - 5} day(s).`}
-                          className="w-full px-3 py-2 text-xs font-bold text-slate-400 bg-slate-100 border border-slate-300 rounded-xl text-center select-none cursor-not-allowed"
+                          title={`Renewals open during the final 5 days of a Protected Role (Days 25–30). Opens in ${job.daysRemaining - 5} day(s).`}
+                          className="w-full px-3 py-2 text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl text-center select-none cursor-not-allowed"
                         >
                           🔒 Renews at ≤5d ({job.renewalCount}/{job.maxRenewals})
                         </span>
@@ -801,7 +801,7 @@ export default function EmployerJobsTableClient({
                           <input type="hidden" name="current_status" value="true" />
                           <SubmitButton
                             pendingText="Renewing..."
-                            className="w-full px-3 py-2 text-xs font-bold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 cursor-pointer"
+                            className="w-full px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
                           >
                             ↻ Renew +30d ({job.renewalCount}/{job.maxRenewals})
                           </SubmitButton>
@@ -824,15 +824,15 @@ export default function EmployerJobsTableClient({
                           <input type="hidden" name="action_type" value="close" />
                           <SubmitButton
                             pendingText="..."
-                            className="w-full px-3 py-2 text-xs font-bold text-slate-600 bg-white border border-slate-300 rounded-xl hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                            className="w-full px-3 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-300 cursor-pointer"
                           >
-                            Close Listing
+                            Close Role
                           </SubmitButton>
                         </>
                       ) : isPracticeMode ? (
                         <Link
                           href="/dashboard/employer/membership"
-                          className="block w-full text-center px-3 py-2 text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-300 rounded-xl hover:bg-indigo-100"
+                          className="block w-full text-center px-3 py-2 text-xs font-bold text-[#0077D4] dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-500/30 rounded-xl hover:bg-sky-100 dark:hover:bg-sky-900/50"
                         >
                           Activate Plan to Publish →
                         </Link>
@@ -840,7 +840,7 @@ export default function EmployerJobsTableClient({
                         <button
                           type="button"
                           onClick={() => openDraftPublishModal(job)}
-                          className="w-full px-3 py-2 text-xs font-extrabold text-white bg-slate-900 rounded-xl hover:bg-indigo-600 cursor-pointer"
+                          className="w-full px-3 py-2 text-xs font-extrabold text-white bg-[#0077D4] rounded-xl hover:bg-sky-600 cursor-pointer"
                         >
                           Publish Live (30d) →
                         </button>
@@ -849,7 +849,7 @@ export default function EmployerJobsTableClient({
                           <input type="hidden" name="action_type" value="renew" />
                           <SubmitButton
                             pendingText="Renewing..."
-                            className="w-full px-3 py-2 text-xs font-extrabold text-white bg-slate-900 rounded-xl hover:bg-indigo-600 cursor-pointer"
+                            className="w-full px-3 py-2 text-xs font-extrabold text-white bg-[#0077D4] rounded-xl hover:bg-sky-600 cursor-pointer"
                           >
                             ↻ Reopen (+30d)
                           </SubmitButton>
@@ -863,7 +863,7 @@ export default function EmployerJobsTableClient({
                       return blockReason ? (
                         <span
                           title={blockReason}
-                          className="px-2.5 py-1 text-[11px] font-bold text-slate-400 bg-slate-100 border border-slate-200 rounded-lg select-none cursor-not-allowed"
+                          className="px-2.5 py-1 text-[11px] font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg select-none cursor-not-allowed"
                         >
                           🔒 Delete Protected
                         </span>
@@ -871,7 +871,7 @@ export default function EmployerJobsTableClient({
                         <button
                           type="button"
                           onClick={() => openRoleDeleteConfirm(job)}
-                          className="px-2.5 py-1 text-[11px] font-bold text-rose-700 bg-white border border-rose-200 rounded-lg hover:bg-rose-50 hover:border-rose-300 transition-colors cursor-pointer"
+                          className="px-2.5 py-1 text-[11px] font-bold text-rose-700 dark:text-rose-300 bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-500/30 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:border-rose-300 dark:hover:border-rose-500/50 transition-colors cursor-pointer"
                         >
                           Delete Role
                         </button>
@@ -887,22 +887,22 @@ export default function EmployerJobsTableClient({
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-300">
-                  <th className="py-4 px-6 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <tr className="bg-slate-50 dark:bg-[#0b1220] border-b border-slate-200 dark:border-slate-800">
+                  <th className="py-4 px-6 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                     Role, Pay Band &amp; Details
                   </th>
-                  <th className="py-4 px-6 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  <th className="py-4 px-6 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                     Status &amp; 30-Day Window
                   </th>
-                  <th className="py-4 px-6 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                  <th className="py-4 px-6 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                     Applicants
                   </th>
-                  <th className="py-4 px-6 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">
+                  <th className="py-4 px-6 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-right">
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-300">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                 {filteredAndSortedJobs.map((job) => {
                   const isExpiringSoon =
                     job.is_active && !job.isExpired && job.daysRemaining <= 7
@@ -910,51 +910,51 @@ export default function EmployerJobsTableClient({
                   return (
                     <tr
                       key={job.id}
-                      className="hover:bg-slate-50/50 transition-colors"
+                      className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors"
                     >
                       <td className="py-4 px-6">
                         <div className="flex flex-wrap items-center gap-2.5">
-                          <p className="font-extrabold text-slate-900">
+                          <p className="font-extrabold text-slate-900 dark:text-white">
                             {job.title}
                           </p>
-                          <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-black">
+                          <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30 text-xs font-black">
                             {job.formattedPay}
                           </span>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-xs text-slate-500 font-medium">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium">
                           {job.industry && (
                             <>
-                              <span className="font-bold text-slate-700">
+                              <span className="font-bold text-slate-700 dark:text-slate-200">
                                 {job.industry}
                               </span>
-                              <span className="text-slate-300">•</span>
+                              <span className="text-slate-300 dark:text-slate-700">•</span>
                             </>
                           )}
-                          <span className="font-semibold text-slate-700 capitalize">
+                          <span className="font-semibold text-slate-700 dark:text-slate-200 capitalize">
                             {job.work_model}
                           </span>
                           {job.employmentType && (
                             <>
-                              <span className="text-slate-300">•</span>
+                              <span className="text-slate-300 dark:text-slate-700">•</span>
                               <span>{job.employmentType}</span>
                             </>
                           )}
                           {job.location && (
                             <>
-                              <span className="text-slate-300">•</span>
+                              <span className="text-slate-300 dark:text-slate-700">•</span>
                               <span>{job.location}</span>
                             </>
                           )}
-                          <span className="text-slate-300">•</span>
-                          <span className="text-slate-400">
+                          <span className="text-slate-300 dark:text-slate-700">•</span>
+                          <span className="text-slate-400 dark:text-slate-500">
                             Posted{' '}
                             {new Date(job.created_at).toLocaleDateString()}
                           </span>
                           {job.renewedAtIso && (
                             <>
-                              <span className="text-slate-300">•</span>
-                              <span className="text-indigo-600 font-semibold">
+                              <span className="text-slate-300 dark:text-slate-700">•</span>
+                              <span className="text-[#0077D4] dark:text-sky-400 font-semibold">
                                 Renewed{' '}
                                 {new Date(
                                   job.renewedAtIso
@@ -970,20 +970,20 @@ export default function EmployerJobsTableClient({
                               <span
                                 className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${
                                   (job.sponsoredUsed ?? 0) >= (job.sponsoredCap ?? 25)
-                                    ? 'bg-amber-50 border-amber-300 text-amber-900'
-                                    : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                                    ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-500/30 text-amber-900 dark:text-amber-200'
+                                    : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
                                 }`}
                               >
                                 🎟️ Sponsored Bridge IDs: {job.sponsoredUsed ?? 0}/{job.sponsoredCap ?? 25} • Ecosystem Pros: Unlimited ($0)
                               </span>
                             )}
                             {(getSeatsTotal(job) > 1 || getSeatsFilled(job) > 0) && (
-                              <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${getSeatsRemaining(job) === 0 ? 'bg-indigo-50 border-indigo-200 text-indigo-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'}`}>
+                              <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${getSeatsRemaining(job) === 0 ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-200 dark:border-sky-500/30 text-sky-800 dark:text-sky-300' : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300'}`}>
                                 👥 {getSeatsFilled(job)}/{getSeatsTotal(job)} Filled{getSeatsTotal(job) > 1 && getSeatsRemaining(job) > 0 ? ` • ${getSeatsRemaining(job)} Open` : ''}
                               </span>
                             )}
                             {job.eorContractTrack && job.eorContractTrack !== 'none' && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-bold text-indigo-800">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-500/30 px-2 py-0.5 text-[11px] font-bold text-sky-800 dark:text-sky-300">
                                 🛡️{' '}
                                 {job.eorContractTrack === 'fixed_term_w2'
                                   ? `${job.eorDurationMonths || 6}-Mo Fixed-Term W-2`
@@ -997,7 +997,7 @@ export default function EmployerJobsTableClient({
                             {job.equipmentPolicy && job.equipmentPolicy !== 'No Equipment Needed / Not Applicable' && (
                               <span
                                 title={job.equipmentNotes || job.equipmentPolicy}
-                                className="inline-flex items-center gap-1 rounded-md bg-slate-100 border border-slate-300 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                                className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                                 💻 {job.equipmentPolicy.replace(' (Laptop / Security Key)', '').replace(' (Virtual Desktop & Passkey Only)', '').replace('Request EOR Managed Laptop Add-On', 'Request Managed Laptop Add-On')}
                               </span>
                             )}
@@ -1005,14 +1005,14 @@ export default function EmployerJobsTableClient({
                         )}
 
                         {job.eorContractTrack && job.eorContractTrack !== 'none' && (!job.w2Engagements || job.w2Engagements.length === 0) && (
-                          <div className="mt-2 rounded-lg border border-indigo-200/80 bg-indigo-50/40 px-3 py-1.5 text-[11px] flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-semibold text-slate-600">
-                              <strong className="text-indigo-900">W-2 Lifecycle Controls Ready:</strong> Unlocks here once a W-2 offer is accepted.
+                          <div className="mt-2 rounded-lg border border-sky-200/80 dark:border-sky-500/30 bg-sky-50/40 dark:bg-sky-950/30 px-3 py-1.5 text-[11px] flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-slate-600 dark:text-slate-300">
+                              <strong className="text-sky-900 dark:text-sky-200">W-2 Lifecycle Controls Ready:</strong> Unlocks here once a W-2 offer is accepted.
                             </span>
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-400">Extend Term</span>
-                              <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-400">Convert Direct ($0)</span>
-                              <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-400">Wrap Up &amp; Gear</span>
+                              <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-400 dark:text-slate-500">Extend Term</span>
+                              <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-400 dark:text-slate-500">Convert Direct ($0)</span>
+                              <span className="px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-400 dark:text-slate-500">Wrap Up &amp; Gear</span>
                             </div>
                           </div>
                         )}
@@ -1022,14 +1022,14 @@ export default function EmployerJobsTableClient({
                             {job.w2Engagements.map((eng) => (
                               <div
                                 key={eng.applicationId}
-                                className="rounded-lg border border-indigo-200 bg-indigo-50/50 px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2"
+                                className="rounded-lg border border-sky-200 dark:border-sky-500/30 bg-sky-50/50 dark:bg-sky-950/30 px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2"
                               >
                                 <div className="space-y-0.5">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-extrabold text-indigo-950">
+                                    <span className="font-extrabold text-sky-950 dark:text-white">
                                       {eng.professionalLabel}
                                     </span>
-                                    <span className="rounded bg-white border border-indigo-200 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                                    <span className="rounded bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-500/30 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
                                       {eng.status === 'proposed'
                                         ? 'Offer Pending Review'
                                         : eng.status === 'converted_direct'
@@ -1039,17 +1039,17 @@ export default function EmployerJobsTableClient({
                                         : `Active W-2${eng.extensionCount > 0 ? ` (+${eng.extensionCount * Math.max(1, Number(eng.durationMonths) || 3)}mo Ext)` : ''}`}
                                     </span>
                                     {eng.equipmentReturnStatus === 'return_requested' && (
-                                      <span className="rounded bg-amber-100 border border-amber-300 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900">
+                                      <span className="rounded bg-amber-100 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-500/40 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-900 dark:text-amber-200">
                                         📦 Hardware Return Pending
                                       </span>
                                     )}
                                     {eng.equipmentReturnStatus === 'returned' && (
-                                      <span className="rounded bg-emerald-100 border border-emerald-300 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                                      <span className="rounded bg-emerald-100 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-500/40 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
                                         ✓ Hardware Returned
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-[11px] text-slate-600">
+                                  <p className="text-[11px] text-slate-600 dark:text-slate-300">
                                     ${eng.hourlyPayRate.toFixed(2)}/hr W-2 (${eng.employerBillRate.toFixed(2)}/hr bill) · Start {eng.targetStartDate}
                                   </p>
                                 </div>
@@ -1060,7 +1060,7 @@ export default function EmployerJobsTableClient({
                                       <button
                                         type="button"
                                         onClick={() => openContractConfirm(job.title, eng, 'extend_90d')}
-                                        className="px-2.5 py-1 rounded-md bg-white border border-indigo-300 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+                                        className="px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-500/40 text-[11px] font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 cursor-pointer"
                                       >
                                         Extend +{Math.max(1, Number(eng.durationMonths) || 3)}mo
                                       </button>
@@ -1074,7 +1074,7 @@ export default function EmployerJobsTableClient({
                                       <button
                                         type="button"
                                         onClick={() => openContractConfirm(job.title, eng, 'wrap_up_assignment')}
-                                        className="px-2.5 py-1 rounded-md bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 cursor-pointer"
+                                        className="px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300 hover:border-rose-300 dark:hover:border-rose-500/40 cursor-pointer"
                                       >
                                         Wrap Up
                                       </button>
@@ -1084,7 +1084,7 @@ export default function EmployerJobsTableClient({
                                     <button
                                       type="button"
                                       onClick={() => openContractConfirm(job.title, eng, 'wrap_up_assignment')}
-                                      className="px-2.5 py-1 rounded-md bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 cursor-pointer"
+                                      className="px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300 hover:border-rose-300 dark:hover:border-rose-500/40 cursor-pointer"
                                     >
                                       Wrap Up
                                     </button>
@@ -1093,7 +1093,7 @@ export default function EmployerJobsTableClient({
                                     <button
                                       type="button"
                                       onClick={() => openContractConfirm(job.title, eng, 'mark_gear_returned')}
-                                      className="px-2.5 py-1 rounded-md bg-amber-600 text-[11px] font-bold text-white hover:bg-amber-700 cursor-pointer"
+                                      className="px-2.5 py-1 rounded-md bg-amber-600 text-[11px] font-bold text-white hover:bg-amber-500 cursor-pointer"
                                     >
                                       Confirm Gear Returned
                                     </button>
@@ -1102,7 +1102,7 @@ export default function EmployerJobsTableClient({
                                     <button
                                       type="button"
                                       onClick={() => openContractConfirm(job.title, eng, 'request_gear_return')}
-                                      className="px-2.5 py-1 rounded-md bg-amber-50 border border-amber-300 text-[11px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                                      className="px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-500/40 text-[11px] font-bold text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/40 cursor-pointer"
                                     >
                                       Request Gear Return
                                     </button>
@@ -1111,7 +1111,7 @@ export default function EmployerJobsTableClient({
                                     <button
                                       type="button"
                                       onClick={() => openContractConfirm(job.title, eng, 'reopen_assignment')}
-                                      className="px-2.5 py-1 rounded-md bg-white border border-indigo-300 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+                                      className="px-2.5 py-1 rounded-md bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-500/40 text-[11px] font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 cursor-pointer"
                                     >
                                       Reopen W-2
                                     </button>
@@ -1126,46 +1126,46 @@ export default function EmployerJobsTableClient({
                       <td className="py-4 px-6">
                         <div className="flex flex-col items-start gap-1">
                           {isJobPlaced(job) ? (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-700">
-                              <span className="w-2 h-2 rounded-full bg-indigo-600"></span>
+                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0077D4] dark:text-sky-400">
+                              <span className="w-2 h-2 rounded-full bg-[#0077D4] dark:bg-sky-400"></span>
                               {isJobConvertedDirect(job) ? 'Filled • Direct Hire' : 'Active Placement'}
                             </span>
                           ) : job.is_active ? (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-400">
                               <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                               Active
                             </span>
                           ) : job.isPracticeDraft ? (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-indigo-700">
-                              <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
+                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0077D4] dark:text-sky-400">
+                              <span className="w-2 h-2 rounded-full bg-sky-500"></span>
                               Practice Draft
                             </span>
                           ) : job.isExpired ? (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-700">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-700 dark:text-amber-400">
                               <span className="w-2 h-2 rounded-full bg-amber-500"></span>
                               Expired (30d Limit)
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500">
-                              <span className="w-2 h-2 rounded-full bg-slate-400"></span>
+                            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
+                              <span className="w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-500"></span>
                               Closed
                             </span>
                           )}
 
                           {isJobPlaced(job) ? (
-                            <span className="text-[11px] text-indigo-700 font-semibold">
+                            <span className="text-[11px] text-[#0077D4] dark:text-sky-300 font-semibold">
                               {isJobConvertedDirect(job)
                                 ? 'Converted to direct full-time W-2 hire'
                                 : job.is_active
-                                ? `Active W-2 engagement • Listing open (${job.daysRemaining}d left)`
+                                ? `Active W-2 engagement • Role open (${job.daysRemaining}d left)`
                                 : 'Active W-2 contract engagement in progress'}
                             </span>
                           ) : job.is_active ? (
                             <span
                               className={`text-[11px] font-semibold ${
                                 isExpiringSoon
-                                  ? 'text-amber-700'
-                                  : 'text-slate-400'
+                                  ? 'text-amber-700 dark:text-amber-400'
+                                  : 'text-slate-500 dark:text-slate-400'
                               }`}
                             >
                               Closes in {job.daysRemaining}{' '}
@@ -1173,11 +1173,11 @@ export default function EmployerJobsTableClient({
                               {new Date(job.expiresAtIso).toLocaleDateString()})
                             </span>
                           ) : job.isPracticeDraft ? (
-                            <span className="text-[11px] text-indigo-600 font-semibold">
-                              {isPracticeMode ? 'Activate Base Membership to publish live' : 'Select a Protected Role Pass to publish live'}
+                            <span className="text-[11px] text-[#0077D4] dark:text-sky-300 font-semibold">
+                              {isPracticeMode ? 'Activate Base Membership to publish live' : 'Publish live using an available Protected Role slot'}
                             </span>
                           ) : (
-                            <span className="text-[11px] text-slate-400 font-medium">
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                               Reopen to accept new applications
                             </span>
                           )}
@@ -1187,13 +1187,13 @@ export default function EmployerJobsTableClient({
                       <td className="py-4 px-6">
                         <Link
                           href="/dashboard/employer/applications"
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-slate-100 transition-colors"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                           title="View inbound applicants"
                         >
-                          <span className="font-extrabold text-slate-800 text-sm">
+                          <span className="font-extrabold text-slate-800 dark:text-white text-sm">
                             {job.applicantCount}
                           </span>
-                          <span className="text-xs text-slate-400 font-medium">
+                          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                             {job.applicantCount === 1
                               ? 'applicant'
                               : 'applicants'}
@@ -1205,7 +1205,7 @@ export default function EmployerJobsTableClient({
                         <div className="flex flex-wrap items-center justify-end gap-2">
                           <Link
                             href={`/dashboard/employer/roles/${job.id}/edit`}
-                            className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 hover:text-indigo-600 transition-colors"
+                            className="px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-[#0077D4] dark:hover:text-sky-300 transition-colors"
                           >
                             Edit
                           </Link>
@@ -1213,8 +1213,8 @@ export default function EmployerJobsTableClient({
                           {job.is_active && (
                             job.renewalCount >= job.maxRenewals ? (
                               <span
-                                title="Maximum of 2 consecutive renewals (90 days total) reached for this listing."
-                                className="px-3 py-1.5 text-xs font-bold text-slate-400 bg-slate-100 border border-slate-300 rounded-lg select-none cursor-not-allowed"
+                                title="Maximum of 2 consecutive renewals (90 days total) reached for this Protected Role."
+                                className="px-3 py-1.5 text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg select-none cursor-not-allowed"
                               >
                                 🔒 Max 2 Renewals Used
                               </span>
@@ -1222,14 +1222,14 @@ export default function EmployerJobsTableClient({
                               <Link
                                 href="/dashboard/employer/applications"
                                 title="Please message or decline waiting applicants on this role before renewing."
-                                className="px-3 py-1.5 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-300 rounded-lg hover:bg-amber-100 transition-colors"
+                                className="px-3 py-1.5 text-xs font-bold text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-500/30 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors"
                               >
                                 ⚡ Reply to {job.unactionedApplicantCount} Applicant{job.unactionedApplicantCount === 1 ? '' : 's'} to Renew
                               </Link>
                             ) : !job.inRenewalWindow ? (
                               <span
-                                title={`Renewals open during the final 5 days of a listing (Days 25–30). Opens in ${job.daysRemaining - 5} day(s).`}
-                                className="px-3 py-1.5 text-xs font-bold text-slate-400 bg-slate-100 border border-slate-300 rounded-lg select-none cursor-not-allowed"
+                                title={`Renewals open during the final 5 days of a Protected Role (Days 25–30). Opens in ${job.daysRemaining - 5} day(s).`}
+                                className="px-3 py-1.5 text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg select-none cursor-not-allowed"
                               >
                                 🔒 Renews at ≤5d
                               </span>
@@ -1252,7 +1252,7 @@ export default function EmployerJobsTableClient({
                                 />
                                 <SubmitButton
                                   pendingText="Renewing..."
-                                  className="px-3 py-1.5 text-xs font-bold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+                                  className="px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                                 >
                                   ↻ Renew +30d ({job.renewalCount}/{job.maxRenewals})
                                 </SubmitButton>
@@ -1277,7 +1277,7 @@ export default function EmployerJobsTableClient({
                                 />
                                 <SubmitButton
                                   pendingText="..."
-                                  className="px-3 py-1.5 text-xs font-bold text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 transition-colors cursor-pointer"
+                                  className="px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-300 hover:border-rose-300 dark:hover:border-rose-500/40 transition-colors cursor-pointer"
                                 >
                                   Close
                                 </SubmitButton>
@@ -1285,7 +1285,7 @@ export default function EmployerJobsTableClient({
                             ) : isPracticeMode ? (
                               <Link
                                 href="/dashboard/employer/membership"
-                                className="px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-300 rounded-lg hover:bg-indigo-100 transition-colors"
+                                className="px-3 py-1.5 text-xs font-bold text-[#0077D4] dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-500/30 rounded-lg hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors"
                               >
                                 Activate Plan to Publish →
                               </Link>
@@ -1293,14 +1293,14 @@ export default function EmployerJobsTableClient({
                               <button
                                 type="button"
                                 onClick={() => openDraftPublishModal(job)}
-                                className="px-3 py-1.5 text-xs font-extrabold text-white bg-slate-900 rounded-lg hover:bg-indigo-600 transition-colors cursor-pointer"
+                                className="px-3 py-1.5 text-xs font-extrabold text-white bg-[#0077D4] rounded-lg hover:bg-sky-600 transition-colors cursor-pointer"
                               >
                                 Publish Live (30d) →
                               </button>
                             ) : job.renewalCount >= job.maxRenewals ? (
                               <span
                                 title="This role has already used its maximum 2 renewals (90 days total)."
-                                className="px-3 py-1.5 text-xs font-bold text-slate-400 bg-slate-100 border border-slate-300 rounded-lg select-none cursor-not-allowed"
+                                className="px-3 py-1.5 text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg select-none cursor-not-allowed"
                               >
                                 🔒 Max 2 Renewals Reached
                               </span>
@@ -1308,7 +1308,7 @@ export default function EmployerJobsTableClient({
                               <Link
                                 href="/dashboard/employer/applications"
                                 title="Please message or decline waiting applicants on this role before reopening."
-                                className="px-3 py-1.5 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-300 rounded-lg hover:bg-amber-100 transition-colors"
+                                className="px-3 py-1.5 text-xs font-bold text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-500/30 rounded-lg hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors"
                               >
                                 ⚡ Reply to {job.unactionedApplicantCount} Applicant{job.unactionedApplicantCount === 1 ? '' : 's'} to Reopen
                               </Link>
@@ -1318,7 +1318,7 @@ export default function EmployerJobsTableClient({
                                 disabled={buyingPassId !== null}
                                 onClick={handleBuyExtraSlotFromJobs}
                                 title="All included plan slots are active. Add a $199 Extra Protected Role Slot or close another active role to reopen."
-                                className="px-3 py-1.5 text-xs font-extrabold text-indigo-800 bg-indigo-50 border border-indigo-300 rounded-lg hover:bg-indigo-100 transition-colors cursor-pointer disabled:opacity-50"
+                                className="px-3 py-1.5 text-xs font-extrabold text-[#0077D4] dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-500/30 rounded-lg hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors cursor-pointer disabled:opacity-50"
                               >
                                 {buyingPassId ? 'Opening...' : '+ Add Extra Slot ($199) to Reopen'}
                               </button>
@@ -1331,7 +1331,7 @@ export default function EmployerJobsTableClient({
                                 />
                                 <SubmitButton
                                   pendingText={job.isPracticeDraft ? 'Publishing...' : 'Renewing...'}
-                                  className="px-3 py-1.5 text-xs font-extrabold text-white bg-slate-900 rounded-lg hover:bg-indigo-600 transition-colors cursor-pointer"
+                                  className="px-3 py-1.5 text-xs font-extrabold text-white bg-[#0077D4] rounded-lg hover:bg-sky-600 transition-colors cursor-pointer"
                                 >
                                   {job.isPracticeDraft ? 'Publish Live (30d)' : `↻ Reopen (+30d • ${job.renewalCount}/${job.maxRenewals})`}
                                 </SubmitButton>
@@ -1343,7 +1343,7 @@ export default function EmployerJobsTableClient({
                             return blockReason ? (
                               <span
                                 title={blockReason}
-                                className="px-2.5 py-1.5 text-xs font-bold text-slate-400 bg-slate-100 border border-slate-200 rounded-lg select-none cursor-not-allowed"
+                                className="px-2.5 py-1.5 text-xs font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg select-none cursor-not-allowed"
                               >
                                 🔒 Delete
                               </span>
@@ -1351,8 +1351,8 @@ export default function EmployerJobsTableClient({
                               <button
                                 type="button"
                                 onClick={() => openRoleDeleteConfirm(job)}
-                                title="Permanently delete this role listing"
-                                className="px-2.5 py-1.5 text-xs font-bold text-rose-700 bg-white border border-rose-200 rounded-lg hover:bg-rose-50 hover:border-rose-300 transition-colors cursor-pointer"
+                                title="Permanently delete this Protected Role"
+                                className="px-2.5 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300 bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-500/30 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:border-rose-300 dark:hover:border-rose-500/50 transition-colors cursor-pointer"
                               >
                                 Delete
                               </button>
@@ -1370,22 +1370,22 @@ export default function EmployerJobsTableClient({
       )}
 
       {pendingContractConfirm && manageActiveW2Engagement && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white border-2 border-slate-300 shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${
                   pendingContractConfirm.action === 'convert_direct'
-                    ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                    ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-500/40'
                     : pendingContractConfirm.action === 'wrap_up_assignment'
-                    ? 'bg-rose-100 text-rose-900 border border-rose-300'
+                    ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200 border border-rose-300 dark:border-rose-500/40'
                     : pendingContractConfirm.action === 'mark_gear_returned' || pendingContractConfirm.action === 'request_gear_return'
-                    ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                    : 'bg-indigo-100 text-indigo-900 border border-indigo-300'
+                    ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-500/40'
+                    : 'bg-sky-100 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200 border border-sky-300 dark:border-sky-500/40'
               }`}>
                 Contract Action Safeguard
               </span>
-              <h3 className="text-base font-black text-slate-900">
+              <h3 className="text-base font-black text-slate-900 dark:text-white">
                 {pendingContractConfirm.action === 'extend_90d'
                   ? `Confirm +${Math.max(1, Number(pendingContractConfirm.eng.durationMonths) || 3)}-Month W-2 Contract Extension`
                   : pendingContractConfirm.action === 'convert_direct'
@@ -1405,25 +1405,25 @@ export default function EmployerJobsTableClient({
                   setPendingContractConfirm(null)
                   setConfirmIntentChecked(false)
                 }}
-                className="text-slate-400 hover:text-slate-700 text-sm font-black cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-sm font-black cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs space-y-1.5">
-              <p className="text-slate-700">
-                <strong className="text-slate-900">Role:</strong> {pendingContractConfirm.jobTitle}
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 text-xs space-y-1.5">
+              <p className="text-slate-700 dark:text-slate-300">
+                <strong className="text-slate-900 dark:text-white">Role:</strong> {pendingContractConfirm.jobTitle}
               </p>
-              <p className="text-slate-700">
-                <strong className="text-slate-900">Professional:</strong> {pendingContractConfirm.eng.professionalLabel}
+              <p className="text-slate-700 dark:text-slate-300">
+                <strong className="text-slate-900 dark:text-white">Professional:</strong> {pendingContractConfirm.eng.professionalLabel}
               </p>
-              <p className="text-slate-700">
-                <strong className="text-slate-900">Locked W-2 Rate:</strong> ${pendingContractConfirm.eng.hourlyPayRate.toFixed(2)}/hr W-2 (${pendingContractConfirm.eng.employerBillRate.toFixed(2)}/hr all-in bill)
+              <p className="text-slate-700 dark:text-slate-300">
+                <strong className="text-slate-900 dark:text-white">Locked W-2 Rate:</strong> ${pendingContractConfirm.eng.hourlyPayRate.toFixed(2)}/hr W-2 (${pendingContractConfirm.eng.employerBillRate.toFixed(2)}/hr all-in bill)
               </p>
             </div>
 
-            <p className="text-xs text-slate-700 leading-relaxed">
+            <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
               {pendingContractConfirm.action === 'extend_90d'
                 ? `This extends the active W-2 engagement by an additional ${Math.max(1, Number(pendingContractConfirm.eng.durationMonths) || 3)} ${Math.max(1, Number(pendingContractConfirm.eng.durationMonths) || 3) === 1 ? 'month' : 'months'} through W-2 Payroll at the current hourly rate. Do not choose this option if you meant to convert this Professional to your direct W-2 payroll.`
                 : pendingContractConfirm.action === 'convert_direct'
@@ -1437,14 +1437,14 @@ export default function EmployerJobsTableClient({
                 : 'This records verified receipt of all company-shipped or managed hardware and closes open asset-return tracking for this assignment.'}
             </p>
 
-            <label className="flex items-start gap-2.5 rounded-xl border-2 border-indigo-200 bg-indigo-50/50 p-3 cursor-pointer select-none">
+            <label className="flex items-start gap-2.5 rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50/50 dark:bg-sky-950/35 p-3 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={confirmIntentChecked}
                 onChange={(e) => setConfirmIntentChecked(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                className="mt-0.5 h-4 w-4 rounded border-slate-400 dark:border-slate-600 text-[#0077D4] focus:ring-sky-500 cursor-pointer"
               />
-              <span className="text-xs font-bold text-slate-900 leading-snug">
+              <span className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">
                 {pendingContractConfirm.action === 'extend_90d'
                   ? `I confirm I intend to extend ${pendingContractConfirm.eng.professionalLabel}'s W-2 contract by +${Math.max(1, Number(pendingContractConfirm.eng.durationMonths) || 3)} ${Math.max(1, Number(pendingContractConfirm.eng.durationMonths) || 3) === 1 ? 'month' : 'months'} (not convert or end the assignment).`
                   : pendingContractConfirm.action === 'convert_direct'
@@ -1466,7 +1466,7 @@ export default function EmployerJobsTableClient({
                   setPendingContractConfirm(null)
                   setConfirmIntentChecked(false)
                 }}
-                className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
               >
                 Cancel
               </button>
@@ -1488,8 +1488,8 @@ export default function EmployerJobsTableClient({
                         : pendingContractConfirm.action === 'wrap_up_assignment'
                         ? 'bg-rose-600 hover:bg-rose-700'
                         : pendingContractConfirm.action === 'mark_gear_returned' || pendingContractConfirm.action === 'request_gear_return'
-                        ? 'bg-amber-600 hover:bg-amber-700'
-                        : 'bg-indigo-600 hover:bg-indigo-700'
+                        ? 'bg-amber-600 hover:bg-amber-500'
+                        : 'bg-[#0077D4] hover:bg-sky-600'
                     }`}
                   >
                     {pendingContractConfirm.action === 'extend_90d'
@@ -1509,7 +1509,7 @@ export default function EmployerJobsTableClient({
                 <button
                   type="button"
                   disabled
-                  className="px-4 py-2 rounded-xl bg-slate-200 text-xs font-extrabold text-slate-400 cursor-not-allowed"
+                  className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-extrabold text-slate-400 dark:text-slate-500 cursor-not-allowed"
                 >
                   Check Box Above to Confirm
                 </button>
@@ -1520,42 +1520,42 @@ export default function EmployerJobsTableClient({
       )}
 
       {pendingRoleDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white border-2 border-slate-300 shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-6 space-y-4">
             <div className="space-y-1">
-              <span className="inline-flex items-center rounded-md bg-rose-50 border border-rose-200 px-2 py-0.5 text-[11px] font-extrabold text-rose-800">
+              <span className="inline-flex items-center rounded-md bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/40 px-2 py-0.5 text-[11px] font-extrabold text-rose-800 dark:text-rose-200">
                 Permanent Role Cleanup
               </span>
-              <h3 className="text-lg font-extrabold text-slate-900">
-                Delete Role Listing?
+              <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+                Delete Protected Role?
               </h3>
-              <p className="text-xs text-slate-600">
-                <strong className="text-slate-900">{pendingRoleDelete.title}</strong>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                <strong className="text-slate-900 dark:text-white">{pendingRoleDelete.title}</strong>
                 {pendingRoleDelete.applicantCount > 0
                   ? ` · ${pendingRoleDelete.applicantCount} archived application record${pendingRoleDelete.applicantCount === 1 ? '' : 's'}`
                   : ' · 0 inbound applications'}
               </p>
             </div>
 
-            <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3 text-xs text-slate-700 space-y-1.5">
+            <div className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-950/35 p-3 text-xs text-slate-700 dark:text-slate-200 space-y-1.5">
               <p>
-                Deleting this role permanently removes it from your Job Management table, automatically retires any open Employer Talent Shield links tied to it, and clears its archived application threads.
+                Deleting this Protected Role permanently removes it from your Protected Roles table, automatically retires any open Verified Hiring Bridge links tied to it, and clears its archived application threads.
               </p>
               {pendingRoleDelete.is_active && (
-                <p className="font-semibold text-rose-900">
+                <p className="font-semibold text-rose-900 dark:text-rose-200">
                   Note: If you just want to pause new applications while keeping history, click Cancel and use Close instead.
                 </p>
               )}
             </div>
 
-            <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 cursor-pointer select-none">
+            <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-3 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={confirmRoleDeleteChecked}
                 onChange={(e) => setConfirmRoleDeleteChecked(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-rose-600 focus:ring-rose-500"
               />
-              <span className="text-xs font-semibold text-slate-800">
+              <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                 I confirm I want to permanently delete {pendingRoleDelete.title} and retire any linked invite tokens.
               </span>
             </label>
@@ -1567,7 +1567,7 @@ export default function EmployerJobsTableClient({
                   setPendingRoleDelete(null)
                   setConfirmRoleDeleteChecked(false)
                 }}
-                className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer">
                 Cancel
               </button>
               {confirmRoleDeleteChecked ? (
@@ -1592,7 +1592,7 @@ export default function EmployerJobsTableClient({
                 <button
                   type="button"
                   disabled
-                  className="px-4 py-2 rounded-xl bg-slate-200 text-xs font-extrabold text-slate-400 cursor-not-allowed"
+                  className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-extrabold text-slate-400 dark:text-slate-500 cursor-not-allowed"
                 >
                   Check Box Above to Confirm
                 </button>
@@ -1607,61 +1607,61 @@ export default function EmployerJobsTableClient({
         const overflowNeeded = Math.max(0, neededDraftSlots - remainingPlanSlots)
         const shortfall = Math.max(0, overflowNeeded - effectivePasses.totalPasses)
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-            <div className="w-full max-w-lg rounded-2xl bg-white border-2 border-slate-300 shadow-2xl p-6 space-y-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+            <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-6 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-indigo-100 text-indigo-900 border border-indigo-300">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-sky-100 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200 border border-sky-300 dark:border-sky-500/40">
                     Publish Protected Role Draft
                   </span>
-                  <h3 className="text-base font-black text-slate-900">
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">
                     Publish {pendingDraftPublish.title} Live (30 Days)
                   </h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Verified Ecosystem Professionals apply unlimited at $0, and external Verified Hiring Bridge applicants verify free up to your role's sponsored cap.
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Verified Ecosystem Professionals apply unlimited at $0, and external Verified Hiring Bridge applicants verify free up to your role&apos;s sponsored cap.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setPendingDraftPublish(null)}
-                  className="text-slate-400 hover:text-slate-700 text-sm font-black cursor-pointer"
+                  className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-sm font-black cursor-pointer"
                 >
                   ✕
                 </button>
               </div>
 
               {overflowNeeded === 0 ? (
-                <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 p-3.5 text-xs text-emerald-950 font-semibold leading-relaxed">
+                <div className="rounded-xl border border-emerald-300 dark:border-emerald-500/40 bg-emerald-50/80 dark:bg-emerald-950/40 p-3.5 text-xs text-emerald-950 dark:text-emerald-200 font-semibold leading-relaxed">
                   ✓ <strong>Covered by Your Plan ($0 Extra):</strong> Uses {neededDraftSlots} of your {remainingPlanSlots} open included plan {remainingPlanSlots === 1 ? 'slot' : 'slots'}.
                 </div>
               ) : shortfall === 0 ? (
-                <div className="rounded-xl border border-indigo-300 bg-indigo-50/80 p-3.5 text-xs text-indigo-950 font-semibold leading-relaxed">
+                <div className="rounded-xl border border-sky-300 dark:border-sky-500/40 bg-sky-50/80 dark:bg-sky-950/40 p-3.5 text-xs text-sky-950 dark:text-sky-200 font-semibold leading-relaxed">
                   ★ <strong>Uses {overflowNeeded} Banked Extra Protected Role {overflowNeeded === 1 ? 'Slot' : 'Slots'}:</strong> You currently have {effectivePasses.totalPasses} banked overflow {effectivePasses.totalPasses === 1 ? 'slot' : 'slots'} available.
                 </div>
               ) : (
-                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 space-y-2.5">
-                  <p className="text-xs font-extrabold text-amber-950">
+                <div className="rounded-xl border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 p-3.5 space-y-2.5">
+                  <p className="text-xs font-extrabold text-amber-950 dark:text-amber-200">
                     All {maxActiveJobs} Included Plan Slots Are Currently Active
                   </p>
-                  <p className="text-xs text-amber-900 leading-relaxed">
+                  <p className="text-xs text-amber-900 dark:text-amber-300 leading-relaxed">
                     Close an active role to free a plan slot, or add {shortfall === 1 ? '1 Extra Protected Role Slot ($199)' : `${shortfall} Extra Protected Role Slots ($199 each)`} below to publish this draft immediately.
                   </p>
                   <button
                     type="button"
                     disabled={buyingPassId !== null}
                     onClick={handleBuyExtraSlotFromJobs}
-                    className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                    className="px-3.5 py-2 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
                   >
                     {buyingPassId ? 'Opening Checkout...' : '+ Add Extra Role Slot ($199) →'}
                   </button>
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setPendingDraftPublish(null)}
-                  className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1677,7 +1677,7 @@ export default function EmployerJobsTableClient({
                     <input type="hidden" name="current_status" value="false" />
                     <SubmitButton
                       pendingText="Publishing..."
-                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-extrabold text-white cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-xs font-extrabold text-white cursor-pointer"
                     >
                       Publish Live for 30 Days →
                     </SubmitButton>
@@ -1686,7 +1686,7 @@ export default function EmployerJobsTableClient({
                   <button
                     type="button"
                     disabled
-                    className="px-4 py-2 rounded-xl bg-slate-200 text-xs font-extrabold text-slate-400 cursor-not-allowed"
+                    className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-extrabold text-slate-400 dark:text-slate-500 cursor-not-allowed"
                   >
                     Add Extra Role Slot ($199) Above
                   </button>

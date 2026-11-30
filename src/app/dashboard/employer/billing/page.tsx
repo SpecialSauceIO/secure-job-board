@@ -330,12 +330,12 @@ export default function EmployerBillingPage() {
   return (
     <div className="max-w-6xl mx-auto py-3 space-y-8">
       {/* Clean Page Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-300">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
             Membership &amp; Plan Settings
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Base Memberships include 2, 5, or 15 Active Protected Roles (+$199 Extra Protected Role Slots anytime), unlimited $0 applications from verified Ecosystem Professionals, sponsored external Bridge verifications, and auto-refunded declined invites.
           </p>
         </div>
@@ -345,19 +345,19 @@ export default function EmployerBillingPage() {
             type="button"
             onClick={handleOpenEmployerPortal}
             disabled={isProcessing}
-            className="px-4 py-2.5 rounded-xl border-2 border-indigo-200 bg-indigo-50/80 text-indigo-950 text-xs font-extrabold hover:bg-indigo-100 transition-colors cursor-pointer disabled:opacity-50"
+            className="px-4 py-2.5 rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50/80 dark:bg-sky-950/40 text-sky-950 dark:text-sky-200 text-xs font-extrabold hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors cursor-pointer disabled:opacity-50"
           >
             {processingTarget === 'portal' ? 'Opening Stripe...' : 'Invoices & Payment Portal ↗'}
           </button>
           <Link
             href="/dashboard/employer/organization"
-            className="px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 text-xs font-extrabold hover:bg-slate-50 transition-colors"
+            className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-extrabold hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-sky-400 dark:hover:border-sky-500/50 transition-colors"
           >
             Company &amp; Team Settings
           </Link>
           <Link
             href="/dashboard/employer/search"
-            className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-indigo-600 transition-colors shadow-sm"
+            className="px-4 py-2.5 rounded-xl bg-[#0077D4] text-white text-xs font-extrabold hover:bg-sky-600 transition-colors shadow-sm"
           >
             Search Talent Pool →
           </Link>
@@ -366,14 +366,14 @@ export default function EmployerBillingPage() {
 
       {/* Plan Status & Credit Balances Banner */}
       {isLoading ? (
-        <div className="rounded-2xl bg-white border-2 border-slate-300 p-5 sm:p-8 text-center shadow-xs">
-          <div className="inline-block w-6 h-6 border-3 border-slate-300 border-t-indigo-600 rounded-full animate-spin mb-2" />
-          <p className="text-xs font-bold text-slate-500">
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-8 text-center shadow-xs">
+          <div className="inline-block w-6 h-6 border-3 border-slate-300 dark:border-slate-700 border-t-sky-500 rounded-full animate-spin mb-2" />
+          <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
             Loading plan and credit balances...
           </p>
         </div>
       ) : isOrgVerified ? (
-        <div className="rounded-2xl bg-slate-900 text-white p-4 sm:p-8 border-2 border-slate-300 shadow-sm space-y-6">
+        <div className="rounded-2xl bg-slate-900 dark:bg-[#0b1220] text-white p-4 sm:p-8 border border-slate-800 shadow-sm space-y-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-2xl">
               <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wider">
@@ -381,9 +381,12 @@ export default function EmployerBillingPage() {
                   ★ Permanent Base Ecosystem Membership
                 </span>
                 <span className="text-slate-600">•</span>
-                <span className="text-emerald-400">
-                  ✓ {orgData?.domain || 'Company Domain'} Verified
-                </span>
+                <Link
+                  href="/dashboard/employer/organization"
+                  className="text-emerald-400 hover:text-emerald-300 hover:underline transition-colors"
+                >
+                  ✓ {orgData?.domain || 'Company Domain'} Verified →
+                </Link>
               </div>
 
               <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
@@ -398,23 +401,26 @@ export default function EmployerBillingPage() {
             </div>
 
             {/* Live Account Balances */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 shrink-0 bg-slate-800/90 border border-slate-700 rounded-2xl p-4 text-center">
-              <div className="px-2">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 shrink-0 bg-slate-800/80 dark:bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 text-center">
+              <Link
+                href="/dashboard/employer/roles"
+                className="px-2 py-1 -my-1 rounded-xl hover:bg-slate-700/60 transition-colors"
+              >
                 <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
                   Active Roles
                 </span>
                 <span className="text-lg font-black text-white mt-0.5 block">
                   {maxActiveJobs < 1 ? '0 / 0' : `${activeJobsCount} / ${maxActiveJobs + rolePasses.totalPasses}`}
                 </span>
-                <span className="block text-[10px] font-bold text-slate-400">
-                  {maxActiveJobs < 1 ? 'Practice Mode' : `${maxActiveJobs} Plan + ${rolePasses.totalPasses} Extra`}
+                <span className="block text-[10px] font-bold text-sky-300">
+                  {maxActiveJobs < 1 ? 'Practice Mode →' : `${maxActiveJobs} Plan + ${rolePasses.totalPasses} Extra →`}
                 </span>
-              </div>
+              </Link>
               <div className="px-2 sm:border-l border-slate-700">
-                <span className="block text-[10px] font-extrabold uppercase tracking-wider text-indigo-300">
+                <span className="block text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
                   Extra Role Slots
                 </span>
-                <span className="text-lg font-black text-indigo-300 mt-0.5 block">
+                <span className="text-lg font-black text-sky-300 mt-0.5 block">
                   {rolePasses.totalPasses}
                 </span>
                 <span className="block text-[10px] font-bold text-slate-400">
@@ -449,7 +455,7 @@ export default function EmployerBillingPage() {
           </div>
         </div>
       ) : (
-        <div className="rounded-2xl bg-slate-900 text-white p-4 sm:p-8 border-2 border-slate-300 shadow-sm">
+        <div className="rounded-2xl bg-slate-900 dark:bg-[#0b1220] text-white p-4 sm:p-8 border border-slate-800 shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-3xl">
               <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
@@ -480,15 +486,15 @@ export default function EmployerBillingPage() {
         <div
           className={`p-4 rounded-2xl text-xs font-extrabold border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
             feedback.type === 'error'
-              ? 'bg-rose-50 text-rose-800 border-rose-300'
-              : 'bg-emerald-50 text-emerald-900 border-emerald-300'
+              ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-500/40'
+              : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-500/40'
           }`}
         >
           <span>{feedback.text}</span>
           {feedback?.type === 'success' && activeTier === 'enterprise' && (
             <Link
               href="/dashboard/employer/organization"
-              className="shrink-0 px-3.5 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-extrabold hover:bg-emerald-800 transition-colors"
+              className="shrink-0 px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-500 transition-colors"
             >
               Open HR Software Sync →
             </Link>
@@ -500,59 +506,59 @@ export default function EmployerBillingPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Tier 1: Starter */}
         <div
-          className={`bg-white rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
+          className={`bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
             activeTier === 'starter'
-              ? 'border-2 border-indigo-600 shadow-sm'
-              : 'border-2 border-slate-300 shadow-xs'
+              ? 'border-2 border-[#0077D4] dark:border-sky-400 shadow-sm'
+              : 'border border-slate-200 dark:border-slate-800 shadow-xs'
           }`}
         >
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs font-extrabold">
-              <span className="text-indigo-700">
+              <span className="text-[#0077D4] dark:text-sky-400">
                 ★ Base Ecosystem Membership
               </span>
               {activeTier === 'starter' && (
-                <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-300">
+                <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
                   Current Plan
                 </span>
               )}
             </div>
 
             <div>
-              <h3 className="text-xl font-black text-slate-900">
+              <h3 className="text-xl font-black text-slate-900 dark:text-white">
                 Starter
               </h3>
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-3xl font-black text-slate-900">$299</span>
-                <span className="text-xs font-bold text-slate-600">
+                <span className="text-3xl font-black text-slate-900 dark:text-white">$299</span>
+                <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
                   / mo
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
                 Complete hiring home for lean teams with up to 2 Active Protected Roles included.
               </p>
             </div>
 
-            <ul className="space-y-2.5 pt-4 border-t border-slate-300 text-xs text-slate-700 font-medium">
-              <li className="text-indigo-900 font-bold">
+            <ul className="space-y-2.5 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 font-medium">
+              <li className="text-sky-900 dark:text-sky-300 font-bold">
                 ★ <strong>2 Active Protected Roles Included</strong> (up to 25 sponsored Bridge verifications/role)
               </li>
-              <li className="text-emerald-700 font-bold">
+              <li className="text-emerald-700 dark:text-emerald-400 font-bold">
                 ✓ <strong>$25 Verification Fee Credited</strong> toward Month 1
               </li>
               <li>
                 ✓ <strong>+$199 Extra Protected Role Slots</strong> anytime you need more concurrent roles
               </li>
               <li>
-                ✓ <strong>Verified Hiring Bridge</strong> links for external sourcing &amp; inbound leads • <Link href="/dashboard/hiring-bridge" className="text-indigo-700 underline hover:text-indigo-900 font-bold">How it works →</Link>
+                ✓ <strong>Verified Hiring Bridge</strong> links for external sourcing &amp; inbound leads • <Link href="/dashboard/hiring-bridge" className="text-[#0077D4] dark:text-sky-400 underline hover:text-sky-700 dark:hover:text-sky-300 font-bold">How it works →</Link>
               </li>
               <li>
-                ✓ <strong>Built-In W-2 Employer of Record (EOR)</strong> • Direct Hire, Contract-to-Hire ($0 conversion), Limited &amp; Indefinite W-2 • <Link href="/dashboard/w2-hiring" className="text-indigo-700 underline hover:text-indigo-900 font-bold">4 Hiring Paths →</Link>
+                ✓ <strong>Built-In W-2 Hiring</strong> • Direct Hire, Contract-to-Hire ($0 conversion), Fixed-Term &amp; Open-Ended W-2 • <Link href="/dashboard/w2-hiring" className="text-[#0077D4] dark:text-sky-400 underline hover:text-sky-700 dark:hover:text-sky-300 font-bold">4 Hiring Paths →</Link>
               </li>
               <li>
                 ✓ <strong>10 Invitation Credits / mo</strong>
               </li>
-              <li className="text-emerald-700 font-bold">
+              <li className="text-emerald-700 dark:text-emerald-400 font-bold">
                 🛡️ <strong>Accepted-Only Guarantee</strong> (Declined invites auto-refund)
               </li>
               <li>
@@ -564,12 +570,12 @@ export default function EmployerBillingPage() {
             </ul>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-300">
+          <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               disabled={isProcessing}
               onClick={() => handleStripeEmployerCheckout('starter')}
-              className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-extrabold transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+              className="w-full py-3 px-4 rounded-xl bg-slate-900 dark:bg-[#0077D4] hover:bg-sky-600 text-white text-xs font-extrabold transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
             >
               {processingTarget === 'starter'
                 ? 'Activating Starter...'
@@ -582,15 +588,15 @@ export default function EmployerBillingPage() {
 
         {/* Tier 2: Growth */}
         <div
-          className={`bg-slate-900 text-white rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
+          className={`bg-slate-900 dark:bg-[#0b1220] text-white rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
             activeTier === 'growth'
               ? 'border-2 border-amber-400 shadow-lg'
-              : 'border-2 border-indigo-500 shadow-md'
+              : 'border-2 border-sky-500/70 shadow-md'
           }`}
         >
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs font-extrabold">
-              <span className="text-indigo-300">
+              <span className="text-sky-300">
                 ★ Most Popular • Base Ecosystem Membership
               </span>
               {activeTier === 'growth' && (
@@ -627,7 +633,7 @@ export default function EmployerBillingPage() {
                 ✓ <strong>Verified Hiring Bridge</strong> links for external sourcing &amp; inbound leads • <Link href="/dashboard/hiring-bridge" className="text-emerald-300 underline hover:text-emerald-200 font-bold">How it works →</Link>
               </li>
               <li>
-                ✓ <strong>Built-In W-2 Employer of Record (-1% W-2 Discount)</strong> • $0 conversion &amp; Net-30 billing • <Link href="/dashboard/w2-hiring" className="text-emerald-300 underline hover:text-emerald-200 font-bold">4 Hiring Paths →</Link>
+                ✓ <strong>Built-In W-2 Hiring (-1% W-2 Discount)</strong> • $0 conversion &amp; Net-30 billing • <Link href="/dashboard/w2-hiring" className="text-emerald-300 underline hover:text-emerald-200 font-bold">4 Hiring Paths →</Link>
               </li>
               <li>
                 ✓ <strong>35 Invitation Credits / mo</strong>
@@ -649,7 +655,7 @@ export default function EmployerBillingPage() {
               type="button"
               disabled={isProcessing}
               onClick={() => handleStripeEmployerCheckout('growth')}
-              className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+              className="w-full py-3 px-4 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-xs font-extrabold transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
             >
               {processingTarget === 'growth'
                 ? 'Activating Growth...'
@@ -662,59 +668,59 @@ export default function EmployerBillingPage() {
 
         {/* Tier 3: Enterprise */}
         <div
-          className={`bg-white rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
+          className={`bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
             activeTier === 'enterprise'
-              ? 'border-2 border-indigo-600 shadow-sm'
-              : 'border-2 border-slate-300 shadow-xs'
+              ? 'border-2 border-[#0077D4] dark:border-sky-400 shadow-sm'
+              : 'border border-slate-200 dark:border-slate-800 shadow-xs'
           }`}
         >
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs font-extrabold">
-              <span className="text-emerald-700">
+              <span className="text-emerald-700 dark:text-emerald-400">
                 ★ Scale, -2% W-2 &amp; HR Auto-Sync
               </span>
               {activeTier === 'enterprise' && (
-                <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-300">
+                <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
                   Current Plan
                 </span>
               )}
             </div>
 
             <div>
-              <h3 className="text-xl font-black text-slate-900">
+              <h3 className="text-xl font-black text-slate-900 dark:text-white">
                 Enterprise
               </h3>
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-3xl font-black text-slate-900">$999</span>
-                <span className="text-xs font-bold text-slate-600">
+                <span className="text-3xl font-black text-slate-900 dark:text-white">$999</span>
+                <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
                   / mo
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
                 For multi-team hiring with HR software sync and up to 15 Active Protected Roles included.
               </p>
             </div>
 
-            <ul className="space-y-2.5 pt-4 border-t border-slate-300 text-xs text-slate-700 font-medium">
-              <li className="text-indigo-900 font-bold">
+            <ul className="space-y-2.5 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 font-medium">
+              <li className="text-sky-900 dark:text-sky-300 font-bold">
                 ★ <strong>15 Active Protected Roles Included</strong> (up to 100 sponsored Bridge verifications/role)
               </li>
-              <li className="text-emerald-700 font-bold">
+              <li className="text-emerald-700 dark:text-emerald-400 font-bold">
                 ✓ <strong>$25 Verification Fee Credited</strong> toward Month 1
               </li>
               <li>
                 ✓ <strong>+$199 Extra Protected Role Slots</strong> anytime you need more concurrent roles
               </li>
               <li>
-                ✓ <strong>Verified Hiring Bridge</strong> links for external sourcing &amp; inbound leads • <Link href="/dashboard/hiring-bridge" className="text-indigo-700 underline hover:text-indigo-900 font-bold">How it works →</Link>
+                ✓ <strong>Verified Hiring Bridge</strong> links for external sourcing &amp; inbound leads • <Link href="/dashboard/hiring-bridge" className="text-[#0077D4] dark:text-sky-400 underline hover:text-sky-700 dark:hover:text-sky-300 font-bold">How it works →</Link>
               </li>
               <li>
-                ✓ <strong>Built-In W-2 Employer of Record (-2% W-2 Discount)</strong> • Lowest volume W-2 rate &amp; $0 conversion • <Link href="/dashboard/w2-hiring" className="text-indigo-700 underline hover:text-indigo-900 font-bold">4 Hiring Paths →</Link>
+                ✓ <strong>Built-In W-2 Hiring (-2% W-2 Discount)</strong> • Lowest volume W-2 rate &amp; $0 conversion • <Link href="/dashboard/w2-hiring" className="text-[#0077D4] dark:text-sky-400 underline hover:text-sky-700 dark:hover:text-sky-300 font-bold">4 Hiring Paths →</Link>
               </li>
               <li>
                 ✓ <strong>120 Invitation Credits / mo</strong>
               </li>
-              <li className="text-emerald-700 font-bold">
+              <li className="text-emerald-700 dark:text-emerald-400 font-bold">
                 🛡️ <strong>Accepted-Only Guarantee</strong> (Declined invites auto-refund)
               </li>
               <li>
@@ -726,12 +732,12 @@ export default function EmployerBillingPage() {
             </ul>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-300">
+          <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               disabled={isProcessing}
               onClick={() => handleStripeEmployerCheckout('enterprise')}
-              className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-extrabold transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+              className="w-full py-3 px-4 rounded-xl bg-slate-900 dark:bg-[#0077D4] hover:bg-sky-600 text-white text-xs font-extrabold transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
             >
               {processingTarget === 'enterprise'
                 ? 'Activating Enterprise...'
@@ -746,32 +752,32 @@ export default function EmployerBillingPage() {
       {/* ====================================================================
           EXTRA PROTECTED ROLE SLOT ($199 FLAT OVERFLOW ADD-ON)
          ==================================================================== */}
-      <section className="rounded-2xl bg-white border-2 border-slate-300 p-4 sm:p-8 shadow-xs space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+      <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-8 shadow-xs space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
           <div className="space-y-1 max-w-3xl">
-            <div className="inline-flex items-center gap-2 text-emerald-700 text-xs font-extrabold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 text-emerald-700 dark:text-emerald-400 text-xs font-extrabold uppercase tracking-wider">
               <span>🛡️ Overflow Role Capacity Add-On</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
               Need Another Concurrent Role? Add an Extra Protected Role Slot ($199)
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
               Starter includes 2 Active Protected Roles, Growth includes 5, and Enterprise includes 15—and closing or pausing a filled role frees its plan slot right away. Whenever all of your included plan slots are active at once, add a flat $199 Extra Protected Role Slot without changing your monthly tier.
             </p>
           </div>
 
-          <div className="shrink-0 bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-xs font-bold text-slate-700 space-y-1.5">
+          <div className="shrink-0 bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-xs font-bold text-slate-700 dark:text-slate-300 space-y-1.5">
             <div className="flex items-center justify-between gap-6">
-              <span className="text-slate-500">Included Plan Slots:</span>
-              <span className="font-black text-slate-900">{maxActiveJobs < 1 ? '0 (Practice Mode)' : `${Math.min(activeJobsCount, maxActiveJobs)} / ${maxActiveJobs} Active`}</span>
+              <span className="text-slate-500 dark:text-slate-400">Included Plan Slots:</span>
+              <span className="font-black text-slate-900 dark:text-white">{maxActiveJobs < 1 ? '0 (Practice Mode)' : `${Math.min(activeJobsCount, maxActiveJobs)} / ${maxActiveJobs} Active`}</span>
             </div>
             <div className="flex items-center justify-between gap-6">
-              <span className="text-indigo-700">Extra Role Slots Banked:</span>
-              <span className="font-black text-indigo-700">{rolePasses.totalPasses}</span>
+              <span className="text-[#0077D4] dark:text-sky-400">Extra Role Slots Banked:</span>
+              <span className="font-black text-[#0077D4] dark:text-sky-300">{rolePasses.totalPasses}</span>
             </div>
             {(maxActiveJobs > activeJobsCount || rolePasses.totalPasses > 0) && (
-              <div className="pt-1.5 border-t border-slate-200 text-right">
-                <Link href="/dashboard/employer/roles/new" className="text-indigo-700 hover:text-indigo-900 font-extrabold underline">
+              <div className="pt-1.5 border-t border-slate-200 dark:border-slate-800 text-right">
+                <Link href="/dashboard/employer/roles/new" className="text-[#0077D4] dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 font-extrabold underline">
                   Post a Protected Role →
                 </Link>
               </div>
@@ -780,27 +786,27 @@ export default function EmployerBillingPage() {
         </div>
 
         {activeTier === 'free' && (
-          <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-500/30 text-amber-950 dark:text-amber-200 text-xs font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span>
               🔒 <strong>Active Base Membership Required:</strong> Activate Starter ($299/mo · 2 Active Roles), Growth ($599/mo · 5 Active Roles), or Enterprise ($999/mo · 15 Active Roles) above first.
             </span>
           </div>
         )}
 
-        <div className="rounded-2xl border-2 border-indigo-500 bg-slate-50/70 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-xs">
+        <div className="rounded-2xl border border-sky-300 dark:border-sky-500/40 bg-sky-50/40 dark:bg-[#0b1220] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-xs">
           <div className="space-y-2.5 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#0077D4] dark:text-sky-400">
                 ★ Extra Protected Role Slot
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-extrabold">
+              <span className="px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-500/30 text-[#0077D4] dark:text-sky-300 text-[11px] font-extrabold">
                 {rolePasses.totalPasses} Banked
               </span>
             </div>
-            <h3 className="text-xl sm:text-2xl font-black text-slate-900">
+            <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
               $199 Flat Add-On • +1 Extra Protected Role Slot
             </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               Publishes 1 additional concurrent Protected Role beyond your included plan capacity, including up to 25 Employer-Sponsored external ID verifications via Verified Hiring Bridge (pre-gated before Stripe ID) plus unlimited $0 applications from already-verified Special Sauce Professionals.
             </p>
           </div>
@@ -810,7 +816,7 @@ export default function EmployerBillingPage() {
               type="button"
               disabled={isProcessing || activeTier === 'free'}
               onClick={() => handleStripeEmployerCheckout('extra_role_slot')}
-              className="w-full lg:w-auto py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition-colors shadow-sm disabled:opacity-40 cursor-pointer"
+              className="w-full lg:w-auto py-3.5 px-6 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-xs font-extrabold transition-colors shadow-sm disabled:opacity-40 cursor-pointer"
             >
               {processingTarget === 'extra_role_slot'
                 ? 'Opening Checkout...'
@@ -825,34 +831,34 @@ export default function EmployerBillingPage() {
       {/* ====================================================================
           ON-DEMAND ROLLOVER CREDIT TOP-UP PACKS ($150 / $350 / $900)
          ==================================================================== */}
-      <section className="rounded-2xl bg-white border-2 border-slate-300 p-4 sm:p-8 shadow-xs space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+      <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-8 shadow-xs space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
           <div className="space-y-1 max-w-3xl">
-            <div className="inline-flex items-center gap-2 text-indigo-600 text-xs font-extrabold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 text-[#0077D4] dark:text-sky-400 text-xs font-extrabold uppercase tracking-wider">
               <span>⚡ Rollover Invitation Credit Packs</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
               Need Extra Invitation Credits?
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
               Add invitation credits anytime. Your monthly plan credits are used first, and top-up credits roll over and never expire while your plan is active. If a professional declines an invitation, your credit is automatically refunded.
             </p>
           </div>
 
-          <div className="shrink-0 bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-xs font-bold text-slate-700 space-y-1">
+          <div className="shrink-0 bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-xs font-bold text-slate-700 dark:text-slate-300 space-y-1">
             <div className="flex items-center justify-between gap-6">
-              <span className="text-slate-500">Monthly Plan Credits:</span>
-              <span className="font-black text-slate-900">{planCredits}</span>
+              <span className="text-slate-500 dark:text-slate-400">Monthly Plan Credits:</span>
+              <span className="font-black text-slate-900 dark:text-white">{planCredits}</span>
             </div>
             <div className="flex items-center justify-between gap-6">
-              <span className="text-amber-700">Rollover Top-Up Credits:</span>
-              <span className="font-black text-amber-700">{rolloverCredits}</span>
+              <span className="text-amber-700 dark:text-amber-400">Rollover Top-Up Credits:</span>
+              <span className="font-black text-amber-700 dark:text-amber-300">{rolloverCredits}</span>
             </div>
           </div>
         </div>
 
         {activeTier === 'free' && (
-          <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-500/30 text-amber-950 dark:text-amber-200 text-xs font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span>
               🔒 <strong>Active Plan Required:</strong> Activate Starter, Growth, or Enterprise above before adding top-up credit packs.
             </span>
@@ -861,23 +867,23 @@ export default function EmployerBillingPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Boost Pack: +10 Credits ($150) */}
-          <div className="rounded-2xl border-2 border-slate-300 bg-slate-50/50 p-4 sm:p-6 flex flex-col justify-between space-y-5">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/60 p-4 sm:p-6 flex flex-col justify-between space-y-5">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   ⚡ Boost Pack
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-white border border-slate-300 text-slate-700 text-[11px] font-extrabold">
+                <span className="px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-extrabold">
                   $15 / invite
                 </span>
               </div>
               <div className="flex items-baseline justify-between pt-1">
-                <h3 className="text-2xl font-black text-slate-900">
+                <h3 className="text-2xl font-black text-slate-900 dark:text-white">
                   +10 Credits
                 </h3>
-                <span className="text-2xl font-black text-slate-900">$150</span>
+                <span className="text-2xl font-black text-slate-900 dark:text-white">$150</span>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Quick top-up to round out an interview slate.
               </p>
             </div>
@@ -886,7 +892,7 @@ export default function EmployerBillingPage() {
               type="button"
               disabled={isProcessing || activeTier === 'free'}
               onClick={() => handleStripeEmployerCheckout('boost', true)}
-              className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-extrabold transition-colors shadow-sm disabled:opacity-40 cursor-pointer"
+              className="w-full py-3 px-4 rounded-xl bg-slate-900 dark:bg-slate-800 dark:border dark:border-slate-700 hover:bg-[#0077D4] dark:hover:bg-[#0077D4] dark:hover:border-sky-500 text-white text-xs font-extrabold transition-colors shadow-sm disabled:opacity-40 cursor-pointer"
             >
               {processingTarget === 'topup_boost'
                 ? 'Adding +10 Credits...'
@@ -895,23 +901,23 @@ export default function EmployerBillingPage() {
           </div>
 
           {/* Surge Pack: +25 Credits ($350) */}
-          <div className="rounded-2xl border-2 border-indigo-500 bg-white p-4 sm:p-6 flex flex-col justify-between space-y-5 shadow-sm relative">
+          <div className="rounded-2xl border-2 border-sky-500/70 bg-white dark:bg-[#0b1220] p-4 sm:p-6 flex flex-col justify-between space-y-5 shadow-sm relative">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-600">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-[#0077D4] dark:text-sky-400">
                   🚀 Surge Pack • Most Popular
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[11px] font-extrabold">
+                <span className="px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-500/30 text-[#0077D4] dark:text-sky-300 text-[11px] font-extrabold">
                   $14 / invite
                 </span>
               </div>
               <div className="flex items-baseline justify-between pt-1">
-                <h3 className="text-2xl font-black text-slate-900">
+                <h3 className="text-2xl font-black text-slate-900 dark:text-white">
                   +25 Credits
                 </h3>
-                <span className="text-2xl font-black text-slate-900">$350</span>
+                <span className="text-2xl font-black text-slate-900 dark:text-white">$350</span>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Built for teams actively sourcing across multiple open roles.
               </p>
             </div>
@@ -920,7 +926,7 @@ export default function EmployerBillingPage() {
               type="button"
               disabled={isProcessing || activeTier === 'free'}
               onClick={() => handleStripeEmployerCheckout('surge', true)}
-              className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition-colors shadow-sm disabled:opacity-40 cursor-pointer"
+              className="w-full py-3 px-4 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-xs font-extrabold transition-colors shadow-sm disabled:opacity-40 cursor-pointer"
             >
               {processingTarget === 'topup_surge'
                 ? 'Adding +25 Credits...'
@@ -929,23 +935,23 @@ export default function EmployerBillingPage() {
           </div>
 
           {/* Scale Pack: +75 Credits ($900) */}
-          <div className="rounded-2xl border-2 border-slate-300 bg-slate-50/50 p-4 sm:p-6 flex flex-col justify-between space-y-5">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/60 p-4 sm:p-6 flex flex-col justify-between space-y-5">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                   🏢 Scale Pack • Best Value
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold">
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-[11px] font-extrabold">
                   $12 / invite
                 </span>
               </div>
               <div className="flex items-baseline justify-between pt-1">
-                <h3 className="text-2xl font-black text-slate-900">
+                <h3 className="text-2xl font-black text-slate-900 dark:text-white">
                   +75 Credits
                 </h3>
-                <span className="text-2xl font-black text-slate-900">$900</span>
+                <span className="text-2xl font-black text-slate-900 dark:text-white">$900</span>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Best per-invite value for multi-department hiring sprints.
               </p>
             </div>
@@ -954,7 +960,7 @@ export default function EmployerBillingPage() {
               type="button"
               disabled={isProcessing || activeTier === 'free'}
               onClick={() => handleStripeEmployerCheckout('scale', true)}
-              className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-extrabold transition-colors shadow-sm disabled:opacity-40 cursor-pointer"
+              className="w-full py-3 px-4 rounded-xl bg-slate-900 dark:bg-slate-800 dark:border dark:border-slate-700 hover:bg-[#0077D4] dark:hover:bg-[#0077D4] dark:hover:border-sky-500 text-white text-xs font-extrabold transition-colors shadow-sm disabled:opacity-40 cursor-pointer"
             >
               {processingTarget === 'topup_scale'
                 ? 'Adding +75 Credits...'
@@ -966,15 +972,15 @@ export default function EmployerBillingPage() {
 
       {/* Step Down / Pause Hiring to Verified Practice Mode ($0/mo) */}
       {activeTier !== 'free' && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
               Hiring Paused Between Roles?
             </span>
-            <h4 className="text-sm font-black text-slate-900">
+            <h4 className="text-sm font-black text-slate-900 dark:text-white">
               Step Down to Verified Practice Mode ($0/mo)
             </h4>
-            <p className="text-xs text-slate-600 leading-relaxed max-w-2xl">
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl">
               Keep your verified organization badge, company profile, and drafted roles active at $0/mo while hiring is paused. Reactivate Starter, Growth, or Enterprise anytime.
             </p>
           </div>
@@ -982,7 +988,7 @@ export default function EmployerBillingPage() {
             type="button"
             disabled={isProcessing}
             onClick={() => handleTierSwitch('free')}
-            className="shrink-0 px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50"
+            className="shrink-0 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50"
           >
             {processingTarget === 'free' ? 'Switching...' : 'Pause to $0/mo Practice Mode'}
           </button>
@@ -991,13 +997,13 @@ export default function EmployerBillingPage() {
 
       {/* QA Sandbox Controls */}
       {showQaControls && (
-      <div className="bg-slate-100 rounded-2xl border-2 border-slate-300 p-5 space-y-4">
+      <div className="bg-slate-100 dark:bg-[#0b1220] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
               🧪 QA Controls (Local Only)
             </span>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
               Switch between Employer plans to test included active role limits, $199 extra role slots, seats, and rollover credits.
             </p>
           </div>
@@ -1011,7 +1017,7 @@ export default function EmployerBillingPage() {
             className={`w-full py-2.5 px-3 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
               activeTier === 'free'
                 ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                : 'bg-white border-slate-300 text-slate-700 hover:bg-rose-50 hover:text-rose-700'
+                : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300'
             }`}
           >
             1. Practice Mode ($0/mo)
@@ -1023,8 +1029,8 @@ export default function EmployerBillingPage() {
             onClick={() => handleTierSwitch('starter')}
             className={`w-full py-2.5 px-3 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
               activeTier === 'starter'
-                ? 'bg-amber-500 text-slate-950 border-slate-300 shadow-xs'
-                : 'bg-white border-slate-300 text-slate-700 hover:bg-amber-50'
+                ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs'
+                : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-amber-950/40'
             }`}
           >
             2. Starter ($299/mo)
@@ -1036,8 +1042,8 @@ export default function EmployerBillingPage() {
             onClick={() => handleTierSwitch('growth')}
             className={`w-full py-2.5 px-3 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
               activeTier === 'growth'
-                ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                : 'bg-white border-slate-300 text-slate-700 hover:bg-indigo-50'
+                ? 'bg-[#0077D4] text-white border-sky-500 shadow-xs'
+                : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-sky-50 dark:hover:bg-sky-950/40'
             }`}
           >
             3. Growth ($599/mo)
@@ -1049,8 +1055,8 @@ export default function EmployerBillingPage() {
             onClick={() => handleTierSwitch('enterprise')}
             className={`w-full py-2.5 px-3 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
               activeTier === 'enterprise'
-                ? 'bg-slate-900 text-emerald-400 border-slate-900 ring-2 ring-amber-400 shadow-xs'
-                : 'bg-white border-slate-300 text-slate-900 hover:bg-slate-200'
+                ? 'bg-slate-900 text-emerald-400 border-emerald-500/60 ring-2 ring-amber-400 shadow-xs'
+                : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800'
             }`}
           >
             4. Enterprise ($999/mo)
