@@ -205,9 +205,9 @@ export default function EmployerEorDefaultsPanel() {
               />
               <span className="text-xs text-slate-700 leading-snug">
                 <strong className="font-extrabold text-slate-900 block">
-                  Require Background Check by Default
+                  Require Standard $15 Background Check by Default
                 </strong>
-                Completed through W-2 Payroll onboarding prior to start date.
+                Form I-9 (Sections 1 &amp; 2) and a standard $15 background check must clear through our W-2 Payroll &amp; Compliance Partner prior to Day 1.
               </span>
             </label>
 
@@ -525,6 +525,12 @@ export default function EmployerEorDefaultsPanel() {
                 </div>
               </div>
             )}
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[11px] text-slate-600 leading-relaxed space-y-1">
+            <p>
+              <strong className="text-slate-900">W-2 Payroll &amp; Compliance Standards:</strong> Direct Hire remains open to all legal industries and employer-sponsored visas. For W-2 Contract and W-2 Contract-to-Hire roles, role eligibility and workplace hazard checks apply per listing; standard F-1 CPT and initial 12-month OPT are supported (STEM OPT and employer-sponsored visas require Direct Hire or $0 conversion); and remote W-2 placements register the Professional&apos;s verified home city and state as the statutory work location, with local ordinances (such as San Francisco HCSO or Chicago Paid Leave accruals) passing through at statutory cost.
+            </p>
           </div>
 
           {feedback && (

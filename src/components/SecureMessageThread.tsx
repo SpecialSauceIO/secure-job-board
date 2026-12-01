@@ -1077,7 +1077,7 @@ export default function SecureMessageThread({
                   W-2 &amp; I-9 Residential Onboarding Address
                 </p>
                 <p className="text-[11px] text-slate-600 leading-relaxed">
-                  W-2 Payroll onboarding sends your secure link for federal/state W-4 tax withholding, Form I-9 work authorization, direct deposit setup, and weekly electronic timesheets.
+                  W-2 Payroll onboarding sends your secure link for federal/state W-4 tax withholding, Form I-9 (Sections 1 &amp; 2) work authorization, standard $15 background check clearance prior to Day 1, and direct deposit setup. For remote W-2 placements, your verified home city and state are registered as your statutory work location (including applicable local ordinances such as San Francisco HCSO or Chicago Paid Leave).
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <input type="text" maxLength={120} value={profResStreet1} onChange={(e) => setProfResStreet1(e.target.value)} placeholder="Residential Street Address *" className="sm:col-span-2 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400" />
@@ -1279,9 +1279,9 @@ export default function SecureMessageThread({
                   type="checkbox"
                   checked={trialBgCheck}
                   onChange={(e) => setTrialBgCheck(e.target.checked)}
-                  className="rounded border-slate-300 text-indigo-600"
+                  className="rounded border-slate-300 text-sky-600"
                 />
-                Include Standard Background Check
+                Include Standard $15 Background Check (Required Prior to Day 1)
               </label>
               <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
                 <input
@@ -1360,6 +1360,9 @@ export default function SecureMessageThread({
                   {jobEorTrack === 'open_ended_w2'
                     ? `Saves ~$${Math.max(0, Math.round((agencyBillRate - computedBillRate) * parsedHrs * 13)).toLocaleString('en-US')} per quarter vs. 55% staffing agency markup ($${agencyBillRate.toFixed(2)}/hr) + $0 direct conversion fee anytime`
                     : `Saves ~$${estContractSavings.toLocaleString('en-US')} over ${activeMonths} ${activeMonths === 1 ? 'month' : 'months'} vs. 55% staffing agency markup ($${agencyBillRate.toFixed(2)}/hr) + $0 direct conversion fee anytime`}
+                </p>
+                <p className="text-[11px] text-slate-600 leading-snug pt-0.5">
+                  Form I-9 (Sections 1 &amp; 2) &amp; standard $15 background check must clear before Day 1. Standard CPT &amp; initial OPT are supported; STEM OPT &amp; sponsored visas require Direct Hire ($0 conversion). Remote W-2 roles use the Professional&apos;s verified home city/state; local ordinances (e.g., SF HCSO, Chicago Paid Leave) pass through at statutory cost.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -1528,7 +1531,7 @@ export default function SecureMessageThread({
                     Your W-2 &amp; I-9 Residential Onboarding Address (Required to Approve)
                   </p>
                   <p className="text-[11px] text-slate-600 leading-relaxed">
-                    Statutory W-2 payroll onboarding uses this residential address solely to provision your federal/state W-4 tax withholding, Form I-9 verification, and direct deposit onboarding packet.
+                    Statutory W-2 payroll onboarding uses this verified residential address for federal/state W-4 tax withholding, Form I-9 (Sections 1 &amp; 2), standard $15 pre-Day-1 background check clearance, and direct deposit. For remote W-2 placements, your verified home city and state also serve as your statutory work location (including applicable local ordinances such as San Francisco HCSO or Chicago Paid Leave).
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <input type="text" maxLength={120} value={profResStreet1} onChange={(e) => setProfResStreet1(e.target.value)} placeholder="Residential Street Address *" className="sm:col-span-2 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400" />

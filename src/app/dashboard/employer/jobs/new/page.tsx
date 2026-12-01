@@ -41,6 +41,13 @@ import {
   LanguageEntry,
   normalizeLanguageList,
 } from '@/constants/languages'
+import W2RoleEligibilityGuard from '@/components/W2RoleEligibilityGuard'
+import {
+  evaluateW2RoleEligibility,
+  W2RoleCategory,
+  W2HealthcareSubExclusion,
+  W2WorkplaceHazard,
+} from '@/lib/w2-eligibility'
 
 export default function NewJobPage() {
   const router = useRouter()
@@ -93,6 +100,28 @@ export default function NewJobPage() {
     structured_requirements: [] as any[],
   })
   const [liveSkills, setLiveSkills] = useState<string[]>([])
+  const [w2CategoryOverride, setW2CategoryOverride] = useState<W2RoleCategory | null>(null)
+  const [w2HealthcareExclusions, setW2HealthcareExclusions] = useState<W2HealthcareSubExclusion[]>([])
+  const [w2WorkplaceHazards, setW2WorkplaceHazards] = useState<W2WorkplaceHazard[]>([])
+  const [w2CustomReviewRequested, setW2CustomReviewRequested] = useState(false)
+
+  const w2Evaluation = evaluateW2RoleEligibility({
+    eorContractTrack: jobData.eor_contract_track,
+    employmentType: jobData.employment_type,
+    industry: jobData.industry,
+    title: jobData.title,
+    description: jobData.description,
+    workModel: jobData.work_model,
+    location: jobData.location,
+    workAuth: jobData.work_auth,
+    w2RoleCategory: w2CategoryOverride,
+    healthcareSubExclusions: w2HealthcareExclusions,
+    workplaceHazards: w2WorkplaceHazards,
+    customReviewRequested: w2CustomReviewRequested,
+  })
+  const isW2SubmitBlocked =
+    w2Evaluation.status === 'blocked_direct_only' ||
+    (w2Evaluation.status === 'custom_review_required' && !w2CustomReviewRequested)
 
   useEffect(() => {
     const checkDomainVerification = async () => {
@@ -1041,21 +1070,55 @@ export default function NewJobPage() {
                     type="checkbox"
                     checked={jobData.eor_bg_check}
                     onChange={(e) => setJobData({ ...jobData, eor_bg_check: e.target.checked })}
-                    className="rounded border-slate-300 text-indigo-600"
+                    className="rounded border-slate-300 text-sky-600"
                   />
-                  Include Standard W-2 Background Check
+                  Include Standard $15 W-2 Background Check (Required Before Day 1)
                 </label>
                 <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
                   <input
                     type="checkbox"
                     checked={jobData.eor_drug_check}
                     onChange={(e) => setJobData({ ...jobData, eor_drug_check: e.target.checked })}
-                    className="rounded border-slate-300 text-indigo-600"
+                    className="rounded border-slate-300 text-sky-600"
                   />
                   Include Pre-Assignment Drug Screen
                 </label>
               </div>
             )}
+
+            <W2RoleEligibilityGuard
+              evaluation={w2Evaluation}
+              industry={jobData.industry}
+              workModel={jobData.work_model}
+              w2RoleCategory={w2Evaluation.effectiveCategory}
+              healthcareExclusions={w2HealthcareExclusions}
+              workplaceHazards={w2WorkplaceHazards}
+              customReviewRequested={w2CustomReviewRequested}
+              onCategoryChange={(cat) => {
+                setW2CategoryOverride(cat)
+                setW2CustomReviewRequested(false)
+              }}
+              onToggleHealthcareExclusion={(val) => {
+                setW2HealthcareExclusions((prev) =>
+                  prev.includes(val) ? prev.filter((item) => item !== val) : [...prev, val]
+                )
+              }}
+              onToggleWorkplaceHazard={(val) => {
+                setW2WorkplaceHazards((prev) =>
+                  prev.includes(val) ? prev.filter((item) => item !== val) : [...prev, val]
+                )
+                setW2CustomReviewRequested(false)
+              }}
+              onToggleCustomReview={(checked) => setW2CustomReviewRequested(checked)}
+              onSwitchToDirectHire={() => {
+                setJobData((prev) => ({
+                  ...prev,
+                  employment_type: 'Full-Time (W-2)',
+                  eor_contract_track: 'none',
+                }))
+                setW2CustomReviewRequested(false)
+              }}
+            />
           </div>
         </div>
 
@@ -1222,10 +1285,20 @@ export default function NewJobPage() {
             >
               Add an Extra Protected Role Slot ($199) Above to Publish
             </button>
+          ) : isW2SubmitBlocked ? (
+            <button
+              type="button"
+              disabled
+              className="w-full sm:w-auto rounded-xl bg-slate-300 px-8 py-3.5 text-sm font-extrabold text-slate-600 cursor-not-allowed"
+            >
+              {w2Evaluation.status === 'custom_review_required'
+                ? 'Confirm 24-Hr W-2 Review or Switch to Direct Hire Above'
+                : 'Switch to Direct Hire Above to Publish This Role'}
+            </button>
           ) : (
             <SubmitButton
               pendingText={isPracticeMode ? 'Saving Draft...' : 'Publishing...'}
-              className="w-full sm:w-auto rounded-xl bg-indigo-600 px-8 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-indigo-700 transition-colors cursor-pointer"
+              className="w-full sm:w-auto rounded-xl bg-[#0077D4] px-8 py-3.5 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700 transition-colors cursor-pointer"
             >
               {isPracticeMode ? 'Save Practice Mode Draft' : 'Publish Protected Role'}
             </SubmitButton>

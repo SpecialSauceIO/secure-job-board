@@ -7,6 +7,7 @@ import { autoSyncStage2VaultToEnterpriseAts } from '@/app/dashboard/ats-actions'
 import { pushToOpsControlPlane } from '@/lib/ops-bridge'
 import { submitW2PlacementHandoff, type EorPostalAddress } from '@/lib/eor-handoff'
 import { parseEorConfigFromDescription } from '@/lib/eor-config'
+import { evaluateW2RoleEligibility } from '@/lib/w2-eligibility'
 import {
   clampRoleOpenings,
   extractRoleMetaItem,
@@ -1402,7 +1403,7 @@ export async function proposeTrialToHireTerms(
   const adminDbRead = getAdminSupabaseClient() || supabase
   const { data: appRow, error: fetchErr } = await adminDbRead
     .from('applications')
-    .select('id, candidate_id, is_revealed, status, initiated_by, match_data, jobs (id, title, employer_id, organization_id, structured_requirements, organizations:organization_id (name, domain, subscription_tier, description))')
+    .select('id, candidate_id, is_revealed, status, initiated_by, match_data, jobs (id, title, work_model, description, employer_id, organization_id, structured_requirements, organizations:organization_id (name, domain, subscription_tier, description))')
     .eq('id', applicationId)
     .single()
 
@@ -1438,6 +1439,28 @@ export async function proposeTrialToHireTerms(
   const empTypeStr = String(metaItem?.employment_type || '')
   const defaultTrack: 'trial_to_hire_90d' | 'fixed_term_w2' | 'open_ended_w2' = metaItem?.eor_contract_track === 'fixed_term_w2' || empTypeStr === 'Contract (W-2 Fixed-Term)' || empTypeStr === 'Seasonal / Temporary' ? 'fixed_term_w2' : metaItem?.eor_contract_track === 'open_ended_w2' || empTypeStr === 'Contract (W-2 Open-Ended)' ? 'open_ended_w2' : 'trial_to_hire_90d'
   const resolvedTrack = payload.contractTrack || defaultTrack
+
+  const w2OfferCheck = evaluateW2RoleEligibility({
+    eorContractTrack: resolvedTrack,
+    employmentType: empTypeStr,
+    industry: metaItem?.industry,
+    title: jobObj?.title,
+    description: jobObj?.description,
+    workModel: jobObj?.work_model,
+    location: metaItem?.location,
+    workAuth: metaItem?.work_auth,
+    w2RoleCategory: metaItem?.w2_role_category,
+    healthcareSubExclusions: metaItem?.w2_healthcare_exclusions,
+    workplaceHazards: metaItem?.w2_workplace_hazards,
+    customReviewRequested: Boolean(metaItem?.w2_custom_review_requested),
+  })
+  if (w2OfferCheck.status === 'blocked_direct_only') {
+    return {
+      error:
+        w2OfferCheck.reasons[0] ||
+        'W-2 Contract and W-2 Contract-to-Hire coverage is unavailable for this role classification or workplace hazard. Please extend a Direct Hire offer onto your company payroll instead.',
+    }
+  }
   const resolvedMonths = resolvedTrack === 'fixed_term_w2' || resolvedTrack === 'trial_to_hire_90d' ? Math.min(24, Math.max(1, Number(payload.durationMonths || metaItem?.eor_duration_months) || (resolvedTrack === 'fixed_term_w2' ? 6 : 3))) : null
   const resolvedDays = resolvedMonths ? resolvedMonths * 30 : 0
   const resolvedEquipPolicy = String(payload.equipmentPolicy || metaItem?.equipment_policy || 'No Equipment Needed / Not Applicable')

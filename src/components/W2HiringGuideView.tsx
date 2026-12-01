@@ -405,8 +405,63 @@ export default function W2HiringGuideView({
         </div>
       </section>
 
+      <section className="rounded-3xl bg-slate-900 text-white border border-slate-800 p-6 sm:p-9 space-y-5 shadow-lg">
+        <div className="space-y-1">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-sky-400">
+            W-2 Coverage Scope &amp; Compliance Standards
+          </p>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+            Eligible W-2 Roles, Work Authorization &amp; Pre-Day-1 Standards
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+            Direct Full-Time Hire on SpecialSauce.io is open to every legal industry and employer-sponsored visa. The underwriting and compliance standards below apply specifically to Built-In W-2 Contract and W-2 Contract-to-Hire placements run through our Employer of Record partner.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="rounded-2xl bg-slate-950/90 border border-slate-800 p-5 space-y-2.5">
+            <span className="inline-block px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold uppercase tracking-wider">
+              Role &amp; Industry Coverage
+            </span>
+            <h3 className="text-base font-black text-white">Supported W-2 Categories vs. Direct Hire Only</h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              <strong className="text-white">Covered on W-2:</strong> Corporate &amp; Clerical Office, IT, Finance &amp; Engineering, Outdoor Sales &amp; Marketing, Retail &amp; Hospitality, Light Industrial &amp; Controlled Packaging/Assembly, Non-Heavy Warehouse, and Hospital/Long-Term Care nursing &amp; allied roles (RN, LPN, CNA, Med Tech, Medical Assistant).
+            </p>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              <strong className="text-amber-300">Direct Hire Only:</strong> Skilled Trades (HVAC, electrical, plumbing, carpentry, welding, machining, roofing, commercial painting), Construction &amp; Repair, Facility Maintenance, Delivery/CDL Driving, Heavy Manufacturing/Foundry, Waste &amp; Utilities, Law Enforcement/Emergency Services, workplace hazards (heights, underground, heavy machinery, CDL), and excluded clinical settings (Physicians, EMTs/Paramedics, NICU/PICU, Home Health, Correctional Healthcare).
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-slate-950/90 border border-slate-800 p-5 space-y-2.5">
+            <span className="inline-block px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-extrabold uppercase tracking-wider">
+              Work Authorization
+            </span>
+            <h3 className="text-base font-black text-white">Standard CPT &amp; Initial OPT Supported</h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              <strong className="text-white">Eligible for W-2 Placements:</strong> U.S. Citizens, Permanent Residents, unrestricted EAD holders, plus <strong className="text-white">standard F-1 CPT and initial 12-month OPT</strong> (no employer sponsorship required).
+            </p>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              <strong className="text-amber-300">Direct Hire Only:</strong> STEM OPT extensions (Form I-983) and employer-sponsored visas (H-1B, TN, L-1, O-1, E-3). Professionals on standard CPT or initial OPT can work on W-2 Contract-to-Hire through their current authorization end date and convert onto permanent company payroll for <strong className="text-emerald-300">$0 conversion fee</strong> if the Employer wishes to sponsor STEM OPT or H-1B directly.
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-slate-950/90 border border-slate-800 p-5 space-y-2.5">
+            <span className="inline-block px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/35 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
+              Pre-Day-1 &amp; Local Ordinances
+            </span>
+            <h3 className="text-base font-black text-white">Clearance &amp; Statutory Pass-Throughs</h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              <strong className="text-white">Required Prior to Day 1:</strong> Digital Form I-9 (Sections 1 &amp; 2) and a standard <strong className="text-white">$15 background check</strong> must clear before any W-2 work begins.
+            </p>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              <strong className="text-white">Remote Location &amp; Local Rules:</strong> Remote W-2 placements register the Professional&apos;s verified home city and state as the statutory work location, and local statutory ordinances (such as San Francisco HCSO or Chicago Paid Leave accruals) pass through transparently at actual statutory cost.
+            </p>
+          </div>
+        </div>
+      </section>
+
       <div className="rounded-2xl bg-slate-900 text-slate-300 border border-slate-800 px-5 py-4 text-xs sm:text-sm leading-relaxed">
-        <strong className="text-white">Operational Structure:</strong> Special Sauce Solutions LLC operates platform verification, TrueFit Score™ matching, and the 2-Stage Privacy Vault, while W-2 onboarding, statutory payroll filings, Workers' Comp, and Net-30 employer billing run on licensed U.S. W-2 Employer-of-Record infrastructure.
+        <strong className="text-white">Operational Structure:</strong> Special Sauce Solutions LLC operates platform verification, TrueFit Score™ matching, and the 2-Stage Privacy Vault, while W-2 onboarding, statutory payroll filings, Workers&apos; Comp, and Net-30 employer billing run through our licensed U.S. Employer of Record partner.
       </div>
     </div>
   )

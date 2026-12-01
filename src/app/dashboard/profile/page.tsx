@@ -23,6 +23,7 @@ import {
   CANDIDATE_AVAILABILITY_STATUSES,
   normalizeCandidateAvailability,
 } from '@/constants/availability'
+import { normalizeW2WorkAuthStatus } from '@/lib/w2-eligibility'
 
 export const dynamic = 'force-dynamic'
 
@@ -124,6 +125,13 @@ async function saveCandidateProfilePreservingMeta(formData: FormData) {
       ? existingPrefObj.employment_types
       : CANDIDATE_EMPLOYMENT_TYPE_OPTIONS.map((o) => o.value)
 
+  const rawSubmittedWorkAuth = String(
+    formData.get('work_auth_status') || ''
+  ).trim()
+  const finalWorkAuthStatus = rawSubmittedWorkAuth
+    ? normalizeW2WorkAuthStatus(rawSubmittedWorkAuth)
+    : normalizeW2WorkAuthStatus(existingPrefObj.work_auth_status)
+
   const updatedPrefObj = {
     ...existingPrefObj,
     _ss_pref_meta: true,
@@ -133,6 +141,7 @@ async function saveCandidateProfilePreservingMeta(formData: FormData) {
     certifications: submittedCertifications,
     availability_window: submittedAvailability,
     languages: normalizedLanguages,
+    work_auth_status: finalWorkAuthStatus,
   }
 
   let submittedSkills: any[] = []
@@ -246,6 +255,7 @@ export default async function ProfilePage() {
       : CANDIDATE_EMPLOYMENT_TYPE_OPTIONS.map((o) => o.value)
   const currentAvailability = normalizeCandidateAvailability(prefMetaObj?.availability_window)
   const currentLanguages = normalizeLanguageList(prefMetaObj?.languages, true)
+  const currentWorkAuthStatus = normalizeW2WorkAuthStatus(prefMetaObj?.work_auth_status)
 
   const hasProfileData = Boolean(profile?.bio && String(profile.bio).trim().length > 0 && visibleStructuredSkills.length > 0)
   const normalizedProfileYears = profile?.experience_years != null && String(profile.experience_years).trim() !== '' && Number.isFinite(Number(profile.experience_years))
@@ -403,6 +413,7 @@ export default async function ProfilePage() {
             initialWorkModel={profile?.preferred_work_model || 'remote'}
             initialAvailabilityWindow={currentAvailability}
             initialLocation={profile?.location || ''}
+            initialWorkAuthStatus={currentWorkAuthStatus}
           />
         </div>
 
