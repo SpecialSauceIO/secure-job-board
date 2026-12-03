@@ -968,6 +968,11 @@ export async function createAscenAssignment(
   return res.data
 }
 
+// Ascen production catalog (Current Active Background Checks, Dec 3 2026): Checkr "Basic Criminal"
+// ($6.75: Global Watchlist + National Criminal + Sex Offender + SSN Trace) is the primary minimum
+// package; Checkr "State Basic Check" (688a7341da07c1445177058a, $12.39) is the usual fallback.
+export const ASCEN_PREFERRED_MIN_BACKGROUND_PACKAGE_ID = '68cac71d374572df5cffdb95'
+
 interface AscenScreeningPackage {
   id?: string | null
   slug?: string | null
@@ -982,8 +987,10 @@ interface AscenScreeningPackage {
 /**
  * Live-verified (Ascen v2 Test API, 2026-12-03): /submit returns 400 "Background check with
  * required SSN trace and National Criminal Search is required for this assignment" until a
- * minimum background check is ordered. Picks ASCEN_MIN_BACKGROUND_PACKAGE_ID when set, otherwise
- * the lowest-priced active domestic package flagged has_minimum_background_checks, and orders it
+ * minimum background check is ordered. Picks ASCEN_MIN_BACKGROUND_PACKAGE_ID when set; otherwise
+ * the $6.75 Checkr Basic Criminal package (ASCEN_PREFERRED_MIN_BACKGROUND_PACKAGE_ID) when offered,
+ * falling back to the lowest-priced active domestic package flagged has_minimum_background_checks,
+ * and orders it
  * via POST /v2/background_checks charged to the client (pass-through on the Employer invoice).
  */
 export async function orderAscenMinimumBackgroundCheck(
@@ -1000,16 +1007,29 @@ export async function orderAscenMinimumBackgroundCheck(
     ? (assignmentRes.data.available_screening_packages as AscenScreeningPackage[])
     : []
   const pinnedId = cleanEnv(process.env.ASCEN_MIN_BACKGROUND_PACKAGE_ID)
-  const eligiblePackages = available
-    .filter(
-      (p) =>
-        typeof p.id === 'string' &&
-        p.active !== false &&
-        p.is_international !== true &&
-        (p.type || 'background_check') === 'background_check' &&
-        (pinnedId ? p.id === pinnedId : p.has_minimum_background_checks === true)
+  const domesticChecks = available.filter(
+    (p) =>
+      typeof p.id === 'string' &&
+      p.active !== false &&
+      p.is_international !== true &&
+      (p.type || 'background_check') === 'background_check'
+  )
+  const byPrice = (a: AscenScreeningPackage, b: AscenScreeningPackage) =>
+    (Number(a.price ?? Infinity) || Infinity) - (Number(b.price ?? Infinity) || Infinity)
+  let eligiblePackages: AscenScreeningPackage[]
+  if (pinnedId) {
+    eligiblePackages = domesticChecks.filter((p) => p.id === pinnedId)
+  } else {
+    // Prefer the Ascen-confirmed $6.75 Checkr Basic Criminal package; otherwise fall back to the
+    // lowest-priced package flagged as meeting the minimum (e.g. $12.39 State Basic Check).
+    const preferred = domesticChecks.find(
+      (p) => p.id === ASCEN_PREFERRED_MIN_BACKGROUND_PACKAGE_ID && p.has_minimum_background_checks !== false
     )
-    .sort((a, b) => (Number(a.price ?? Infinity) || Infinity) - (Number(b.price ?? Infinity) || Infinity))
+    const fallbacks = domesticChecks
+      .filter((p) => p.has_minimum_background_checks === true && p.id !== preferred?.id)
+      .sort(byPrice)
+    eligiblePackages = preferred ? [preferred, ...fallbacks] : fallbacks
+  }
   const chosen = eligiblePackages[0]
   if (!chosen?.id) {
     return {
