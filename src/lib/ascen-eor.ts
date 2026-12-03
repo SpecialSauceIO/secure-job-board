@@ -245,6 +245,10 @@ export interface CreateAscenClientInput {
   default_workers_comp_code?: string | null
   address?: AscenAddressPayload | string | null
   billing_contact_email?: string | null
+  billing_contact_first_name?: string | null
+  billing_contact_last_name?: string | null
+  billing_contact_phone_number?: string | null
+  billing_contact_title?: string | null
   timesheet_contact_emails?: string | null
   invoice_frequency?: 'weekly' | 'biweekly' | 'monthly' | 'monthly_strict' | 'semimonthly' | 'semimonthly_strict'
   payment_terms_net_days?: number
@@ -738,9 +742,29 @@ export async function createAscenClient(
   if (input.default_workers_comp_code) {
     form.set('default_workers_comp_code', input.default_workers_comp_code.trim())
   }
-  if (input.billing_contact_email) {
-    form.set('billing_contact_email', input.billing_contact_email.trim())
-  }
+  // Live-verified (Ascen v2 Test API, 2026-12-03): the full billing contact block is enforced at
+  // runtime (400 "Missing required field" without it) even though the published schema marks it
+  // optional. Default each part to the primary contact when no dedicated billing contact is set.
+  form.set(
+    'billing_contact_first_name',
+    input.billing_contact_first_name?.trim() || form.get('contact_first_name') || 'Hiring'
+  )
+  form.set(
+    'billing_contact_last_name',
+    input.billing_contact_last_name?.trim() || form.get('contact_last_name') || 'Lead'
+  )
+  form.set(
+    'billing_contact_email',
+    input.billing_contact_email?.trim() || input.contact_email.trim()
+  )
+  form.set(
+    'billing_contact_phone_number',
+    input.billing_contact_phone_number?.trim() || form.get('contact_phone_number') || '512-555-0100'
+  )
+  form.set(
+    'billing_contact_title',
+    input.billing_contact_title?.trim() || form.get('contact_title') || 'Hiring Manager'
+  )
   if (input.timesheet_contact_emails) {
     form.set('timesheet_contact_emails', input.timesheet_contact_emails.trim())
   }
@@ -925,13 +949,87 @@ export async function createAscenAssignment(
   return res.data
 }
 
+interface AscenScreeningPackage {
+  id?: string | null
+  slug?: string | null
+  name?: string | null
+  type?: string | null
+  price?: number | null
+  active?: boolean | null
+  is_international?: boolean | null
+  has_minimum_background_checks?: boolean | null
+}
+
+/**
+ * Live-verified (Ascen v2 Test API, 2026-12-03): /submit returns 400 "Background check with
+ * required SSN trace and National Criminal Search is required for this assignment" until a
+ * minimum background check is ordered. Picks ASCEN_MIN_BACKGROUND_PACKAGE_ID when set, otherwise
+ * the lowest-priced active domestic package flagged has_minimum_background_checks, and orders it
+ * via POST /v2/background_checks charged to the client (pass-through on the Employer invoice).
+ */
+export async function orderAscenMinimumBackgroundCheck(
+  assignmentId: string
+): Promise<{ ok: boolean; packageId: string | null; packageSlug: string | null; detail: string }> {
+  const assignmentRes = await ascenRequest<Record<string, unknown>>(
+    'GET',
+    `/v2/assignments/${encodeURIComponent(assignmentId)}`
+  )
+  if (!assignmentRes.ok || !assignmentRes.data) {
+    return { ok: false, packageId: null, packageSlug: null, detail: assignmentRes.detail || 'Assignment lookup failed' }
+  }
+  const available = Array.isArray(assignmentRes.data.available_screening_packages)
+    ? (assignmentRes.data.available_screening_packages as AscenScreeningPackage[])
+    : []
+  const pinnedId = cleanEnv(process.env.ASCEN_MIN_BACKGROUND_PACKAGE_ID)
+  const candidates = available
+    .filter(
+      (p) =>
+        typeof p.id === 'string' &&
+        p.active !== false &&
+        p.is_international !== true &&
+        (p.type || 'background_check') === 'background_check' &&
+        (pinnedId ? p.id === pinnedId : p.has_minimum_background_checks === true)
+    )
+    .sort((a, b) => (Number(a.price ?? Infinity) || Infinity) - (Number(b.price ?? Infinity) || Infinity))
+  const chosen = candidates[0]
+  if (!chosen?.id) {
+    return {
+      ok: false,
+      packageId: null,
+      packageSlug: null,
+      detail: pinnedId
+        ? `Pinned screening package ${pinnedId} is not available for this assignment.`
+        : 'No active minimum background check package is available for this assignment.',
+    }
+  }
+  const orderRes = await ascenRequest<Record<string, unknown>>('POST', '/v2/background_checks', {
+    jsonBody: {
+      assignment_id: assignmentId,
+      screening_packages: [{ id: chosen.id, charge_to_client: true }],
+    },
+  })
+  return {
+    ok: orderRes.ok,
+    packageId: chosen.id,
+    packageSlug: chosen.slug || null,
+    detail: orderRes.ok ? '' : orderRes.detail,
+  }
+}
+
 export async function submitAscenAssignment(
   assignmentId: string
 ): Promise<AscenAssignmentDetails> {
-  const res = await ascenRequest<AscenAssignmentDetails>(
-    'POST',
-    `/v2/assignments/${encodeURIComponent(assignmentId)}/submit`
-  )
+  const path = `/v2/assignments/${encodeURIComponent(assignmentId)}/submit`
+  let res = await ascenRequest<AscenAssignmentDetails>('POST', path)
+  if (!res.ok && res.status === 400 && /background check/i.test(res.detail)) {
+    const order = await orderAscenMinimumBackgroundCheck(assignmentId)
+    if (!order.ok) {
+      throw new Error(
+        `Ascen minimum background check order failed for assignment ${assignmentId}: ${order.detail}`
+      )
+    }
+    res = await ascenRequest<AscenAssignmentDetails>('POST', path)
+  }
   if (!res.ok || !res.data?.id) {
     throw new Error(`Ascen POST /v2/assignments/${assignmentId}/submit failed (${res.status}): ${res.detail}`)
   }
@@ -974,7 +1072,10 @@ export async function endAscenAssignment(
     mode === 'convert_direct'
       ? 'Hired permanently by client'
       : 'Lack of work / Project completed'
-  const dateStr = effectiveEndDate ? normalizeStartDateIso(effectiveEndDate) : new Date().toISOString().slice(0, 10)
+  // Ascen rejects future end dates ("End date cannot be in the future"); default to today's US
+  // Central date so evening requests never roll forward into tomorrow's UTC date.
+  const todayCentral = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' })
+  const dateStr = effectiveEndDate ? normalizeStartDateIso(effectiveEndDate) : todayCentral
   const body: Record<string, unknown> = {
     reason,
     end_date: dateStr,
@@ -1446,7 +1547,8 @@ function detectAdverseBackgroundCheck(
 }
 
 export function parseAscenWebhookPayload(
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  options?: { deliveryId?: string | null }
 ): NormalizedAscenWebhookEvent {
   const dataObj = asRecord(payload.data) || asRecord(payload.object) || payload
   const nestedAssignment = asRecord(dataObj.assignment)
@@ -1470,8 +1572,12 @@ export function parseAscenWebhookPayload(
     .update(JSON.stringify(payload))
     .digest('hex')
     .slice(0, 32)
+  // Ascen v2 bodies are { event, data } with no top-level id; the Svix delivery id (svix-id)
+  // is the stable per-delivery identifier, so retries of the same delivery stay deduplicated.
+  const deliveryId = cleanEnv(options?.deliveryId)
   const externalEventId =
     pickFirstString(payload, ASCEN_SPEC_STUBS.eventIdFields) ||
+    (deliveryId ? `ascen_svix_${deliveryId}` : null) ||
     `ascen_sha_${fallbackHash}`
 
   const isAssignmentEvent = normEvent.startsWith('assignment.')

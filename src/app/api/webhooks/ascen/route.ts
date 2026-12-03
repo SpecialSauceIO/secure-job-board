@@ -86,7 +86,9 @@ export async function POST(req: Request) {
     )
   }
 
-  const evt = parseAscenWebhookPayload(parsedJson)
+  const evt = parseAscenWebhookPayload(parsedJson, {
+    deliveryId: req.headers.get('svix-id') || req.headers.get('webhook-id'),
+  })
 
   const { error: insertErr } = await supabase
     .from('eor_webhook_events')
