@@ -300,7 +300,7 @@ export default function CandidatePreferencesForm({
           />
           {optedIntoW2Contract && (workModel === 'remote' || workModel === 'any') && (
             <p className="mt-2 rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2 text-[11px] font-medium text-sky-950 leading-relaxed">
-              <strong>Remote W-2 Statutory Location:</strong> For remote W-2 Contract or W-2 Contract-to-Hire placements, your verified home city and state are registered as your statutory work location for tax withholding and local statutory ordinances (such as San Francisco HCSO or Chicago Paid Leave). Form I-9 (Sections 1 &amp; 2) and a standard $15 background check must clear prior to Day 1.
+              <strong>Remote W-2 Statutory Location:</strong> For remote W-2 Contract or W-2 Contract-to-Hire placements, your verified home city and state are registered as your statutory work location for tax withholding and local statutory ordinances (such as San Francisco HCSO or Chicago Paid Leave). Form I-9 (Sections 1 &amp; 2) and a standard background check must clear prior to Day 1.
             </p>
           )}
         </div>

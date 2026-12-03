@@ -953,6 +953,119 @@ export async function pushToOpsControlPlane(payload: Record<string, any>): Promi
   }
 }
 
+/**
+ * Records that a W-2 placement held in pending_sync was auto-submitted to Ascen after a
+ * client.updated webhook. Appends an internal note (stable id, so webhook retries never
+ * duplicate it) to the matching EOR_Placement_Order ticket and resolves it, or files a
+ * resolved audit ticket when none exists. Persists via saveMergedOpsVault so item.thread is
+ * union-merged by message id, heartbeats keep their newest values, and item.updated_at is
+ * stamped on the state change.
+ */
+export async function recordEorPlacementAutoSubmitResolution(params: {
+  packetId: string | null
+  ascenAssignmentId: string
+  ascenClientId: string
+  eorStatus: string
+  assignmentStatus: string | null
+  webhookEventId: string
+}): Promise<{ ok: boolean; workItemId: string | null; created: boolean }> {
+  const client = getOpsServiceClient()
+  if (!client) return { ok: false, workItemId: null, created: false }
+
+  try {
+    const nowIso = new Date().toISOString()
+    const vault = await loadMergedOpsVault(client)
+    const refLabel = params.packetId || params.ascenAssignmentId
+    const needles = [params.packetId, params.ascenAssignmentId].filter(
+      (n): n is string => typeof n === "string" && n.trim().length > 0
+    )
+    const noteId = `eor-autosubmit-${params.ascenAssignmentId}`
+    const noteText =
+      `Auto-resolved: Ascen finished reviewing the Employer account (client.updated event ${params.webhookEventId}). ` +
+      `W-2 assignment ${params.ascenAssignmentId} for placement ${refLabel} was submitted automatically and moved out of pending sync ` +
+      `to "${params.eorStatus}"${params.assignmentStatus ? ` (Ascen status: ${params.assignmentStatus})` : ""}. ` +
+      `No Ops action is needed unless onboarding stalls.`
+    const note = {
+      id: noteId,
+      author: "Ascen Webhook Auto-Submit",
+      direction: "internal_note",
+      text: noteText,
+      created_at: nowIso,
+    }
+
+    const matches = vault.work_items
+      .map((w: any, idx: number) => ({ w, idx }))
+      .filter(({ w }) => {
+        if (w?.work_item_type !== "EOR_Placement_Order") return false
+        const hay = `${w.subject || ""} ${w.related_ref_id || ""} ${w.description || ""}`
+        return needles.some((n) => hay.includes(n))
+      })
+      .sort((a, b) => {
+        if (a.w.state !== b.w.state) return a.w.state === "open" ? -1 : 1
+        return new Date(b.w.created_at || 0).getTime() - new Date(a.w.created_at || 0).getTime()
+      })
+
+    let workItemId: string
+    let created = false
+    if (matches.length > 0) {
+      const { w: item, idx } = matches[0]
+      item.thread = Array.isArray(item.thread) ? item.thread : []
+      if (!item.thread.some((m: any) => m && String(m.id) === noteId)) {
+        item.thread.push(note)
+      }
+      if (item.state !== "closed" || item.status !== "resolved") {
+        item.state = "closed"
+        item.status = "resolved"
+        item.closed_at = item.closed_at || nowIso
+      }
+      item.updated_at = nowIso
+      vault.work_items[idx] = item
+      workItemId = String(item.id)
+    } else {
+      workItemId = `TKT-${Date.now().toString().slice(-6)}`
+      created = true
+      vault.work_items = [
+        {
+          id: workItemId,
+          work_item_type: "EOR_Placement_Order",
+          state: "closed",
+          status: "resolved",
+          priority: "P2_Normal",
+          owned_by: "Special Sauce Support",
+          subject: `[EOR Placement ${refLabel}] W-2 assignment auto-submitted after Employer review`,
+          category: "W-2 Payroll",
+          platform_area: "EOR Integration",
+          root_cause: "Partner Review Hold",
+          related_ref_id: params.packetId || "",
+          account_tier: "",
+          description: noteText,
+          reporter_user_id: "system-ascen-webhook",
+          reporter_name: "Ascen Webhook",
+          reporter_email: "support@specialsauce.io",
+          reporter_role: "SYSTEM",
+          organization_context: `Ascen client ${params.ascenClientId}`,
+          page_url: "/dashboard/placements",
+          user_agent: "Ascen Webhook Auto-Submit",
+          attachments: [],
+          parent_ticket_id: null,
+          child_ticket_ids: [],
+          created_at: nowIso,
+          updated_at: nowIso,
+          closed_at: nowIso,
+          thread: [note],
+        },
+        ...vault.work_items,
+      ].slice(0, 800)
+    }
+
+    await saveMergedOpsVault(client, vault)
+    return { ok: true, workItemId, created }
+  } catch (err) {
+    console.warn("Ops vault EOR auto-submit resolution warning:", err)
+    return { ok: false, workItemId: null, created: false }
+  }
+}
+
 export interface SystemStatusBanner {
   active: boolean
   severity: "info" | "degraded" | "outage"

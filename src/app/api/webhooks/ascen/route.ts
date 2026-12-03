@@ -4,10 +4,12 @@ import {
   applyAscenWebhookStatusUpdate,
   getAscenServiceClient,
   parseAscenWebhookPayload,
+  resumeAscenPendingSyncPlacementsForClient,
   verifyAscenSvixSignature,
   verifyAscenWebhookSignature,
+  type PendingSyncResumeSummary,
 } from '@/lib/ascen-eor'
-import { pushToOpsControlPlane } from '@/lib/ops-bridge'
+import { pushToOpsControlPlane, recordEorPlacementAutoSubmitResolution } from '@/lib/ops-bridge'
 
 const MAX_WEBHOOK_BYTES = 256 * 1024
 
@@ -119,7 +121,38 @@ export async function POST(req: Request) {
 
   try {
     const result = await applyAscenWebhookStatusUpdate(supabase, evt)
-    const finalStatus = result.updated ? 'processed' : 'ignored'
+
+    // client.updated: retry /submit for placements parked in pending_sync while Ascen reviewed
+    // the Employer account. Isolated so Ascen outcomes never turn delivery into a 500.
+    let resume: PendingSyncResumeSummary | null = null
+    if (evt.eventType.trim().toLowerCase() === 'client.updated' && evt.ascenClientId) {
+      try {
+        resume = await resumeAscenPendingSyncPlacementsForClient(supabase, evt.ascenClientId, {
+          webhookEventId: evt.externalEventId,
+        })
+        for (const r of resume.results) {
+          if (r.outcome !== 'submitted' || !r.ascenAssignmentId) continue
+          await recordEorPlacementAutoSubmitResolution({
+            packetId: r.packetId,
+            ascenAssignmentId: r.ascenAssignmentId,
+            ascenClientId: evt.ascenClientId,
+            eorStatus: r.eorStatus,
+            assignmentStatus: r.assignmentStatus,
+            webhookEventId: evt.externalEventId,
+          })
+        }
+        if (resume.failed > 0) {
+          console.warn(
+            `Ascen client.updated auto-submit: ${resume.failed} placement(s) still blocked for client ${evt.ascenClientId}`,
+            resume.results.filter((r) => r.outcome === 'failed').map((r) => r.detail)
+          )
+        }
+      } catch (resumeErr) {
+        console.error('Ascen client.updated pending_sync auto-submit skipped:', resumeErr)
+      }
+    }
+
+    const finalStatus = result.updated || (resume?.submitted ?? 0) > 0 ? 'processed' : 'ignored'
 
     await supabase
       .from('eor_webhook_events')
@@ -160,6 +193,17 @@ export async function POST(req: Request) {
       assignmentStatus: evt.assignmentStatus,
       canEnterTime: evt.canEnterTime,
       mappedStatus: evt.mappedStatus,
+      ...(resume
+        ? {
+            pendingSync: {
+              matched: resume.matched,
+              submitted: resume.submitted,
+              stillPendingReview: resume.stillPendingReview,
+              failed: resume.failed,
+              skipped: resume.skipped,
+            },
+          }
+        : {}),
     })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown processing error'

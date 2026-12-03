@@ -114,8 +114,22 @@ export type WebhookConfigEventType = (typeof ASCEN_WEBHOOK_EVENT_TYPES)[number]
 
 export const ASCEN_DEFAULT_WEBHOOK_URL = 'https://www.specialsauce.io/api/webhooks/ascen'
 
+// Ascen's live screening catalog prices the minimum required background check by state and
+// package (e.g. "State Basic Check" at $12.39), so disclosures quote the at-cost range, never a
+// single fixed figure.
+export const ASCEN_BACKGROUND_CHECK_PASS_THROUGH_RANGE = '$6.75 to $12.39'
+
 export const ASCEN_PASS_THROUGH_BILLING_NOTE =
-  'Standard $6.75 basic background check and statutory municipal surcharges pass through at cost on the Employer payroll invoice ($0 markup, $0 permanent conversion fee).'
+  `The required pre-start background check is billed at cost (typically ${ASCEN_BACKGROUND_CHECK_PASS_THROUGH_RANGE} depending on state and screening package), and any statutory municipal surcharges also pass through at cost on the Employer payroll invoice ($0 SpecialSauce markup, $0 permanent conversion fee).`
+
+// Ascen v2 /submit returns 400 "Client has pending required reviews" while the Employer's
+// Ascen client account is still under review. Placements held for this reason stay in
+// pending_sync and are auto-submitted when a later client.updated webhook arrives.
+export const ASCEN_CLIENT_PENDING_REVIEW_HOLD = 'client_pending_required_reviews' as const
+
+export function isAscenClientPendingReviewDetail(detail?: string | null): boolean {
+  return /pending required review/i.test(String(detail || ''))
+}
 
 export const ASCEN_SPEC_STUBS = {
   signatureHeaderCandidates: [
@@ -152,6 +166,11 @@ export interface AscenOnboardingProgress {
   has_signed_client_agreement?: boolean | null
   is_ready_to_work?: string | null
   pass_through_billing_note?: string | null
+  pending_hold_reason?: string | null
+  pending_hold_detail?: string | null
+  hold_resolved_at?: string | null
+  last_resubmit_attempt_at?: string | null
+  last_resubmit_detail?: string | null
 }
 
 export interface AscenClientDetails {
@@ -981,7 +1000,7 @@ export async function orderAscenMinimumBackgroundCheck(
     ? (assignmentRes.data.available_screening_packages as AscenScreeningPackage[])
     : []
   const pinnedId = cleanEnv(process.env.ASCEN_MIN_BACKGROUND_PACKAGE_ID)
-  const candidates = available
+  const eligiblePackages = available
     .filter(
       (p) =>
         typeof p.id === 'string' &&
@@ -991,7 +1010,7 @@ export async function orderAscenMinimumBackgroundCheck(
         (pinnedId ? p.id === pinnedId : p.has_minimum_background_checks === true)
     )
     .sort((a, b) => (Number(a.price ?? Infinity) || Infinity) - (Number(b.price ?? Infinity) || Infinity))
-  const chosen = candidates[0]
+  const chosen = eligiblePackages[0]
   if (!chosen?.id) {
     return {
       ok: false,
@@ -1002,6 +1021,25 @@ export async function orderAscenMinimumBackgroundCheck(
         : 'No active minimum background check package is available for this assignment.',
     }
   }
+
+  // Never double-order (and double-bill the Employer): if a qualifying minimum background check
+  // is already attached to this assignment, reuse it instead of placing a second order.
+  const qualifyingIds = new Set(eligiblePackages.map((p) => String(p.id)))
+  const existingChecks = Array.isArray(assignmentRes.data.background_checks)
+    ? (assignmentRes.data.background_checks as Array<Record<string, unknown>>)
+    : []
+  const existing = existingChecks.find(
+    (bc) => typeof bc?.screening_package_id === 'string' && qualifyingIds.has(bc.screening_package_id)
+  )
+  if (existing) {
+    return {
+      ok: true,
+      packageId: String(existing.screening_package_id),
+      packageSlug: null,
+      detail: 'already_present',
+    }
+  }
+
   const orderRes = await ascenRequest<Record<string, unknown>>('POST', '/v2/background_checks', {
     jsonBody: {
       assignment_id: assignmentId,
@@ -1016,24 +1054,79 @@ export async function orderAscenMinimumBackgroundCheck(
   }
 }
 
+export type AscenSubmitAttempt =
+  | {
+      outcome: 'submitted'
+      assignment: AscenAssignmentDetails
+      orderedBackgroundPackageId: string | null
+    }
+  | {
+      outcome: 'client_review_pending' | 'failed'
+      status: number
+      detail: string
+      orderedBackgroundPackageId: string | null
+    }
+
+/**
+ * Non-throwing POST /v2/assignments/{id}/submit. Orders the minimum background check once when
+ * Ascen requires it, then classifies the result so webhook callers can stay idempotent:
+ * 'client_review_pending' means Ascen still reports "Client has pending required reviews".
+ */
+export async function attemptAscenAssignmentSubmit(assignmentId: string): Promise<AscenSubmitAttempt> {
+  const path = `/v2/assignments/${encodeURIComponent(assignmentId)}/submit`
+  let orderedBackgroundPackageId: string | null = null
+  let res = await ascenRequest<AscenAssignmentDetails>('POST', path)
+  if (
+    !res.ok &&
+    res.status === 400 &&
+    /background check/i.test(res.detail) &&
+    !isAscenClientPendingReviewDetail(res.detail)
+  ) {
+    const order = await orderAscenMinimumBackgroundCheck(assignmentId)
+    if (!order.ok) {
+      return {
+        outcome: 'failed',
+        status: 400,
+        detail: `Ascen minimum background check order failed for assignment ${assignmentId}: ${order.detail}`,
+        orderedBackgroundPackageId: null,
+      }
+    }
+    orderedBackgroundPackageId = order.packageId
+    res = await ascenRequest<AscenAssignmentDetails>('POST', path)
+  }
+
+  if (res.ok) {
+    const assignment = res.data?.id ? res.data : await getAscenAssignment(assignmentId)
+    if (assignment?.id) {
+      return { outcome: 'submitted', assignment, orderedBackgroundPackageId }
+    }
+    return {
+      outcome: 'failed',
+      status: res.status,
+      detail: 'Ascen accepted /submit but returned no assignment record.',
+      orderedBackgroundPackageId,
+    }
+  }
+
+  return {
+    outcome: isAscenClientPendingReviewDetail(res.detail) ? 'client_review_pending' : 'failed',
+    status: res.status,
+    detail: res.detail,
+    orderedBackgroundPackageId,
+  }
+}
+
 export async function submitAscenAssignment(
   assignmentId: string
 ): Promise<AscenAssignmentDetails> {
-  const path = `/v2/assignments/${encodeURIComponent(assignmentId)}/submit`
-  let res = await ascenRequest<AscenAssignmentDetails>('POST', path)
-  if (!res.ok && res.status === 400 && /background check/i.test(res.detail)) {
-    const order = await orderAscenMinimumBackgroundCheck(assignmentId)
-    if (!order.ok) {
-      throw new Error(
-        `Ascen minimum background check order failed for assignment ${assignmentId}: ${order.detail}`
-      )
-    }
-    res = await ascenRequest<AscenAssignmentDetails>('POST', path)
+  const attempt = await attemptAscenAssignmentSubmit(assignmentId)
+  if (attempt.outcome === 'submitted') return attempt.assignment
+  if (/background check order failed/i.test(attempt.detail)) {
+    throw new Error(attempt.detail)
   }
-  if (!res.ok || !res.data?.id) {
-    throw new Error(`Ascen POST /v2/assignments/${assignmentId}/submit failed (${res.status}): ${res.detail}`)
-  }
-  return res.data
+  throw new Error(
+    `Ascen POST /v2/assignments/${assignmentId}/submit failed (${attempt.status}): ${attempt.detail}`
+  )
 }
 
 export async function getAscenAssignment(
@@ -1262,7 +1355,7 @@ export async function provisionAscenW2Placement(
       metadata: {
         packet_id: params.packetId,
         reference_id: params.referenceId,
-        pass_through_billing: '$6.75 basic background check + statutory municipal surcharges at cost',
+        pass_through_billing: `Required background check at cost (typically ${ASCEN_BACKGROUND_CHECK_PASS_THROUGH_RANGE} by state and package) + statutory municipal surcharges at cost, $0 markup`,
       },
     })
     ascenAssignmentId = createdAssignment.id
@@ -1323,6 +1416,8 @@ export async function provisionAscenW2Placement(
     const detail = sanitizeErrorDetail(
       err instanceof Error ? err.message : 'Ascen provisioning failed'
     )
+    // Tag the specific hold so a later client.updated webhook can safely auto-submit it.
+    const heldForClientReview = Boolean(ascenAssignmentId) && isAscenClientPendingReviewDetail(detail)
     return {
       status: 'failed',
       ascenClientId,
@@ -1336,7 +1431,13 @@ export async function provisionAscenW2Placement(
       effectiveHasCompletedI9: false,
       hasSignedClientAgreement: null,
       onboardingUrl: null,
-      onboardingProgress: baseProgress,
+      onboardingProgress: heldForClientReview
+        ? {
+            ...baseProgress,
+            pending_hold_reason: ASCEN_CLIENT_PENDING_REVIEW_HOLD,
+            pending_hold_detail: detail,
+          }
+        : baseProgress,
       reusedClient,
       reusedContractor,
       errorDetail: detail,
@@ -1841,6 +1942,12 @@ export async function applyAscenWebhookStatusUpdate(
       typeof existingProgress.pass_through_billing_note === 'string'
         ? existingProgress.pass_through_billing_note
         : ASCEN_PASS_THROUGH_BILLING_NOTE,
+    pending_hold_reason:
+      typeof existingProgress.pending_hold_reason === 'string' ? existingProgress.pending_hold_reason : null,
+    pending_hold_detail:
+      typeof existingProgress.pending_hold_detail === 'string' ? existingProgress.pending_hold_detail : null,
+    hold_resolved_at:
+      typeof existingProgress.hold_resolved_at === 'string' ? existingProgress.hold_resolved_at : null,
   }
 
   // Enforce master clearance rule: only active_w2 when can_enter_time === true AND assignment_status === 'live'
@@ -2003,4 +2110,296 @@ export async function applyAscenWebhookStatusUpdate(
   }
 
   return { updated: Array.isArray(updateRes.data) && updateRes.data.length > 0 }
+}
+
+export interface PendingSyncResumeResult {
+  placementId: string
+  packetId: string | null
+  ascenAssignmentId: string | null
+  outcome: 'submitted' | 'client_review_pending' | 'failed' | 'skipped'
+  eorStatus: EorPlacementStatus
+  assignmentStatus: AscenAssignmentStatus | null
+  detail: string | null
+  orderedBackgroundPackageId: string | null
+}
+
+export interface PendingSyncResumeSummary {
+  ascenClientId: string
+  matched: number
+  submitted: number
+  stillPendingReview: number
+  failed: number
+  skipped: number
+  results: PendingSyncResumeResult[]
+}
+
+function str(val: unknown): string | null {
+  return typeof val === 'string' && val.trim() ? val.trim() : null
+}
+
+/**
+ * Handles a verified Ascen `client.updated` webhook: finds eor_placements rows for this Ascen
+ * client that are parked in pending_sync with an existing assignment (held because Ascen said
+ * "Client has pending required reviews"), and retries POST /v2/assignments/{id}/submit
+ * (ordering the minimum background check first if Ascen requires it).
+ *
+ * Never throws for per-placement Ascen outcomes so webhook delivery stays an idempotent HTTP 200:
+ * - submitted: row leaves pending_sync for its live onboarding status (guarded on
+ *   eor_status = 'pending_sync' so concurrent deliveries cannot double-transition it).
+ * - client_review_pending / failed: row stays in pending_sync with a resubmit timestamp.
+ */
+export async function resumeAscenPendingSyncPlacementsForClient(
+  supabase: SupabaseClient,
+  ascenClientId: string,
+  options: { webhookEventId: string }
+): Promise<PendingSyncResumeSummary> {
+  const summary: PendingSyncResumeSummary = {
+    ascenClientId,
+    matched: 0,
+    submitted: 0,
+    stillPendingReview: 0,
+    failed: 0,
+    skipped: 0,
+    results: [],
+  }
+  if (!ascenClientId || !isAscenLiveConfigured()) return summary
+
+  const rowsById = new Map<string, Record<string, unknown>>()
+  for (const column of ['ascen_client_id', 'ascen_company_id']) {
+    const { data, error } = await supabase
+      .from('eor_placements')
+      .select('*')
+      .eq(column, ascenClientId)
+      .eq('eor_status', 'pending_sync')
+      .order('updated_at', { ascending: true })
+      .limit(25)
+    if (error) {
+      if (isMissingColumnError(error)) continue
+      throw new Error(`eor_placements pending_sync lookup failed: ${error.message}`)
+    }
+    for (const row of (data || []) as Array<Record<string, unknown>>) {
+      if (row?.id) rowsById.set(String(row.id), row)
+    }
+  }
+
+  for (const row of Array.from(rowsById.values())) {
+    const rowId = String(row.id)
+    const packetId = str(row.packet_id)
+    const existingMeta = asRecord(row.metadata) || {}
+    const existingV2Meta = asRecord(existingMeta.ascen_v2) || {}
+    const existingProgress =
+      asRecord(row.onboarding_progress) || asRecord(existingV2Meta.onboarding_progress) || {}
+    const assignmentId =
+      str(row.ascen_assignment_id) || str(row.ascen_placement_id) || str(existingV2Meta.ascen_assignment_id)
+    const holdReason = str(existingProgress.pending_hold_reason)
+
+    const skip = (detail: string) => {
+      summary.skipped += 1
+      summary.results.push({
+        placementId: rowId,
+        packetId,
+        ascenAssignmentId: assignmentId,
+        outcome: 'skipped',
+        eorStatus: 'pending_sync',
+        assignmentStatus: null,
+        detail,
+        orderedBackgroundPackageId: null,
+      })
+    }
+
+    // Only rows that already have an Ascen assignment and are held for client review (or legacy
+    // rows that predate hold tagging) are eligible; duplicate-contractor holds need Ops linking.
+    if (!assignmentId) {
+      skip('no_ascen_assignment_id')
+      continue
+    }
+    if (existingProgress.duplicate_contractor_conflict === true) {
+      skip('duplicate_contractor_conflict')
+      continue
+    }
+    if (holdReason && holdReason !== ASCEN_CLIENT_PENDING_REVIEW_HOLD) {
+      skip(`held_for_${holdReason}`)
+      continue
+    }
+
+    summary.matched += 1
+    const nowIso = new Date().toISOString()
+    let attempt = await attemptAscenAssignmentSubmit(assignmentId)
+
+    // Idempotency: if another delivery already submitted it, Ascen rejects a second /submit.
+    // Treat an assignment that is already past 'pending' as submitted.
+    if (attempt.outcome === 'failed') {
+      const current = await getAscenAssignment(assignmentId)
+      const currentStatus = normalizeAssignmentStatus(current?.status)
+      if (current?.id && currentStatus && currentStatus !== 'pending') {
+        attempt = {
+          outcome: 'submitted',
+          assignment: current,
+          orderedBackgroundPackageId: attempt.orderedBackgroundPackageId,
+        }
+      }
+    }
+
+    if (attempt.outcome === 'submitted') {
+      const assignment = attempt.assignment
+      const assignmentStatus = normalizeAssignmentStatus(assignment.status) || 'awaiting_approval'
+      const contractorObj = asRecord(assignment.contractor)
+      const canEnterTime = contractorObj?.can_enter_time === true
+      const eorStatus: EorPlacementStatus =
+        mapAscenEventToEorStatus('assignment.updated', assignmentStatus, canEnterTime, null, null) ||
+        'onboarding_invited'
+      const onboardingUrl =
+        str(assignment.onboarding_url) || str(assignment.redirect_url) || str(row.ascen_onboarding_url)
+      const nextProgress: AscenOnboardingProgress = {
+        required_items: Array.isArray(existingProgress.required_items)
+          ? existingProgress.required_items.map(String)
+          : [],
+        completed_items: Array.isArray(existingProgress.completed_items)
+          ? existingProgress.completed_items.map(String)
+          : [],
+        has_signed_client_agreement:
+          typeof assignment.has_signed_client_agreement === 'boolean'
+            ? assignment.has_signed_client_agreement
+            : typeof existingProgress.has_signed_client_agreement === 'boolean'
+            ? existingProgress.has_signed_client_agreement
+            : null,
+        is_ready_to_work: str(assignment.is_ready_to_work),
+        pass_through_billing_note: ASCEN_PASS_THROUGH_BILLING_NOTE,
+        pending_hold_reason: null,
+        pending_hold_detail: null,
+        hold_resolved_at: nowIso,
+        last_resubmit_attempt_at: nowIso,
+        last_resubmit_detail: null,
+      }
+      const mergedMetadata = {
+        ...existingMeta,
+        passThroughBillingNote: ASCEN_PASS_THROUGH_BILLING_NOTE,
+        ascen_v2: {
+          ...existingV2Meta,
+          ascen_client_id: ascenClientId,
+          ascen_assignment_id: assignmentId,
+          assignment_status: assignmentStatus,
+          can_enter_time: canEnterTime,
+          onboarding_progress: nextProgress,
+          last_event_type: 'client.updated',
+          last_synced_at: nowIso,
+          auto_submitted_at: nowIso,
+          auto_submit_event_id: options.webhookEventId,
+          ordered_background_package_id:
+            attempt.orderedBackgroundPackageId || existingV2Meta.ordered_background_package_id || null,
+        },
+      }
+      const basePatch: Record<string, unknown> = {
+        eor_status: eorStatus,
+        last_webhook_event_id: options.webhookEventId,
+        last_synced_at: nowIso,
+        metadata: mergedMetadata,
+        updated_at: nowIso,
+      }
+      if (onboardingUrl) basePatch.ascen_onboarding_url = onboardingUrl
+      const fullPatch: Record<string, unknown> = {
+        ...basePatch,
+        assignment_status: assignmentStatus,
+        can_enter_time: canEnterTime,
+        onboarding_progress: nextProgress,
+      }
+
+      let updateRes = await supabase
+        .from('eor_placements')
+        .update(fullPatch)
+        .eq('id', rowId)
+        .eq('eor_status', 'pending_sync')
+        .select('id')
+      if (updateRes.error && isMissingColumnError(updateRes.error)) {
+        updateRes = await supabase
+          .from('eor_placements')
+          .update(basePatch)
+          .eq('id', rowId)
+          .eq('eor_status', 'pending_sync')
+          .select('id')
+      }
+      if (updateRes.error) {
+        summary.failed += 1
+        summary.results.push({
+          placementId: rowId,
+          packetId,
+          ascenAssignmentId: assignmentId,
+          outcome: 'failed',
+          eorStatus: 'pending_sync',
+          assignmentStatus,
+          detail: `Submitted in Ascen but eor_placements update failed: ${updateRes.error.message}`,
+          orderedBackgroundPackageId: attempt.orderedBackgroundPackageId,
+        })
+        continue
+      }
+      const transitioned = Array.isArray(updateRes.data) && updateRes.data.length > 0
+      if (transitioned) {
+        summary.submitted += 1
+      } else {
+        summary.skipped += 1
+      }
+      summary.results.push({
+        placementId: rowId,
+        packetId,
+        ascenAssignmentId: assignmentId,
+        outcome: transitioned ? 'submitted' : 'skipped',
+        eorStatus: transitioned ? eorStatus : 'pending_sync',
+        assignmentStatus,
+        detail: transitioned ? null : 'already_transitioned_by_concurrent_delivery',
+        orderedBackgroundPackageId: attempt.orderedBackgroundPackageId,
+      })
+      continue
+    }
+
+    // Still blocked (client review pending or another Ascen error): stay in pending_sync.
+    const stillPending = attempt.outcome === 'client_review_pending'
+    const heldProgress: Record<string, unknown> = {
+      ...existingProgress,
+      pending_hold_reason: stillPending
+        ? ASCEN_CLIENT_PENDING_REVIEW_HOLD
+        : str(existingProgress.pending_hold_reason),
+      pending_hold_detail: stillPending ? attempt.detail : str(existingProgress.pending_hold_detail),
+      last_resubmit_attempt_at: nowIso,
+      last_resubmit_detail: sanitizeErrorDetail(attempt.detail),
+    }
+    const heldMeta = {
+      ...existingMeta,
+      ascen_v2: {
+        ...existingV2Meta,
+        onboarding_progress: heldProgress,
+        last_event_type: 'client.updated',
+        last_resubmit_attempt_at: nowIso,
+      },
+    }
+    let holdRes = await supabase
+      .from('eor_placements')
+      .update({ metadata: heldMeta, onboarding_progress: heldProgress, last_synced_at: nowIso })
+      .eq('id', rowId)
+      .eq('eor_status', 'pending_sync')
+    if (holdRes.error && isMissingColumnError(holdRes.error)) {
+      holdRes = await supabase
+        .from('eor_placements')
+        .update({ metadata: heldMeta, last_synced_at: nowIso })
+        .eq('id', rowId)
+        .eq('eor_status', 'pending_sync')
+    }
+    if (holdRes.error) {
+      console.warn('eor_placements pending_sync hold stamp skipped:', holdRes.error.message)
+    }
+
+    if (stillPending) summary.stillPendingReview += 1
+    else summary.failed += 1
+    summary.results.push({
+      placementId: rowId,
+      packetId,
+      ascenAssignmentId: assignmentId,
+      outcome: attempt.outcome,
+      eorStatus: 'pending_sync',
+      assignmentStatus: 'pending',
+      detail: sanitizeErrorDetail(attempt.detail),
+      orderedBackgroundPackageId: attempt.orderedBackgroundPackageId,
+    })
+  }
+
+  return summary
 }

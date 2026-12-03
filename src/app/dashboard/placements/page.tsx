@@ -377,9 +377,9 @@ export default function ProfessionalPlacementsPage() {
               Built-In W-2 Payroll Billing Transparency
             </p>
             <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-              Standard <strong className="text-slate-900 dark:text-white">$6.75 basic background checks</strong> and applicable{' '}
-              <strong className="text-slate-900 dark:text-white">statutory municipal surcharges</strong> pass through at cost on your Employer payroll invoice with{' '}
-              <strong className="text-emerald-700 dark:text-emerald-400">$0 markup</strong> and{' '}
+              The required <strong className="text-slate-900 dark:text-white">pre-start background check</strong> is billed at cost (typically $6.75 to $12.39, depending on state and screening package), and any applicable{' '}
+              <strong className="text-slate-900 dark:text-white">statutory municipal surcharges</strong> also pass through at cost on your Employer payroll invoice with{' '}
+              <strong className="text-emerald-700 dark:text-emerald-400">$0 SpecialSauce markup</strong> and{' '}
               <strong className="text-emerald-700 dark:text-emerald-400">$0 permanent conversion fees</strong>.
             </p>
           </div>
@@ -757,9 +757,10 @@ export default function ProfessionalPlacementsPage() {
                       <strong className="text-slate-900 dark:text-slate-200">
                         Pass-Through Compliance Billing:
                       </strong>{' '}
-                      Standard $6.75 basic background checks and applicable statutory municipal
-                      surcharges pass through at cost on the Employer payroll invoice with $0
-                      markup and $0 permanent conversion fees.
+                      The required pre-start background check is billed at cost (typically $6.75
+                      to $12.39, depending on state and screening package), and any applicable
+                      statutory municipal surcharges also pass through at cost on the Employer
+                      payroll invoice with $0 SpecialSauce markup and $0 permanent conversion fees.
                     </div>
                   )}
 
