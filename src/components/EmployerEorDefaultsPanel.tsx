@@ -114,6 +114,14 @@ export default function EmployerEorDefaultsPanel() {
             Configure your default W-2 Employer of Record track (Contract-to-Hire, Limited W-2, or Indefinite W-2), screening rules, equipment policy, and Net-30 billing contacts once. Every new Protected Role inherits these defaults automatically • <Link href="/dashboard/w2-hiring" className="text-indigo-700 underline hover:text-indigo-900 font-bold">View 4 Hiring Paths Flowchart →</Link>
           </p>
         </div>
+
+        <Link
+          href="/dashboard/placements"
+          className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0b1220] hover:bg-[#0f172a] border border-slate-800 hover:border-emerald-500/60 px-4 py-2 text-xs font-extrabold text-emerald-300 hover:text-emerald-200 shadow-xs transition-colors whitespace-nowrap"
+        >
+          <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
+          View W-2 Placements →
+        </Link>
       </div>
 
       {isLoading ? (

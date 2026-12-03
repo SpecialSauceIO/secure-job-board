@@ -6,6 +6,13 @@ import { revalidatePath, unstable_noStore as noStore } from 'next/cache'
 import { autoSyncStage2VaultToEnterpriseAts } from '@/app/dashboard/ats-actions'
 import { pushToOpsControlPlane } from '@/lib/ops-bridge'
 import { submitW2PlacementHandoff, type EorPostalAddress } from '@/lib/eor-handoff'
+import {
+  endAscenAssignment,
+  isAscenLiveConfigured,
+  isMissingColumnError,
+  type AscenAssignmentStatus,
+  type AscenOnboardingProgress,
+} from '@/lib/ascen-eor'
 import { parseEorConfigFromDescription } from '@/lib/eor-config'
 import { evaluateW2RoleEligibility } from '@/lib/w2-eligibility'
 import {
@@ -70,6 +77,16 @@ export interface TrialToHireHandshake {
   eor_associate_id?: string | number | null
   eor_assignment_id?: string | number | null
   eor_placement_id?: string | number | null
+  eor_job_id?: string | null
+  eor_work_location_id?: string | null
+  eor_assignment_status?: AscenAssignmentStatus | null
+  eor_can_enter_time?: boolean
+  eor_has_completed_screenings?: boolean
+  eor_effective_has_completed_i9?: boolean
+  eor_onboarding_url?: string | null
+  eor_onboarding_progress?: AscenOnboardingProgress | null
+  eor_end_reason?: string | null
+  eor_ended_at?: string | null
   eor_associate_onboarded?: boolean
   eor_associate_onboarded_date?: string | null
   eor_placement_status_display?: string | null
@@ -1419,7 +1436,7 @@ export async function proposeTrialToHireTerms(
       .maybeSingle()
     if (mem) isEmployer = true
   }
-  if (!isEmployer) return { error: 'Only the authorized hiring team can propose Trial-to-Hire terms.' }
+  if (!isEmployer) return { error: 'Only the authorized hiring team can propose W-2 Contract-to-Hire terms.' }
 
   const orgObj: any = Array.isArray(jobObj?.organizations) ? jobObj.organizations[0] : jobObj?.organizations
   const descTierMatch = String(orgObj?.description || '').match(/\[TIER:(free|starter|growth|enterprise)\]/i)
@@ -1642,7 +1659,7 @@ export async function respondToTrialToHireTerms(
   const adminDbRead = getAdminSupabaseClient() || supabase
   const { data: appRow, error: fetchErr } = await adminDbRead
     .from('applications')
-    .select('id, candidate_id, initiated_by, match_data, jobs (id, title, employer_id, organization_id, organizations:organization_id (name, domain))')
+    .select('id, candidate_id, initiated_by, match_data, jobs (id, title, description, work_model, structured_requirements, employer_id, organization_id, organizations:organization_id (name, domain))')
     .eq('id', applicationId)
     .eq('candidate_id', user.id)
     .single()
@@ -1651,7 +1668,7 @@ export async function respondToTrialToHireTerms(
   const matchData = appRow.match_data || {}
   const current: TrialToHireHandshake | undefined = matchData.trial_to_hire
   if (!current || current.status !== 'proposed') {
-    return { error: 'No active Trial-to-Hire offer is awaiting response.' }
+    return { error: 'No active W-2 Contract-to-Hire offer is awaiting response.' }
   }
 
   const nowIso = new Date().toISOString()
@@ -1677,6 +1694,14 @@ export async function respondToTrialToHireTerms(
     profAddress = { street1: st1, street2: st2, city, state: stCode, postalcode: zip }
   }
 
+  const rawJobReqs = Array.isArray(jobObj?.structured_requirements)
+    ? jobObj.structured_requirements
+    : []
+  const jobMeta = extractRoleMetaItem(rawJobReqs) as Record<string, any>
+  const jobWorkModel = String(jobObj?.work_model || jobMeta?.work_model || '').toLowerCase()
+  const resolvedWorkFromHome =
+    jobWorkModel === 'remote' ? true : !Boolean(current.worksite_address?.street1)
+
   const packetId = decision === 'accept' ? `W2-${Date.now().toString().slice(-6)}` : null
   const handoffResult =
     decision === 'accept' && packetId && profAddress
@@ -1684,6 +1709,8 @@ export async function respondToTrialToHireTerms(
           packetId,
           referenceId: refId,
           roleTitle,
+          roleDescription: typeof jobObj?.description === 'string' ? jobObj.description : null,
+          roleCategory: typeof jobMeta?.w2_role_category === 'string' ? jobMeta.w2_role_category : null,
           contractTrack: current.contract_track || 'trial_to_hire_90d',
           trialDays: current.trial_days,
           targetStartDate: current.target_start_date,
@@ -1692,15 +1719,18 @@ export async function respondToTrialToHireTerms(
           weeklyHours: current.weekly_hours,
           wcCode: current.wc_code || '8810',
           poNumber: current.po_number || null,
+          workFromHome: resolvedWorkFromHome,
           worksiteAddress: current.worksite_address || null,
           requireBackgroundCheck: current.require_background_check,
           requireDrugScreening: current.require_drug_screening,
           scopeNote: current.scope_note,
+          professionalUserId: user.id,
           employer: {
             orgId: jobObj?.organization_id || null,
             name: orgName,
             legalEntityName: current.legal_entity_name || orgName,
             domain: orgObj?.domain || null,
+            website: orgObj?.domain ? `https://${orgObj.domain}` : null,
             contactName: current.timecard_approver_name || null,
             contactEmail: empEmail || 'support@specialsauce.io',
             timecardApproverName: current.timecard_approver_name || null,
@@ -1734,6 +1764,18 @@ export async function respondToTrialToHireTerms(
     eor_associate_id: handoffResult?.associateId ?? current.eor_associate_id ?? null,
     eor_assignment_id: handoffResult?.assignmentId ?? current.eor_assignment_id ?? null,
     eor_placement_id: handoffResult?.placementId ?? current.eor_placement_id ?? null,
+    eor_job_id: handoffResult?.jobId ?? current.eor_job_id ?? null,
+    eor_work_location_id: handoffResult?.workLocationId ?? current.eor_work_location_id ?? null,
+    eor_assignment_status: handoffResult?.assignmentStatus ?? current.eor_assignment_status ?? null,
+    eor_can_enter_time: handoffResult ? Boolean(handoffResult.canEnterTime) : current.eor_can_enter_time,
+    eor_has_completed_screenings: handoffResult
+      ? Boolean(handoffResult.hasCompletedScreenings)
+      : current.eor_has_completed_screenings,
+    eor_effective_has_completed_i9: handoffResult
+      ? Boolean(handoffResult.effectiveHasCompletedI9)
+      : current.eor_effective_has_completed_i9,
+    eor_onboarding_url: handoffResult?.onboardingUrl ?? current.eor_onboarding_url ?? null,
+    eor_onboarding_progress: handoffResult?.onboardingProgress ?? current.eor_onboarding_progress ?? null,
     eor_last_synced_at: handoffResult ? nowIso : current.eor_last_synced_at || null,
     eor_sync_note: handoffResult ? handoffResult.summaryNote : current.eor_sync_note || null,
   }
@@ -1865,6 +1907,7 @@ export async function respondToTrialToHireTerms(
   }
 
   revalidatePath('/dashboard')
+  revalidatePath('/dashboard/placements')
   revalidatePath('/dashboard/employer/roles')
   revalidatePath('/dashboard/employer/jobs')
   revalidatePath('/dashboard/employer/membership')
@@ -2161,6 +2204,8 @@ export async function manageActiveW2Engagement(formData: FormData): Promise<void
   let nextTrial: TrialToHireHandshake = { ...current, lifecycle_updated_at: nowIso }
   let noteText = ''
 
+  let endLifecycleMode: 'convert_direct' | 'wrap_up_assignment' | null = null
+
   if (lifecycleAction === 'extend_90d' && current.status === 'accepted_pending_eor') {
     const extCount = (Number(current.extension_count) || 0) + 1
     const addMonths = Math.max(1, Number(current.duration_months) || 3)
@@ -2169,8 +2214,16 @@ export async function manageActiveW2Engagement(formData: FormData): Promise<void
     nextTrial = { ...nextTrial, extension_count: extCount, trial_days: nextDays }
     noteText = `🔄 Extended active W-2 engagement by +${addMonths} ${addMonths === 1 ? 'month' : 'months'} (Extension #${extCount}) via Manage Roles. W-2 payroll billing and statutory coverage continue seamlessly.`
   } else if (lifecycleAction === 'convert_direct' && current.status === 'accepted_pending_eor') {
-    nextTrial = { ...nextTrial, status: 'converted_direct' }
-    noteText = `🎉 Initiated Direct Full-Time W-2 Transition via Manage Roles. Statutory W-2 payroll team notified to coordinate direct transition.`
+    endLifecycleMode = 'convert_direct'
+    nextTrial = {
+      ...nextTrial,
+      status: 'converted_direct',
+      eor_assignment_status: 'complete',
+      eor_end_reason: 'Hired permanently by client',
+      eor_ended_at: nowIso,
+      eor_placement_status_display: 'Converted to Direct Hire ($0 Fee)',
+    }
+    noteText = `🎉 Initiated Direct Full-Time W-2 Transition ($0 Conversion Fee) via Manage Roles. Statutory W-2 payroll closeout recorded under "Hired permanently by client".`
   } else if (
     lifecycleAction === 'wrap_up_assignment' ||
     lifecycleAction === 'request_gear_return' ||
@@ -2199,6 +2252,7 @@ export async function manageActiveW2Engagement(formData: FormData): Promise<void
       effectiveEquipPolicy.includes('EOR Managed Laptop')
 
     if (lifecycleAction === 'wrap_up_assignment' && (current.status === 'accepted_pending_eor' || current.status === 'converted_direct')) {
+      endLifecycleMode = 'wrap_up_assignment'
       const needsGearReturn =
         current.equipment_return_status === 'in_field' ||
         current.equipment_return_status === 'return_requested' ||
@@ -2206,6 +2260,10 @@ export async function manageActiveW2Engagement(formData: FormData): Promise<void
       nextTrial = {
         ...nextTrial,
         status: 'ended',
+        eor_assignment_status: 'complete',
+        eor_end_reason: 'Lack of work / Project completed',
+        eor_ended_at: nowIso,
+        eor_placement_status_display: 'Assignment Completed',
         equipment_policy: effectiveEquipPolicy,
         equipment_return_status: needsGearReturn ? 'return_requested' : (current.equipment_return_status || 'not_applicable'),
       }
@@ -2242,6 +2300,161 @@ export async function manageActiveW2Engagement(formData: FormData): Promise<void
     return
   }
 
+  // Sync Ascen v2 /end & public.eor_placements cleanly on convert_direct / wrap_up_assignment
+  if (endLifecycleMode) {
+    const endReasonStr =
+      endLifecycleMode === 'convert_direct'
+        ? 'Hired permanently by client'
+        : 'Lack of work / Project completed'
+    const nextEorRowStatus = endLifecycleMode === 'convert_direct' ? 'converted_direct' : 'ended'
+
+    let eorRow: Record<string, any> | null = null
+    try {
+      if (current.eor_packet_id) {
+        const { data } = await adminDb
+          .from('eor_placements')
+          .select('*')
+          .eq('packet_id', current.eor_packet_id)
+          .limit(1)
+          .maybeSingle()
+        if (data) eorRow = data
+      }
+      if (!eorRow && (current.eor_assignment_id || current.eor_placement_id)) {
+        const lookupId = String(current.eor_assignment_id || current.eor_placement_id)
+        const { data } = await adminDb
+          .from('eor_placements')
+          .select('*')
+          .eq('ascen_placement_id', lookupId)
+          .limit(1)
+          .maybeSingle()
+        if (data) eorRow = data
+      }
+      if (!eorRow && jobObj?.organization_id && appRow.candidate_id) {
+        const { data } = await adminDb
+          .from('eor_placements')
+          .select('*')
+          .eq('organization_id', jobObj.organization_id)
+          .eq('professional_user_id', appRow.candidate_id)
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle()
+        if (data) eorRow = data
+      }
+    } catch (lookupErr) {
+      console.warn('eor_placements lookup skipped during lifecycle closeout:', lookupErr)
+    }
+
+    const resolvedAscenAssignmentId =
+      (typeof eorRow?.ascen_assignment_id === 'string' && eorRow.ascen_assignment_id.trim()) ||
+      (typeof eorRow?.ascen_placement_id === 'string' && eorRow.ascen_placement_id.trim()) ||
+      (current.eor_assignment_id ? String(current.eor_assignment_id).trim() : '') ||
+      (current.eor_placement_id ? String(current.eor_placement_id).trim() : '') ||
+      null
+
+    let endedViaLiveApi = false
+    let apiEndDetail: string | null = null
+
+    if (resolvedAscenAssignmentId && isAscenLiveConfigured()) {
+      const apiRes = await endAscenAssignment(resolvedAscenAssignmentId, endLifecycleMode)
+      endedViaLiveApi = apiRes.ok
+      apiEndDetail = apiRes.ok ? null : apiRes.detail
+    }
+
+    if (eorRow?.id) {
+      const prevMeta =
+        eorRow.metadata && typeof eorRow.metadata === 'object' ? eorRow.metadata : {}
+      const prevV2 =
+        prevMeta.ascen_v2 && typeof prevMeta.ascen_v2 === 'object' ? prevMeta.ascen_v2 : {}
+      const prevProgress =
+        eorRow.onboarding_progress && typeof eorRow.onboarding_progress === 'object'
+          ? eorRow.onboarding_progress
+          : prevV2.onboarding_progress && typeof prevV2.onboarding_progress === 'object'
+          ? prevV2.onboarding_progress
+          : {}
+      const nextProgress: AscenOnboardingProgress = {
+        required_items: Array.isArray(prevProgress.required_items) ? prevProgress.required_items : [],
+        completed_items: Array.isArray(prevProgress.completed_items) ? prevProgress.completed_items : [],
+        ...prevProgress,
+        end_reason: endReasonStr,
+        ended_at: nowIso,
+      }
+      const nextMeta = {
+        ...prevMeta,
+        ascen_v2: {
+          ...prevV2,
+          assignment_status: 'complete',
+          onboarding_progress: nextProgress,
+          ended_via_live_api: endedViaLiveApi,
+          last_synced_at: nowIso,
+        },
+      }
+      const basePatch = {
+        eor_status: nextEorRowStatus,
+        last_synced_at: nowIso,
+        metadata: nextMeta,
+        updated_at: nowIso,
+      }
+      const fullPatch = {
+        ...basePatch,
+        assignment_status: 'complete',
+        onboarding_progress: nextProgress,
+      }
+      const updRes = await adminDb
+        .from('eor_placements')
+        .update(fullPatch)
+        .eq('id', eorRow.id)
+      if (updRes.error && isMissingColumnError(updRes.error)) {
+        await adminDb
+          .from('eor_placements')
+          .update(basePatch)
+          .eq('id', eorRow.id)
+      }
+    }
+
+    nextTrial = {
+      ...nextTrial,
+      eor_onboarding_progress: {
+        required_items: nextTrial.eor_onboarding_progress?.required_items || [],
+        completed_items: nextTrial.eor_onboarding_progress?.completed_items || [],
+        ...(nextTrial.eor_onboarding_progress || {}),
+        end_reason: endReasonStr,
+        ended_at: nowIso,
+      },
+      eor_last_synced_at: nowIso,
+      eor_sync_note: endedViaLiveApi
+        ? `W-2 Assignment ${resolvedAscenAssignmentId} closed via live payroll API (${endReasonStr}).`
+        : `W-2 closeout (${endReasonStr}) recorded and dispatched to SpecialSauce Operations for manual partner confirmation.`,
+    }
+
+    if (!endedViaLiveApi) {
+      const refId = formatReferenceId(applicationId)
+      const profLabel = matchData.candidate_full_name || 'Verified Professional'
+      const roleTitle = jobObj?.title || 'Protected W-2 Role'
+      await pushToOpsControlPlane({
+        event_type: 'work_item',
+        id: `TKT-${Date.now().toString().slice(-6)}`,
+        work_item_type: 'EOR_Placement_Order',
+        priority: 'high',
+        owned_by: 'Special Sauce Support',
+        reporter_name: orgName,
+        reporter_email: user.email || 'support@specialsauce.io',
+        subject: `[W-2 Closeout ${current.eor_packet_id || refId}] ${endLifecycleMode === 'convert_direct' ? '$0 Direct Conversion' : 'Assignment Wrap-Up'} — ${orgName} + ${profLabel}`,
+        category: 'W-2 Payroll',
+        platform_area: 'W-2 Lifecycle Closeout',
+        related_ref_id: refId,
+        description: [
+          `Employer ${orgName} triggered ${endLifecycleMode === 'convert_direct' ? '$0 Permanent Direct Conversion' : 'Standard Assignment Wrap-Up'} for Professional ${profLabel} on "${roleTitle}".`,
+          `Ascen End Reason: ${endReasonStr} | Packet: ${current.eor_packet_id || 'Unassigned'} | Assignment ID: ${resolvedAscenAssignmentId || 'Manual Ops Placement'}.`,
+          apiEndDetail
+            ? `Live API Closeout Note: ${apiEndDetail}`
+            : 'Manual Ops Closeout Required: Confirm final timesheets and close out the W-2 assignment in Ascen.',
+        ].join('\n'),
+      }).catch((err) => {
+        console.error('W-2 lifecycle closeout Ops notification failed:', err)
+      })
+    }
+  }
+
   await adminDb
     .from('applications')
     .update({
@@ -2262,6 +2475,8 @@ export async function manageActiveW2Engagement(formData: FormData): Promise<void
     })
     .eq('id', applicationId)
 
+  revalidatePath('/dashboard/placements')
+  revalidatePath('/dashboard/messages')
   revalidatePath('/dashboard/employer/roles')
   revalidatePath('/dashboard/employer/jobs')
   revalidatePath('/dashboard/applications')

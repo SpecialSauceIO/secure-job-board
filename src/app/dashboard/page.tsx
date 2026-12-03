@@ -391,6 +391,17 @@ export default async function DashboardPage({
       }).length
     }
 
+    const employerPlacementHandshakes = orgAppsList
+      .map((a: any) => a?.match_data?.trial_to_hire)
+      .filter(Boolean)
+    const employerActivePlacementsCount = employerPlacementHandshakes.filter(
+      (h: any) =>
+        h?.status === 'accepted_pending_eor' || h?.status === 'converted_direct'
+    ).length
+    const employerProposedPlacementsCount = employerPlacementHandshakes.filter(
+      (h: any) => h?.status === 'proposed'
+    ).length
+
     const employerGamification = calculateEmployerGamification(
       orgData,
       orgJobsList,
@@ -853,6 +864,64 @@ export default async function DashboardPage({
             >
               Review applicants →
             </p>
+          </Link>
+        </section>
+
+        {/* BUILT-IN W-2 PLACEMENTS SHORTCUT (OPTION A DARK-SLATE) */}
+        <section className="rounded-2xl bg-[#0b1220] border border-slate-800 px-5 py-4 sm:px-6 sm:py-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#0f172a] border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="1.75"
+                  d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+                />
+              </svg>
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
+                  Built-In W-2 Placements &amp; Onboarding
+                </h2>
+                {employerProposedPlacementsCount > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-600/20 border border-emerald-500/50 text-emerald-300 text-[11px] font-bold">
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-300 animate-pulse" />
+                    {employerProposedPlacementsCount} Pending{' '}
+                    {employerProposedPlacementsCount === 1 ? 'Offer' : 'Offers'}
+                  </span>
+                ) : employerActivePlacementsCount > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-600/20 border border-emerald-500/50 text-emerald-300 text-[11px] font-bold">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    {employerActivePlacementsCount} Active
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[#0f172a] border border-slate-700 text-slate-300 text-[11px] font-bold">
+                    {employerPlacementHandshakes.length} Total
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-400 mt-1">
+                {employerProposedPlacementsCount > 0
+                  ? 'Track pending W-2 Contract-to-Hire offers, Form I-9 compliance clearance, and start dates.'
+                  : employerActivePlacementsCount > 0
+                  ? 'Monitor active W-2 onboarding clearance, weekly timecards, and $0 direct-hire conversions.'
+                  : 'Track W-2 Contract-to-Hire ($0 Conversion) offers, Form I-9 clearance, and payroll onboarding in one hub.'}
+              </p>
+            </div>
+          </div>
+
+          <Link
+            href="/dashboard/placements"
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-white shadow-xs transition-colors whitespace-nowrap"
+          >
+            View W-2 Placements →
           </Link>
         </section>
 

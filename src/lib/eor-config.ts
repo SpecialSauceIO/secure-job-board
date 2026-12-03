@@ -27,6 +27,9 @@ export interface OrganizationEorConfig {
   worksiteCity: string
   worksiteState: string
   worksiteZip: string
+  ascenClientId?: string | null
+  ascenClientAgreementStatus?: 'pending' | 'sent' | 'signed'
+  ascenClientAgreementSignedAt?: string | null
 }
 
 export const EOR_CONTRACT_TRACK_OPTIONS: ReadonlyArray<{
@@ -81,6 +84,9 @@ export const DEFAULT_ORG_EOR_CONFIG: OrganizationEorConfig = {
   worksiteCity: '',
   worksiteState: '',
   worksiteZip: '',
+  ascenClientId: null,
+  ascenClientAgreementStatus: 'pending',
+  ascenClientAgreementSignedAt: null,
 }
 
 const VALID_TRACKS = new Set<string>([
@@ -203,6 +209,17 @@ export function parseEorConfigFromDescription(
         worksiteZip: String(parsed?.worksiteZip || '')
           .trim()
           .slice(0, 16),
+        ascenClientId: parsed?.ascenClientId
+          ? String(parsed.ascenClientId).trim().slice(0, 128)
+          : null,
+        ascenClientAgreementStatus:
+          parsed?.ascenClientAgreementStatus === 'sent' ||
+          parsed?.ascenClientAgreementStatus === 'signed'
+            ? parsed.ascenClientAgreementStatus
+            : 'pending',
+        ascenClientAgreementSignedAt: parsed?.ascenClientAgreementSignedAt
+          ? String(parsed.ascenClientAgreementSignedAt).trim().slice(0, 64)
+          : null,
       }
     } catch {
       return { ...DEFAULT_ORG_EOR_CONFIG }

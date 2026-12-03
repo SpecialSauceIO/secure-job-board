@@ -197,6 +197,7 @@ export default function DashboardNav({
     { href: '/dashboard/employer/applications', label: 'Inbound Applications' },
     { href: '/dashboard/employer/invitations', label: 'Sent Invitations' },
     { href: '/dashboard/employer/hiring-bridge', label: 'Hiring Bridge' },
+    { href: '/dashboard/placements', label: 'Placements' },
     { href: '/dashboard/employer/organization', label: 'Manage Company' },
     { href: '/dashboard/support', label: 'Support' },
   ]
@@ -614,7 +615,7 @@ export default function DashboardNav({
 
         {/* ROW 2 (Desktop lg+): Horizontal Workspace Navigation Tabs */}
         <div className="hidden lg:flex items-center justify-between gap-4 py-2 border-t border-slate-300">
-          <nav className="flex items-center gap-1.5 shrink-0">
+          <nav className="flex items-center gap-1 xl:gap-1.5 min-w-0">
             {navLinks.map((item) => {
               const active = isActive(item.href, item.exact)
               return (
@@ -622,7 +623,7 @@ export default function DashboardNav({
                   key={item.href}
                   href={item.href}
                   onClick={() => markNavPending(item.href)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all ${
+                  className={`px-2.5 xl:px-3.5 py-1.5 rounded-xl text-[11px] xl:text-xs font-extrabold whitespace-nowrap transition-all ${
                     active
                       ? 'bg-slate-900 text-white shadow-2xs'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'

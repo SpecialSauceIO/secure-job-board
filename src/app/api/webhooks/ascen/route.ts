@@ -37,9 +37,9 @@ export async function POST(req: Request) {
 
   let sigHeader: string | null = null
   for (const headerName of ASCEN_SPEC_STUBS.signatureHeaderCandidates) {
-    const candidateVal = req.headers.get(headerName)
-    if (candidateVal) {
-      sigHeader = candidateVal
+    const headerVal = req.headers.get(headerName)
+    if (headerVal) {
+      sigHeader = headerVal
       break
     }
   }
@@ -81,7 +81,7 @@ export async function POST(req: Request) {
       signature_verified: true,
       processing_status: 'received',
       placement_packet_id: evt.packetId,
-      ascen_placement_id: evt.ascenPlacementId,
+      ascen_placement_id: evt.ascenAssignmentId || evt.ascenPlacementId,
       payload: evt.rawPayload,
     })
 
@@ -111,7 +111,12 @@ export async function POST(req: Request) {
       })
       .eq('external_event_id', evt.externalEventId)
 
-    if (evt.mappedStatus === 'sync_failed') {
+    if (evt.requiresOpsEscalation || evt.mappedStatus === 'sync_failed') {
+      const refLabel = evt.packetId || evt.ascenAssignmentId || evt.ascenContractorId || evt.externalEventId
+      const escalationDescription =
+        evt.opsEscalationSummary ||
+        `Inbound Ascen W-2 webhook "${evt.eventType}" flagged compliance or sync attention needed for Professional placement ${refLabel} (event ${evt.externalEventId}).`
+
       await pushToOpsControlPlane({
         event_type: 'work_item',
         id: `TKT-${Date.now().toString().slice(-6)}`,
@@ -120,10 +125,10 @@ export async function POST(req: Request) {
         owned_by: 'Special Sauce Support',
         reporter_name: 'Ascen Webhook',
         reporter_email: 'support@specialsauce.io',
-        subject: `Ascen EOR Sync Attention Needed (${evt.packetId || evt.ascenPlacementId || evt.externalEventId})`,
+        subject: `W-2 Compliance Attention Needed (${refLabel})`,
         category: 'W-2 Payroll',
         platform_area: 'EOR Integration',
-        description: `Inbound Ascen webhook ${evt.eventType} flagged sync_failed for event ${evt.externalEventId}.`,
+        description: escalationDescription,
       }).catch((err) => {
         console.error('Ascen Ops escalation failed:', err)
       })
@@ -132,7 +137,10 @@ export async function POST(req: Request) {
     return NextResponse.json({
       received: true,
       eventId: evt.externalEventId,
+      eventType: evt.eventType,
       status: finalStatus,
+      assignmentStatus: evt.assignmentStatus,
+      canEnterTime: evt.canEnterTime,
       mappedStatus: evt.mappedStatus,
     })
   } catch (err) {
