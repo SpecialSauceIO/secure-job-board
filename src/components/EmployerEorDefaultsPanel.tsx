@@ -213,9 +213,9 @@ export default function EmployerEorDefaultsPanel() {
               />
               <span className="text-xs text-slate-700 leading-snug">
                 <strong className="font-extrabold text-slate-900 block">
-                  Require Standard Background Check by Default (Billed at Cost)
+                  Require $6.75 Background Check by Default (Billed at Cost)
                 </strong>
-                Form I-9 (Sections 1 &amp; 2) and a standard background check (billed at cost, typically $6.75 to $12.39 depending on state and package, $0 SpecialSauce markup) must clear through our W-2 Payroll &amp; Compliance Partner prior to Day 1.
+                Form I-9 (Sections 1 &amp; 2) and a $6.75 Basic Criminal background check (billed at cost, $0 SpecialSauce markup; optional role-specific add-ons also billed strictly at cost) must clear through our W-2 Payroll &amp; Compliance Partner prior to Day 1.
               </span>
             </label>
 

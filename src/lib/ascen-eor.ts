@@ -114,13 +114,13 @@ export type WebhookConfigEventType = (typeof ASCEN_WEBHOOK_EVENT_TYPES)[number]
 
 export const ASCEN_DEFAULT_WEBHOOK_URL = 'https://www.specialsauce.io/api/webhooks/ascen'
 
-// Ascen's live screening catalog prices the minimum required background check by state and
-// package (e.g. "State Basic Check" at $12.39), so disclosures quote the at-cost range, never a
-// single fixed figure.
-export const ASCEN_BACKGROUND_CHECK_PASS_THROUGH_RANGE = '$6.75 to $12.39'
+// Ascen confirmed (Dec 3 2026) that live production uses Checkr "Basic Criminal" at exactly $6.75
+// as the required pre-start background check. The $12.39 "State Basic Check" only appears in the
+// Ascen test environment, so customer disclosures quote $6.75 plus at-cost optional add-ons.
+export const ASCEN_BACKGROUND_CHECK_PASS_THROUGH_PRICE = '$6.75'
 
 export const ASCEN_PASS_THROUGH_BILLING_NOTE =
-  `The required pre-start background check is billed at cost (typically ${ASCEN_BACKGROUND_CHECK_PASS_THROUGH_RANGE} depending on state and screening package), and any statutory municipal surcharges also pass through at cost on the Employer payroll invoice ($0 SpecialSauce markup, $0 permanent conversion fee).`
+  `The required pre-start ${ASCEN_BACKGROUND_CHECK_PASS_THROUGH_PRICE} Basic Criminal background check is billed at cost; any optional role-specific screening add-ons and statutory municipal surcharges also pass through strictly at cost on the Employer payroll invoice ($0 SpecialSauce markup, $0 permanent conversion fee).`
 
 // Ascen v2 /submit returns 400 "Client has pending required reviews" while the Employer's
 // Ascen client account is still under review. Placements held for this reason stay in
@@ -415,6 +415,10 @@ export interface NormalizedAscenWebhookEvent {
 
 const RETRY_DELAYS_MS = [600, 1500, 3200] as const
 const REQUEST_TIMEOUT_MS = 15_000
+// Ascen create calls (POST) can take well over 15s in the Ascen test environment and still succeed
+// server-side. POSTs get a longer timeout and are never blindly retried after a timeout or 5xx,
+// because a retry would create a duplicate assignment (live-verified 2026-12-03).
+const POST_REQUEST_TIMEOUT_MS = 30_000
 const VALID_ASSIGNMENT_STATUSES = new Set<AscenAssignmentStatus>([
   'pending',
   'awaiting_approval',
@@ -560,6 +564,11 @@ async function ascenRequest<T>(
     body = JSON.stringify(options.jsonBody)
   }
 
+  // Only idempotent methods are safe to replay after a timeout or 5xx; a 429 means Ascen rejected
+  // the request outright, so it is safe to retry for every method.
+  const retrySafeOnServerError = method !== 'POST'
+  const timeoutMs = method === 'POST' ? POST_REQUEST_TIMEOUT_MS : REQUEST_TIMEOUT_MS
+
   for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
     try {
       const res = await fetch(url, {
@@ -567,7 +576,7 @@ async function ascenRequest<T>(
         headers,
         body,
         cache: 'no-store',
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       })
 
       const rawText = await res.text()
@@ -590,7 +599,8 @@ async function ascenRequest<T>(
       }
 
       const shouldRetry =
-        (res.status === 429 || (res.status >= 500 && res.status <= 504)) &&
+        (res.status === 429 ||
+          (retrySafeOnServerError && res.status >= 500 && res.status <= 504)) &&
         attempt < RETRY_DELAYS_MS.length
       if (shouldRetry) {
         const retryAfterMs = parseRetryAfterMs(res.headers.get('retry-after'))
@@ -607,7 +617,7 @@ async function ascenRequest<T>(
         detail: sanitizeErrorDetail(extractErrorDetailFromBody(parsed, rawText)),
       }
     } catch (err) {
-      if (attempt < RETRY_DELAYS_MS.length) {
+      if (retrySafeOnServerError && attempt < RETRY_DELAYS_MS.length) {
         const jitter = Math.floor(Math.random() * 250)
         await sleepMs(RETRY_DELAYS_MS[attempt] + jitter)
         continue
@@ -1128,6 +1138,15 @@ export async function attemptAscenAssignmentSubmit(assignmentId: string): Promis
     }
   }
 
+  // Ascen can apply the submission and then reject the follow-on approval step with a 400 (e.g.
+  // "Partner agreement review must be approved before approving assignments") while the
+  // assignment is already awaiting_approval. Trust the assignment record over the error.
+  const current = await getAscenAssignment(assignmentId)
+  const currentStatus = normalizeAssignmentStatus(current?.status)
+  if (current?.id && (currentStatus === 'awaiting_approval' || currentStatus === 'live')) {
+    return { outcome: 'submitted', assignment: current, orderedBackgroundPackageId }
+  }
+
   return {
     outcome: isAscenClientPendingReviewDetail(res.detail) ? 'client_review_pending' : 'failed',
     status: res.status,
@@ -1375,7 +1394,7 @@ export async function provisionAscenW2Placement(
       metadata: {
         packet_id: params.packetId,
         reference_id: params.referenceId,
-        pass_through_billing: `Required background check at cost (typically ${ASCEN_BACKGROUND_CHECK_PASS_THROUGH_RANGE} by state and package) + statutory municipal surcharges at cost, $0 markup`,
+        pass_through_billing: `${ASCEN_BACKGROUND_CHECK_PASS_THROUGH_PRICE} Basic Criminal background check at cost + optional add-ons and statutory municipal surcharges at cost, $0 markup`,
       },
     })
     ascenAssignmentId = createdAssignment.id
@@ -1913,10 +1932,18 @@ export async function applyAscenWebhookStatusUpdate(
     asRecord(existingV2Meta.onboarding_progress) ||
     {}
 
-  const nextAssignmentStatus: AscenAssignmentStatus =
-    evt.assignmentStatus ||
+  const priorAssignmentStatus =
     normalizeAssignmentStatus(existingRow.assignment_status) ||
-    normalizeAssignmentStatus(existingV2Meta.assignment_status) ||
+    normalizeAssignmentStatus(existingV2Meta.assignment_status)
+  // Svix does not guarantee delivery order: Ascen's earlier 'pending' snapshots can arrive after
+  // 'awaiting_approval' (live-verified 2026-12-03). Never let a stale 'pending' regress a
+  // submitted or live assignment.
+  const isStalePendingEvent =
+    evt.assignmentStatus === 'pending' &&
+    (priorAssignmentStatus === 'awaiting_approval' || priorAssignmentStatus === 'live')
+  const nextAssignmentStatus: AscenAssignmentStatus =
+    (isStalePendingEvent ? priorAssignmentStatus : evt.assignmentStatus) ||
+    priorAssignmentStatus ||
     'pending'
 
   const nextCanEnterTime =

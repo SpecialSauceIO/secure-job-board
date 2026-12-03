@@ -1281,7 +1281,7 @@ export default function SecureMessageThread({
                   onChange={(e) => setTrialBgCheck(e.target.checked)}
                   className="rounded border-slate-300 text-sky-600"
                 />
-                Include Required Background Check (Billed at Cost, Required Prior to Day 1)
+                Include Required $6.75 Background Check (Billed at Cost, Required Prior to Day 1)
               </label>
               <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
                 <input
@@ -1362,7 +1362,7 @@ export default function SecureMessageThread({
                     : `Saves ~$${estContractSavings.toLocaleString('en-US')} over ${activeMonths} ${activeMonths === 1 ? 'month' : 'months'} vs. 55% staffing agency markup ($${agencyBillRate.toFixed(2)}/hr) + $0 direct conversion fee anytime`}
                 </p>
                 <p className="text-[11px] text-slate-600 leading-snug pt-0.5">
-                  Form I-9 (Sections 1 &amp; 2) &amp; a standard background check (billed at cost, typically $6.75 to $12.39 depending on state and package, $0 SpecialSauce markup) must clear before Day 1. Standard CPT &amp; initial OPT are supported; STEM OPT &amp; sponsored visas require Direct Hire ($0 conversion). Remote W-2 roles use the Professional&apos;s verified home city/state; local ordinances (e.g., SF HCSO, Chicago Paid Leave) pass through at statutory cost.
+                  Form I-9 (Sections 1 &amp; 2) &amp; a $6.75 Basic Criminal background check (billed at cost, $0 SpecialSauce markup; optional role-specific add-ons also billed strictly at cost) must clear before Day 1. Standard CPT &amp; initial OPT are supported; STEM OPT &amp; sponsored visas require Direct Hire ($0 conversion). Remote W-2 roles use the Professional&apos;s verified home city/state; local ordinances (e.g., SF HCSO, Chicago Paid Leave) pass through at statutory cost.
                 </p>
               </div>
               <div className="flex items-center gap-2">

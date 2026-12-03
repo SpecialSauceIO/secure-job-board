@@ -958,7 +958,7 @@ export default function EditJobPage() {
                     onChange={(e) => setJobData({ ...jobData, eor_bg_check: e.target.checked })}
                     className="rounded border-slate-300 text-sky-600"
                   />
-                  Include Required W-2 Background Check (Billed at Cost, Required Before Day 1)
+                  Include Required $6.75 W-2 Background Check (Billed at Cost, Required Before Day 1)
                 </label>
                 <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
                   <input

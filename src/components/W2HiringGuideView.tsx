@@ -451,7 +451,7 @@ export default function W2HiringGuideView({
             </span>
             <h3 className="text-base font-black text-white">Clearance &amp; Statutory Pass-Throughs</h3>
             <p className="text-xs text-slate-300 leading-relaxed">
-              <strong className="text-white">Required Prior to Day 1:</strong> Digital Form I-9 (Sections 1 &amp; 2) and a standard <strong className="text-white">background check</strong> (billed to the Employer at cost, typically $6.75 to $12.39 depending on state and package, with $0 SpecialSauce markup) must clear before any W-2 work begins.
+              <strong className="text-white">Required Prior to Day 1:</strong> Digital Form I-9 (Sections 1 &amp; 2) and a <strong className="text-white">$6.75 Basic Criminal background check</strong> (billed to the Employer at cost with $0 SpecialSauce markup; optional role-specific add-ons are also billed strictly at cost) must clear before any W-2 work begins.
             </p>
             <p className="text-xs text-slate-400 leading-relaxed">
               <strong className="text-white">Remote Location &amp; Local Rules:</strong> Remote W-2 placements register the Professional&apos;s verified home city and state as the statutory work location, and local statutory ordinances (such as San Francisco HCSO or Chicago Paid Leave accruals) pass through transparently at actual statutory cost.

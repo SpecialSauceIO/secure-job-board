@@ -248,7 +248,7 @@ export const W2_WORK_AUTH_OPTIONS: ReadonlyArray<{
 
 export const W2_CORE_DISCLOSURES = {
   preDayOne:
-    'Form I-9 (Sections 1 & 2) and a standard background check (billed to the Employer at cost, typically $6.75 to $12.39 depending on state and package, $0 SpecialSauce markup) must clear prior to Day 1 before work begins.',
+    'Form I-9 (Sections 1 & 2) and a $6.75 Basic Criminal background check (billed to the Employer at cost, $0 SpecialSauce markup; optional role-specific add-ons also billed strictly at cost) must clear prior to Day 1 before work begins.',
   workAuthorization:
     'Standard F-1 CPT and initial 12-month OPT (alongside U.S. Citizens, Permanent Residents, and unrestricted EAD holders) are supported for W-2 placements. STEM OPT extensions (Form I-983) and employer-sponsored visas (H-1B, TN, L-1, O-1, E-3) require Direct Hire. CPT and initial OPT Professionals on W-2 Contract-to-Hire can convert onto permanent company payroll for a $0 conversion fee if the Employer chooses to sponsor STEM OPT or H-1B directly.',
   remoteAndMunicipal:
