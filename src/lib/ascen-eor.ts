@@ -65,11 +65,13 @@ export type AscenAssignmentEndReason =
   | 'Terminated From CRM'
   | 'Moved To New Assignment'
 
+// Live-verified against the Ascen v2 Test API (2026-12-03): POST /v2/webhook_configs accepts
+// exactly these 39 event types. 'assignment.ended' is rejected (400 "Invalid operation");
+// assignment endings arrive as 'assignment.updated' with status 'complete' (see mapAscenEventToEorStatus).
 export const ASCEN_WEBHOOK_EVENT_TYPES = [
   'assignment.created',
   'assignment.updated',
   'assignment.deleted',
-  'assignment.ended',
   'contractor.created',
   'contractor.updated',
   'contractor.deleted',
@@ -1260,6 +1262,56 @@ export function verifyAscenWebhookSignature(
   const expBuf = Buffer.from(expectedHex, 'utf8')
   if (sigBuf.length !== expBuf.length) return false
   return crypto.timingSafeEqual(sigBuf, expBuf)
+}
+
+const ASCEN_SVIX_TOLERANCE_SECONDS = 5 * 60
+
+/**
+ * Ascen v2 delivers webhooks via Svix-style signing (endpoint ids `ep_...`, secrets `whsec_...`).
+ * Headers: `svix-id` (or `webhook-id`), `svix-timestamp`, `svix-signature` ("v1,BASE64 v1,BASE64 ...").
+ * Signed content: `${id}.${timestamp}.${rawBody}`, HMAC-SHA256 keyed by base64-decoded secret.
+ */
+export function verifyAscenSvixSignature(
+  rawBody: string,
+  headers: { id: string | null; timestamp: string | null; signature: string | null },
+  webhookSecret: string,
+  nowSeconds: number = Math.floor(Date.now() / 1000)
+): boolean {
+  const secret = cleanEnv(webhookSecret)
+  const msgId = cleanEnv(headers.id)
+  const ts = cleanEnv(headers.timestamp)
+  const sigHeader = cleanEnv(headers.signature)
+  if (!secret || !msgId || !ts || !sigHeader) return false
+
+  const tsNum = Number(ts)
+  if (!Number.isFinite(tsNum) || Math.abs(nowSeconds - tsNum) > ASCEN_SVIX_TOLERANCE_SECONDS) {
+    return false
+  }
+
+  const keyB64 = secret.startsWith('whsec_') ? secret.slice('whsec_'.length) : secret
+  let key: Buffer
+  try {
+    key = Buffer.from(keyB64, 'base64')
+  } catch {
+    return false
+  }
+  if (key.length === 0) return false
+
+  const expected = crypto
+    .createHmac('sha256', key)
+    .update(`${msgId}.${ts}.${rawBody}`, 'utf8')
+    .digest('base64')
+  const expBuf = Buffer.from(expected, 'utf8')
+
+  for (const part of sigHeader.split(' ')) {
+    const [version, sig] = part.split(',', 2)
+    if (version !== 'v1' || !sig) continue
+    const sigBuf = Buffer.from(sig.trim(), 'utf8')
+    if (sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf)) {
+      return true
+    }
+  }
+  return false
 }
 
 function asRecord(val: unknown): Record<string, unknown> | null {

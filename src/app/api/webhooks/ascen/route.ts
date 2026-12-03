@@ -4,6 +4,7 @@ import {
   applyAscenWebhookStatusUpdate,
   getAscenServiceClient,
   parseAscenWebhookPayload,
+  verifyAscenSvixSignature,
   verifyAscenWebhookSignature,
 } from '@/lib/ascen-eor'
 import { pushToOpsControlPlane } from '@/lib/ops-bridge'
@@ -35,16 +36,31 @@ export async function POST(req: Request) {
     )
   }
 
-  let sigHeader: string | null = null
-  for (const headerName of ASCEN_SPEC_STUBS.signatureHeaderCandidates) {
-    const headerVal = req.headers.get(headerName)
-    if (headerVal) {
-      sigHeader = headerVal
-      break
+  const svixSignature = req.headers.get('svix-signature') || req.headers.get('webhook-signature')
+  let signatureOk = false
+  if (svixSignature) {
+    signatureOk = verifyAscenSvixSignature(
+      rawBody,
+      {
+        id: req.headers.get('svix-id') || req.headers.get('webhook-id'),
+        timestamp: req.headers.get('svix-timestamp') || req.headers.get('webhook-timestamp'),
+        signature: svixSignature,
+      },
+      webhookSecret
+    )
+  } else {
+    let sigHeader: string | null = null
+    for (const headerName of ASCEN_SPEC_STUBS.signatureHeaderCandidates) {
+      const headerVal = req.headers.get(headerName)
+      if (headerVal) {
+        sigHeader = headerVal
+        break
+      }
     }
+    signatureOk = verifyAscenWebhookSignature(rawBody, sigHeader, webhookSecret)
   }
 
-  if (!verifyAscenWebhookSignature(rawBody, sigHeader, webhookSecret)) {
+  if (!signatureOk) {
     return NextResponse.json(
       { error: 'Invalid webhook signature' },
       { status: 401 }
