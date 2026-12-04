@@ -387,6 +387,19 @@ export interface ProvisionAscenW2PlacementResult {
   errorDetail: string | null
 }
 
+export interface AscenBackgroundCheckSnapshot {
+  id: string | null
+  name: string | null
+  slug: string | null
+  vendor: string | null
+  price: number | null
+  review_status: string | null
+  report_status: string | null
+  invitation_status: string | null
+  completed_date: string | null
+  event_type: string
+}
+
 export interface NormalizedAscenWebhookEvent {
   externalEventId: string
   eventType: string
@@ -405,6 +418,7 @@ export interface NormalizedAscenWebhookEvent {
   hasSignedClientAgreement: boolean | null
   onboardRequiredItems: string[] | null
   onboardCompletedItems: string[] | null
+  backgroundCheck: AscenBackgroundCheckSnapshot | null
   endReason: string | null
   endedAt: string | null
   mappedStatus: EorPlacementStatus | null
@@ -1728,24 +1742,28 @@ export function parseAscenWebhookPayload(
   const ascenAssignmentId =
     pickFirstString(dataObj, ASCEN_SPEC_STUBS.placementIdFields) ||
     pickFirstString(nestedAssignment, ['id']) ||
+    pickFirstString(dataObj, ['assignment']) ||
     (isAssignmentEvent ? pickFirstString(dataObj, ['id']) : null) ||
     pickFirstString(payload, ASCEN_SPEC_STUBS.placementIdFields)
 
   const ascenContractorId =
     pickFirstString(dataObj, ASCEN_SPEC_STUBS.contractorIdFields) ||
     pickFirstString(nestedContractor, ['id']) ||
+    pickFirstString(dataObj, ['contractor']) ||
     (isContractorEvent ? pickFirstString(dataObj, ['id']) : null) ||
     pickFirstString(payload, ASCEN_SPEC_STUBS.contractorIdFields)
 
   const ascenClientId =
     pickFirstString(dataObj, ASCEN_SPEC_STUBS.clientIdFields) ||
     pickFirstString(nestedClient, ['id']) ||
+    pickFirstString(dataObj, ['client']) ||
     (isClientEvent ? pickFirstString(dataObj, ['id']) : null) ||
     pickFirstString(payload, ASCEN_SPEC_STUBS.clientIdFields)
 
   const ascenJobId =
     pickFirstString(dataObj, ASCEN_SPEC_STUBS.jobIdFields) ||
     pickFirstString(nestedJob, ['id']) ||
+    pickFirstString(dataObj, ['job']) ||
     (isJobEvent ? pickFirstString(dataObj, ['id']) : null)
 
   const packetId =
@@ -1771,7 +1789,7 @@ export function parseAscenWebhookPayload(
   const onboardCompletedItems = pickStringArray(onboardItemsObj, 'completed')
 
   const canEnterTime = pickBoolean(contractorSource, ['can_enter_time'])
-  const hasCompletedScreenings = pickBoolean(contractorSource, ['has_completed_screenings'])
+  let hasCompletedScreenings = pickBoolean(contractorSource, ['has_completed_screenings'])
   let effectiveHasCompletedI9 = pickBoolean(contractorSource, ['effective_has_completed_i9'])
 
   if (normEvent.startsWith('form_i9.')) {
@@ -1781,6 +1799,50 @@ export function parseAscenWebhookPayload(
       effectiveHasCompletedI9 = true
     } else if (i9Status && i9Status !== 'complete') {
       effectiveHasCompletedI9 = false
+    }
+  }
+
+  let backgroundCheck: AscenBackgroundCheckSnapshot | null = null
+  if (normEvent.startsWith('background_check.')) {
+    const rawPrice = dataObj.price
+    const parsedPrice =
+      typeof rawPrice === 'number' && Number.isFinite(rawPrice)
+        ? rawPrice
+        : typeof rawPrice === 'string' && rawPrice.trim() && Number.isFinite(Number(rawPrice))
+        ? Number(rawPrice)
+        : null
+    const reviewStatus = pickFirstString(dataObj, ['review_status', 'adjudication'])
+    const reportStatus = pickFirstString(dataObj, ['report_status', 'status'])
+    const invitationStatus = pickFirstString(dataObj, ['invitation_status'])
+    const completedDate = pickFirstString(dataObj, ['completed_date'])
+
+    backgroundCheck = {
+      id: pickFirstString(dataObj, ['id']),
+      name: pickFirstString(dataObj, ['name']),
+      slug: pickFirstString(dataObj, ['slug']),
+      vendor: pickFirstString(dataObj, ['vendor']),
+      price: parsedPrice,
+      review_status: reviewStatus,
+      report_status: reportStatus,
+      invitation_status: invitationStatus,
+      completed_date: completedDate,
+      event_type: eventType,
+    }
+
+    if (hasCompletedScreenings === null) {
+      const reviewNorm = String(reviewStatus || '').trim().toLowerCase()
+      const reportNorm = String(reportStatus || '').trim().toLowerCase()
+      const inviteNorm = String(invitationStatus || '').trim().toLowerCase()
+      if (
+        reviewNorm === 'eligible' ||
+        reviewNorm === 'clear' ||
+        reviewNorm === 'approved' ||
+        reviewNorm === 'passed'
+      ) {
+        if (completedDate || inviteNorm === 'completed' || reportNorm === 'clear' || reportNorm === 'complete') {
+          hasCompletedScreenings = true
+        }
+      }
     }
   }
 
@@ -1815,6 +1877,9 @@ export function parseAscenWebhookPayload(
   } else if (bgAdverseMsg) {
     requiresOpsEscalation = true
     opsEscalationSummary = `${bgAdverseMsg} Review Professional screening compliance for placement ${packetId || ascenAssignmentId || ascenContractorId || externalEventId}.`
+    if (hasCompletedScreenings === null) {
+      hasCompletedScreenings = false
+    }
   }
 
   return {
@@ -1835,6 +1900,7 @@ export function parseAscenWebhookPayload(
     hasSignedClientAgreement,
     onboardRequiredItems,
     onboardCompletedItems,
+    backgroundCheck,
     endReason,
     endedAt,
     mappedStatus,
@@ -1880,7 +1946,8 @@ export async function applyAscenWebhookStatusUpdate(
       evt.effectiveHasCompletedI9 !== null ||
       evt.hasSignedClientAgreement !== null ||
       evt.onboardRequiredItems !== null ||
-      evt.onboardCompletedItems !== null
+      evt.onboardCompletedItems !== null ||
+      evt.backgroundCheck !== null
   )
   if (!hasAnySignal) {
     return { updated: false, reason: 'unmapped_event_type' }
@@ -1997,12 +2064,29 @@ export async function applyAscenWebhookStatusUpdate(
       typeof existingProgress.hold_resolved_at === 'string' ? existingProgress.hold_resolved_at : null,
   }
 
-  // Enforce master clearance rule: only active_w2 when can_enter_time === true AND assignment_status === 'live'
-  let resolvedEorStatus: EorPlacementStatus =
-    evt.mappedStatus ||
-    (typeof existingRow.eor_status === 'string' ? (existingRow.eor_status as EorPlacementStatus) : 'onboarding_invited')
+  // Enforce master clearance rule: only active_w2 when can_enter_time === true AND assignment_status === 'live'.
+  // background_check.* events update screening metadata without regressing placement status.
+  const isBackgroundCheckEvent = evt.eventType.trim().toLowerCase().startsWith('background_check.')
+  const existingEorStatus: EorPlacementStatus =
+    typeof existingRow.eor_status === 'string'
+      ? (existingRow.eor_status as EorPlacementStatus)
+      : 'onboarding_invited'
 
-  if (nextAssignmentStatus === 'denied') {
+  let resolvedEorStatus: EorPlacementStatus = isBackgroundCheckEvent
+    ? existingEorStatus
+    : evt.mappedStatus || existingEorStatus
+
+  if (isBackgroundCheckEvent) {
+    if (
+      nextAssignmentStatus === 'live' &&
+      nextCanEnterTime &&
+      existingEorStatus !== 'ended' &&
+      existingEorStatus !== 'converted_direct' &&
+      existingEorStatus !== 'sync_failed'
+    ) {
+      resolvedEorStatus = 'active_w2'
+    }
+  } else if (nextAssignmentStatus === 'denied') {
     resolvedEorStatus = 'sync_failed'
   } else if (nextAssignmentStatus === 'complete') {
     resolvedEorStatus = String(nextOnboardingProgress.end_reason || '')
@@ -2033,6 +2117,14 @@ export async function applyAscenWebhookStatusUpdate(
       has_completed_screenings: nextHasCompletedScreenings,
       effective_has_completed_i9: nextEffectiveI9,
       onboarding_progress: nextOnboardingProgress,
+      ...(evt.backgroundCheck
+        ? {
+            background_check: {
+              ...evt.backgroundCheck,
+              synced_at: nowIso,
+            },
+          }
+        : {}),
       last_event_type: evt.eventType,
       last_synced_at: nowIso,
     },
