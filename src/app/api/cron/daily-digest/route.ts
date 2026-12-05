@@ -68,6 +68,7 @@ export async function GET(req: NextRequest) {
     const [
       vault,
       profilesRes,
+      orgMembersRes,
       orgsRes,
       jobsRes,
       appsRes,
@@ -76,6 +77,7 @@ export async function GET(req: NextRequest) {
     ] = await Promise.all([
       loadMergedOpsVault(client),
       client.from("profiles").select("*"),
+      client.from("organization_members").select("user_id"),
       client.from("organizations").select("*"),
       client
         .from("jobs")
@@ -91,6 +93,10 @@ export async function GET(req: NextRequest) {
     ])
 
     const rawProfiles = Array.isArray(profilesRes.data) ? profilesRes.data : []
+    const rawOrgMembers = Array.isArray(orgMembersRes.data) ? orgMembersRes.data : []
+    const orgMemberUserIds = new Set<string>(
+      rawOrgMembers.map((m: any) => String(m?.user_id || "")).filter(Boolean)
+    )
     const rawOrgs = Array.isArray(orgsRes.data) ? orgsRes.data : []
     const rawJobs = Array.isArray(jobsRes.data) ? jobsRes.data : []
     const rawApps = Array.isArray(appsRes.data) ? appsRes.data : []
@@ -114,11 +120,14 @@ export async function GET(req: NextRequest) {
     const isDemoOrInternalProfile = (p: any): boolean => {
       const id = String(p?.id || "")
       const email = String(p?.email || userEmailMap.get(id) || "").toLowerCase().trim()
+      const canonicalEmail = email.replace(/\+[^@]+(?=@)/, "")
+      const emailDomain = canonicalEmail.includes("@") ? canonicalEmail.split("@").pop() || "" : ""
       const name = String(p?.full_name || "").toLowerCase().trim()
       const bio = String(p?.bio || "").toLowerCase()
       const meta = userMetaMap.get(id) || {}
       if (meta.is_sandbox_benchmark || p?.is_sandbox_benchmark) return true
-      if (email && INTERNAL_OR_TEST_EMAILS.has(email)) return true
+      if (canonicalEmail && INTERNAL_OR_TEST_EMAILS.has(canonicalEmail)) return true
+      if (emailDomain && DEMO_OR_INTERNAL_ORG_DOMAINS.has(emailDomain)) return true
       if (
         email.endsWith("@specialsauce.test") ||
         email.endsWith(".demo@specialsauce.io") ||
@@ -198,13 +207,17 @@ export async function GET(req: NextRequest) {
 
     // 2. Member Breakdown (Professionals & Employer Orgs)
     const candidates = profiles.filter(
-      (p: any) => String(p.role || "").toLowerCase() !== "employer"
+      (p: any) =>
+        String(p.role || "").toLowerCase() !== "employer" &&
+        !orgMemberUserIds.has(String(p.id || ""))
     )
     const newCandidates24h = candidates.filter(
       (p: any) => new Date(p.created_at || 0).getTime() >= oneDayAgoMs
     )
 
-    const classifyCandidateTier = (p: any): "Explorer" | "Professional" | "Prestige" => {
+    const classifyCandidateTier = (
+      p: any
+    ): "Unverified" | "Explorer" | "Professional" | "Prestige" => {
       const meta = userMetaMap.get(p.id) || {}
       const raw = String(
         p.subscription_tier ||
@@ -221,11 +234,11 @@ export async function GET(req: NextRequest) {
       if (raw.includes("pro") || raw.includes("paid") || raw.includes("plus")) {
         return "Professional"
       }
-      return "Explorer"
+      return p.identity_verified || p.is_verified ? "Explorer" : "Unverified"
     }
 
-    const candTiersTotal = { Explorer: 0, Professional: 0, Prestige: 0 }
-    const candTiers24h = { Explorer: 0, Professional: 0, Prestige: 0 }
+    const candTiersTotal = { Unverified: 0, Explorer: 0, Professional: 0, Prestige: 0 }
+    const candTiers24h = { Unverified: 0, Explorer: 0, Professional: 0, Prestige: 0 }
     let verifiedCandidatesTotal = 0
 
     for (const c of candidates) {
@@ -440,6 +453,11 @@ export async function GET(req: NextRequest) {
               </tr>
             </thead>
             <tbody style="font-size: 13px; color: #e2e8f0;">
+              <tr style="border-bottom: 1px solid #1e293b;">
+                <td style="padding: 9px 14px; font-weight: 700; color: #94a3b8;">Professionals — Unverified Signups (Pre-$5 Verification Gate)</td>
+                <td style="padding: 9px 14px; text-align: right; color: #94a3b8; font-weight: 800;">+${candTiers24h.Unverified}</td>
+                <td style="padding: 9px 14px; text-align: right; color: #94a3b8; font-weight: 700;">${candTiersTotal.Unverified}</td>
+              </tr>
               <tr style="border-bottom: 1px solid #1e293b;">
                 <td style="padding: 9px 14px; font-weight: 700;">Professionals — Explorer ($5 ID Verification • $0/mo)</td>
                 <td style="padding: 9px 14px; text-align: right; color: #34d399; font-weight: 800;">+${candTiers24h.Explorer}</td>
