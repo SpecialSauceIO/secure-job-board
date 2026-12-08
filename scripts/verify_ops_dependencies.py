@@ -115,7 +115,6 @@ dash_files = sorted(list((job_repo / "src/app/dashboard").rglob("*.tsx")) + [
     job_repo / "src/components/PlatformWorkflowsView.tsx",
     job_repo / "src/components/InboundShieldGuideView.tsx",
     job_repo / "src/components/TalentShieldGuideView.tsx",
-    job_repo / "src/components/W2HiringGuideView.tsx",
 ])
 route_leaks = []
 for df in dash_files:

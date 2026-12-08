@@ -8,7 +8,7 @@ import { normalizeIndustryVertical } from '@/constants/industries'
 import { normalizeCandidateEducation } from '@/constants/education'
 import { normalizeLanguageList } from '@/constants/languages'
 import { normalizeCandidateAvailability } from '@/constants/availability'
-import { normalizeW2WorkAuthStatus } from '@/lib/w2-eligibility'
+import { normalizeWorkAuthStatus } from '@/constants/work-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -79,7 +79,7 @@ function extractSavedPrefMeta(profile: any) {
     certifications: metaEntry.certifications || '',
     availabilityWindow: normalizeCandidateAvailability(metaEntry.availability_window),
     languages: normalizeLanguageList(metaEntry.languages, true),
-    workAuthStatus: normalizeW2WorkAuthStatus(metaEntry.work_auth_status),
+    workAuthStatus: normalizeWorkAuthStatus(metaEntry.work_auth_status),
   }
 }
 
@@ -149,8 +149,8 @@ async function saveCandidatePreferencesWithEmploymentTypes(formData: FormData) {
     formData.get('work_auth_status') || ''
   ).trim()
   const finalWorkAuthStatus = rawSubmittedWorkAuth
-    ? normalizeW2WorkAuthStatus(rawSubmittedWorkAuth)
-    : normalizeW2WorkAuthStatus(existingPrefMeta.work_auth_status)
+    ? normalizeWorkAuthStatus(rawSubmittedWorkAuth)
+    : normalizeWorkAuthStatus(existingPrefMeta.work_auth_status)
 
   const cleanedSkills = rawSkills.filter(
     (item: any) => !(item && item._ss_pref_meta === true)

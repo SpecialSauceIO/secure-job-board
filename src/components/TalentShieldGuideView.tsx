@@ -233,9 +233,9 @@ export default function TalentShieldGuideView({
               Included With Every Active Role. Close &amp; Reuse Anytime.
             </h2>
           </div>
-          <Link href={isDashboard ? "/dashboard/w2-hiring" : "/w2-hiring"} className="text-xs sm:text-sm text-emerald-300 hover:text-emerald-200 font-extrabold underline decoration-emerald-400/50 underline-offset-4 w-fit">
-            Direct Hire or W-2 Contract-to-Hire ($0 Conversion) →
-          </Link>
+          <span className="text-xs sm:text-sm text-emerald-300 font-extrabold w-fit">
+            $0-Commission Direct Hire &amp; 1099 / C2C Connections
+          </span>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

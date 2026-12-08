@@ -89,7 +89,7 @@ export default function AboutPage() {
                     <li className="flex items-start gap-2.5"><span className="text-emerald-400 font-extrabold shrink-0">✓</span><span>Every Employer and Professional verified via Stripe Identity</span></li>
                     <li className="flex items-start gap-2.5"><span className="text-emerald-400 font-extrabold shrink-0">✓</span><span>2-Stage Privacy Vault keeps personal details locked until mutual fit</span></li>
                     <li className="flex items-start gap-2.5"><span className="text-emerald-400 font-extrabold shrink-0">✓</span><span>Upfront pay, 40%+ TrueFit Score™ alignment &amp; Verified Hiring Bridge</span></li>
-                    <li className="flex items-start gap-2.5"><span className="text-emerald-400 font-extrabold shrink-0">✓</span><span>Direct Hire &amp; Built-In W-2 Contract-to-Hire ($0 conversion fee)</span></li>
+                    <li className="flex items-start gap-2.5"><span className="text-emerald-400 font-extrabold shrink-0">✓</span><span>$0-Commission Direct W-2 Hire &amp; Direct 1099 / C2C Contractor Connections</span></li>
                   </ul>
                 </div>
               </div>

@@ -391,17 +391,6 @@ export default async function DashboardPage({
       }).length
     }
 
-    const employerPlacementHandshakes = orgAppsList
-      .map((a: any) => a?.match_data?.trial_to_hire)
-      .filter(Boolean)
-    const employerActivePlacementsCount = employerPlacementHandshakes.filter(
-      (h: any) =>
-        h?.status === 'accepted_pending_eor' || h?.status === 'converted_direct'
-    ).length
-    const employerProposedPlacementsCount = employerPlacementHandshakes.filter(
-      (h: any) => h?.status === 'proposed'
-    ).length
-
     const employerGamification = calculateEmployerGamification(
       orgData,
       orgJobsList,
@@ -867,64 +856,6 @@ export default async function DashboardPage({
           </Link>
         </section>
 
-        {/* BUILT-IN W-2 PLACEMENTS SHORTCUT (OPTION A DARK-SLATE) */}
-        <section className="rounded-2xl bg-[#0b1220] border border-slate-800 px-5 py-4 sm:px-6 sm:py-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#0f172a] border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.75"
-                  d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                />
-              </svg>
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
-                  Built-In W-2 Placements &amp; Onboarding
-                </h2>
-                {employerProposedPlacementsCount > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-600/20 border border-emerald-500/50 text-emerald-300 text-[11px] font-bold">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-300 animate-pulse" />
-                    {employerProposedPlacementsCount} Pending{' '}
-                    {employerProposedPlacementsCount === 1 ? 'Offer' : 'Offers'}
-                  </span>
-                ) : employerActivePlacementsCount > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-600/20 border border-emerald-500/50 text-emerald-300 text-[11px] font-bold">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                    {employerActivePlacementsCount} Active
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[#0f172a] border border-slate-700 text-slate-300 text-[11px] font-bold">
-                    {employerPlacementHandshakes.length} Total
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-slate-400 mt-1">
-                {employerProposedPlacementsCount > 0
-                  ? 'Track pending W-2 Contract-to-Hire offers, Form I-9 compliance clearance, and start dates.'
-                  : employerActivePlacementsCount > 0
-                  ? 'Monitor active W-2 onboarding clearance, weekly timecards, and $0 direct-hire conversions.'
-                  : 'Track W-2 Contract-to-Hire ($0 Conversion) offers, Form I-9 clearance, and payroll onboarding in one hub.'}
-              </p>
-            </div>
-          </div>
-
-          <Link
-            href="/dashboard/placements"
-            className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-white shadow-xs transition-colors whitespace-nowrap"
-          >
-            View W-2 Placements →
-          </Link>
-        </section>
-
         <ReputationBadgeCase summary={employerGamification} />
         <DashboardAnalyticsReport
           mode="employer"
@@ -963,15 +894,6 @@ export default async function DashboardPage({
   const inboundEmployerPitches = candidateRecords.filter(
     (a) => a.initiated_by === 'employer'
   )
-  const placementHandshakes = candidateRecords
-    .map((a: any) => a?.match_data?.trial_to_hire)
-    .filter(Boolean)
-  const activePlacementsCount = placementHandshakes.filter(
-    (h: any) => h?.status === 'accepted_pending_eor' || h?.status === 'converted_direct'
-  ).length
-  const proposedPlacementsCount = placementHandshakes.filter(
-    (h: any) => h?.status === 'proposed'
-  ).length
 
   const applicationCount = outboundCandidateApps.length
   const unlockedOutboundAppsCount = outboundCandidateApps.filter(
@@ -1346,8 +1268,8 @@ export default async function DashboardPage({
         )
       })()}
 
-      {/* 4 PROFESSIONAL WIDGETS */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {/* 3 PROFESSIONAL WIDGETS */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         {/* Card 1: Manage Profile */}
         <Link
           href="/dashboard/profile"
@@ -1557,86 +1479,6 @@ export default async function DashboardPage({
             }`}
           >
             Track applications →
-          </p>
-        </Link>
-
-        {/* Card 4: My Placements */}
-        <Link
-          href="/dashboard/placements"
-          className={`group p-4 sm:p-6 rounded-2xl border-2 transition-all flex flex-col justify-between ${
-            a11yColorTiles
-              ? 'bg-purple-100/75 hover:bg-purple-200/60 border-purple-400 hover:border-purple-500 shadow-xs'
-              : 'bg-white hover:bg-slate-50/60 border-slate-300 hover:border-slate-400 shadow-xs'
-          }`}
-        >
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <svg
-                className={`w-5 h-5 ${
-                  a11yColorTiles ? 'text-purple-800' : 'text-slate-600'
-                }`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.75"
-                  d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                />
-              </svg>
-              <div className="flex items-center gap-1.5">
-                {proposedPlacementsCount > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-bold shadow-xs">
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-300 animate-pulse" />
-                    {proposedPlacementsCount} Offer
-                  </span>
-                ) : activePlacementsCount > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-indigo-600 text-white text-[11px] font-bold shadow-xs">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-                    {activePlacementsCount} Active
-                  </span>
-                ) : (
-                  <span
-                    className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${
-                      a11yColorTiles
-                        ? 'text-purple-950 bg-white/90 border-purple-300 font-bold'
-                        : 'text-slate-800 bg-slate-100 border-slate-300 font-bold'
-                    }`}
-                  >
-                    {placementHandshakes.length} Total
-                  </span>
-                )}
-              </div>
-            </div>
-            <h3
-              className={`text-lg font-bold ${
-                a11yColorTiles ? 'text-purple-950' : 'text-slate-900'
-              }`}
-            >
-              My Placements
-            </h3>
-            <p
-              className={`text-xs mt-1 ${
-                a11yColorTiles ? 'text-purple-900/80' : 'text-slate-500'
-              }`}
-            >
-              {proposedPlacementsCount > 0
-                ? 'Review & accept your protected W-2 offer'
-                : activePlacementsCount > 0
-                ? `${activePlacementsCount} active W-2 engagement${activePlacementsCount === 1 ? '' : 's'} & EOR payroll`
-                : 'W-2 Contract-to-Hire offers, onboarding & payroll'}
-            </p>
-          </div>
-          <p
-            className={`text-xs font-semibold mt-5 ${
-              a11yColorTiles
-                ? 'text-purple-900 group-hover:text-purple-950 font-bold'
-                : 'text-slate-700 group-hover:text-slate-950'
-            }`}
-          >
-            View placements →
           </p>
         </Link>
       </section>

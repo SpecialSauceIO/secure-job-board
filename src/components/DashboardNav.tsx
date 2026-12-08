@@ -185,7 +185,6 @@ export default function DashboardNav({
     ...(isTrueHorizonDlcEnabled() ? [{ href: '/dashboard/horizon', label: 'True Horizon™ (DLC)' }] : []),
     { href: '/dashboard/applications', label: 'My Applications' },
     { href: '/dashboard/invitations', label: 'Professional Invitations' },
-    { href: '/dashboard/placements', label: 'My Placements' },
     { href: '/dashboard/profile', label: 'My Profile' },
     { href: '/dashboard/support', label: 'Support' },
   ]
@@ -197,7 +196,6 @@ export default function DashboardNav({
     { href: '/dashboard/employer/applications', label: 'Inbound Applications' },
     { href: '/dashboard/employer/invitations', label: 'Sent Invitations' },
     { href: '/dashboard/employer/hiring-bridge', label: 'Hiring Bridge' },
-    { href: '/dashboard/placements', label: 'Placements' },
     { href: '/dashboard/employer/organization', label: 'Manage Company' },
     { href: '/dashboard/support', label: 'Support' },
   ]

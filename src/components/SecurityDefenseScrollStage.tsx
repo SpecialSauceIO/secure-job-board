@@ -114,7 +114,7 @@ const DEFENSE_LAYERS: ReadonlyArray<DefenseLayerStage> = [
     nodeX: 640,
     standard: {
       subtitle: "Active human accountability with zero data brokering",
-      enters: "Live Protected Roles, unlocked talent threads, and Direct Hire or Built-In W-2 placements.",
+      enters: "Live Protected Roles, unlocked talent threads, and $0-commission Direct Hire or Contractor connections.",
       protection: "Protected Roles expire after 30 days unless renewed, and Employers must message unlocked matches to continue.",
       neverLeaks: "Your resume, salary targets, and chat history are never sold to brokers or used to train public AI models.",
       footerBadge: "30-Day Role Expiry • Zero Public AI Training",

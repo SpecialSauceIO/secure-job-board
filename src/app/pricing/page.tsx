@@ -205,7 +205,7 @@ export default async function PricingMatrixPage() {
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Built-In W-2 Payroll</strong> ($0 conversion) • <Link href="/w2-hiring" className="text-emerald-300 underline hover:text-emerald-200 font-bold">4 Paths →</Link></span>
+                      <span><strong className="text-white">$0 Hiring Commissions</strong> • Direct W-2 &amp; 1099/C2C Connections</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
@@ -264,7 +264,7 @@ export default async function PricingMatrixPage() {
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Built-In W-2 Payroll (-1% W-2 Discount)</strong> • <Link href="/w2-hiring" className="text-emerald-300 underline hover:text-emerald-200 font-bold">4 Paths →</Link></span>
+                      <span><strong className="text-white">$0 Hiring Commissions</strong> • Direct W-2 &amp; 1099/C2C Connections</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
@@ -323,7 +323,7 @@ export default async function PricingMatrixPage() {
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Built-In W-2 Payroll (-2% W-2 Discount)</strong> • <Link href="/w2-hiring" className="text-emerald-300 underline hover:text-emerald-200 font-bold">4 Paths →</Link></span>
+                      <span><strong className="text-white">$0 Hiring Commissions</strong> • Unlimited Direct W-2 &amp; 1099/C2C Connections</span>
                     </li>
                     <li className="flex items-start gap-2.5 text-sky-300 font-bold">
                       <span className="shrink-0">⚡</span>
@@ -361,18 +361,16 @@ export default async function PricingMatrixPage() {
               <div className="bg-[#0f172a] rounded-2xl p-5 sm:p-6 border border-emerald-500/35 flex flex-col justify-between gap-3.5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">⚡ Built-In W-2 Hiring Included</div>
-                    <h3 className="text-lg sm:text-xl font-black text-white">4 Flexible W-2 Hiring Paths • $0 Conversion Fee</h3>
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">⚡ $0-Commission Direct Connections</div>
+                    <h3 className="text-lg sm:text-xl font-black text-white">Direct W-2 Hire &amp; Direct 1099 / C2C • $0 Placement Fees</h3>
                   </div>
-                  <Link href="/w2-hiring" className="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-400/40 text-xs font-extrabold text-emerald-300 transition-colors">
-                    Explore W-2 Guide →
+                  <Link href="/how-it-works?tab=employer" className="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-400/40 text-xs font-extrabold text-emerald-300 transition-colors">
+                    How It Works →
                   </Link>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs font-extrabold">
-                  <div className="px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-200">1. Direct Hire</div>
-                  <div className="px-2.5 py-2 rounded-lg bg-slate-950 border border-emerald-500/40 text-emerald-300">2. Contract-to-Hire</div>
-                  <div className="px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-200">3. Fixed Contract</div>
-                  <div className="px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-200">4. Open Contract</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-center text-xs font-extrabold">
+                  <div className="px-2.5 py-2 rounded-lg bg-slate-950 border border-emerald-500/40 text-emerald-300">1. Direct W-2 Hire (Your Own Payroll • $0 Fees)</div>
+                  <div className="px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-200">2. Direct 1099 / C2C Contractor Connection</div>
                 </div>
               </div>
             </div>

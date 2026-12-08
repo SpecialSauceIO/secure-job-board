@@ -61,14 +61,13 @@ export function PublicHeader({
   const aboutLinks = [
     { href: '/about', label: 'About SpecialSauce', sub: 'Mission, US roots & standards' },
     { href: '/security', label: 'Security & Trust', sub: 'Stripe ID vault & privacy specs' },
-    { href: '/faq', label: 'Help & FAQ', sub: 'Answers on plans, W-2 & privacy' },
+    { href: '/faq', label: 'Help & FAQ', sub: 'Answers on plans, hiring & privacy' },
   ]
 
   const employerLinks = [
     { href: '/how-it-works?tab=employer', label: 'How It Works', sub: '5-step employer hiring guide' },
     { href: '/pricing#employers', label: 'Plans & Pricing', sub: '$299–$999/mo • Roles included' },
     { href: '/hiring-bridge', label: 'Verified Hiring Bridge', sub: 'Filter external links & leads' },
-    { href: '/w2-hiring', label: 'Built-In W-2 Hiring', sub: 'Direct hire & $0 conversion W-2' },
     { href: '/signup/employer', label: 'Verify Organization ($25)', sub: 'Start $0/mo Practice Mode', cta: true },
   ]
 
@@ -93,7 +92,6 @@ export function PublicHeader({
 
   const isEmployerActive =
     pathname === '/hiring-bridge' ||
-    pathname === '/w2-hiring' ||
     pathname === '/signup/employer' ||
     (isHowItWorks && urlContext.tab !== 'professional') ||
     (isPricing && urlContext.hash !== '#professionals')

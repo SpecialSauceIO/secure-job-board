@@ -24,16 +24,6 @@ import {
   LanguageEntry,
   normalizeLanguageList,
 } from '@/constants/languages'
-import W2RoleEligibilityGuard from '@/components/W2RoleEligibilityGuard'
-import {
-  evaluateW2RoleEligibility,
-  isValidW2Category,
-  normalizeW2HealthcareExclusions,
-  normalizeW2WorkplaceHazards,
-  W2RoleCategory,
-  W2HealthcareSubExclusion,
-  W2WorkplaceHazard,
-} from '@/lib/w2-eligibility'
 
 export default function EditJobPage() {
   const router = useRouter()
@@ -62,40 +52,12 @@ export default function EditJobPage() {
     company_size: 'Growth (50–250 Employees)',
     work_auth: 'US Authorized Only (No Sponsorship)',
     hiring_timeline: 'Active Hiring (2–4 Weeks)',
-    eor_contract_track: 'none',
-    eor_duration_months: '6',
-    eor_bg_check: true,
-    eor_drug_check: false,
-    equipment_policy: 'No Equipment Needed / Not Applicable',
-    equipment_notes: '',
     bridge_min_years: '',
     bridge_min_years_field: '',
     description: '',
     structured_requirements: [] as any[],
   })
   const [liveSkills, setLiveSkills] = useState<string[]>([])
-  const [w2CategoryOverride, setW2CategoryOverride] = useState<W2RoleCategory | null>(null)
-  const [w2HealthcareExclusions, setW2HealthcareExclusions] = useState<W2HealthcareSubExclusion[]>([])
-  const [w2WorkplaceHazards, setW2WorkplaceHazards] = useState<W2WorkplaceHazard[]>([])
-  const [w2CustomReviewRequested, setW2CustomReviewRequested] = useState(false)
-
-  const w2Evaluation = evaluateW2RoleEligibility({
-    eorContractTrack: jobData.eor_contract_track,
-    employmentType: jobData.employment_type,
-    industry: jobData.industry,
-    title: jobData.title,
-    description: jobData.description,
-    workModel: jobData.work_model,
-    location: jobData.location,
-    workAuth: jobData.work_auth,
-    w2RoleCategory: w2CategoryOverride,
-    healthcareSubExclusions: w2HealthcareExclusions,
-    workplaceHazards: w2WorkplaceHazards,
-    customReviewRequested: w2CustomReviewRequested,
-  })
-  const isW2SubmitBlocked =
-    w2Evaluation.status === 'blocked_direct_only' ||
-    (w2Evaluation.status === 'custom_review_required' && !w2CustomReviewRequested)
 
   useEffect(() => {
     const fetchJob = async () => {
@@ -218,35 +180,11 @@ export default function EditJobPage() {
         company_size: resolvedCompanySize,
         work_auth: metaItem.work_auth || 'US Authorized Only (No Sponsorship)',
         hiring_timeline: metaItem.hiring_timeline || 'Active Hiring (2–4 Weeks)',
-        eor_contract_track:
-          metaItem.eor_contract_track ||
-          (normalizedEmpType === 'Contract-to-Hire'
-            ? 'trial_to_hire_90d'
-            : normalizedEmpType === 'Contract (W-2 Fixed-Term)'
-            ? 'fixed_term_w2'
-            : normalizedEmpType === 'Contract (W-2 Open-Ended)'
-            ? 'open_ended_w2'
-            : 'none'),
-        eor_duration_months: metaItem.eor_duration_months ? String(metaItem.eor_duration_months) : '6',
-        eor_bg_check: metaItem.eor_bg_check !== undefined ? Boolean(metaItem.eor_bg_check) : true,
-        eor_drug_check: Boolean(metaItem.eor_drug_check),
-        equipment_policy: metaItem.equipment_policy || 'No Equipment Needed / Not Applicable',
-        equipment_notes: metaItem.equipment_notes || '',
         bridge_min_years: metaItem.bridge_min_years ? String(metaItem.bridge_min_years) : '',
         bridge_min_years_field: metaItem.bridge_min_years_field || '',
         description: job.description || '',
         structured_requirements: visibleReqs,
       })
-      if (isValidW2Category(metaItem.w2_role_category)) {
-        setW2CategoryOverride(metaItem.w2_role_category)
-      }
-      setW2HealthcareExclusions(
-        normalizeW2HealthcareExclusions(metaItem.w2_healthcare_exclusions)
-      )
-      setW2WorkplaceHazards(
-        normalizeW2WorkplaceHazards(metaItem.w2_workplace_hazards)
-      )
-      setW2CustomReviewRequested(Boolean(metaItem.w2_custom_review_requested))
       setIsLoading(false)
     }
 
@@ -271,11 +209,7 @@ export default function EditJobPage() {
       pay_type: data.pay_type === 'hourly' ? 'hourly' : data.pay_type === 'annual' ? 'annual' : prev.pay_type,
       salary_min: data.salary_min ? String(data.salary_min) : prev.salary_min,
       salary_max: data.salary_max ? String(data.salary_max) : prev.salary_max,
-      employment_type: matchOpt(data.employment_type, ['Full-Time (W-2)', 'Contract-to-Hire', 'Contract (W-2 Fixed-Term)', 'Contract (W-2 Open-Ended)', 'Contract (1099 / Corp-to-Corp)', 'Part-Time', 'Seasonal / Temporary'], prev.employment_type),
-      eor_contract_track: data.employment_type === 'Contract-to-Hire' ? 'trial_to_hire_90d' : data.employment_type === 'Contract (W-2 Fixed-Term)' || data.employment_type === 'Seasonal / Temporary' ? 'fixed_term_w2' : data.employment_type === 'Contract (W-2 Open-Ended)' ? 'open_ended_w2' : prev.eor_contract_track,
-      eor_duration_months: data.eor_duration_months ? String(data.eor_duration_months) : prev.eor_duration_months,
-      equipment_policy: matchOpt(data.equipment_policy, ['No Equipment Needed / Not Applicable', 'Company-Shipped Hardware (Laptop / Security Key)', 'Cloud VDI / BYOD (Virtual Desktop & Passkey Only)', 'Request EOR Managed Laptop Add-On'], prev.equipment_policy),
-      equipment_notes: typeof data.equipment_notes === 'string' && data.equipment_notes.trim() ? data.equipment_notes.trim() : prev.equipment_notes,
+      employment_type: matchOpt(data.employment_type, ['Full-Time (W-2)', 'Contract (1099 / Corp-to-Corp)', 'Part-Time', 'Seasonal / Temporary'], prev.employment_type),
       experience_level: matchOpt(data.experience_level, ['Entry / Junior (0–2 yrs)', 'Mid-Level (3–5 yrs)', 'Senior (5–8 yrs)', 'Lead / Staff / Principal (8+ yrs)', 'Executive / Director'], prev.experience_level),
       education_req: data.education_req
         ? normalizeJobEducationReq(data.education_req)
@@ -819,192 +753,45 @@ export default function EditJobPage() {
           <div className="mt-6 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 className="text-sm font-extrabold text-indigo-950">
-                  Hiring Track, W-2 Payroll &amp; Equipment Defaults
+                <h4 className="text-sm font-extrabold text-slate-900">
+                  Employment Type &amp; Direct Hiring Path
                 </h4>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Select the single hiring and employment track plus IT equipment policy for this role. You control extensions, direct conversions, or assignment wrap-ups directly from Manage Roles.
+                  Hire W-2 employees directly onto your company payroll or engage 1099 / Corp-to-Corp contractors directly once both sides complete the 2-Stage Privacy Handshake.
                 </p>
               </div>
-              <span className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-indigo-700 border border-indigo-200">
-                All-In W-2 Payroll · $0 Conversion Fee
+              <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 border border-emerald-200">
+                $0 Hiring Commissions · Direct Connection
               </span>
             </div>
 
-            <input type="hidden" name="employment_type" value={jobData.employment_type} />
-            <input type="hidden" name="eor_contract_track" value={jobData.eor_contract_track} />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Hiring &amp; Employment Track
-                </label>
-                <select
-                  value={
-                    jobData.eor_contract_track === 'trial_to_hire_90d'
-                      ? 'eor_c2h'
-                      : jobData.eor_contract_track === 'fixed_term_w2'
-                      ? 'eor_fixed'
-                      : jobData.eor_contract_track === 'open_ended_w2'
-                      ? 'eor_open'
-                      : jobData.employment_type === 'Contract (1099 / Corp-to-Corp)'
-                      ? 'direct_1099'
-                      : jobData.employment_type === 'Part-Time'
-                      ? 'direct_part_time'
-                      : jobData.employment_type === 'Seasonal / Temporary'
-                      ? 'direct_seasonal'
-                      : 'direct_ft'
-                  }
-                  onChange={(e) => {
-                    const v = e.target.value
-                    if (v === 'eor_c2h') {
-                      setJobData({ ...jobData, employment_type: 'Contract-to-Hire', eor_contract_track: 'trial_to_hire_90d' })
-                    } else if (v === 'eor_fixed') {
-                      setJobData({ ...jobData, employment_type: 'Contract (W-2 Fixed-Term)', eor_contract_track: 'fixed_term_w2' })
-                    } else if (v === 'eor_open') {
-                      setJobData({ ...jobData, employment_type: 'Contract (W-2 Open-Ended)', eor_contract_track: 'open_ended_w2' })
-                    } else if (v === 'direct_1099') {
-                      setJobData({ ...jobData, employment_type: 'Contract (1099 / Corp-to-Corp)', eor_contract_track: 'none' })
-                    } else if (v === 'direct_part_time') {
-                      setJobData({ ...jobData, employment_type: 'Part-Time', eor_contract_track: 'none' })
-                    } else if (v === 'direct_seasonal') {
-                      setJobData({ ...jobData, employment_type: 'Seasonal / Temporary', eor_contract_track: 'none' })
-                    } else {
-                      setJobData({ ...jobData, employment_type: 'Full-Time (W-2)', eor_contract_track: 'none' })
-                    }
-                  }}
-                  className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 py-2 px-3 text-sm font-medium cursor-pointer"
-                >
-                  <option value="direct_ft">Direct Hire — Full-Time (W-2)</option>
-                  <option value="eor_c2h">W-2 Contract-to-Hire ($0 Conversion)</option>
-                  <option value="eor_fixed">Fixed-Term W-2 Contract (3–12 Months + Extend Anytime)</option>
-                  <option value="eor_open">Open-Ended Ongoing W-2 Contract (Extend or End Anytime)</option>
-                  <option value="direct_1099">Independent Contract (1099 / Corp-to-Corp)</option>
-                  <option value="direct_part_time">Direct Hire — Part-Time</option>
-                  <option value="direct_seasonal">Direct Hire — Seasonal / Temporary</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Equipment &amp; Access Provisioning
-                </label>
-                <select
-                  name="equipment_policy"
-                  value={jobData.equipment_policy === 'Request EOR Managed Laptop Add-On' ? 'Request Managed Laptop Add-On' : jobData.equipment_policy}
-                  onChange={(e) => setJobData({ ...jobData, equipment_policy: e.target.value })}
-                  className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 py-2 px-3 text-sm font-medium cursor-pointer"
-                >
-                  <option value="No Equipment Needed / Not Applicable">No Equipment Needed / Not Applicable</option>
-                  <option value="Company-Shipped Hardware (Laptop / Security Key)">Company-Shipped Hardware (Laptop / Security Key)</option>
-                  <option value="Cloud VDI / BYOD (Virtual Desktop & Passkey Only)">Cloud VDI / BYOD (Virtual Desktop &amp; Passkey Only)</option>
-                  <option value="Request Managed Laptop Add-On">Request Managed Laptop Add-On</option>
-                </select>
-              </div>
+            <div className="max-w-md">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                Employment Type
+              </label>
+              <select
+                name="employment_type"
+                value={
+                  [
+                    'Full-Time (W-2)',
+                    'Contract (1099 / Corp-to-Corp)',
+                    'Part-Time',
+                    'Seasonal / Temporary',
+                  ].includes(jobData.employment_type)
+                    ? jobData.employment_type
+                    : 'Full-Time (W-2)'
+                }
+                onChange={(e) =>
+                  setJobData({ ...jobData, employment_type: e.target.value })
+                }
+                className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:border-sky-500 focus:ring-sky-500 py-2 px-3 text-sm font-medium cursor-pointer"
+              >
+                <option value="Full-Time (W-2)">Direct Hire — Full-Time (W-2)</option>
+                <option value="Contract (1099 / Corp-to-Corp)">Direct Contractor (1099 / Corp-to-Corp)</option>
+                <option value="Part-Time">Direct Hire — Part-Time</option>
+                <option value="Seasonal / Temporary">Direct Hire — Seasonal / Temporary</option>
+              </select>
             </div>
-
-            {(jobData.eor_contract_track === 'fixed_term_w2' || jobData.eor_contract_track === 'trial_to_hire_90d') && (
-              <div className="max-w-xs">
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                  {jobData.eor_contract_track === 'trial_to_hire_90d' ? 'Target Ramp-Up Period' : 'Initial Fixed-Term Length'}
-                </label>
-                <select
-                  name="eor_duration_months"
-                  value={jobData.eor_duration_months}
-                  onChange={(e) => setJobData({ ...jobData, eor_duration_months: e.target.value })}
-                  className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 py-2 px-3 text-sm font-medium cursor-pointer"
-                >
-                  <option value="1">1 Month / 30 Days ($0 Conversion)</option>
-                  <option value="2">2 Months / 60 Days ($0 Conversion)</option>
-                  <option value="3">3 Months / 90 Days ($0 Conversion)</option>
-                  <option value="6">6 Months / 180 Days ($0 Conversion)</option>
-                  <option value="9">9 Months ($0 Conversion)</option>
-                  <option value="12">12 Months ($0 Conversion)</option>
-                </select>
-              </div>
-            )}
-            {jobData.eor_contract_track !== 'fixed_term_w2' && jobData.eor_contract_track !== 'trial_to_hire_90d' && (
-              <input type="hidden" name="eor_duration_months" value={jobData.eor_duration_months} />
-            )}
-
-            {jobData.equipment_policy !== 'No Equipment Needed / Not Applicable' && (
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                  Equipment / Access Instructions (Optional)
-                </label>
-                <input
-                  type="text"
-                  name="equipment_notes"
-                  maxLength={240}
-                  value={jobData.equipment_notes}
-                  onChange={(e) => setJobData({ ...jobData, equipment_notes: e.target.value })}
-                  placeholder="e.g., Company ships pre-configured MacBook Pro + YubiKey upon W-2 onboarding; prepaid return box sent at offboarding."
-                  className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 py-2 px-3 text-sm"
-                />
-              </div>
-            )}
-            {jobData.equipment_policy === 'No Equipment Needed / Not Applicable' && (
-              <input type="hidden" name="equipment_notes" value="" />
-            )}
-
-            <input type="hidden" name="eor_bg_check" value={jobData.eor_bg_check ? 'true' : 'false'} />
-            <input type="hidden" name="eor_drug_check" value={jobData.eor_drug_check ? 'true' : 'false'} />
-            {jobData.eor_contract_track !== 'none' && (
-              <div className="flex flex-wrap items-center gap-5 pt-1 text-xs text-slate-700">
-                <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={jobData.eor_bg_check}
-                    onChange={(e) => setJobData({ ...jobData, eor_bg_check: e.target.checked })}
-                    className="rounded border-slate-300 text-sky-600"
-                  />
-                  Include Required $6.75 W-2 Background Check (Billed at Cost, Required Before Day 1)
-                </label>
-                <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={jobData.eor_drug_check}
-                    onChange={(e) => setJobData({ ...jobData, eor_drug_check: e.target.checked })}
-                    className="rounded border-slate-300 text-sky-600"
-                  />
-                  Include Pre-Assignment Drug Screen
-                </label>
-              </div>
-            )}
-
-            <W2RoleEligibilityGuard
-              evaluation={w2Evaluation}
-              industry={jobData.industry}
-              workModel={jobData.work_model}
-              w2RoleCategory={w2Evaluation.effectiveCategory}
-              healthcareExclusions={w2HealthcareExclusions}
-              workplaceHazards={w2WorkplaceHazards}
-              customReviewRequested={w2CustomReviewRequested}
-              onCategoryChange={(cat) => {
-                setW2CategoryOverride(cat)
-                setW2CustomReviewRequested(false)
-              }}
-              onToggleHealthcareExclusion={(val) => {
-                setW2HealthcareExclusions((prev) =>
-                  prev.includes(val) ? prev.filter((item) => item !== val) : [...prev, val]
-                )
-              }}
-              onToggleWorkplaceHazard={(val) => {
-                setW2WorkplaceHazards((prev) =>
-                  prev.includes(val) ? prev.filter((item) => item !== val) : [...prev, val]
-                )
-                setW2CustomReviewRequested(false)
-              }}
-              onToggleCustomReview={(checked) => setW2CustomReviewRequested(checked)}
-              onSwitchToDirectHire={() => {
-                setJobData((prev) => ({
-                  ...prev,
-                  employment_type: 'Full-Time (W-2)',
-                  eor_contract_track: 'none',
-                }))
-                setW2CustomReviewRequested(false)
-              }}
-            />
           </div>
         </div>
 
@@ -1092,24 +879,12 @@ export default function EditJobPage() {
           >
             Cancel
           </Link>
-          {isW2SubmitBlocked ? (
-            <button
-              type="button"
-              disabled
-              className="w-full sm:w-auto rounded-xl bg-slate-300 px-8 py-3 text-sm font-extrabold text-slate-600 cursor-not-allowed"
-            >
-              {w2Evaluation.status === 'custom_review_required'
-                ? 'Confirm 24-Hr W-2 Review or Switch to Direct Hire Above'
-                : 'Switch to Direct Hire Above to Save'}
-            </button>
-          ) : (
-            <SubmitButton
-              pendingText={isPracticeDraft || isPracticeMode ? 'Saving Draft...' : 'Saving Changes...'}
-              className="w-full sm:w-auto rounded-xl bg-[#0077D4] px-8 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700 transition-colors cursor-pointer"
-            >
-              {isPracticeDraft || isPracticeMode ? 'Save Draft Updates' : 'Save Role Updates'}
-            </SubmitButton>
-          )}
+          <SubmitButton
+            pendingText={isPracticeDraft || isPracticeMode ? 'Saving Draft...' : 'Saving Changes...'}
+            className="w-full sm:w-auto rounded-xl bg-[#0077D4] px-8 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-sky-700 transition-colors cursor-pointer"
+          >
+            {isPracticeDraft || isPracticeMode ? 'Save Draft Updates' : 'Save Role Updates'}
+          </SubmitButton>
         </div>
       </form>
     </div>

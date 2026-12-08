@@ -271,11 +271,7 @@ export default function LandingPage() {
                 <li className="flex items-start gap-2.5">
                   <span className="text-sky-400 font-extrabold leading-relaxed">•</span>
                   <span>
-                    Unlimited inbound applicants—direct or{' '}
-                    <Link href="/w2-hiring" className="text-sky-300 underline decoration-sky-400/60 underline-offset-4 hover:text-white font-semibold transition-colors">
-                      Built-In W-2 Hiring
-                    </Link>
-                    .
+                    Unlimited inbound applicants—hire W-2 or 1099 directly with $0 commissions.
                   </span>
                 </li>
               </ul>
@@ -946,10 +942,10 @@ export default function LandingPage() {
                   </svg>
                 </div>
                 <h3 className="text-xl font-bold text-white mb-3">
-                  1. Post Roles with Built-In W-2 Hiring
+                  1. Post Protected Roles ($0 Commissions)
                 </h3>
                 <p className="text-slate-300 leading-relaxed">
-                  Set required skills, upfront pay, and 1 of 4 flexible W-2 hiring paths with $0 conversion fees. <Link href="/w2-hiring" className="text-emerald-400 underline decoration-emerald-400/60 underline-offset-4 hover:text-emerald-300 font-semibold">4 W-2 Paths →</Link>
+                  Set required skills, upfront pay, and direct W-2 or 1099/C2C hiring terms with $0 placement fees or commissions.
                 </p>
               </div>
 

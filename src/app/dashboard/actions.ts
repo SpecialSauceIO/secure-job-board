@@ -37,12 +37,6 @@ import {
   resolveRoleSeatSummary,
   sumActiveRoleSlots,
 } from '@/constants/availability'
-import {
-  evaluateW2RoleEligibility,
-  isValidW2Category,
-  normalizeW2HealthcareExclusions,
-  normalizeW2WorkplaceHazards,
-} from '@/lib/w2-eligibility'
 import { isSeasonZeroFounder } from '@/constants/gamification'
 import { autoSyncStage2VaultToEnterpriseAts } from '@/app/dashboard/ats-actions'
 import {
@@ -4651,10 +4645,7 @@ export async function parseJobAutoFill(formData: FormData) {
       5. "pay_type": Either "annual" or "hourly" (string).
       6. "salary_min": Minimum pay number if mentioned, or "" (number or string).
       7. "salary_max": Maximum pay number if mentioned, or "" (number or string).
-      8. "employment_type": One of "Full-Time (W-2)", "Contract-to-Hire", "Contract (W-2 Fixed-Term)", "Contract (W-2 Open-Ended)", "Contract (1099 / Corp-to-Corp)", "Part-Time", or "Seasonal / Temporary".
-      8b. "eor_duration_months": Integer 3, 6, 9, or 12 if a fixed-term contract length is stated, otherwise 6.
-      8c. "equipment_policy": One of "No Equipment Needed / Not Applicable", "Company-Shipped Hardware (Laptop / Security Key)", "Cloud VDI / BYOD (Virtual Desktop & Passkey Only)", or "Request EOR Managed Laptop Add-On".
-      8d. "equipment_notes": Short plain-text summary of any laptop, security key, badge, or tool provisioning mentioned (up to 160 chars), or "".
+      8. "employment_type": One of "Full-Time (W-2)", "Contract (1099 / Corp-to-Corp)", "Part-Time", or "Seasonal / Temporary".
       9. "experience_level": One of "Entry / Junior (0–2 yrs)", "Mid-Level (3–5 yrs)", "Senior (5–8 yrs)", "Lead / Staff / Principal (8+ yrs)", or "Executive / Director".
       10. "industry": Must be one of these exact standardized verticals: ${JSON.stringify(STANDARD_INDUSTRY_VERTICALS)}.
       11. "education_req": Must be one of these exact education requirement options: ${JSON.stringify(JOB_EDUCATION_REQUIREMENTS)}.
@@ -5022,26 +5013,6 @@ function buildJobRequirementsWithMeta(
     prevMeta.hiring_timeline ||
     'Active Hiring (2–4 Weeks)'
   ).trim()
-  const eor_contract_track = formData.has('eor_contract_track')
-    ? ((formData.get('eor_contract_track') as string) || 'none').trim()
-    : prevMeta.eor_contract_track || 'none'
-  const eor_duration_months = formData.has('eor_duration_months')
-    ? Math.min(24, Math.max(1, Number(formData.get('eor_duration_months')) || 6))
-    : Number(prevMeta.eor_duration_months) || 6
-  const eor_bg_check = formData.has('eor_bg_check')
-    ? String(formData.get('eor_bg_check')) === 'true'
-    : prevMeta.eor_bg_check !== undefined
-    ? Boolean(prevMeta.eor_bg_check)
-    : true
-  const eor_drug_check = formData.has('eor_drug_check')
-    ? String(formData.get('eor_drug_check')) === 'true'
-    : Boolean(prevMeta.eor_drug_check)
-  const equipment_policy = formData.has('equipment_policy')
-    ? ((formData.get('equipment_policy') as string) || 'No Equipment Needed / Not Applicable').trim()
-    : prevMeta.equipment_policy || 'No Equipment Needed / Not Applicable'
-  const equipment_notes = formData.has('equipment_notes')
-    ? ((formData.get('equipment_notes') as string) || '').trim().slice(0, 240)
-    : prevMeta.equipment_notes || ''
   const openings_count = formData.has('openings_count')
     ? clampRoleOpenings(formData.get('openings_count'), prevMeta.openings_count || 1)
     : clampRoleOpenings(prevMeta.openings_count, 1)
@@ -5055,35 +5026,6 @@ function buildJobRequirementsWithMeta(
   const bridge_min_years_field = formData.has('bridge_min_years_field')
     ? String(formData.get('bridge_min_years_field') || '').trim().slice(0, 80)
     : String(prevMeta.bridge_min_years_field || '').trim().slice(0, 80)
-
-  const rawW2Category = formData.has('w2_role_category')
-    ? String(formData.get('w2_role_category') || '').trim()
-    : String(prevMeta.w2_role_category || '').trim()
-  const w2_role_category = isValidW2Category(rawW2Category) ? rawW2Category : null
-  const w2_healthcare_exclusions = formData.has('w2_healthcare_exclusions')
-    ? normalizeW2HealthcareExclusions(formData.get('w2_healthcare_exclusions'))
-    : normalizeW2HealthcareExclusions(prevMeta.w2_healthcare_exclusions)
-  const w2_workplace_hazards = formData.has('w2_workplace_hazards')
-    ? normalizeW2WorkplaceHazards(formData.get('w2_workplace_hazards'))
-    : normalizeW2WorkplaceHazards(prevMeta.w2_workplace_hazards)
-  const w2_custom_review_requested = formData.has('w2_custom_review_requested')
-    ? String(formData.get('w2_custom_review_requested')) === 'true'
-    : Boolean(prevMeta.w2_custom_review_requested)
-
-  const w2Eval = evaluateW2RoleEligibility({
-    eorContractTrack: eor_contract_track,
-    employmentType: employment_type,
-    industry,
-    title: String(formData.get('title') || ''),
-    description: String(formData.get('description') || ''),
-    workModel: String(formData.get('work_model') || ''),
-    location,
-    workAuth: work_auth,
-    w2RoleCategory: w2_role_category,
-    healthcareSubExclusions: w2_healthcare_exclusions,
-    workplaceHazards: w2_workplace_hazards,
-    customReviewRequested: w2_custom_review_requested,
-  })
 
   const metaObject = {
     ...prevMeta,
@@ -5101,19 +5043,8 @@ function buildJobRequirementsWithMeta(
     company_size,
     work_auth,
     hiring_timeline,
-    eor_contract_track,
-    eor_duration_months,
-    eor_bg_check,
-    eor_drug_check,
-    equipment_policy,
-    equipment_notes,
     bridge_min_years,
     bridge_min_years_field,
-    w2_role_category: w2Eval.isW2Track ? w2Eval.effectiveCategory : null,
-    w2_healthcare_exclusions: w2Eval.isW2Track ? w2_healthcare_exclusions : [],
-    w2_workplace_hazards: w2Eval.isW2Track ? w2_workplace_hazards : [],
-    w2_custom_review_requested: w2Eval.isW2Track ? w2_custom_review_requested : false,
-    w2_eligibility_status: w2Eval.status,
   }
 
   return [...visibleReqs, metaObject]
@@ -5289,36 +5220,6 @@ export async function createStructuredJob(formData: FormData) {
     : null
 
   let structured_requirements = buildJobRequirementsWithMeta(formData)
-  const newRoleMeta = structured_requirements.find(
-    (r: any) => r && typeof r === 'object' && r._ss_job_meta === true
-  )
-  const w2Check = evaluateW2RoleEligibility({
-    eorContractTrack: newRoleMeta?.eor_contract_track,
-    employmentType: newRoleMeta?.employment_type,
-    industry: newRoleMeta?.industry,
-    title,
-    description,
-    workModel: work_model,
-    location: newRoleMeta?.location,
-    workAuth: newRoleMeta?.work_auth,
-    w2RoleCategory: newRoleMeta?.w2_role_category,
-    healthcareSubExclusions: newRoleMeta?.w2_healthcare_exclusions,
-    workplaceHazards: newRoleMeta?.w2_workplace_hazards,
-    customReviewRequested: newRoleMeta?.w2_custom_review_requested,
-  })
-  if (w2Check.status === 'blocked_direct_only') {
-    return {
-      error:
-        w2Check.reasons[0] ||
-        'W-2 Contract and W-2 Contract-to-Hire coverage is unavailable for this role classification or workplace hazard. Switch to Direct Hire — Full-Time (W-2) to publish.',
-    }
-  }
-  if (w2Check.status === 'custom_review_required' && !w2Check.customReviewRequested) {
-    return {
-      error:
-        'This Light Industrial or Non-Heavy Warehouse role flagged a workplace hazard check. Request a 24-hour custom W-2 coverage review or switch to Direct Hire — Full-Time (W-2) before publishing.',
-    }
-  }
   const visibleSkillReqs = filterVisibleJobRequirements(structured_requirements)
   if (visibleSkillReqs.length < 3) {
     return {
@@ -5574,39 +5475,6 @@ export async function updateStructuredJob(formData: FormData) {
     formData,
     existingJob?.structured_requirements
   )
-  const updatedRoleMeta = structured_requirements.find(
-    (r: any) => r && typeof r === 'object' && r._ss_job_meta === true
-  )
-  const w2UpdateCheck = evaluateW2RoleEligibility({
-    eorContractTrack: updatedRoleMeta?.eor_contract_track,
-    employmentType: updatedRoleMeta?.employment_type,
-    industry: updatedRoleMeta?.industry,
-    title,
-    description,
-    workModel: work_model,
-    location: updatedRoleMeta?.location,
-    workAuth: updatedRoleMeta?.work_auth,
-    w2RoleCategory: updatedRoleMeta?.w2_role_category,
-    healthcareSubExclusions: updatedRoleMeta?.w2_healthcare_exclusions,
-    workplaceHazards: updatedRoleMeta?.w2_workplace_hazards,
-    customReviewRequested: updatedRoleMeta?.w2_custom_review_requested,
-  })
-  if (w2UpdateCheck.status === 'blocked_direct_only') {
-    return {
-      error:
-        w2UpdateCheck.reasons[0] ||
-        'W-2 Contract and W-2 Contract-to-Hire coverage is unavailable for this role classification or workplace hazard. Switch to Direct Hire — Full-Time (W-2) to save.',
-    }
-  }
-  if (
-    w2UpdateCheck.status === 'custom_review_required' &&
-    !w2UpdateCheck.customReviewRequested
-  ) {
-    return {
-      error:
-        'This Light Industrial or Non-Heavy Warehouse role flagged a workplace hazard check. Request a 24-hour custom W-2 coverage review or switch to Direct Hire — Full-Time (W-2) before saving.',
-    }
-  }
   const visibleSkillReqs = filterVisibleJobRequirements(structured_requirements)
   if (visibleSkillReqs.length < 3) {
     return {

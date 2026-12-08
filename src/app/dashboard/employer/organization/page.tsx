@@ -5,7 +5,6 @@ import Link from 'next/link'
 import Stripe from 'stripe'
 import EmployerOrganizationForm from '@/components/EmployerOrganizationForm'
 import EmployerTeamSeatsPanel from '@/components/EmployerTeamSeatsPanel'
-import EmployerEorDefaultsPanel from '@/components/EmployerEorDefaultsPanel'
 import EnterpriseAtsIntegrationPanel from '@/components/EnterpriseAtsIntegrationPanel'
 import {
   resolveEmployerTierInfo,
@@ -237,8 +236,6 @@ export default async function EmployerOrganizationPage({
             maxSeats={tierInfo.maxSeats}
             initialSeats={seats}
           />
-
-          <EmployerEorDefaultsPanel />
 
           <EnterpriseAtsIntegrationPanel />
         </>

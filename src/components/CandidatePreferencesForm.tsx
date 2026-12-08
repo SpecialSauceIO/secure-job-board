@@ -6,11 +6,10 @@ import { SubmitButton } from '@/components/SubmitButton'
 import UsLocationSelector from '@/components/UsLocationSelector'
 import { CANDIDATE_AVAILABILITY_STATUSES } from '@/constants/availability'
 import {
-  W2_WORK_AUTH_OPTIONS,
-  W2WorkAuthStatus,
-  evaluateW2WorkAuthorization,
-  normalizeW2WorkAuthStatus,
-} from '@/lib/w2-eligibility'
+  WORK_AUTH_OPTIONS,
+  WorkAuthStatus,
+  normalizeWorkAuthStatus,
+} from '@/constants/work-auth'
 
 interface EmploymentTypeOption {
   value: string
@@ -58,8 +57,8 @@ export default function CandidatePreferencesForm({
     initialAvailabilityWindow
   )
   const [location, setLocation] = useState(initialLocation || '')
-  const [workAuthStatus, setWorkAuthStatus] = useState<W2WorkAuthStatus>(
-    normalizeW2WorkAuthStatus(initialWorkAuthStatus)
+  const [workAuthStatus, setWorkAuthStatus] = useState<WorkAuthStatus>(
+    normalizeWorkAuthStatus(initialWorkAuthStatus)
   )
 
   useEffect(() => {
@@ -83,17 +82,8 @@ export default function CandidatePreferencesForm({
   }, [initialLocation])
 
   useEffect(() => {
-    setWorkAuthStatus(normalizeW2WorkAuthStatus(initialWorkAuthStatus))
+    setWorkAuthStatus(normalizeWorkAuthStatus(initialWorkAuthStatus))
   }, [initialWorkAuthStatus])
-
-  const optedIntoW2Contract = selectedEmpTypes.some(
-    (t) =>
-      t === 'Contract-to-Hire' ||
-      t === 'Seasonal / Temporary' ||
-      t === 'Contract (W-2 Fixed-Term)' ||
-      t === 'Contract (W-2 Open-Ended)'
-  )
-  const workAuthEval = evaluateW2WorkAuthorization(workAuthStatus)
 
   const toggleEmploymentType = (val: string) => {
     setSelectedEmpTypes((prev) => {
@@ -237,50 +227,30 @@ export default function CandidatePreferencesForm({
           </div>
         </div>
 
-        {/* 4. U.S. WORK AUTHORIZATION (W-2 PLACEMENT ELIGIBILITY) */}
+        {/* 4. U.S. WORK AUTHORIZATION */}
         <div className="pt-2 border-t border-slate-300 space-y-2.5">
           <div>
             <label className="block text-sm font-bold text-slate-700">
               U.S. Work Authorization Status
             </label>
             <p className="text-xs text-slate-500 mt-0.5">
-              Direct Hire roles remain open across all employer-sponsored visa paths. Selecting your status below helps clarify eligibility when you opt into W-2 Contract or W-2 Contract-to-Hire roles.
+              Helps verified employers match you with Direct Hire and Direct Contractor roles aligned with your work authorization.
             </p>
           </div>
           <select
             name="work_auth_status"
             value={workAuthStatus}
             onChange={(e) =>
-              setWorkAuthStatus(normalizeW2WorkAuthStatus(e.target.value))
+              setWorkAuthStatus(normalizeWorkAuthStatus(e.target.value))
             }
             className="block w-full rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:border-sky-500 focus:ring-sky-500 py-2.5 px-3.5 text-sm font-medium cursor-pointer"
           >
-            {W2_WORK_AUTH_OPTIONS.map((opt) => (
+            {WORK_AUTH_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
             ))}
           </select>
-
-          {optedIntoW2Contract && !workAuthEval.w2Eligible && (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 leading-relaxed space-y-1">
-              <p className="font-extrabold">
-                Direct Hire Only for {workAuthEval.label}
-              </p>
-              <p>
-                Direct Full-Time Hire onto company payroll remains 100% open to you when an Employer sponsors directly. Built-in W-2 Contract and W-2 Contract-to-Hire placements administered by our Employer of Record partner do not sponsor STEM OPT extensions (Form I-983) or employer-sponsored visas (H-1B, TN, L-1, O-1, E-3).
-              </p>
-            </div>
-          )}
-
-          {optedIntoW2Contract && workAuthEval.conversionNote && (
-            <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 p-3 text-xs text-emerald-950 leading-relaxed space-y-1">
-              <p className="font-extrabold">
-                ✓ Eligible for W-2 Contract &amp; Contract-to-Hire ($0 Conversion Path)
-              </p>
-              <p>{workAuthEval.conversionNote}</p>
-            </div>
-          )}
         </div>
 
         {/* 5. US CASCADING LOCATION SELECTOR */}
@@ -298,11 +268,6 @@ export default function CandidatePreferencesForm({
             workModel={workModel}
             allowRemoteOption={workModel === 'remote' || workModel === 'any'}
           />
-          {optedIntoW2Contract && (workModel === 'remote' || workModel === 'any') && (
-            <p className="mt-2 rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2 text-[11px] font-medium text-sky-950 leading-relaxed">
-              <strong>Remote W-2 Statutory Location:</strong> For remote W-2 Contract or W-2 Contract-to-Hire placements, your verified home city and state are registered as your statutory work location for tax withholding and local statutory ordinances (such as San Francisco HCSO or Chicago Paid Leave). Form I-9 (Sections 1 &amp; 2) and a standard background check must clear prior to Day 1.
-            </p>
-          )}
         </div>
 
       {!embedded && (

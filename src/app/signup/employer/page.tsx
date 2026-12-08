@@ -132,7 +132,7 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
               <div className="mb-6 p-4 rounded-xl bg-[#0f172a]/80 border border-slate-800 space-y-2.5 text-xs text-slate-300">
                 <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Stop Bot Floods &amp; Spam:</strong> Drop your Verified Hiring Bridge link on LinkedIn or your careers page so only ID-verified humans can apply.</span></div>
                 <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">No More Broken ATS Filters:</strong> Every applicant is matched on real skills, pay, and work model—no great people lost to bad keyword settings.</span></div>
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">2, 5, or 15 Active Roles &amp; W-2 Hiring:</strong> Base Memberships include concurrent Active Protected Roles (+$199 Extra Role Slots anytime), unlimited verified Ecosystem applicants ($0), and Built-In W-2 Contract-to-Hire ($0 Conversion).</span></div>
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">2, 5, or 15 Active Roles &amp; $0 Commissions:</strong> Base Memberships include concurrent Active Protected Roles (+$199 Extra Role Slots anytime), unlimited verified Ecosystem applicants ($0), and $0-commission Direct W-2 &amp; 1099/C2C connections.</span></div>
               </div>
             )
           )}

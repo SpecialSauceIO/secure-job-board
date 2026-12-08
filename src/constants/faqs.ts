@@ -176,9 +176,9 @@ export const PLAYBOOK_GUIDES: Record<'employer' | 'candidate', PlaybookGuide> = 
       },
       {
         step: 'Step 3',
-        title: 'Publish Direct Hire or W-2 Contract-to-Hire Roles',
+        title: 'Publish Direct Hire or Direct Contractor Roles',
         description:
-          'Publish up to 2, 5, or 15 concurrent Active Protected Roles included in your Base Membership (+$199 Extra Protected Role Slots anytime) across Direct Hire, W-2 Contract, or Contract-to-Hire ($0 conversion fee) with upfront pay bands and verified brand trust.',
+          'Publish up to 2, 5, or 15 concurrent Active Protected Roles included in your Base Membership (+$199 Extra Protected Role Slots anytime) across Direct W-2 Hire and Direct 1099 / Corp-to-Corp Contractor connections ($0 placement commissions) with upfront pay bands and verified brand trust.',
       },
       {
         step: 'Step 4',
@@ -206,8 +206,8 @@ SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
 
 2. EMPLOYER BASE MEMBERSHIPS + EXTRA PROTECTED ROLE SLOTS:
 - Starter ($299/mo): 2 Active Protected Roles (up to 25 sponsored Bridge checks/role) | 10 Invitation Credits/mo | 2 Team Seats
-- Growth ($599/mo): 5 Active Protected Roles (up to 50 sponsored Bridge checks/role) | 35 Invitation Credits/mo | -1% W-2 Discount | Up to 5 Team Seats
-- Enterprise ($999/mo): 15 Active Protected Roles (up to 100 sponsored Bridge checks/role) | 120 Invitation Credits/mo | -2% W-2 Discount | Unlimited Seats + Workday/Greenhouse Sync
+- Growth ($599/mo): 5 Active Protected Roles (up to 50 sponsored Bridge checks/role) | 35 Invitation Credits/mo | $0 Hiring Commissions | Up to 5 Team Seats
+- Enterprise ($999/mo): 15 Active Protected Roles (up to 100 sponsored Bridge checks/role) | 120 Invitation Credits/mo | $0 Hiring Commissions | Unlimited Seats + Workday/Greenhouse Sync
 - Extra Protected Role Slot ($199 flat add-on): Adds +1 concurrent Active Protected Role (up to 25 pre-gated Bridge checks) whenever all plan slots are active. Verified Ecosystem Professionals always apply unlimited at $0.
 - Rollover Credit Top-Up Packs: Boost (+10 Credits for $150), Surge (+25 Credits for $350), Scale (+75 Credits for $900). Never expire while active.
 ====================================================================`,
@@ -391,7 +391,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How do Employer Base Memberships, included Active Protected Roles, $199 Extra Role Slots, and credit refunds work?',
     answer:
-      'Base Ecosystem Memberships include reusable concurrent Active Protected Roles—closing or pausing a filled role frees its plan slot right away: Starter ($299/mo: 2 Active Roles with up to 25 sponsored Bridge verifications/role, 2 seats, 10 credits/mo), Growth ($599/mo: 5 Active Roles with up to 50/role, 5 seats, 35 credits/mo, -1% W-2 discount), and Enterprise ($999/mo: 15 Active Roles with up to 100/role, unlimited seats, 120 credits/mo, -2% W-2 discount, HR sync). Whenever all included slots are active at once, add a flat $199 Extra Protected Role Slot (+1 concurrent role with up to 25 pre-gated Bridge verifications) without changing your monthly tier—while already-verified Ecosystem Professionals always apply unlimited at $0. Optional Top-Up Credit Packs (+10/$150, +25/$350, +75/$900) never expire while active, and declined invitations auto-refund.',
+      'Base Ecosystem Memberships include reusable concurrent Active Protected Roles—closing or pausing a filled role frees its plan slot right away: Starter ($299/mo: 2 Active Roles with up to 25 sponsored Bridge verifications/role, 2 seats, 10 credits/mo), Growth ($599/mo: 5 Active Roles with up to 50/role, 5 seats, 35 credits/mo), and Enterprise ($999/mo: 15 Active Roles with up to 100/role, unlimited seats, 120 credits/mo, HR sync)—all with $0 hiring commissions. Whenever all included slots are active at once, add a flat $199 Extra Protected Role Slot (+1 concurrent role with up to 25 pre-gated Bridge verifications) without changing your monthly tier—while already-verified Ecosystem Professionals always apply unlimited at $0. Optional Top-Up Credit Packs (+10/$150, +25/$350, +75/$900) never expire while active, and declined invitations auto-refund.',
   },
   {
     id: 'e5',
@@ -461,9 +461,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     target: '\u0063andidate',
     category: 'Applications & Roles',
     question:
-      'How do Direct Hire, W-2 Contract, and Contract-to-Hire roles work for Professionals?',
+      'How do Direct Hire and Direct 1099 / Corp-to-Corp roles work for Professionals?',
     answer:
-      'Every Protected Role supports full-time Direct Hire onto the hiring company\u0027s payroll alongside optional W-2 Contract (3–12 months or open-ended) and Contract-to-Hire tracks with upfront pay bands. On W-2 tracks, you receive compliant I-9 and W-4 onboarding, scheduled W-2 direct-deposit paychecks, and employer payroll tax contributions from day one—and employers pay a $0 conversion fee across 90-day, 180-day, or custom timelines to bring you onto full-time staff.',
+      'Every Protected Role on Special Sauce connects you directly with verified employers for full-time or part-time W-2 Direct Hire onto the hiring company\u0027s payroll, or direct 1099 / Corp-to-Corp contractor engagements with upfront pay bands. Once both sides complete the 2-Stage Privacy Handshake, you negotiate and finalize offers directly with the employer—with $0 placement commissions or agency buyout lock-ins.',
   },
   {
     id: 'e9',
@@ -479,9 +479,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     target: 'employer',
     category: 'Job Listings',
     question:
-      'How do Full-Time Direct Hire and our 3 built-in W-2 Employer of Record paths work for Employers?',
+      'How do Direct W-2 Hire and Direct Contractor (1099 / C2C) connections work for Employers?',
     answer:
-      'Every Protected Role supports 4 hiring methodologies: (1) Full-Time Direct Hire onto your internal company payroll ($0 placement commission), (2) W-2 Contract-to-Hire ($0 conversion fee across 1–12 month ramps), (3) Limited W-2 Contract (fixed-term project or seasonal coverage, extendable anytime), and (4) Indefinite W-2 Contract (open-ended ongoing assignment). All three W-2 tracks include built-in U.S. Employer of Record digital onboarding, statutory payroll taxes, Workers\u0027 Comp, 100% funded Net-30 consolidated billing, and tracked hardware return gates.',
+      'Special Sauce is a $0-commission Direct Hire and Direct Contractor Connection ecosystem. Once you and a verified Professional complete the 2-Stage Privacy Handshake, you receive their full contact details and Resume PDF to hire them directly onto your own W-2 payroll or engage them directly on a 1099 / Corp-to-Corp basis—with $0 placement fees, $0 agency markups, and automatic role seat tracking.',
   },
   {
     id: 'all2',
@@ -534,78 +534,6 @@ export const SUPPORT_FAQS: FAQ[] = [
       'What support is included on $0/mo tiers (Explorer, Founding Employer Launch, and Employer Verification Pass) vs. active monthly plans?',
     answer:
       'Members on $0/mo tiers—including Explorer ($0/mo), $0 Founding Employer Launch accounts, and $25 Employer Verification Pass ($0/mo Practice Mode)—have 24/7 access to our searchable FAQs, security architecture docs, and the 1-way product feedback stream inside Support. Active monthly subscribers (Professional, Prestige, Starter, Growth, and Enterprise) unlock 2-way 1-on-1 U.S. human support tickets directly inside the Support center with live reply notifications.',
-  },
-  {
-    id: 'all8',
-    target: 'all',
-    category: 'W-2 Payroll & Contract-to-Hire',
-    question:
-      'How are responsibilities divided on a W-2 Contract or Contract-to-Hire role?',
-    answer:
-      'Responsibilities are cleanly separated: (1) Special Sauce operates the secured workforce ecosystem—handling identity and company verification, TrueFit Score™ matching, the 2-Stage Privacy Vault, and in-thread lifecycle safeguards; (2) licensed U.S. W-2 employer-of-record infrastructure administers legal W-2 employment—managing digital Form I-9 and W-4 onboarding, direct-deposit W-2 paychecks, federal/state/local payroll tax withholding, workers\u0027 compensation, unemployment insurance, statutory benefit administration, and year-end W-2 tax forms (disclosed directly on statutory onboarding documents); and (3) the Hiring Company directs day-to-day work, project milestones, and timesheet approvals.',
-  },
-  {
-    id: 'c13',
-    target: '\u0063andidate',
-    category: 'W-2 Payroll & Contract-to-Hire',
-    question:
-      'What happens step-by-step after I accept a W-2 Contract or Contract-to-Hire offer?',
-    answer:
-      'Once you release your Resume Vault in the private thread and accept the employer\u0027s W-2 proposal, you receive a secure digital W-2 onboarding packet. You complete your federal Form W-4, Form I-9 employment eligibility verification, direct deposit setup, and any role-specific background or drug screening disclosed upfront on the listing. As soon as onboarding clears, both you and the hiring team receive confirmation to begin work on your scheduled start date.',
-  },
-  {
-    id: 'c14',
-    target: '\u0063andidate',
-    category: 'W-2 Payroll & Contract-to-Hire',
-    question:
-      'How do timesheets, W-2 paychecks, taxes, and benefits work for Professionals on W-2 roles?',
-    answer:
-      'You log your hours in the W-2 payroll portal, the hiring manager approves your timesheet, and you are paid via scheduled W-2 direct deposit at the exact hourly rate agreed to in your offer. Unlike 1099 contracting, employer-side Social Security and Medicare (FICA) taxes, unemployment insurance, and workers\u0027 compensation are paid on your behalf, taxes are withheld automatically on every paycheck, eligible full-time W-2 contractors gain access to statutory benefit options, and you receive a single W-2 at year-end.',
-  },
-  {
-    id: 'c15',
-    target: '\u0063andidate',
-    category: 'W-2 Payroll & Contract-to-Hire',
-    question:
-      'How does converting from Contract-to-Hire to full-time internal staff work for Professionals?',
-    answer:
-      'Traditional staffing agencies charge employers $20,000+ buyout fees that discourage companies from hiring contractors full-time. On Special Sauce, employers pay a $0 conversion fee across 90-day, 180-day, custom, or early timelines—so there are zero agency buyout blocks or restrictive non-compete lock-ins standing in your way. When you accept the company\u0027s direct full-time offer, the employer marks the engagement converted, W-2 contract billing closes cleanly on your transition date, and you move onto the company\u0027s internal payroll and benefits.',
-  },
-  {
-    id: 'e11',
-    target: 'employer',
-    category: 'W-2 Payroll & Contract-to-Hire',
-    question:
-      'How does Commission-Free W-2 Employer of Record billing work, and why does our rate beat traditional agencies?',
-    answer:
-      'Traditional staffing agencies charge 50%+ markups because roughly half of every bill funds headhunter commissions. Special Sauce saves you money by eliminating the need for recruiter middlemen. Our Secured Workforce Ecosystem puts you in complete control of qualifying your future workforce in a fraction of the time it takes you today—something impossible with unverified resume piles and agency gatekeepers. On W-2 Contract-to-Hire, Limited W-2, and Indefinite W-2 roles, you pay one consolidated Net-30 invoice covering the Professional\u0027s approved hourly pay, full statutory W-2 coverage (employer FICA, FUTA/SUTA, Workers\u0027 Comp, digital I-9/W-4 onboarding, and multi-state W-2 filings), 100% payroll funding, and a transparent, commission-free rate—with automatic -1% and -2% W-2 discounts on Growth and Enterprise.',
-  },
-  {
-    id: 'e12',
-    target: 'employer',
-    category: 'W-2 Payroll & Contract-to-Hire',
-    question:
-      'Can we convert a W-2 contractor to full-time early, extend a contract, or customize the conversion window?',
-    answer:
-      'Yes. Whether you choose a 90-day, 180-day, or custom Contract-to-Hire window, a Fixed-Term W-2 Contract (3–12 months), or an Open-Ended W-2 Contract, your conversion fee is always $0. You can convert a consenting Professional onto your internal full-time payroll early with zero buyout penalties, extend fixed-term engagements as project needs evolve, or wrap up an engagement cleanly inside the thread.',
-  },
-  {
-    id: 'e13',
-    target: 'employer',
-    category: 'W-2 Payroll & Contract-to-Hire',
-    question:
-      'How do background checks, drug screening, and laptop/equipment policies work on W-2 roles?',
-    answer:
-      'When creating or proposing a W-2 role, you can toggle background check and drug screening requirements so compliant screening is coordinated during W-2 onboarding—and Professionals see those requirements upfront before applying. You also select one of four equipment policies: No Equipment Needed, Company-Shipped Hardware (Laptop / Security Key), Cloud VDI / BYOD (Virtual Desktop & Passkey Only), or Managed Laptop Add-On.',
-  },
-  {
-    id: 'e14',
-    target: 'employer',
-    category: 'W-2 Payroll & Contract-to-Hire',
-    question:
-      'How do W-2 Lifecycle Safeguards and company hardware return controls work?',
-    answer:
-      'Every W-2 status change inside your private thread uses checkbox-gated safeguard modals to prevent accidental clicks. When you wrap up an engagement that includes company-shipped hardware, the thread stays visible in an Ended state and unlocks dedicated post-wrap-up controls—"Request Gear Return" to prompt tracked return of laptops or security keys, "Confirm Gear Returned" once IT verifies receipt, and "Reopen W-2" if both sides resume work.',
   },
   {
     id: 'c16',

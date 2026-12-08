@@ -23,7 +23,7 @@ import {
   CANDIDATE_AVAILABILITY_STATUSES,
   normalizeCandidateAvailability,
 } from '@/constants/availability'
-import { normalizeW2WorkAuthStatus } from '@/lib/w2-eligibility'
+import { normalizeWorkAuthStatus } from '@/constants/work-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -129,8 +129,8 @@ async function saveCandidateProfilePreservingMeta(formData: FormData) {
     formData.get('work_auth_status') || ''
   ).trim()
   const finalWorkAuthStatus = rawSubmittedWorkAuth
-    ? normalizeW2WorkAuthStatus(rawSubmittedWorkAuth)
-    : normalizeW2WorkAuthStatus(existingPrefObj.work_auth_status)
+    ? normalizeWorkAuthStatus(rawSubmittedWorkAuth)
+    : normalizeWorkAuthStatus(existingPrefObj.work_auth_status)
 
   const updatedPrefObj = {
     ...existingPrefObj,
@@ -255,7 +255,7 @@ export default async function ProfilePage() {
       : CANDIDATE_EMPLOYMENT_TYPE_OPTIONS.map((o) => o.value)
   const currentAvailability = normalizeCandidateAvailability(prefMetaObj?.availability_window)
   const currentLanguages = normalizeLanguageList(prefMetaObj?.languages, true)
-  const currentWorkAuthStatus = normalizeW2WorkAuthStatus(prefMetaObj?.work_auth_status)
+  const currentWorkAuthStatus = normalizeWorkAuthStatus(prefMetaObj?.work_auth_status)
 
   const hasProfileData = Boolean(profile?.bio && String(profile.bio).trim().length > 0 && visibleStructuredSkills.length > 0)
   const normalizedProfileYears = profile?.experience_years != null && String(profile.experience_years).trim() !== '' && Number.isFinite(Number(profile.experience_years))

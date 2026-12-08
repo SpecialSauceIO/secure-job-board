@@ -60,11 +60,6 @@ export function PublicFooter() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/w2-hiring" className="hover:text-white transition-colors">
-                    Built-In W-2 Hiring
-                  </Link>
-                </li>
-                <li>
                   <Link href="/signup/employer" className="text-emerald-400 hover:text-emerald-300 transition-colors">
                     Verify Org ($25)
                   </Link>

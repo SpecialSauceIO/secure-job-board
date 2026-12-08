@@ -68,8 +68,8 @@ const VAULT_STAGES = [
     proVault: "Unlocked by Professional Click",
     proVaultTone: "open" as const,
     empIdentity: "Download Full PDF Resume",
-    empPay: "Extend Direct Hire or Built-In W-2 Offer",
-    empAction: "$0 Conversion Fee • Net-30 Billing",
+    empPay: "Extend Direct W-2 or 1099 Offer",
+    empAction: "$0 Commissions • Direct Hire",
   },
 ]
 
@@ -435,25 +435,21 @@ export default function PlatformWorkflowsView({
         </div>
       </section>
 
-      {/* Compact 4-Path W-2 Strip (Employer Tab Only) */}
+      {/* Compact $0-Commission Direct Hire Strip (Employer Tab Only) */}
       {isEmployer && (
         <div className="bg-slate-950 rounded-2xl p-5 sm:p-6 border border-emerald-500/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-              ⚡ Built-In W-2 Hiring Included on Every Plan
+              ⚡ $0-Commission Direct Hire &amp; Contractor Ecosystem
             </div>
             <h3 className="text-lg sm:text-xl font-black text-white">
-              4 Flexible W-2 Hiring Paths • $0 Conversion Fee
+              Hire W-2 Directly on Your Payroll or Engage 1099 Contractors • $0 Placement Fees
             </h3>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">1. Direct Hire</span>
-            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300">2. Contract-to-Hire</span>
-            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">3. Fixed Contract</span>
-            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">4. Open Contract</span>
-            <Link href={isDashboard ? "/dashboard/w2-hiring" : "/w2-hiring"} className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition-colors">
-              Explore W-2 Guide →
-            </Link>
+            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300">Direct W-2 Hire</span>
+            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">Direct 1099 / C2C</span>
+            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">$0 Commissions</span>
           </div>
         </div>
       )}

@@ -65,7 +65,7 @@ export default function WorkflowsPage() {
               </span>
             </h1>
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Move from upfront pay and skill alignment to direct chat, interviews, and Direct or Built-In W-2 hiring—repeatable for every role.
+              Move from upfront pay and skill alignment to direct chat, interviews, and $0-commission Direct W-2 or 1099 hiring—repeatable for every role.
             </p>
             <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
               <Link

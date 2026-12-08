@@ -476,7 +476,7 @@ export default function OnboardingPlanStep({
               <ul className="mt-4 space-y-2 text-xs text-slate-300">
                 <li className="text-emerald-300 font-semibold">★ 5 Active Protected Roles (up to 50 free external applicant ID checks/role)</li>
                 <li>✓ +$199 Extra Role Slots Anytime &amp; 5 Seats</li>
-                <li>✓ 35 Accepted-Only Invitations/mo &amp; -1% W-2 Discount</li>
+                <li>✓ 35 Accepted-Only Invitations/mo &amp; $0 Commissions</li>
               </ul>
             </div>
             <button
@@ -502,7 +502,7 @@ export default function OnboardingPlanStep({
               <ul className="mt-4 space-y-2 text-xs text-slate-300">
                 <li className="text-emerald-300 font-semibold">★ 15 Active Protected Roles (up to 100 free external applicant ID checks/role)</li>
                 <li>✓ +$199 Extra Role Slots, Unlimited Seats &amp; HR Sync</li>
-                <li>✓ 120 Accepted-Only Invitations/mo &amp; -2% W-2 Discount</li>
+                <li>✓ 120 Accepted-Only Invitations/mo &amp; $0 Commissions</li>
               </ul>
             </div>
             <button

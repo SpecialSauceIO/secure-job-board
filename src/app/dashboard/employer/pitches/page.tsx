@@ -558,7 +558,6 @@ export default function EmployerSentPitchesPage() {
                       initialResumeUrl={
                         vaultReleased ? candidate.resume_url || null : null
                       }
-                      initialTrialToHire={pitch.match_data?.trial_to_hire || null}
                     />
                   )}
 

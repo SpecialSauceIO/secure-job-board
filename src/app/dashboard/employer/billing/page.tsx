@@ -3,7 +3,6 @@ import { trackAdConversion } from '@/components/MarketingPixels'
 
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
-import { HiringTracksFlowchart } from '@/components/W2HiringGuideView'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 import {
@@ -583,7 +582,7 @@ export default function EmployerBillingPage() {
                 ✓ <strong>Verified Hiring Bridge</strong> links for external sourcing &amp; inbound leads • <Link href="/dashboard/hiring-bridge" className="text-[#0077D4] dark:text-sky-400 underline hover:text-sky-700 dark:hover:text-sky-300 font-bold">How it works →</Link>
               </li>
               <li>
-                ✓ <strong>Built-In W-2 Hiring</strong> • Direct Hire, Contract-to-Hire ($0 conversion), Fixed-Term &amp; Open-Ended W-2 • <Link href="/dashboard/w2-hiring" className="text-[#0077D4] dark:text-sky-400 underline hover:text-sky-700 dark:hover:text-sky-300 font-bold">4 Hiring Paths →</Link>
+                ✓ <strong>$0 Hiring Commissions</strong> • Direct W-2 Hire &amp; Direct 1099 / C2C Contractor Connections (zero placement fees)
               </li>
               <li>
                 ✓ <strong>10 Invitation Credits / mo</strong>
@@ -665,7 +664,7 @@ export default function EmployerBillingPage() {
                 ✓ <strong>Verified Hiring Bridge</strong> links for external sourcing &amp; inbound leads • <Link href="/dashboard/hiring-bridge" className="text-emerald-300 underline hover:text-emerald-200 font-bold">How it works →</Link>
               </li>
               <li>
-                ✓ <strong>Built-In W-2 Hiring (-1% W-2 Discount)</strong> • $0 conversion &amp; Net-30 billing • <Link href="/dashboard/w2-hiring" className="text-emerald-300 underline hover:text-emerald-200 font-bold">4 Hiring Paths →</Link>
+                ✓ <strong>$0 Hiring Commissions</strong> • Direct W-2 Hire &amp; Direct 1099 / C2C Contractor Connections (zero placement fees)
               </li>
               <li>
                 ✓ <strong>35 Invitation Credits / mo</strong>
@@ -709,7 +708,7 @@ export default function EmployerBillingPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs font-extrabold">
               <span className="text-emerald-700 dark:text-emerald-400">
-                ★ Scale, -2% W-2 &amp; HR Auto-Sync
+                ★ Scale, $0 Commissions &amp; HR Auto-Sync
               </span>
               {activeTier === 'enterprise' && (
                 <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
@@ -749,7 +748,7 @@ export default function EmployerBillingPage() {
                 ✓ <strong>Verified Hiring Bridge</strong> links for external sourcing &amp; inbound leads • <Link href="/dashboard/hiring-bridge" className="text-[#0077D4] dark:text-sky-400 underline hover:text-sky-700 dark:hover:text-sky-300 font-bold">How it works →</Link>
               </li>
               <li>
-                ✓ <strong>Built-In W-2 Hiring (-2% W-2 Discount)</strong> • Lowest volume W-2 rate &amp; $0 conversion • <Link href="/dashboard/w2-hiring" className="text-[#0077D4] dark:text-sky-400 underline hover:text-sky-700 dark:hover:text-sky-300 font-bold">4 Hiring Paths →</Link>
+                ✓ <strong>$0 Hiring Commissions</strong> • Unlimited Direct W-2 &amp; 1099 / C2C Connections with zero placement fees
               </li>
               <li>
                 ✓ <strong>120 Invitation Credits / mo</strong>
@@ -860,7 +859,20 @@ export default function EmployerBillingPage() {
         </div>
       </section>
 
-      <HiringTracksFlowchart isDashboard={true} showGuideLink={true} />
+      {/* Direct Hire & Direct Contractor Connection Summary */}
+      <div className="bg-[#0b1220] rounded-2xl p-5 sm:p-6 border border-emerald-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+            ⚡ $0-Commission Direct Hire &amp; Contractor Ecosystem
+          </div>
+          <h3 className="text-base sm:text-lg font-black text-white">
+            Hire W-2 Employees on Your Own Payroll or Engage 1099 Contractors Directly — $0 Placement Fees
+          </h3>
+          <p className="text-xs text-slate-300">
+            Once both sides complete the 2-Stage Privacy Handshake, you connect directly with verified professionals with zero staffing markups or hiring commissions.
+          </p>
+        </div>
+      </div>
 
       {/* ====================================================================
           ON-DEMAND ROLLOVER CREDIT TOP-UP PACKS ($150 / $350 / $900)
