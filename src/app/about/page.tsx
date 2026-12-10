@@ -78,7 +78,7 @@ export default function AboutPage() {
                     <li className="flex items-start gap-2.5"><span className="text-rose-400 font-extrabold shrink-0">✕</span><span>Bot-flooded inboxes burying qualified applicants in hours</span></li>
                     <li className="flex items-start gap-2.5"><span className="text-rose-400 font-extrabold shrink-0">✕</span><span>Ghost roles and data harvesters scraping personal resumes</span></li>
                     <li className="flex items-start gap-2.5"><span className="text-rose-400 font-extrabold shrink-0">✕</span><span>Automated keyword rejections and hidden pay expectations</span></li>
-                    <li className="flex items-start gap-2.5"><span className="text-rose-400 font-extrabold shrink-0">✕</span><span>20%–30% agency commissions and steep W-2 buyout fees</span></li>
+                    <li className="flex items-start gap-2.5"><span className="text-rose-400 font-extrabold shrink-0">✕</span><span>Expensive agency retainers, recruiters, and middleman lock-ins</span></li>
                   </ul>
                 </div>
                 <div className="rounded-xl bg-emerald-950/30 border border-emerald-500/35 p-5 space-y-3">
@@ -89,7 +89,7 @@ export default function AboutPage() {
                     <li className="flex items-start gap-2.5"><span className="text-emerald-400 font-extrabold shrink-0">✓</span><span>Every Employer and Professional verified via Stripe Identity</span></li>
                     <li className="flex items-start gap-2.5"><span className="text-emerald-400 font-extrabold shrink-0">✓</span><span>2-Stage Privacy Vault keeps personal details locked until mutual fit</span></li>
                     <li className="flex items-start gap-2.5"><span className="text-emerald-400 font-extrabold shrink-0">✓</span><span>Upfront pay, 40%+ TrueFit Score™ alignment &amp; Verified Hiring Bridge</span></li>
-                    <li className="flex items-start gap-2.5"><span className="text-emerald-400 font-extrabold shrink-0">✓</span><span>$0-Commission Direct W-2 Hire &amp; Direct 1099 / C2C Contractor Connections</span></li>
+                    <li className="flex items-start gap-2.5"><span className="text-emerald-400 font-extrabold shrink-0">✓</span><span>Connect and hire directly through your own team and HR workflow</span></li>
                   </ul>
                 </div>
               </div>

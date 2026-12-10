@@ -485,7 +485,7 @@ export default function SecureMessageThread({
             )}
             {viewerRole === 'employer' && !directHirePlaced && (
               <span className="text-[11px] text-slate-600">
-                Hire W-2 on your own payroll or engage 1099 directly with $0 commissions. Mark this seat placed to step down active slot usage automatically.
+                Interview and hire directly through your own team and HR workflow. Mark this seat filled to step down active slot usage automatically.
               </span>
             )}
           </div>

@@ -267,7 +267,7 @@ export default function LandingPage() {
                   </li>
                   <li className="flex items-start gap-2.5">
                     <span className="text-emerald-400 font-extrabold leading-relaxed">•</span>
-                    <span className="font-bold text-white">Hire W-2 or 1099 / C2C directly with $0 commissions.</span>
+                    <span className="font-bold text-white">Meet 100% ID-verified, 40%+ TrueFit™ professionals—zero bots or spam.</span>
                   </li>
                 </ul>
               </div>
@@ -353,7 +353,7 @@ export default function LandingPage() {
                 <li className="flex items-start gap-2.5">
                   <span className="text-sky-400 font-extrabold leading-relaxed">•</span>
                   <span>
-                    Unlimited inbound applicants—hire W-2 or 1099 directly with $0 commissions.
+                    Unlimited verified inbound applicants—connect and hire directly through your own team.
                   </span>
                 </li>
               </ul>
@@ -971,7 +971,7 @@ export default function LandingPage() {
                 <div
                   onClick={() =>
                     setActivePreview({
-                      title: '1. Post Direct or W-2 Contract Roles',
+                      title: '1. Post Protected Roles',
                       badge: 'Protected Roles & Upfront Pay',
                       mp4: '/media/loop-employer-roles.mp4',
                       webm: '/media/loop-employer-roles.webm',
@@ -1024,10 +1024,10 @@ export default function LandingPage() {
                   </svg>
                 </div>
                 <h3 className="text-xl font-bold text-white mb-3">
-                  1. Post Protected Roles ($0 Commissions)
+                  1. Post Protected Roles
                 </h3>
                 <p className="text-slate-300 leading-relaxed">
-                  Set required skills, upfront pay, and direct W-2 or 1099/C2C hiring terms with $0 placement fees or commissions.
+                  Set required skills, upfront pay, and work model—then connect directly with 100% ID-verified professionals who clear your 40%+ TrueFit™ floor.
                 </p>
               </div>
 

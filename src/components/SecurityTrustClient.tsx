@@ -77,7 +77,7 @@ const STANDARD_PILLARS = [
     bullets: [
       "30-Day Role Auto-Expiry: Every Protected Role closes automatically after 30 days unless actively renewed by the hiring team.",
       "5-Unlock Response Rule: Employers must message the Professionals they unlock before unlocking additional profiles.",
-      "$0-Commission Direct Connection Safeguards: Supports Direct W-2 Hire onto your own payroll and Direct 1099 / C2C Contractor engagements with zero placement fees, zero agency lock-ins, and full role seat tracking.",
+      "Direct Off-Platform Hiring Safeguards: Once both sides complete the 2-Stage Privacy Handshake, you interview and hire directly through your own HR workflow with zero agency lock-ins and automatic role seat tracking.",
     ],
   },
   {

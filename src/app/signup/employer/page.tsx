@@ -125,14 +125,14 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
                 <div className="flex items-start gap-2"><span className="text-amber-400 font-black mt-0.5">✓</span><span><strong className="text-white">$25 company verification (100% credited toward Month 1):</strong> Complete our one-time business and admin ID check—your full $25 applies to Month 1 when upgrading to any monthly plan.</span></div>
                 <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">★</span><span><strong className="text-white">Post your first open role free:</strong> Publish 1 live Protected Role—every resume is scored automatically for at least a 40% match before anyone reaches you (one-time launch role slot).</span></div>
                 <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">{foundingOffer?.sponsoredBridgeChecksPerRole || 10} free applicant ID checks included:</strong> Share your role&apos;s custom apply link on LinkedIn or your careers page—we cover the government ID check for up to {foundingOffer?.sponsoredBridgeChecksPerRole || 10} qualified external applicants at $0.</span></div>
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Unlimited verified SpecialSauce Professionals ($0) &amp; $0 Commissions:</strong> Already-verified Ecosystem Professionals apply with no cap, with $0 Direct W-2 &amp; 1099 / C2C hiring commission.</span></div>
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Unlimited verified SpecialSauce Professionals ($0):</strong> Already-verified Ecosystem Professionals apply with no cap—connect and hire directly through your own team.</span></div>
                 <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Practice Mode included:</strong> Save up to 5 role drafts and preview live match counts anytime before choosing a monthly plan.</span></div>
               </div>
             ) : (
               <div className="mb-6 p-4 rounded-xl bg-[#0f172a]/80 border border-slate-800 space-y-2.5 text-xs text-slate-300">
                 <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Stop Bot Floods &amp; Spam:</strong> Drop your Verified Hiring Bridge link on LinkedIn or your careers page so only ID-verified humans can apply.</span></div>
                 <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">No More Broken ATS Filters:</strong> Every applicant is matched on real skills, pay, and work model—no great people lost to bad keyword settings.</span></div>
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">2, 5, or 15 Active Roles &amp; $0 Commissions:</strong> Base Memberships include concurrent Active Protected Roles (+$199 Extra Role Slots anytime), unlimited verified Ecosystem applicants ($0), and $0-commission Direct W-2 &amp; 1099/C2C connections.</span></div>
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">2, 5, or 15 Active Roles Included:</strong> Base Memberships include concurrent Active Protected Roles (+$199 Extra Role Slots anytime), unlimited verified Ecosystem applicants ($0), and direct off-platform hiring through your own HR workflow.</span></div>
               </div>
             )
           )}
@@ -166,7 +166,7 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
                     : selectedPlan === 'starter'
                     ? 'Create Account & Select Starter ($299/mo) →'
                     : isFoundingOfferDisplay
-                    ? 'Verify Company for $25 (100% Credited) — Post First Role Free →'
+                    ? 'Claim Founding Employer Pass ($25) — Post Your First Role Free →'
                     : 'Create Employer Account ($25 Once) →'}
                 </button>
               </div>

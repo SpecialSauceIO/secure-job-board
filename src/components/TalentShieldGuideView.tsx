@@ -106,7 +106,7 @@ export default function TalentShieldGuideView({
             {isDashboard
               ? "Open Verified Hiring Bridge →"
               : showFoundingOffer
-              ? `Verify Company for $25 (100% Credited) — Post First Role Free →`
+              ? `Claim Founding Employer Pass ($25) — Post Your First Role Free →`
               : "Verify Organization ($25 Credited Toward Month 1) →"}
           </Link>
           <Link href={isDashboard ? "/dashboard/employer/membership" : "/pricing#employers"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-sm transition-colors">
@@ -234,7 +234,7 @@ export default function TalentShieldGuideView({
             </h2>
           </div>
           <span className="text-xs sm:text-sm text-emerald-300 font-extrabold w-fit">
-            $0-Commission Direct Hire &amp; 1099 / C2C Connections
+            100% ID-Verified Matching · Your Own HR Workflow
           </span>
         </div>
 
@@ -268,7 +268,7 @@ export default function TalentShieldGuideView({
             ✓ Closing a Filled Role Frees Its Slot Immediately
           </span>
           <span className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200">
-            ✓ $0 Per-Applicant or Placement Fees
+            ✓ Direct Off-Platform Hiring Through Your Team
           </span>
         </div>
       </section>

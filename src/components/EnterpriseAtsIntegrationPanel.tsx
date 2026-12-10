@@ -151,7 +151,7 @@ export default function EnterpriseAtsIntegrationPanel() {
             </h3>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Upgrade to <strong className="text-white">Enterprise ($999/mo — 15 Active Protected Roles Included)</strong> to automatically sync released PDF resumes and TrueFit Score™ summaries to <strong className="text-white">Greenhouse</strong> and <strong className="text-white">Workday</strong>, export professional lists via CSV, and unlock <strong className="text-emerald-300">$0 hiring commissions, 120 monthly invitation credits, and unlimited team seats</strong>.
+              Upgrade to <strong className="text-white">Enterprise ($999/mo — 15 Active Protected Roles Included)</strong> to automatically sync released PDF resumes and TrueFit Score™ summaries to <strong className="text-white">Greenhouse</strong> and <strong className="text-white">Workday</strong>, export professional lists via CSV, and unlock <strong className="text-emerald-300">120 monthly invitation credits and unlimited team seats</strong>.
             </p>
           </div>
 

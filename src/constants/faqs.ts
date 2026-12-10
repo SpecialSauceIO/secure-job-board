@@ -166,7 +166,7 @@ export const PLAYBOOK_GUIDES: Record<'employer' | 'candidate', PlaybookGuide> = 
         step: 'Step 1',
         title: 'Verify Your Company ($25 Once — 100% Credited to Month 1)',
         description:
-          'While Founding Employer spots remain open, your $25 one-time Employer Verification Pass (100% credited toward Month 1 on any monthly plan) includes 1 free open Protected Role with up to 10 free external applicant ID checks and $0 Direct W-2 & 1099 / C2C hiring commission. When Founding spots fill, the $25 pass unlocks $0/mo Practice Mode (100% credited toward Month 1).',
+          'While Founding Employer spots remain open, your $25 one-time Employer Verification Pass (100% credited toward Month 1 on any monthly plan) includes 1 free open Protected Role with up to 10 free external applicant ID checks. When Founding spots fill, the $25 pass unlocks $0/mo Practice Mode (100% credited toward Month 1).',
       },
       {
         step: 'Step 2',
@@ -176,9 +176,9 @@ export const PLAYBOOK_GUIDES: Record<'employer' | 'candidate', PlaybookGuide> = 
       },
       {
         step: 'Step 3',
-        title: 'Publish Direct Hire or Direct Contractor Roles',
+        title: 'Publish Protected Roles With Upfront Pay',
         description:
-          'Publish up to 2, 5, or 15 concurrent Active Protected Roles included in your Base Membership (+$199 Extra Protected Role Slots anytime) across Direct W-2 Hire and Direct 1099 / Corp-to-Corp Contractor connections ($0 placement commissions) with upfront pay bands and verified brand trust.',
+          'Publish up to 2, 5, or 15 concurrent Active Protected Roles included in your Base Membership (+$199 Extra Protected Role Slots anytime) with upfront pay bands, 40%+ TrueFit™ alignment, and verified brand trust.',
       },
       {
         step: 'Step 4',
@@ -198,7 +198,7 @@ SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
 ====================================================================
 
 1. HOW IT WORKS (5 STEPS):
-- Step 1 ($25 Employer Verification Pass — 100% Credited to Month 1): While Founding Employer spots remain open, eligible new companies verifying for $25 (100% credited toward Month 1 on any monthly plan) receive 1 free open Protected Role + up to 10 free external applicant ID checks at $0 Direct W-2 & 1099 / C2C commission. When Founding spots fill, the $25 pass unlocks $0/mo Practice Mode (100% credited toward Month 1).
+- Step 1 ($25 Employer Verification Pass — 100% Credited to Month 1): While Founding Employer spots remain open, eligible new companies verifying for $25 (100% credited toward Month 1 on any monthly plan) receive 1 free open Protected Role + up to 10 free external applicant ID checks. When Founding spots fill, the $25 pass unlocks $0/mo Practice Mode (100% credited toward Month 1).
 - Step 2 (Business Verification): Confirm your company domain, EIN, and admin ID via Stripe.
 - Step 3 (Post Roles): Publish roles with upfront pay bands. Every role expires after 30 days unless renewed.
 - Step 4 (Connect): Inbound applicants are 100% free to unlock. Talent Search invitations use 1 credit and are auto-refunded if declined.
@@ -206,8 +206,8 @@ SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
 
 2. EMPLOYER BASE MEMBERSHIPS + EXTRA PROTECTED ROLE SLOTS:
 - Starter ($299/mo): 2 Active Protected Roles (up to 25 sponsored Bridge checks/role) | 10 Invitation Credits/mo | 2 Team Seats
-- Growth ($599/mo): 5 Active Protected Roles (up to 50 sponsored Bridge checks/role) | 35 Invitation Credits/mo | $0 Hiring Commissions | Up to 5 Team Seats
-- Enterprise ($999/mo): 15 Active Protected Roles (up to 100 sponsored Bridge checks/role) | 120 Invitation Credits/mo | $0 Hiring Commissions | Unlimited Seats + Workday/Greenhouse Sync
+- Growth ($599/mo): 5 Active Protected Roles (up to 50 sponsored Bridge checks/role) | 35 Invitation Credits/mo | Direct Off-Platform Hiring | Up to 5 Team Seats
+- Enterprise ($999/mo): 15 Active Protected Roles (up to 100 sponsored Bridge checks/role) | 120 Invitation Credits/mo | Unlimited Seats + Workday/Greenhouse Sync
 - Extra Protected Role Slot ($199 flat add-on): Adds +1 concurrent Active Protected Role (up to 25 pre-gated Bridge checks) whenever all plan slots are active. Verified Ecosystem Professionals always apply unlimited at $0.
 - Rollover Credit Top-Up Packs: Boost (+10 Credits for $150), Surge (+25 Credits for $350), Scale (+75 Credits for $900). Never expire while active.
 ====================================================================`,
@@ -391,7 +391,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How do Employer Base Memberships, included Active Protected Roles, $199 Extra Role Slots, and credit refunds work?',
     answer:
-      'Base Ecosystem Memberships include reusable concurrent Active Protected Roles—closing or pausing a filled role frees its plan slot right away: Starter ($299/mo: 2 Active Roles with up to 25 sponsored Bridge verifications/role, 2 seats, 10 credits/mo), Growth ($599/mo: 5 Active Roles with up to 50/role, 5 seats, 35 credits/mo), and Enterprise ($999/mo: 15 Active Roles with up to 100/role, unlimited seats, 120 credits/mo, HR sync)—all with $0 hiring commissions. Whenever all included slots are active at once, add a flat $199 Extra Protected Role Slot (+1 concurrent role with up to 25 pre-gated Bridge verifications) without changing your monthly tier—while already-verified Ecosystem Professionals always apply unlimited at $0. Optional Top-Up Credit Packs (+10/$150, +25/$350, +75/$900) never expire while active, and declined invitations auto-refund.',
+      'Base Ecosystem Memberships include reusable concurrent Active Protected Roles—closing or pausing a filled role frees its plan slot right away: Starter ($299/mo: 2 Active Roles with up to 25 sponsored Bridge verifications/role, 2 seats, 10 credits/mo), Growth ($599/mo: 5 Active Roles with up to 50/role, 5 seats, 35 credits/mo), and Enterprise ($999/mo: 15 Active Roles with up to 100/role, unlimited seats, 120 credits/mo, HR sync). Whenever all included slots are active at once, add a flat $199 Extra Protected Role Slot (+1 concurrent role with up to 25 pre-gated Bridge verifications) without changing your monthly tier—while already-verified Ecosystem Professionals always apply unlimited at $0. Optional Top-Up Credit Packs (+10/$150, +25/$350, +75/$900) never expire while active, and declined invitations auto-refund.',
   },
   {
     id: 'e5',
@@ -461,9 +461,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     target: '\u0063andidate',
     category: 'Applications & Roles',
     question:
-      'How do Direct Hire and Direct 1099 / Corp-to-Corp roles work for Professionals?',
+      'Does Special Sauce act as a staffing agency or take placement fees from Professionals?',
     answer:
-      'Every Protected Role on Special Sauce connects you directly with verified employers for full-time or part-time W-2 Direct Hire onto the hiring company\u0027s payroll, or direct 1099 / Corp-to-Corp contractor engagements with upfront pay bands. Once both sides complete the 2-Stage Privacy Handshake, you negotiate and finalize offers directly with the employer—with $0 placement commissions or agency buyout lock-ins.',
+      'No. SpecialSauce.io is a secured matching and verification ecosystem—not a staffing agency or payroll middleman. Once both sides complete the 2-Stage Privacy Handshake and you unlock your resume, you interview, negotiate, and accept offers directly with the hiring company through their own HR workflow with zero placement fees or agency lock-ins.',
   },
   {
     id: 'e9',
@@ -479,9 +479,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     target: 'employer',
     category: 'Job Listings',
     question:
-      'How do Direct W-2 Hire and Direct Contractor (1099 / C2C) connections work for Employers?',
+      'Does Special Sauce charge placement fees or handle payroll for Employers?',
     answer:
-      'Special Sauce is a $0-commission Direct Hire and Direct Contractor Connection ecosystem. Once you and a verified Professional complete the 2-Stage Privacy Handshake, you receive their full contact details and Resume PDF to hire them directly onto your own W-2 payroll or engage them directly on a 1099 / Corp-to-Corp basis—with $0 placement fees, $0 agency markups, and automatic role seat tracking.',
+      'No. SpecialSauce.io is a secured matching and verification ecosystem—not a staffing agency or payroll middleman. Once a professional unlocks their resume through the 2-Stage Privacy Handshake, you interview and hire them directly through your own company HR workflow with zero placement fees.',
   },
   {
     id: 'all2',
@@ -569,6 +569,6 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How does the $25 Founding Employer Launch Offer (100% credited to Month 1 + 1 free open role) work?',
     answer:
-      'While Founding Employer spots remain open, eligible new companies verify for the standard $25 one-time Employer Verification Pass—confirming their corporate work-email domain, 9-digit Federal EIN and state of registration, and a 60-second admin Stripe ID check—and receive 1 free open Protected Role with up to 10 free external applicant ID checks via Verified Hiring Bridge links, plus $0 Direct W-2 & 1099 / C2C hiring commission (already-verified Special Sauce Professionals always apply unlimited at $0). Three simple rules apply: (1) the offer is limited to one claim per company across your corporate domain, Federal EIN, and admin ID; (2) your 1 free Founding role is non-reusable once closed or deleted (upgrading to Starter at $299/mo, Growth at $599/mo, or Enterprise at $999/mo unlocks 2, 5, or 15 reusable concurrent Active Protected Roles); and (3) your full $25 verification fee is 100% credited toward Month 1 when you upgrade to any paid monthly plan.',
+      'While Founding Employer spots remain open, eligible new companies verify for the standard $25 one-time Employer Verification Pass—confirming their corporate work-email domain, 9-digit Federal EIN and state of registration, and a 60-second admin Stripe ID check—and receive 1 free open Protected Role with up to 10 free external applicant ID checks via Verified Hiring Bridge links (already-verified Special Sauce Professionals always apply unlimited at $0). Three simple rules apply: (1) the offer is limited to one claim per company across your corporate domain, Federal EIN, and admin ID; (2) your 1 free Founding role is non-reusable once closed or deleted (upgrading to Starter at $299/mo, Growth at $599/mo, or Enterprise at $999/mo unlocks 2, 5, or 15 reusable concurrent Active Protected Roles); and (3) your full $25 verification fee is 100% credited toward Month 1 when you upgrade to any paid monthly plan.',
   },
 ]

@@ -190,7 +190,7 @@ export default function OnboardingPlanStep({
                 Verify Your Company for $25 &amp; Post Your First Open Role Free
               </h2>
               <p className="text-xs text-slate-300">
-                One free open Protected Role per verified company domain ({workDomain || 'corporate email'}), Federal EIN, and admin Stripe ID check. Includes {foundingOffer?.sponsoredBridgeChecksPerRole || 10} free government ID checks for external applicants, $0 Direct W-2 &amp; 1099 / C2C hiring commission, and your full $25 credited toward Month 1 when upgrading.
+                One free open Protected Role per verified company domain ({workDomain || 'corporate email'}), Federal EIN, and admin Stripe ID check. Includes {foundingOffer?.sponsoredBridgeChecksPerRole || 10} free government ID checks for external applicants, 100% ID-verified matching, and your full $25 credited toward Month 1 when upgrading.
               </p>
             </div>
             <button
@@ -378,7 +378,7 @@ export default function OnboardingPlanStep({
                   <li className="text-amber-300 font-semibold">✓ $25 company verification (100% credited toward Month 1 on any monthly plan)</li>
                   <li className="text-emerald-300 font-semibold">★ Post your first open role free (1 live Protected Role, resumes scored for 40%+ match, one-time slot)</li>
                   <li>✓ {foundingOffer?.sponsoredBridgeChecksPerRole || 10} free applicant ID checks for external applicants via your custom apply link</li>
-                  <li>✓ Unlimited verified SpecialSauce Professionals apply at $0 · $0 Direct W-2 &amp; 1099 / C2C commission</li>
+                  <li>✓ Unlimited verified SpecialSauce Professionals apply at $0 · Hire directly via your HR workflow</li>
                   <li>✓ Practice Mode included (save up to 5 role drafts &amp; preview match counts)</li>
                 </ul>
               </div>
@@ -391,7 +391,7 @@ export default function OnboardingPlanStep({
                 }}
                 className="mt-6 w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 px-3 py-3 text-xs font-extrabold text-slate-950 transition cursor-pointer"
               >
-                Verify Company for $25 (100% Credited) — Post First Role Free →
+                Claim Founding Employer Pass ($25) — Post Your First Role Free →
               </button>
             </div>
           ) : (
@@ -463,7 +463,7 @@ export default function OnboardingPlanStep({
               <ul className="mt-4 space-y-2 text-xs text-slate-300">
                 <li className="text-emerald-300 font-semibold">★ 5 Active Protected Roles (up to 50 free external applicant ID checks/role)</li>
                 <li>✓ +$199 Extra Role Slots Anytime &amp; 5 Seats</li>
-                <li>✓ 35 Accepted-Only Invitations/mo &amp; $0 Commissions</li>
+                <li>✓ 35 Accepted-Only Invitations/mo &amp; Direct Hiring</li>
               </ul>
             </div>
             <button
@@ -489,7 +489,7 @@ export default function OnboardingPlanStep({
               <ul className="mt-4 space-y-2 text-xs text-slate-300">
                 <li className="text-emerald-300 font-semibold">★ 15 Active Protected Roles (up to 100 free external applicant ID checks/role)</li>
                 <li>✓ +$199 Extra Role Slots, Unlimited Seats &amp; HR Sync</li>
-                <li>✓ 120 Accepted-Only Invitations/mo &amp; $0 Commissions</li>
+                <li>✓ 120 Accepted-Only Invitations/mo &amp; HR Auto-Sync</li>
               </ul>
             </div>
             <button

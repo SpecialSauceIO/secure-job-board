@@ -582,7 +582,7 @@ export default function EmployerBillingPage() {
                 ✓ <strong>Verified Hiring Bridge</strong> links for external sourcing &amp; inbound leads • <Link href="/dashboard/hiring-bridge" className="text-[#0077D4] dark:text-sky-400 underline hover:text-sky-700 dark:hover:text-sky-300 font-bold">How it works →</Link>
               </li>
               <li>
-                ✓ <strong>$0 Hiring Commissions</strong> • Direct W-2 Hire &amp; Direct 1099 / C2C Contractor Connections (zero placement fees)
+                ✓ <strong>Direct Off-Platform Hiring</strong> • Interview &amp; hire through your own HR workflow
               </li>
               <li>
                 ✓ <strong>10 Invitation Credits / mo</strong>
@@ -664,7 +664,7 @@ export default function EmployerBillingPage() {
                 ✓ <strong>Verified Hiring Bridge</strong> links for external sourcing &amp; inbound leads • <Link href="/dashboard/hiring-bridge" className="text-emerald-300 underline hover:text-emerald-200 font-bold">How it works →</Link>
               </li>
               <li>
-                ✓ <strong>$0 Hiring Commissions</strong> • Direct W-2 Hire &amp; Direct 1099 / C2C Contractor Connections (zero placement fees)
+                ✓ <strong>Direct Off-Platform Hiring</strong> • Interview &amp; hire through your own HR workflow
               </li>
               <li>
                 ✓ <strong>35 Invitation Credits / mo</strong>
@@ -708,7 +708,7 @@ export default function EmployerBillingPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs font-extrabold">
               <span className="text-emerald-700 dark:text-emerald-400">
-                ★ Scale, $0 Commissions &amp; HR Auto-Sync
+                ★ Scale, Direct Hiring &amp; HR Auto-Sync
               </span>
               {activeTier === 'enterprise' && (
                 <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
@@ -748,7 +748,7 @@ export default function EmployerBillingPage() {
                 ✓ <strong>Verified Hiring Bridge</strong> links for external sourcing &amp; inbound leads • <Link href="/dashboard/hiring-bridge" className="text-[#0077D4] dark:text-sky-400 underline hover:text-sky-700 dark:hover:text-sky-300 font-bold">How it works →</Link>
               </li>
               <li>
-                ✓ <strong>$0 Hiring Commissions</strong> • Unlimited Direct W-2 &amp; 1099 / C2C Connections with zero placement fees
+                ✓ <strong>Direct Off-Platform Hiring</strong> • 2-Stage Privacy Handshake &amp; direct contact unlock
               </li>
               <li>
                 ✓ <strong>120 Invitation Credits / mo</strong>
@@ -859,17 +859,17 @@ export default function EmployerBillingPage() {
         </div>
       </section>
 
-      {/* Direct Hire & Direct Contractor Connection Summary */}
+      {/* Direct Off-Platform Hiring Summary */}
       <div className="bg-[#0b1220] rounded-2xl p-5 sm:p-6 border border-emerald-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
-            ⚡ $0-Commission Direct Hire &amp; Contractor Ecosystem
+            ⚡ Secured Matching &amp; Verification Ecosystem
           </div>
           <h3 className="text-base sm:text-lg font-black text-white">
-            Hire W-2 Employees on Your Own Payroll or Engage 1099 Contractors Directly — $0 Placement Fees
+            We Verify &amp; Match Real Professionals — You Hire Directly Through Your Own HR Workflow
           </h3>
           <p className="text-xs text-slate-300">
-            Once both sides complete the 2-Stage Privacy Handshake, you connect directly with verified professionals with zero staffing markups or hiring commissions.
+            Once both sides complete the 2-Stage Privacy Handshake, contact details and resumes unlock so your team interviews and hires off-platform on your own terms.
           </p>
         </div>
       </div>

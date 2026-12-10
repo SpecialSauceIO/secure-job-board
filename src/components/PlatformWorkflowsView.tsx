@@ -18,7 +18,7 @@ const EMPLOYER_CYCLE: CycleNode[] = [
   { num: "02", label: "Hiring Bridge", sub: "Bring Outside Leads", cx: 526, cy: 197 },
   { num: "03", label: "Chat with Talent", sub: "Qualified Matches", cx: 455, cy: 416 },
   { num: "04", label: "Interview & Vet", sub: "Resume Unlocked", cx: 225, cy: 416 },
-  { num: "05", label: "Hire Your Way", sub: "Direct or W-2", cx: 154, cy: 197 },
+  { num: "05", label: "Hire Directly", sub: "Your Own HR Stack", cx: 154, cy: 197 },
 ]
 
 const PROFESSIONAL_CYCLE: CycleNode[] = [
@@ -26,7 +26,7 @@ const PROFESSIONAL_CYCLE: CycleNode[] = [
   { num: "02", label: "Match Roles", sub: "Check TrueFit™", cx: 526, cy: 197 },
   { num: "03", label: "Chat Privately", sub: "First Name Only", cx: 455, cy: 416 },
   { num: "04", label: "Unlock Resume", sub: "Interview Ready", cx: 225, cy: 416 },
-  { num: "05", label: "Accept Offer", sub: "Direct or W-2", cx: 154, cy: 197 },
+  { num: "05", label: "Accept Offer", sub: "Direct With Team", cx: 154, cy: 197 },
 ]
 
 const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v))
@@ -68,8 +68,8 @@ const VAULT_STAGES = [
     proVault: "Unlocked by Professional Click",
     proVaultTone: "open" as const,
     empIdentity: "Download Full PDF Resume",
-    empPay: "Extend Direct W-2 or 1099 Offer",
-    empAction: "$0 Commissions • Direct Hire",
+    empPay: "Interview & Hire Off-Platform",
+    empAction: "Your Own Team & HR Workflow",
   },
 ]
 
@@ -435,21 +435,21 @@ export default function PlatformWorkflowsView({
         </div>
       </section>
 
-      {/* Compact $0-Commission Direct Hire Strip (Employer Tab Only) */}
+      {/* Compact Direct Off-Platform Hiring Strip (Employer Tab Only) */}
       {isEmployer && (
         <div className="bg-slate-950 rounded-2xl p-5 sm:p-6 border border-emerald-500/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-              ⚡ $0-Commission Direct Hire &amp; Contractor Ecosystem
+              ⚡ Secured Matching &amp; Verification Ecosystem
             </div>
             <h3 className="text-lg sm:text-xl font-black text-white">
-              Hire W-2 Directly on Your Payroll or Engage 1099 Contractors • $0 Placement Fees
+              We Verify &amp; Match Real Professionals — You Hire Directly Through Your Own HR Workflow
             </h3>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300">Direct W-2 Hire</span>
-            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">Direct 1099 / C2C</span>
-            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">$0 Commissions</span>
+            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300">100% ID-Verified</span>
+            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">40%+ TrueFit™ Floor</span>
+            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">Your Own HR Stack</span>
           </div>
         </div>
       )}

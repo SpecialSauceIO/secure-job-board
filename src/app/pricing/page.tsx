@@ -68,7 +68,7 @@ export default async function PricingMatrixPage() {
                       <li className="flex items-start gap-2"><span className="text-amber-400 font-bold shrink-0">✓</span><span><strong className="text-amber-300">$25 company verification (100% credited to Month 1):</strong> Domain, EIN &amp; admin ID check—your full $25 applies to Month 1 on any monthly plan.</span></li>
                       <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">★</span><span><strong className="text-emerald-300">Post your first open role free:</strong> 1 live Protected Role included—resumes scored automatically for at least a 40% match (one-time launch role slot).</span></li>
                       <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">✓</span><span><strong className="text-white">{foundingChecks} free applicant ID checks included:</strong> Share your custom apply link on LinkedIn or your careers page—we cover ID checks for up to {foundingChecks} qualified external applicants at $0.</span></li>
-                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">✓</span><span><strong className="text-white">Unlimited verified SpecialSauce Professionals ($0)</strong> + <strong className="text-white">$0 Direct W-2 &amp; 1099 / C2C hiring commission</strong>.</span></li>
+                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">✓</span><span><strong className="text-white">Unlimited verified SpecialSauce Professionals ($0)</strong> + <strong className="text-white">direct hiring through your own HR workflow</strong>.</span></li>
                     </ul>
                   ) : (
                     <ul className="space-y-1.5 text-xs sm:text-sm text-slate-200">
@@ -149,8 +149,13 @@ export default async function PricingMatrixPage() {
                   </span>
                   <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">
                     {isFoundingLive
-                      ? '✓ $25 100% Credited to Month 1 · $0 Direct W-2 & 1099/C2C Commission'
-                      : '✓ $25 100% Credited to Month 1 · Declined Invitations Auto-Refund'}
+                      ? '✓ $25 One-Time Verification (100% Credited Toward Month 1)'
+                      : '✓ $25 One-Time Verification (100% Credited Toward Month 1)'}
+                  </span>
+                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                    {isFoundingLive
+                      ? '✓ 100% ID-Verified Professionals (40%+ TrueFit™)'
+                      : '✓ Declined Invitations Auto-Refund'}
                   </span>
                 </div>
               </div>
@@ -159,7 +164,7 @@ export default async function PricingMatrixPage() {
                   href={isFoundingLive ? "/signup/employer?plan=founding_launch" : "/signup/employer"}
                   className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm sm:text-base font-extrabold transition-colors shadow-md"
                 >
-                  {isFoundingLive ? 'Verify Company for $25 (100% Credited) — Post First Role Free →' : 'Verify Organization ($25) →'}
+                  {isFoundingLive ? 'Claim Founding Employer Pass ($25) — Post Your First Role Free →' : 'Verify Organization ($25) →'}
                 </Link>
               </div>
             </div>
@@ -205,7 +210,7 @@ export default async function PricingMatrixPage() {
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">$0 Hiring Commissions</strong> • Direct W-2 &amp; 1099/C2C Connections</span>
+                      <span><strong className="text-white">Direct Off-Platform Hiring</strong> • Your Own HR Workflow</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
@@ -264,7 +269,7 @@ export default async function PricingMatrixPage() {
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">$0 Hiring Commissions</strong> • Direct W-2 &amp; 1099/C2C Connections</span>
+                      <span><strong className="text-white">Direct Off-Platform Hiring</strong> • Your Own HR Workflow</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
@@ -323,7 +328,7 @@ export default async function PricingMatrixPage() {
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">$0 Hiring Commissions</strong> • Unlimited Direct W-2 &amp; 1099/C2C Connections</span>
+                      <span><strong className="text-white">Direct Off-Platform Hiring</strong> • 2-Stage Privacy Handshake</span>
                     </li>
                     <li className="flex items-start gap-2.5 text-sky-300 font-bold">
                       <span className="shrink-0">⚡</span>
@@ -361,16 +366,16 @@ export default async function PricingMatrixPage() {
               <div className="bg-[#0f172a] rounded-2xl p-5 sm:p-6 border border-emerald-500/35 flex flex-col justify-between gap-3.5">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">⚡ $0-Commission Direct Connections</div>
-                    <h3 className="text-lg sm:text-xl font-black text-white">Direct W-2 Hire &amp; Direct 1099 / C2C • $0 Placement Fees</h3>
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">⚡ Secured Matching &amp; Verification</div>
+                    <h3 className="text-lg sm:text-xl font-black text-white">We Verify &amp; Match — You Hire Directly Through Your Own HR Stack</h3>
                   </div>
                   <Link href="/how-it-works?tab=employer" className="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-400/40 text-xs font-extrabold text-emerald-300 transition-colors">
                     How It Works →
                   </Link>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-center text-xs font-extrabold">
-                  <div className="px-2.5 py-2 rounded-lg bg-slate-950 border border-emerald-500/40 text-emerald-300">1. Direct W-2 Hire (Your Own Payroll • $0 Fees)</div>
-                  <div className="px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-200">2. Direct 1099 / C2C Contractor Connection</div>
+                  <div className="px-2.5 py-2 rounded-lg bg-slate-950 border border-emerald-500/40 text-emerald-300">1. 100% Government-ID Verified Professionals</div>
+                  <div className="px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-200">2. 2-Stage Privacy Handshake &amp; Direct Contact Unlock</div>
                 </div>
               </div>
             </div>

@@ -46,7 +46,7 @@ export default async function HiringBridgePublicPage() {
                 href={isFoundingLive ? "/signup/employer?plan=founding_launch" : "/signup/employer"}
                 className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition-colors shadow-md"
               >
-                {isFoundingLive ? 'Verify Company for $25 (100% Credited) — Post First Role Free →' : 'Verify Organization ($25) →'}
+                {isFoundingLive ? 'Claim Founding Employer Pass ($25) — Post Your First Role Free →' : 'Verify Organization ($25) →'}
               </Link>
               <Link
                 href="/pricing#employers"

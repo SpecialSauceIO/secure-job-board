@@ -867,7 +867,7 @@ export default function NewJobPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 border border-emerald-200">
-                  $0 Hiring Commissions · Direct Connection
+                  Direct Off-Platform Hiring · Your Own HR Workflow
                 </span>
               </div>
             </div>

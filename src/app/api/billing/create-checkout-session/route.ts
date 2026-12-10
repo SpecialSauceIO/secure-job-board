@@ -128,7 +128,7 @@ export const EMPLOYER_SAAS_TIERS: Record<
     monthlyCredits: 10,
     maxSeats: 2,
     description:
-      '$299/mo Ecosystem Membership. Includes up to 2 concurrent Active Protected Roles ($199 Extra Protected Role Slot add-on for overflow), 10 monthly Accepted-Only Invitation Credits, $0 hiring commissions, and 2 team seats.',
+      '$299/mo Ecosystem Membership. Includes up to 2 concurrent Active Protected Roles ($199 Extra Protected Role Slot add-on for overflow), 10 monthly Accepted-Only Invitation Credits, 2-Stage Privacy Handshake contact unlock, and 2 team seats.',
   },
   growth: {
     id: 'growth',
@@ -143,7 +143,7 @@ export const EMPLOYER_SAAS_TIERS: Record<
     monthlyCredits: 35,
     maxSeats: 5,
     description:
-      '$599/mo Ecosystem Membership. Includes up to 5 concurrent Active Protected Roles ($199 Extra Protected Role Slot add-on for overflow), 35 monthly Accepted-Only Invitation Credits, $0 hiring commissions, and 5 team seats.',
+      '$599/mo Ecosystem Membership. Includes up to 5 concurrent Active Protected Roles ($199 Extra Protected Role Slot add-on for overflow), 35 monthly Accepted-Only Invitation Credits, 2-Stage Privacy Handshake contact unlock, and 5 team seats.',
   },
   enterprise: {
     id: 'enterprise',
@@ -158,7 +158,7 @@ export const EMPLOYER_SAAS_TIERS: Record<
     monthlyCredits: 120,
     maxSeats: 999,
     description:
-      '$999/mo Ecosystem Membership. Includes up to 15 concurrent Active Protected Roles ($199 Extra Protected Role Slot add-on for overflow), 120 monthly Accepted-Only Invitation Credits, $0 hiring commissions, unlimited seats, and Workday/Greenhouse sync.',
+      '$999/mo Ecosystem Membership. Includes up to 15 concurrent Active Protected Roles ($199 Extra Protected Role Slot add-on for overflow), 120 monthly Accepted-Only Invitation Credits, unlimited seats, and Workday/Greenhouse sync.',
   },
 }
 

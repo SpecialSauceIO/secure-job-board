@@ -14,7 +14,7 @@ export default async function SignupSelectionPage({
   const isCandidatePlan =
     rawPlan === 'explorer' || rawPlan === 'professional' || rawPlan === 'prestige'
   const isEmployerPlan =
-    rawPlan === 'employer_verify' || rawPlan === 'starter' || rawPlan === 'growth' || rawPlan === 'enterprise'
+    rawPlan === 'founding_launch' || rawPlan === 'employer_verify' || rawPlan === 'starter' || rawPlan === 'growth' || rawPlan === 'enterprise'
 
   const supabase = await createClient()
   const {
