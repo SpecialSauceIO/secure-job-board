@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { claimFoundingEmployerOfferAction } from '@/app/dashboard/actions'
+import { prepareFoundingEmployerCheckoutAction } from '@/app/dashboard/actions'
 
 interface FoundingOfferSummary {
   enabled: boolean
@@ -76,7 +76,7 @@ export default function OnboardingPlanStep({
     setLoadingPlan('founding_launch')
     setErrorMsg(null)
     try {
-      const res = await claimFoundingEmployerOfferAction({
+      const res = await prepareFoundingEmployerCheckoutAction({
         companyName,
         ein: einInput,
         incorporationState: incState,
@@ -91,23 +91,11 @@ export default function OnboardingPlanStep({
         return
       }
       if (res?.success) {
-        if (onVerifyIdentity) {
-          await onVerifyIdentity()
-          return
-        }
-        const idRes = await fetch('/api/identity/create-session', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ returnTo: '/onboarding?identity=complete' }),
-        })
-        const idData = await idRes.json().catch(() => ({}))
-        if (idRes.ok && idData?.url) {
-          window.location.href = idData.url
-          return
-        }
-        setErrorMsg(idData?.error || 'Company verified! Click Verify Government ID to finish setup.')
-        setLoadingPlan(null)
+        await startStripeCheckout('founding_launch')
+        return
       }
+      setErrorMsg('Unable to start Stripe Checkout. Please try again.')
+      setLoadingPlan(null)
     } catch (err: any) {
       setErrorMsg(err?.message || 'Unable to verify company details. Please try again.')
       setLoadingPlan(null)
@@ -160,7 +148,7 @@ export default function OnboardingPlanStep({
         <p className="mt-2 text-sm text-slate-300 max-w-2xl mx-auto">
           {role === 'employer'
             ? isFoundingOfferLive
-              ? `Founding Employer Launch Offer: Verify your company for $0 (No card) · Post your first open role free + ${foundingOffer?.sponsoredBridgeChecksPerRole || 10} free applicant ID checks — or choose a monthly plan with 2, 5, or 15 Active Protected Roles included.`
+              ? `Founding Employer Launch Offer: Verify your company for $25 (100% credited to Month 1) · Post your first open role free + ${foundingOffer?.sponsoredBridgeChecksPerRole || 10} free applicant ID checks — or choose a monthly plan with 2, 5, or 15 Active Protected Roles included.`
               : 'Complete your one-time company & Stripe ID check to publish Protected Roles, share Verified Hiring Bridge links on LinkedIn or your careers page, and stop applicant spam immediately. Start with the $25 Verification Pass (100% credited toward Month 1) or activate a Base Membership with 2, 5, or 15 Active Protected Roles included.'
             : 'Every Professional completes a one-time Stripe identity check to keep our ecosystem 100% real people. Start in Explorer for $5 once ($0/mo forever — 100% credited toward Month 1) or activate a monthly plan for direct Protected Applications.'}
         </p>
@@ -196,13 +184,13 @@ export default function OnboardingPlanStep({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3.5">
             <div className="space-y-1">
               <span className="inline-flex items-center rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-                Founding Employer Launch Offer · $0 Verification · No Credit Card
+                Founding Employer Launch Offer · $25 Pass (100% Credited to Month 1)
               </span>
               <h2 className="text-base sm:text-lg font-extrabold text-white">
-                Verify Your Company for $0 &amp; Post Your First Open Role Free
+                Verify Your Company for $25 &amp; Post Your First Open Role Free
               </h2>
               <p className="text-xs text-slate-300">
-                One free role slot per verified company domain ({workDomain || 'corporate email'}), Federal EIN, and admin Stripe ID check. Includes {foundingOffer?.sponsoredBridgeChecksPerRole || 10} free government ID checks for external applicants who apply through your custom role link.
+                One free open Protected Role per verified company domain ({workDomain || 'corporate email'}), Federal EIN, and admin Stripe ID check. Includes {foundingOffer?.sponsoredBridgeChecksPerRole || 10} free government ID checks for external applicants, $0 Direct W-2 &amp; 1099 / C2C hiring commission, and your full $25 credited toward Month 1 when upgrading.
               </p>
             </div>
             <button
@@ -263,7 +251,7 @@ export default function OnboardingPlanStep({
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
             <p className="text-[11px] text-slate-400">
-              Verified work domain: <strong className="text-emerald-300 font-mono">{workDomain || 'corporate email required'}</strong> · No payment card collected · One-time non-reusable launch role slot.
+              Verified work domain: <strong className="text-emerald-300 font-mono">{workDomain || 'corporate email required'}</strong> · $25 one-time pass (100% credited to Month 1) · One-time non-reusable launch role slot.
             </p>
             <button
               type="submit"
@@ -271,8 +259,8 @@ export default function OnboardingPlanStep({
               className="shrink-0 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 px-5 py-3 text-xs font-extrabold text-slate-950 transition cursor-pointer"
             >
               {loadingPlan === 'founding_launch'
-                ? 'Verifying & Launching Stripe ID...'
-                : 'Continue to $0 Admin Stripe ID Check →'}
+                ? 'Opening $25 Stripe Checkout...'
+                : 'Continue to $25 Verification Checkout →'}
             </button>
           </div>
         </form>
@@ -378,20 +366,19 @@ export default function OnboardingPlanStep({
                     Founding Launch Offer
                   </div>
                   <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-                    {foundingOffer?.remainingSlots ?? 0} Left
+                    Limited Offer
                   </span>
                 </div>
-                <h3 className="mt-1 text-lg font-extrabold text-white">Founding Launch</h3>
+                <h3 className="mt-1 text-lg font-extrabold text-white">Founding Launch Pass</h3>
                 <div className="mt-2 flex items-baseline gap-1.5">
-                  <span className="text-2xl font-black text-emerald-400">$0</span>
-                  <span className="text-xs text-slate-500 line-through">$25</span>
-                  <span className="text-xs text-slate-300">no card required</span>
+                  <span className="text-2xl font-black text-emerald-400">$25</span>
+                  <span className="text-xs text-amber-300 font-semibold">one-time · 100% credited to Month 1</span>
                 </div>
                 <ul className="mt-4 space-y-2 text-xs text-slate-300 leading-relaxed">
-                  <li className="text-emerald-300 font-semibold">✓ $0 company verification (no credit card required — normally $25)</li>
-                  <li className="text-amber-300 font-semibold">★ Post your first open role free (1 live Protected Role, resumes scored for 40%+ match, one-time slot)</li>
+                  <li className="text-amber-300 font-semibold">✓ $25 company verification (100% credited toward Month 1 on any monthly plan)</li>
+                  <li className="text-emerald-300 font-semibold">★ Post your first open role free (1 live Protected Role, resumes scored for 40%+ match, one-time slot)</li>
                   <li>✓ {foundingOffer?.sponsoredBridgeChecksPerRole || 10} free applicant ID checks for external applicants via your custom apply link</li>
-                  <li>✓ Unlimited verified SpecialSauce Professionals apply at $0</li>
+                  <li>✓ Unlimited verified SpecialSauce Professionals apply at $0 · $0 Direct W-2 &amp; 1099 / C2C commission</li>
                   <li>✓ Practice Mode included (save up to 5 role drafts &amp; preview match counts)</li>
                 </ul>
               </div>
@@ -404,7 +391,7 @@ export default function OnboardingPlanStep({
                 }}
                 className="mt-6 w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 px-3 py-3 text-xs font-extrabold text-slate-950 transition cursor-pointer"
               >
-                Verify Company for $0 (No Card) — Post Your First Role Free →
+                Verify Company for $25 (100% Credited) — Post First Role Free →
               </button>
             </div>
           ) : (

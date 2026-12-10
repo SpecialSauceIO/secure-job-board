@@ -115,17 +115,17 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
                 : selectedPlan === 'starter'
                 ? 'Create your work account to verify your company and start Starter ($299/mo).'
                 : isFoundingOfferDisplay
-                ? `Founding Employer Launch Offer (${foundingOffer?.remainingSlots ?? 0} spots left): Verify your company for $0 (No card) · Post your first open role free + ${foundingOffer?.sponsoredBridgeChecksPerRole || 10} free applicant ID checks.`
+                ? `Limited Founding Employer Launch Offer: Verify your company for $25 (100% credited to Month 1) · Post your first open role free + ${foundingOffer?.sponsoredBridgeChecksPerRole || 10} free applicant ID checks.`
                 : 'Verify once for $25 ($0/mo Practice Mode — 100% credited toward Month 1).'}
             </p>
           </div>
           {step === 'credentials' && (
             isFoundingOfferDisplay ? (
               <div className="mb-6 p-4 rounded-xl bg-[#0f172a]/90 border border-amber-500/35 space-y-2.5 text-xs text-slate-300">
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">$0 company verification (no credit card required):</strong> Complete our one-time business and admin ID check free during our Founding Employer Launch (normally $25).</span></div>
-                <div className="flex items-start gap-2"><span className="text-amber-400 font-black mt-0.5">★</span><span><strong className="text-white">Post your first open role free:</strong> Publish 1 live Protected Role at $0—every resume is scored automatically for at least a 40% match before anyone reaches you (one-time free role slot).</span></div>
+                <div className="flex items-start gap-2"><span className="text-amber-400 font-black mt-0.5">✓</span><span><strong className="text-white">$25 company verification (100% credited toward Month 1):</strong> Complete our one-time business and admin ID check—your full $25 applies to Month 1 when upgrading to any monthly plan.</span></div>
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">★</span><span><strong className="text-white">Post your first open role free:</strong> Publish 1 live Protected Role—every resume is scored automatically for at least a 40% match before anyone reaches you (one-time launch role slot).</span></div>
                 <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">{foundingOffer?.sponsoredBridgeChecksPerRole || 10} free applicant ID checks included:</strong> Share your role&apos;s custom apply link on LinkedIn or your careers page—we cover the government ID check for up to {foundingOffer?.sponsoredBridgeChecksPerRole || 10} qualified external applicants at $0.</span></div>
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Unlimited verified SpecialSauce Professionals at $0:</strong> Already-verified Professionals inside our ecosystem can apply to your role with no cap.</span></div>
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Unlimited verified SpecialSauce Professionals ($0) &amp; $0 Commissions:</strong> Already-verified Ecosystem Professionals apply with no cap, with $0 Direct W-2 &amp; 1099 / C2C hiring commission.</span></div>
                 <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Practice Mode included:</strong> Save up to 5 role drafts and preview live match counts anytime before choosing a monthly plan.</span></div>
               </div>
             ) : (
@@ -166,7 +166,7 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
                     : selectedPlan === 'starter'
                     ? 'Create Account & Select Starter ($299/mo) →'
                     : isFoundingOfferDisplay
-                    ? 'Verify Company for $0 (No Card) — Post Your First Role Free →'
+                    ? 'Verify Company for $25 (100% Credited) — Post First Role Free →'
                     : 'Create Employer Account ($25 Once) →'}
                 </button>
               </div>

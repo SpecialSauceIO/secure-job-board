@@ -1200,7 +1200,7 @@ export async function getMergedPublicSupportFaqs<
 }
 
 // ============================================================================
-// FOUNDING EMPLOYER LAUNCH OFFER ($0 NO-CARD VERIFICATION + 1 LAUNCH ROLE)
+// FOUNDING EMPLOYER LAUNCH OFFER ($25 SELF-FUNDED VERIFICATION PASS + 1 LAUNCH ROLE)
 // ============================================================================
 
 let foundingOfferCache: { ts: number; offer: FoundingEmployerOfferConfig } | null = null

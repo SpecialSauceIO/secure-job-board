@@ -39,6 +39,7 @@ import {
 } from '@/constants/availability'
 import { isSeasonZeroFounder } from '@/constants/gamification'
 import { autoSyncStage2VaultToEnterpriseAts } from '@/app/dashboard/ats-actions'
+import { fulfillPaidEmployerVerificationPass } from '@/lib/founding-offer-fulfillment'
 import {
   pushToOpsControlPlane,
   getUserOpsTickets,
@@ -46,7 +47,6 @@ import {
   getFoundingEmployerOfferStatus,
   hashEmployerEin,
   findFoundingOfferRedemption,
-  recordFoundingOfferRedemption,
   markFoundingLaunchRoleConsumed,
 } from '@/lib/ops-bridge'
 import {
@@ -968,8 +968,8 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
       return {
         tier: 'free',
         label: foundingRoleConsumed
-          ? 'Founding Employer Launch ($0 · Free Role Used)'
-          : 'Founding Employer Launch ($0 · 1 Free Role)',
+          ? 'Founding Employer Pass (First Role Used)'
+          : 'Founding Employer Pass (1 Free Open Role)',
         maxActiveJobs: foundingRoleConsumed ? 0 : 1,
         monthlyCredits: 0,
         maxSeats: 1,
@@ -1025,8 +1025,8 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
     return {
       tier: 'free',
       label: foundingRoleConsumed
-        ? 'Founding Employer Launch ($0 · Free Role Used)'
-        : 'Founding Employer Launch ($0 · 1 Free Role)',
+        ? 'Founding Employer Pass (First Role Used)'
+        : 'Founding Employer Pass (1 Free Open Role)',
       maxActiveJobs: foundingRoleConsumed ? 0 : 1,
       monthlyCredits: 0,
       maxSeats: 1,
@@ -7658,6 +7658,7 @@ export async function activateSandboxEmployerTier(
     .maybeSingle()
 
   let orgId = member?.organization_id
+  let verifiedEmployerPassSession: Stripe.Checkout.Session | null = null
   if (!isFounderAdminEmail(user.email)) {
     if (!orgId) {
       return { error: 'Please set up your Company Profile first.' }
@@ -7669,12 +7670,30 @@ export async function activateSandboxEmployerTier(
           expectedOrgId: orgId,
           expectedTierId: targetTier,
         })
+      : targetTier === 'free' && stripeSessionId
+      ? await verifyPaidStripeCheckoutSession({
+          sessionId: stripeSessionId,
+          expectedOrgId: orgId,
+          expectedTierId: 'employer_verify',
+        })
       : { verified: false }
     if (!check.verified) {
       return {
         error:
           'Security Block: Employer subscription activation requires a verified Stripe Checkout session for the selected tier.',
       }
+    }
+    if (targetTier === 'free' && check.session) {
+      verifiedEmployerPassSession = check.session
+    }
+  } else if (targetTier === 'free' && stripeSessionId && orgId) {
+    const check = await verifyPaidStripeCheckoutSession({
+      sessionId: stripeSessionId,
+      expectedOrgId: orgId,
+      expectedTierId: 'employer_verify',
+    })
+    if (check.verified && check.session) {
+      verifiedEmployerPassSession = check.session
     }
   }
   if (!orgId) {
@@ -7687,6 +7706,62 @@ export async function activateSandboxEmployerTier(
   }
   if (!orgId) {
     return { error: 'Please set up your Company Profile first.' }
+  }
+
+  // Self-funded $25 Employer Verification Pass fulfillment (grants Founding Launch if offer is active + eligible, else Practice Mode)
+  if (targetTier === 'free' && verifiedEmployerPassSession) {
+    const verifyRes = await fulfillPaidEmployerVerificationPass({
+      sbAdmin,
+      organizationId: orgId,
+      userId: user.id,
+      customerEmail:
+        verifiedEmployerPassSession.customer_details?.email ||
+        verifiedEmployerPassSession.customer_email ||
+        user.email ||
+        '',
+      stripeCustomerId:
+        typeof verifiedEmployerPassSession.customer === 'string'
+          ? verifiedEmployerPassSession.customer
+          : null,
+      amountPaidCents: Number(verifiedEmployerPassSession.amount_total ?? 0),
+      paymentStatus: verifiedEmployerPassSession.payment_status,
+      metadata: (verifiedEmployerPassSession.metadata || {}) as Record<
+        string,
+        string | undefined
+      >,
+    })
+
+    try {
+      const cookieStore = await cookies()
+      cookieStore.set('ss_employer_tier', 'free', {
+        path: '/',
+        maxAge: 60 * 60 * 24 * 30,
+        sameSite: 'lax',
+      })
+    } catch {}
+
+    revalidatePath('/onboarding')
+    revalidatePath('/dashboard')
+    revalidatePath('/dashboard/employer/organization')
+    revalidatePath('/dashboard/employer/search')
+    revalidatePath('/dashboard/employer/roles')
+    revalidatePath('/dashboard/employer/jobs')
+    revalidatePath('/dashboard/employer/membership')
+    revalidatePath('/dashboard/employer/billing')
+
+    return {
+      success: true,
+      tier: 'free' as const,
+      maxActiveJobs: verifyRes.grantedFoundingLaunch ? 1 : 0,
+      maxSeats: 1,
+      newCredits: 0,
+      planCredits: 0,
+      rolloverCredits: 0,
+      grantedFoundingLaunch: verifyRes.grantedFoundingLaunch,
+      message: verifyRes.grantedFoundingLaunch
+        ? '✓ Founding Employer Pass ($25 — 100% Credited Toward Month 1) activated! Includes 1 open Protected Role + up to 10 free applicant ID checks.'
+        : '✓ Employer Verification Pass ($25 — 100% Credited Toward Month 1) activated in Practice Mode.',
+    }
   }
 
   const { data: orgObj } = await sbAdmin
@@ -7834,7 +7909,7 @@ export async function activateSandboxEmployerTier(
   }
 }
 
-export async function claimFoundingEmployerOfferAction(input: {
+export async function prepareFoundingEmployerCheckoutAction(input: {
   companyName: string
   ein: string
   incorporationState: string
@@ -7844,6 +7919,7 @@ export async function claimFoundingEmployerOfferAction(input: {
   fallbackToStandard?: boolean
   orgId?: string
   domain?: string
+  requiresStripeCheckout?: boolean
 }> {
   const supabase = await createClient()
   const {
@@ -7884,7 +7960,7 @@ export async function claimFoundingEmployerOfferAction(input: {
   if (!userEmailDomain || !userEmailDomain.includes('.') || FREE_EMAIL_DOMAINS.has(userEmailDomain)) {
     return {
       error:
-        'A verified corporate work email domain is required for the $0 Founding Employer Launch Offer. Personal or disposable email domains (such as Gmail, Yahoo, Outlook, or Proton) are not eligible.',
+        'A verified corporate work email domain is required for the Founding Employer Launch Offer. Personal or disposable email domains (such as Gmail, Yahoo, Outlook, or Proton) are not eligible.',
     }
   }
 
@@ -7901,7 +7977,7 @@ export async function claimFoundingEmployerOfferAction(input: {
   if (!offerStatus.enabled || offerStatus.remainingSlots <= 0) {
     return {
       error:
-        'All Founding Employer Launch Offer spots are currently claimed. Complete the $25 Employer Verification Pass (100% credited toward Month 1) or choose a monthly plan below.',
+        'All Founding Employer Launch Offer spots are currently claimed. Complete the $25 Employer Verification Pass (100% credited toward Month 1) for Practice Mode or choose a monthly plan below.',
       fallbackToStandard: true,
     }
   }
@@ -7946,7 +8022,7 @@ export async function claimFoundingEmployerOfferAction(input: {
   if (ledgerDup && !isSameOrgResuming) {
     return {
       error:
-        'This corporate domain, federal EIN, or administrator account has already claimed the one-time Founding Employer Launch Offer. You can still verify with the $25 Employer Verification Pass or select a monthly plan below.',
+        'This corporate domain, federal EIN, or administrator account has already claimed the one-time Founding Employer Launch Offer. You can still verify with the $25 Employer Verification Pass (Practice Mode, 100% credited toward Month 1) or select a monthly plan below.',
       fallbackToStandard: true,
     }
   }
@@ -7968,7 +8044,7 @@ export async function claimFoundingEmployerOfferAction(input: {
   if (otherDomainClaim) {
     return {
       error:
-        `The corporate domain "${userEmailDomain}" is already registered to a verified organization on SpecialSauce.io and cannot claim another $0 Founding Launch Offer. Please sign in with your team account or select a standard plan below.`,
+        `The corporate domain "${userEmailDomain}" is already registered to a verified organization on SpecialSauce.io and cannot claim another Founding Employer Launch Offer. Please sign in with your team account or select a standard plan below.`,
       fallbackToStandard: true,
     }
   }
@@ -7983,7 +8059,7 @@ export async function claimFoundingEmployerOfferAction(input: {
   if (otherEinClaim) {
     return {
       error:
-        'This Federal EIN is already registered to an organization on SpecialSauce.io and is not eligible for a second $0 Founding Employer Launch Offer. Continue with the $25 Verification Pass or a monthly plan below.',
+        'This Federal EIN is already registered to an organization on SpecialSauce.io and is not eligible for a second Founding Employer Launch Offer. Continue with the standard $25 Verification Pass or a monthly plan below.',
       fallbackToStandard: true,
     }
   }
@@ -7998,14 +8074,18 @@ export async function claimFoundingEmployerOfferAction(input: {
   const existingAtsTag = atsMatch ? atsMatch[0] : ''
   const eorMatch = existingDesc.match(/\[EOR_CFG:[A-Za-z0-9+/=]+\]/i)
   const existingEorTag = eorMatch ? eorMatch[0] : ''
+  const existingVerifyPaid = /\[VERIFY_PAID\]/i.test(existingDesc) ? '[VERIFY_PAID]' : ''
+  const existingCreditUsed = /\[CREDIT25_USED\]/i.test(existingDesc) ? '[CREDIT25_USED]' : ''
+  const existingFoundingLaunch = /\[FOUNDING_LAUNCH\]/i.test(existingDesc) ? '[FOUNDING_LAUNCH]' : ''
   const existingFoundingUsed = /\[FOUNDING_ROLE_USED\]/i.test(existingDesc) ? '[FOUNDING_ROLE_USED]' : ''
   const existingFoundingRoleId = (existingDesc.match(/\[FOUNDING_ROLE_ID:[^\]]+\]/i) || [])[0] || ''
 
   const entityTags = `[EIN:${einCheck.formatted}] [INC_STATE:${incState}] ${rdapCheck.rdapTag}`.trim()
-  const storedDescription = `${cleanUserDesc} ${entityTags} [TIER:free] [FOUNDING_LAUNCH] ${existingFoundingUsed} ${existingFoundingRoleId} ${existingSeatsTag} ${existingAtsTag} ${existingEorTag}`
+  const storedDescription = `${cleanUserDesc} ${entityTags} ${existingVerifyPaid} ${existingCreditUsed} ${existingFoundingLaunch} ${existingFoundingUsed} ${existingFoundingRoleId} ${existingSeatsTag} ${existingAtsTag} ${existingEorTag}`
     .replace(/\s+/g, ' ')
     .trim()
 
+  // Save pending organization details ONLY — verification status & Founding Launch slot are granted strictly AFTER confirmed $25 Stripe Checkout payment.
   if (orgId) {
     const { error: updErr } = await sbAdmin
       .from('organizations')
@@ -8013,10 +8093,6 @@ export async function claimFoundingEmployerOfferAction(input: {
         name: companyName,
         domain: userEmailDomain,
         description: storedDescription,
-        verification_status: 'verified',
-        subscription_status: 'founding_launch',
-        subscription_tier: 'free',
-        connection_credits: Math.max(0, Number(currentOrg?.connection_credits || 0)),
       })
       .eq('id', orgId)
 
@@ -8030,8 +8106,8 @@ export async function claimFoundingEmployerOfferAction(input: {
         name: companyName,
         domain: userEmailDomain,
         description: storedDescription,
-        verification_status: 'verified',
-        subscription_status: 'founding_launch',
+        verification_status: 'pending',
+        subscription_status: 'inactive',
         subscription_tier: 'free',
         connection_credits: 0,
       })
@@ -8055,41 +8131,11 @@ export async function claimFoundingEmployerOfferAction(input: {
     }
   }
 
-  const ledgerRes = await recordFoundingOfferRedemption({
-    orgId: orgId!,
-    domain: userEmailDomain,
-    einHash,
-    adminUserId: user.id,
-  })
-  if (!ledgerRes.success) {
-    return {
-      error:
-        ledgerRes.error ||
-        'Unable to claim the Founding Employer Launch Offer. Please continue with the $25 Verification Pass or a monthly plan below.',
-      fallbackToStandard: true,
-    }
-  }
-
-  try {
-    const cookieStore = await cookies()
-    cookieStore.set('ss_employer_tier', 'free', {
-      path: '/',
-      maxAge: 60 * 60 * 24 * 30,
-      sameSite: 'lax',
-    })
-  } catch {}
-
-  revalidatePath('/onboarding')
-  revalidatePath('/dashboard')
-  revalidatePath('/dashboard/employer/membership')
-  revalidatePath('/dashboard/employer/billing')
-  revalidatePath('/dashboard/employer/roles')
-  revalidatePath('/dashboard/employer/jobs')
-
   return {
     success: true,
     orgId: orgId!,
     domain: userEmailDomain,
+    requiresStripeCheckout: true,
   }
 }
 

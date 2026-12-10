@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createClient } from '@supabase/supabase-js'
 import { recordHandshakeTelemetry, raiseSecurityAlertAndFlag } from '@/lib/security-telemetry'
+import { fulfillPaidEmployerVerificationPass } from '@/lib/founding-offer-fulfillment'
 import {
   INITIAL_INCLUDED_ROLE_PASS_BY_TIER,
   PROTECTED_ROLE_PASSES,
@@ -206,6 +207,7 @@ export async function POST(req: Request) {
     const packId = (session.metadata?.packId || '').toLowerCase()
     const userId = session.metadata?.userId || session.client_reference_id || ''
     const organizationId = session.metadata?.organizationId || session.client_reference_id || ''
+    let employerVerifyGrantedFounding = false
 
     // A) Professional Plans (explorer $5 one-time -> $0/mo forever, professional $12/mo, or prestige $19/mo)
     if (
@@ -262,34 +264,20 @@ export async function POST(req: Request) {
         if (error) console.error('Database Update Error (Professional Plan):', error)
       }
     }
-    // A2) Employer One-Time Verification Pass ($25 One-Time -> Unlocks Explorer Sandbox)
+    // A2) Employer One-Time Verification Pass ($25 One-Time -> Founding Launch Offer if active + eligible, else Practice Mode)
     else if (audience === 'employer_verify' || tierId === 'employer_verify') {
       if (organizationId) {
-        const { data: orgObj } = await supabaseAdmin
-          .from('organizations')
-          .select('*')
-          .eq('id', organizationId)
-          .maybeSingle()
-
-        const currentTotal = Math.max(0, orgObj?.connection_credits || 0)
-        const preservedRollover = Math.min(currentTotal, parseRolloverCreditsTag(orgObj?.description))
-        const cleanDesc = stripTags(orgObj?.description).replace(/\[VERIFY_PAID\]/gi, '').trim()
-        const topupTag = preservedRollover > 0 ? `[TOPUP:${preservedRollover}]` : ''
-        const taggedDesc = `${cleanDesc} [TIER:explorer] [VERIFY_PAID] ${topupTag}`.replace(/\s+/g, ' ').trim()
-
-        await supabaseAdmin
-          .from('organizations')
-          .update({
-            ...(orgObj?.verification_status === 'verified' ? { verification_status: 'verified' } : {}),
-            subscription_status: orgObj?.subscription_status === 'active' ? 'active' : 'verified_sandbox',
-            subscription_tier:
-              orgObj?.subscription_tier && ['starter', 'growth', 'enterprise'].includes(orgObj.subscription_tier)
-                ? orgObj.subscription_tier
-                : 'explorer',
-            description: taggedDesc,
-            ...(typeof session.customer === 'string' ? { stripe_customer_id: session.customer } : {}),
-          })
-          .eq('id', organizationId)
+        const verifyFulfillment = await fulfillPaidEmployerVerificationPass({
+          sbAdmin: supabaseAdmin,
+          organizationId,
+          userId,
+          customerEmail: session.customer_details?.email || session.customer_email || '',
+          stripeCustomerId: typeof session.customer === 'string' ? session.customer : null,
+          amountPaidCents: Number(session.amount_total ?? 0),
+          paymentStatus: session.payment_status,
+          metadata: (session.metadata || {}) as Record<string, string | undefined>,
+        })
+        employerVerifyGrantedFounding = Boolean(verifyFulfillment.grantedFoundingLaunch)
       }
     }
     // B0) Employer Extra Protected Role Slot ($199 Flat Add-On) & Legacy Role Passes
@@ -462,7 +450,9 @@ export async function POST(req: Request) {
       : packId
       ? `Employer Top-Up Pack (${packId.toUpperCase()})`
       : audience === 'employer_verify' || tierId === 'employer_verify'
-      ? 'Employer Verification Pass ($25 One-Time)'
+      ? employerVerifyGrantedFounding
+        ? 'Founding Employer Verification Pass ($25 One-Time · 1 Launch Role)'
+        : 'Employer Verification Pass ($25 One-Time)'
       : tierId
       ? `Plan Tier: ${tierId.toUpperCase()}`
       : `Checkout (${session.mode || 'payment'})`

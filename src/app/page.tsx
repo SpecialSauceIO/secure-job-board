@@ -47,13 +47,55 @@ export default function LandingPage() {
     poster: string
   } | null>(null)
 
-  // Cycles through slides 0, 1, 2, 3, 4, and 5 every 9 seconds (9000ms)
+  const isFoundingOfferLive = Boolean(
+    foundingOffer?.isAvailable && (foundingOffer?.remainingSlots ?? 0) > 0
+  )
+  const foundingChecks = foundingOffer?.sponsoredBridgeChecksPerRole || 10
+
+  const heroSlides = [
+    { id: 'overview', label: 'View overview slide', accent: 'sky' as const },
+    ...(isFoundingOfferLive
+      ? [
+          {
+            id: 'founding_offer',
+            label: 'View Founding Employer Launch Offer slide',
+            accent: 'amber' as const,
+          },
+        ]
+      : []),
+    { id: 'no_bots_spam', label: 'View No Bots No Spam No Scams slide', accent: 'emerald' as const },
+    { id: 'privacy_handshake', label: 'View Privacy Handshake slide', accent: 'sky' as const },
+    { id: 'employer_true_fit', label: 'View Employer True Fit slide', accent: 'sky' as const },
+    { id: 'zero_ghost_jobs', label: 'View Zero Ghost Jobs slide', accent: 'emerald' as const },
+    { id: 'explorer_mode', label: 'View Explorer Mode slide', accent: 'sky' as const },
+  ]
+
+  const slideCount = heroSlides.length
+  const safeSlideIndex = currentSlide < slideCount ? currentSlide : 0
+  const activeSlideId = heroSlides[safeSlideIndex]?.id || 'overview'
+
   useEffect(() => {
+    if (currentSlide >= slideCount) {
+      setCurrentSlide(0)
+    }
+  }, [currentSlide, slideCount])
+
+  // Auto-cycles dynamically through active hero slides every 9 seconds (9000ms)
+  useEffect(() => {
+    if (slideCount <= 1) return
     const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev === 5 ? 0 : prev + 1))
+      setCurrentSlide((prev) => (prev + 1) % slideCount)
     }, 9000)
     return () => clearInterval(timer)
-  }, [currentSlide])
+  }, [currentSlide, slideCount])
+
+  const goToPrevSlide = () => {
+    setCurrentSlide((prev) => (prev - 1 + slideCount) % slideCount)
+  }
+
+  const goToNextSlide = () => {
+    setCurrentSlide((prev) => (prev + 1) % slideCount)
+  }
 
   const scrollToProblemSolved = () => {
     const el = document.getElementById('problem-solved')
@@ -115,21 +157,21 @@ export default function LandingPage() {
                     src="/media/ui-card-ai-fit-radar.webp"
                     alt=""
                     className={`absolute inset-0 w-full h-full object-cover object-left-top transition-opacity duration-1000 ${
-                      currentSlide % 3 === 0 ? 'opacity-100' : 'opacity-0'
+                      safeSlideIndex % 3 === 0 ? 'opacity-100' : 'opacity-0'
                     }`}
                   />
                   <img
                     src="/media/ui-card-privacy-vault.webp"
                     alt=""
                     className={`absolute inset-0 w-full h-full object-cover object-left-top transition-opacity duration-1000 ${
-                      currentSlide % 3 === 1 ? 'opacity-100' : 'opacity-0'
+                      safeSlideIndex % 3 === 1 ? 'opacity-100' : 'opacity-0'
                     }`}
                   />
                   <img
                     src="/media/ui-card-mutual-unlock.webp"
                     alt=""
                     className={`absolute inset-0 w-full h-full object-cover object-left-top transition-opacity duration-1000 ${
-                      currentSlide % 3 === 2 ? 'opacity-100' : 'opacity-0'
+                      safeSlideIndex % 3 === 2 ? 'opacity-100' : 'opacity-0'
                     }`}
                   />
                 </div>
@@ -144,10 +186,10 @@ export default function LandingPage() {
         {/* Foreground Content Container */}
         <div className="relative z-10 px-4 sm:px-6 md:px-12 max-w-7xl mx-auto flex flex-col items-center text-center">
           <div className="grid [grid-template-areas:'stack'] mb-6 sm:mb-7 w-full place-items-center">
-            {/* SLIDE 0: Universal Opening Slide */}
+            {/* SLIDE 1 (index 0): Universal Opening Slide */}
             <div
               className={`[grid-area:stack] bg-transparent flex flex-col items-center transition-all duration-700 ${
-                currentSlide === 0
+                activeSlideId === 'overview'
                   ? 'opacity-100 translate-y-0 z-10'
                   : 'opacity-0 pointer-events-none z-0'
               }`}
@@ -191,10 +233,50 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            {/* SLIDE 2: Privacy Handshake (Best Professional Slide) */}
+            {/* DYNAMIC SLIDE 2 (index 1 when Founding Employer Launch Offer is active) */}
+            {isFoundingOfferLive && (
+              <div
+                className={`[grid-area:stack] bg-transparent flex flex-col items-center transition-all duration-700 ${
+                  activeSlideId === 'founding_offer'
+                    ? 'opacity-100 translate-y-0 z-10'
+                    : 'opacity-0 pointer-events-none z-0'
+                }`}
+              >
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[11px] font-extrabold uppercase tracking-wide mb-4 shadow-2xs backdrop-blur-xs">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400"></span>
+                  </span>
+                  FOUNDING EMPLOYER LAUNCH OFFER
+                </div>
+                <h2 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight leading-[1.1] max-w-4xl mb-4 drop-shadow-xs">
+                  Verify Your Company for $25.
+                  <br />
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 to-emerald-500">
+                    Post Your First Role Free.
+                  </span>
+                </h2>
+                <ul className="inline-flex flex-col items-start text-left space-y-2 text-sm sm:text-base md:text-lg text-slate-200 max-w-2xl">
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-amber-400 font-extrabold leading-relaxed">•</span>
+                    <span>100% of your $25 verification fee credits toward Month 1 when you upgrade.</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-emerald-400 font-extrabold leading-relaxed">•</span>
+                    <span>Your first open role and {foundingChecks} applicant government ID checks are on us.</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-emerald-400 font-extrabold leading-relaxed">•</span>
+                    <span className="font-bold text-white">Hire W-2 or 1099 / C2C directly with $0 commissions.</span>
+                  </li>
+                </ul>
+              </div>
+            )}
+
+            {/* Privacy Handshake (Best Professional Slide) */}
             <div
               className={`[grid-area:stack] bg-transparent flex flex-col items-center transition-all duration-700 ${
-                currentSlide === 2
+                activeSlideId === 'privacy_handshake'
                   ? 'opacity-100 translate-y-0 z-10'
                   : 'opacity-0 pointer-events-none z-0'
               }`}
@@ -230,10 +312,10 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            {/* SLIDE 1: Employers */}
+            {/* Employers True Fit */}
             <div
               className={`[grid-area:stack] bg-transparent flex flex-col items-center transition-all duration-700 ${
-                currentSlide === 1
+                activeSlideId === 'employer_true_fit'
                   ? 'opacity-100 translate-y-0 z-10'
                   : 'opacity-0 pointer-events-none z-0'
               }`}
@@ -277,10 +359,10 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            {/* SLIDE 3: No More Bots, Spam, Scams */}
+            {/* No More Bots, Spam, Scams */}
             <div
               className={`[grid-area:stack] bg-transparent flex flex-col items-center transition-all duration-700 ${
-                currentSlide === 3
+                activeSlideId === 'no_bots_spam'
                   ? 'opacity-100 translate-y-0 z-10'
                   : 'opacity-0 pointer-events-none z-0'
               }`}
@@ -316,10 +398,10 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            {/* SLIDE 4: Zero Ghost Jobs */}
+            {/* Zero Ghost Jobs */}
             <div
               className={`[grid-area:stack] bg-transparent flex flex-col items-center transition-all duration-700 ${
-                currentSlide === 4
+                activeSlideId === 'zero_ghost_jobs'
                   ? 'opacity-100 translate-y-0 z-10'
                   : 'opacity-0 pointer-events-none z-0'
               }`}
@@ -361,10 +443,10 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            {/* SLIDE 5: Verify Once */}
+            {/* Verify Once (Explorer Mode) */}
             <div
               className={`[grid-area:stack] bg-transparent flex flex-col items-center transition-all duration-700 ${
-                currentSlide === 5
+                activeSlideId === 'explorer_mode'
                   ? 'opacity-100 translate-y-0 z-10'
                   : 'opacity-0 pointer-events-none z-0'
               }`}
@@ -407,115 +489,115 @@ export default function LandingPage() {
           </div>
 
           {/* CTAs */}
-          <div className="flex flex-col sm:flex-row gap-3.5 w-full sm:w-auto relative z-20">
-            <Link
-              href={foundingOffer?.isAvailable ? '/signup/employer?plan=founding_launch' : '/signup/employer'}
-              className="px-7 py-3 bg-emerald-600 text-white text-sm sm:text-base font-bold rounded-xl hover:bg-emerald-500 hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
-            >
-              I&apos;m an Employer
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M14 5l7 7m0 0l-7 7m7-7H3"
-                ></path>
-              </svg>
-            </Link>
-            <Link
-              href="/signup/professional"
-              className="px-7 py-3 bg-[#0077D4] text-white text-sm sm:text-base font-bold rounded-xl hover:bg-[#0284C7] hover:-translate-y-0.5 transition-all shadow-lg shadow-sky-950/50 flex items-center justify-center gap-2"
-            >
-              I&apos;m a Professional
-            </Link>
-            <Link
-              href="/pricing"
-              className="px-6 py-3 bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 text-sm sm:text-base font-bold rounded-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-1.5 backdrop-blur-xs"
-            >
-              View Plans &amp; Pricing
-            </Link>
-          </div>
-
-          {foundingOffer?.isAvailable && (
-            <div className="mt-4 relative z-20">
+          {activeSlideId === 'founding_offer' ? (
+            <div className="flex flex-col sm:flex-row gap-3.5 w-full sm:w-auto relative z-20">
               <Link
                 href="/signup/employer?plan=founding_launch"
-                className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full bg-slate-950/90 hover:bg-slate-900 border border-amber-500/45 px-4 py-1.5 text-xs font-bold text-slate-200 transition-colors shadow-md"
+                className="px-7 py-3 bg-emerald-600 text-white text-sm sm:text-base font-bold rounded-xl hover:bg-emerald-500 hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
               >
-                <span className="rounded-full bg-amber-500/15 border border-amber-500/35 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-                  Founding Employer Launch Offer
-                </span>
-                <span>
-                  Verify your company for $0 (No card) · Post your first open role free + {foundingOffer.sponsoredBridgeChecksPerRole || 10} free applicant ID checks
-                </span>
-                <span className="text-emerald-300 font-extrabold">
-                  {foundingOffer.remainingSlots} Spots Left →
-                </span>
+                Claim Founding Employer Pass — $25
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M14 5l7 7m0 0l-7 7m7-7H3"
+                  ></path>
+                </svg>
+              </Link>
+              <Link
+                href="/pricing"
+                className="px-6 py-3 bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 text-sm sm:text-base font-bold rounded-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-1.5 backdrop-blur-xs"
+              >
+                View Plans &amp; Pricing
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row gap-3.5 w-full sm:w-auto relative z-20">
+              <Link
+                href={isFoundingOfferLive ? '/signup/employer?plan=founding_launch' : '/signup/employer'}
+                className="px-7 py-3 bg-emerald-600 text-white text-sm sm:text-base font-bold rounded-xl hover:bg-emerald-500 hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
+              >
+                I&apos;m an Employer
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M14 5l7 7m0 0l-7 7m7-7H3"
+                  ></path>
+                </svg>
+              </Link>
+              <Link
+                href="/signup/professional"
+                className="px-7 py-3 bg-[#0077D4] text-white text-sm sm:text-base font-bold rounded-xl hover:bg-[#0284C7] hover:-translate-y-0.5 transition-all shadow-lg shadow-sky-950/50 flex items-center justify-center gap-2"
+              >
+                I&apos;m a Professional
+              </Link>
+              <Link
+                href="/pricing"
+                className="px-6 py-3 bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 text-sm sm:text-base font-bold rounded-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-1.5 backdrop-blur-xs"
+              >
+                View Plans &amp; Pricing
               </Link>
             </div>
           )}
 
-          {/* 6 Slide Indicators */}
-          <div className="flex gap-2.5 mt-5 sm:mt-6 z-20 relative">
+          {/* Dynamic Slide Controls & Indicators */}
+          <div className="flex items-center gap-3 mt-5 sm:mt-6 z-20 relative">
             <button
-              onClick={() => setCurrentSlide(0)}
-              className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                currentSlide === 0
-                  ? 'bg-[#38BDF8] w-6'
-                  : 'bg-slate-700 hover:bg-slate-500'
-              }`}
-              aria-label="View overview slide"
-            />
+              type="button"
+              onClick={goToPrevSlide}
+              aria-label="Previous hero slide"
+              className="w-7 h-7 rounded-full border border-slate-800 bg-[#0b1220]/90 hover:bg-slate-800 hover:border-slate-600 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <div className="flex items-center gap-2.5">
+              {heroSlides.map((slide, idx) => {
+                const isActive = safeSlideIndex === idx
+                const activeColor =
+                  slide.accent === 'amber'
+                    ? 'bg-amber-400 w-6'
+                    : slide.accent === 'emerald'
+                    ? 'bg-emerald-400 w-6'
+                    : 'bg-[#38BDF8] w-6'
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    onClick={() => setCurrentSlide(idx)}
+                    className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                      isActive ? activeColor : 'bg-slate-700 hover:bg-slate-500'
+                    }`}
+                    aria-label={slide.label}
+                    aria-current={isActive ? 'true' : undefined}
+                  />
+                )
+              })}
+            </div>
             <button
-              onClick={() => setCurrentSlide(1)}
-              className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                currentSlide === 1
-                  ? 'bg-[#38BDF8] w-6'
-                  : 'bg-slate-700 hover:bg-slate-500'
-              }`}
-              aria-label="View Employer True Fit slide"
-            />
-            <button
-              onClick={() => setCurrentSlide(2)}
-              className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                currentSlide === 2
-                  ? 'bg-[#38BDF8] w-6'
-                  : 'bg-slate-700 hover:bg-slate-500'
-              }`}
-              aria-label="View Privacy Handshake slide"
-            />
-            <button
-              onClick={() => setCurrentSlide(3)}
-              className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                currentSlide === 3
-                  ? 'bg-emerald-400 w-6'
-                  : 'bg-slate-700 hover:bg-slate-500'
-              }`}
-              aria-label="View No Bots No Spam No Scams slide"
-            />
-            <button
-              onClick={() => setCurrentSlide(4)}
-              className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                currentSlide === 4
-                  ? 'bg-emerald-400 w-6'
-                  : 'bg-slate-700 hover:bg-slate-500'
-              }`}
-              aria-label="View Zero Ghost Jobs slide"
-            />
-            <button
-              onClick={() => setCurrentSlide(5)}
-              className={`w-2 h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                currentSlide === 5
-                  ? 'bg-[#38BDF8] w-6'
-                  : 'bg-slate-700 hover:bg-slate-500'
-              }`}
-              aria-label="View Explorer Mode slide"
-            />
+              type="button"
+              onClick={goToNextSlide}
+              aria-label="Next hero slide"
+              className="w-7 h-7 rounded-full border border-slate-800 bg-[#0b1220]/90 hover:bg-slate-800 hover:border-slate-600 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
           </div>
 
           {/* Scroll Down Indicator */}

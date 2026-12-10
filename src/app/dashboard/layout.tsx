@@ -95,7 +95,7 @@ export default async function DashboardLayout({
       growth: "Growth",
       starter: "Starter",
       free: tInfo.isFoundingLaunch
-        ? "Founding Launch ($0)"
+        ? "Founding Pass ($0/mo)"
         : isEmpVerified
         ? "Verification Pass ($0/mo)"
         : "Inactive",

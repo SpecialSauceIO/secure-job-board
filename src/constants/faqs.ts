@@ -164,9 +164,9 @@ export const PLAYBOOK_GUIDES: Record<'employer' | 'candidate', PlaybookGuide> = 
     steps: [
       {
         step: 'Step 1',
-        title: 'Start Free (Founding Offer) or Unlock Practice Mode ($25 Once)',
+        title: 'Verify Your Company ($25 Once — 100% Credited to Month 1)',
         description:
-          'While Founding Employer spots remain open, eligible new companies verify for $0 (no card required) and receive 1 free open Protected Role with up to 10 free external applicant ID checks. When Founding spots fill (or for standard Practice Mode), the $25 one-time Employer Verification Pass unlocks $0/mo Practice Mode (100% credited toward Month 1 on any paid Base Membership).',
+          'While Founding Employer spots remain open, your $25 one-time Employer Verification Pass (100% credited toward Month 1 on any monthly plan) includes 1 free open Protected Role with up to 10 free external applicant ID checks and $0 Direct W-2 & 1099 / C2C hiring commission. When Founding spots fill, the $25 pass unlocks $0/mo Practice Mode (100% credited toward Month 1).',
       },
       {
         step: 'Step 2',
@@ -198,7 +198,7 @@ SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
 ====================================================================
 
 1. HOW IT WORKS (5 STEPS):
-- Step 1 ($0 Founding Offer or $25 Practice Mode Pass): While Founding Employer spots remain open, eligible new companies verify for $0 (no card required) and receive 1 free open Protected Role + up to 10 free external applicant ID checks. When Founding spots fill (or for standard Practice Mode), the $25 one-time Employer Verification Pass unlocks $0/mo Practice Mode (100% credited toward Month 1 on any paid Base Membership).
+- Step 1 ($25 Employer Verification Pass — 100% Credited to Month 1): While Founding Employer spots remain open, eligible new companies verifying for $25 (100% credited toward Month 1 on any monthly plan) receive 1 free open Protected Role + up to 10 free external applicant ID checks at $0 Direct W-2 & 1099 / C2C commission. When Founding spots fill, the $25 pass unlocks $0/mo Practice Mode (100% credited toward Month 1).
 - Step 2 (Business Verification): Confirm your company domain, EIN, and admin ID via Stripe.
 - Step 3 (Post Roles): Publish roles with upfront pay bands. Every role expires after 30 days unless renewed.
 - Step 4 (Connect): Inbound applicants are 100% free to unlock. Talent Search invitations use 1 credit and are auto-refunded if declined.
@@ -533,7 +533,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'What support is included on $0/mo tiers (Explorer, Founding Employer Launch, and Employer Verification Pass) vs. active monthly plans?',
     answer:
-      'Members on $0/mo tiers—including Explorer ($0/mo), $0 Founding Employer Launch accounts, and $25 Employer Verification Pass ($0/mo Practice Mode)—have 24/7 access to our searchable FAQs, security architecture docs, and the 1-way product feedback stream inside Support. Active monthly subscribers (Professional, Prestige, Starter, Growth, and Enterprise) unlock 2-way 1-on-1 U.S. human support tickets directly inside the Support center with live reply notifications.',
+      'Members on $0/mo tiers—including Explorer ($0/mo), Founding Employer Pass ($25 one-time, $0/mo), and standard Employer Verification Pass ($25 one-time, $0/mo Practice Mode)—have 24/7 access to our searchable FAQs, security architecture docs, and the 1-way product feedback stream inside Support. Active monthly subscribers (Professional, Prestige, Starter, Growth, and Enterprise) unlock 2-way 1-on-1 U.S. human support tickets directly inside the Support center with live reply notifications.',
   },
   {
     id: 'c16',
@@ -567,8 +567,8 @@ export const SUPPORT_FAQS: FAQ[] = [
     target: 'employer',
     category: 'Plans, Role Slots & Credits',
     question:
-      'How does the Founding Employer Launch Offer ($0 company verification + 1 free open role) work?',
+      'How does the $25 Founding Employer Launch Offer (100% credited to Month 1 + 1 free open role) work?',
     answer:
-      'While Founding Employer spots remain open, eligible new companies can verify their business for $0 with no credit card required—confirming their work-email domain, 9-digit Federal EIN and state of registration, and a 60-second admin Stripe ID check. Approved Founding Employers receive 1 free open Protected Role with up to 10 free external applicant ID checks via Verified Hiring Bridge links, while already-verified Special Sauce Professionals always apply unlimited at $0. Three simple rules apply: (1) the offer is limited to one claim per company across your corporate domain, Federal EIN, and admin ID; (2) your 1 free Founding role is non-reusable once closed or deleted (upgrading to Starter at $299/mo, Growth at $599/mo, or Enterprise at $999/mo unlocks 2, 5, or 15 reusable concurrent Active Protected Roles); and (3) because company verification is $0 under this launch offer, no $25 Month-1 credit applies when you upgrade to a paid plan.',
+      'While Founding Employer spots remain open, eligible new companies verify for the standard $25 one-time Employer Verification Pass—confirming their corporate work-email domain, 9-digit Federal EIN and state of registration, and a 60-second admin Stripe ID check—and receive 1 free open Protected Role with up to 10 free external applicant ID checks via Verified Hiring Bridge links, plus $0 Direct W-2 & 1099 / C2C hiring commission (already-verified Special Sauce Professionals always apply unlimited at $0). Three simple rules apply: (1) the offer is limited to one claim per company across your corporate domain, Federal EIN, and admin ID; (2) your 1 free Founding role is non-reusable once closed or deleted (upgrading to Starter at $299/mo, Growth at $599/mo, or Enterprise at $999/mo unlocks 2, 5, or 15 reusable concurrent Active Protected Roles); and (3) your full $25 verification fee is 100% credited toward Month 1 when you upgrade to any paid monthly plan.',
   },
 ]

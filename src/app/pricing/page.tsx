@@ -57,7 +57,7 @@ export default async function PricingMatrixPage() {
                     </span>
                     {isFoundingLive ? (
                       <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-[11px] font-black text-amber-300">
-                        $0 · No Card · {foundingOffer.remainingSlots} Left
+                        $25 Once · 100% Credited
                       </span>
                     ) : (
                       <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-black text-emerald-300">$25 Once</span>
@@ -65,10 +65,10 @@ export default async function PricingMatrixPage() {
                   </div>
                   {isFoundingLive ? (
                     <ul className="space-y-1.5 text-xs sm:text-sm text-slate-200">
-                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">✓</span><span><strong className="text-emerald-300">$0 company verification (no credit card required):</strong> One-time business &amp; admin ID check free during launch (normally $25).</span></li>
-                      <li className="flex items-start gap-2"><span className="text-amber-400 font-bold shrink-0">★</span><span><strong className="text-amber-300">Post your first open role free:</strong> 1 live Protected Role at $0—resumes scored automatically for at least a 40% match (one-time free role slot).</span></li>
+                      <li className="flex items-start gap-2"><span className="text-amber-400 font-bold shrink-0">✓</span><span><strong className="text-amber-300">$25 company verification (100% credited to Month 1):</strong> Domain, EIN &amp; admin ID check—your full $25 applies to Month 1 on any monthly plan.</span></li>
+                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">★</span><span><strong className="text-emerald-300">Post your first open role free:</strong> 1 live Protected Role included—resumes scored automatically for at least a 40% match (one-time launch role slot).</span></li>
                       <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">✓</span><span><strong className="text-white">{foundingChecks} free applicant ID checks included:</strong> Share your custom apply link on LinkedIn or your careers page—we cover ID checks for up to {foundingChecks} qualified external applicants at $0.</span></li>
-                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">✓</span><span><strong className="text-white">Unlimited verified SpecialSauce Professionals ($0)</strong> + <strong className="text-white">Practice Mode</strong> (save up to 5 role drafts &amp; preview matches).</span></li>
+                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">✓</span><span><strong className="text-white">Unlimited verified SpecialSauce Professionals ($0)</strong> + <strong className="text-white">$0 Direct W-2 &amp; 1099 / C2C hiring commission</strong>.</span></li>
                     </ul>
                   ) : (
                     <ul className="space-y-1.5 text-xs sm:text-sm text-slate-200">
@@ -90,7 +90,7 @@ export default async function PricingMatrixPage() {
                       href="/signup/employer?plan=founding_launch"
                       className="text-xs font-extrabold text-amber-300 hover:text-amber-200 underline underline-offset-2"
                     >
-                      Claim $0 Offer →
+                      Claim Founding Offer ($25) →
                     </Link>
                   )}
                 </div>
@@ -131,13 +131,13 @@ export default async function PricingMatrixPage() {
                 <div className="inline-flex items-center gap-2 text-emerald-400 text-xs sm:text-sm font-extrabold uppercase tracking-wider">
                   <span>
                     {isFoundingLive
-                      ? `★ Founding Employer Launch Offer (${foundingOffer.remainingSlots} of ${foundingOffer.maxOrgs} Spots Remaining) • Base Memberships Below`
+                      ? '★ Limited Founding Employer Launch Offer • Base Memberships Below'
                       : '★ Employer Base Memberships • 2, 5, or 15 Active Protected Roles Included'}
                   </span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
                   {isFoundingLive
-                    ? `Verify your company for $0 (No card) · Post your first open role free + ${foundingChecks} free applicant ID checks`
+                    ? `Verify your company for $25 (100% credited to Month 1) · Post your first open role free + ${foundingChecks} free applicant ID checks`
                     : 'Verify Your Organization for $25 • Preview Matches Free'}
                 </h2>
                 <div className="flex flex-wrap gap-2 pt-1 text-xs font-bold">
@@ -147,10 +147,10 @@ export default async function PricingMatrixPage() {
                       ? `✓ ${foundingChecks} Free External Applicant ID Checks Included`
                       : '✓ Up to 25–100 Free External Applicant ID Checks / Role'}
                   </span>
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+                  <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">
                     {isFoundingLive
-                      ? '✓ No Credit Card Required ($0 Verification)'
-                      : '✓ Declined Invitations Auto-Refund'}
+                      ? '✓ $25 100% Credited to Month 1 · $0 Direct W-2 & 1099/C2C Commission'
+                      : '✓ $25 100% Credited to Month 1 · Declined Invitations Auto-Refund'}
                   </span>
                 </div>
               </div>
@@ -159,7 +159,7 @@ export default async function PricingMatrixPage() {
                   href={isFoundingLive ? "/signup/employer?plan=founding_launch" : "/signup/employer"}
                   className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm sm:text-base font-extrabold transition-colors shadow-md"
                 >
-                  {isFoundingLive ? 'Verify Company for $0 (No Card) — Post Your First Role Free →' : 'Verify Organization ($25) →'}
+                  {isFoundingLive ? 'Verify Company for $25 (100% Credited) — Post First Role Free →' : 'Verify Organization ($25) →'}
                 </Link>
               </div>
             </div>

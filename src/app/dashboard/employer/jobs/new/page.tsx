@@ -1009,7 +1009,7 @@ export default function NewJobPage() {
                   <p className="text-xs font-semibold text-emerald-950 leading-relaxed">
                     {isFoundingLaunchSlot ? (
                       <>
-                        ✓ <strong>Included in Your Founding Employer Launch Offer ($0):</strong> Publishing this role uses your one-time free role slot (non-reusable) and includes <strong>10 free applicant ID checks</strong> for external applicants via your custom apply link.
+                        ✓ <strong>Included in Your Founding Employer Pass ($0 Extra):</strong> Publishing this role uses your one-time free role slot (non-reusable) and includes <strong>10 free applicant ID checks</strong> for external applicants via your custom apply link.
                       </>
                     ) : (
                       <>

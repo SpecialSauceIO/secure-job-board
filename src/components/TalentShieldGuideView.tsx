@@ -106,7 +106,7 @@ export default function TalentShieldGuideView({
             {isDashboard
               ? "Open Verified Hiring Bridge →"
               : showFoundingOffer
-              ? `Verify Company for $0 (No Card) — Post Your First Role Free →`
+              ? `Verify Company for $25 (100% Credited) — Post First Role Free →`
               : "Verify Organization ($25 Credited Toward Month 1) →"}
           </Link>
           <Link href={isDashboard ? "/dashboard/employer/membership" : "/pricing#employers"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-sm transition-colors">

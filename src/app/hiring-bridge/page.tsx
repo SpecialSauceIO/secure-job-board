@@ -29,7 +29,7 @@ export default async function HiringBridgePublicPage() {
             <div className="space-y-2 max-w-2xl mx-auto">
               <span className={`inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${isFoundingLive ? 'bg-amber-500/15 border border-amber-400/35 text-amber-300' : 'bg-emerald-500/15 border border-emerald-400/35 text-emerald-300'}`}>
                 {isFoundingLive
-                  ? `Founding Employer Launch Offer · ${foundingOffer.remainingSlots} Spots Remaining`
+                  ? 'Limited Founding Employer Launch Offer'
                   : 'Included With Every Active Protected Role'}
               </span>
               <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
@@ -37,7 +37,7 @@ export default async function HiringBridgePublicPage() {
               </h2>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
                 {isFoundingLive
-                  ? `Verify your company for $0 (No card) · Post your first open role free + ${foundingChecks} free applicant ID checks to test on LinkedIn or your careers page.`
+                  ? `Verify your company for $25 (100% credited to Month 1) · Post your first open role free + ${foundingChecks} free applicant ID checks to test on LinkedIn or your careers page.`
                   : 'Verify your organization once for $25 ($0/mo Practice Mode, 100% credited toward Month 1) and generate clean ss_inv_ links whenever you publish a role.'}
               </p>
             </div>
@@ -46,7 +46,7 @@ export default async function HiringBridgePublicPage() {
                 href={isFoundingLive ? "/signup/employer?plan=founding_launch" : "/signup/employer"}
                 className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition-colors shadow-md"
               >
-                {isFoundingLive ? 'Verify Company for $0 (No Card) — Post Your First Role Free →' : 'Verify Organization ($25) →'}
+                {isFoundingLive ? 'Verify Company for $25 (100% Credited) — Post First Role Free →' : 'Verify Organization ($25) →'}
               </Link>
               <Link
                 href="/pricing#employers"

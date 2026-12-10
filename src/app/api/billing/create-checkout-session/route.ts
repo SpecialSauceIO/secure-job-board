@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createClient } from '@/utils/supabase/server'
 import { resolveTrustedAppOrigin } from '@/lib/trusted-origin'
+import { checkEmployerFoundingEligibility } from '@/lib/founding-offer-fulfillment'
 import {
   EXTRA_PROTECTED_ROLE_SLOT,
   INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER,
@@ -478,8 +479,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ url: checkoutSession.url })
     }
 
-    // 1B. EMPLOYER ONE-TIME ORGANIZATION VERIFICATION PASS ($25)
-    if (rawKey === 'employer_verify' || rawKey === 'verify_org' || rawKey === 'employer_explorer') {
+    // 1B. EMPLOYER ONE-TIME ORGANIZATION VERIFICATION PASS ($25 — SELF-FUNDED FOUNDING OFFER ELIGIBLE)
+    if (
+      rawKey === 'employer_verify' ||
+      rawKey === 'verify_org' ||
+      rawKey === 'employer_explorer' ||
+      rawKey === 'founding_launch'
+    ) {
       const autoOrgId = await ensureEmployerOrganizationId(supabase, user)
       const member = autoOrgId ? { organization_id: autoOrgId } : null
 
@@ -489,6 +495,13 @@ export async function POST(req: Request) {
           { status: 400 }
         )
       }
+
+      const foundingEligibility = await checkEmployerFoundingEligibility({
+        sbAdmin,
+        organizationId: member.organization_id,
+        userId: user.id,
+        userEmail: user.email,
+      })
 
       const catalogPriceId = EMPLOYER_VERIFICATION_PASS.priceCents >= 2500 ? resolveCanonicalPriceId(EMPLOYER_VERIFICATION_PASS.envVar, EMPLOYER_VERIFICATION_PASS.defaultPriceId) : null
 
@@ -501,6 +514,9 @@ export async function POST(req: Request) {
           organizationId: member.organization_id,
           userId: user.id,
           tierId: 'employer_verify',
+          foundingOfferEligible: foundingEligibility.eligible ? 'true' : 'false',
+          ...(foundingEligibility.domain ? { foundingDomain: foundingEligibility.domain } : {}),
+          ...(foundingEligibility.einHash ? { foundingEinHash: foundingEligibility.einHash } : {}),
         },
         line_items: [
           (catalogPriceId && EMPLOYER_VERIFICATION_PASS.priceCents > 0)
