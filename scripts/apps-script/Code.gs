@@ -20,7 +20,7 @@
 
 var INBOUND_WEBHOOK_URL = "https://www.specialsauce.io/api/ops-inbound-email";
 var GMAIL_SEARCH_QUERY =
-  'in:inbox newer_than:7d -from:me -from:support@specialsauce.io -from:ops-alerts@specialsauce.io -from:noreply@specialsauce.io -from:no-reply@specialsauce.io (TKT- OR FB- OR INC- OR SEC- OR subject:"Support Ticket" OR subject:"Special Sauce" OR subject:"Re:")';
+  'in:inbox newer_than:7d -from:me -from:support@specialsauce.io -from:ops-alerts@specialsauce.io -from:noreply@specialsauce.io -from:no-reply@specialsauce.io -subject:"Automatic reply:" -subject:"Out of Office:" -subject:"Undeliverable:" -subject:"verification code" (TKT- OR FB- OR INC- OR SEC- OR subject:"Support Ticket" OR subject:"Special Sauce" OR subject:"Re:")';
 var MAX_THREADS_PER_RUN = 25;
 var MAX_MESSAGE_AGE_DAYS = 7;
 var MAX_RUNTIME_MS = 240000; // 4m safety cutoff (well under Apps Script 6m hard cap)
@@ -116,6 +116,15 @@ function pollInboundSupportEmails() {
             from: String(msg.getFrom() || "").trim(),
             subject: String(msg.getSubject() || "").trim(),
             dateMs: msg.getDate() ? msg.getDate().getTime() : Date.now(),
+            headers: {
+              "auto-submitted": String(msg.getHeader("Auto-Submitted") || "").trim(),
+              "x-auto-response-suppress": String(msg.getHeader("X-Auto-Response-Suppress") || "").trim(),
+              "x-autoreply": String(msg.getHeader("X-Autoreply") || "").trim(),
+              "x-autorespond": String(msg.getHeader("X-Autorespond") || "").trim(),
+              precedence: String(msg.getHeader("Precedence") || "").trim(),
+              "x-precedence": String(msg.getHeader("X-Precedence") || "").trim(),
+              "return-path": String(msg.getHeader("Return-Path") || "").trim(),
+            },
           };
         });
 
@@ -129,6 +138,20 @@ function pollInboundSupportEmails() {
           continue;
         }
         if (isSelfOrSystemSender_(msgMeta.from)) {
+          processedSet[msgMeta.id] = true;
+          processedDirty = true;
+          continue;
+        }
+        if (isAutoReplyOrBounce_(msgMeta)) {
+          console.info(
+            "[SupportSync] Skipping automated reply/bounce/OTP echo (" +
+              msgMeta.id +
+              ", from=" +
+              msgMeta.from +
+              ", subject=" +
+              msgMeta.subject +
+              ")."
+          );
           processedSet[msgMeta.id] = true;
           processedDirty = true;
           continue;
@@ -152,6 +175,7 @@ function pollInboundSupportEmails() {
           message_id: msgMeta.id,
           from: msgMeta.from,
           subject: msgMeta.subject,
+          headers: msgMeta.headers,
           text: plainBody,
           received_at: new Date(msgMeta.dateMs).toISOString(),
         });
@@ -396,6 +420,58 @@ function isSelfOrSystemSender_(rawFrom) {
   ) {
     return true;
   }
+  return false;
+}
+
+function isAutoReplyOrBounce_(msgMeta) {
+  var headers = (msgMeta && msgMeta.headers) || {};
+  var autoSubmitted = String(headers["auto-submitted"] || "").trim().toLowerCase();
+  if (autoSubmitted && autoSubmitted !== "no") return true;
+
+  var xAutoreply = String(headers["x-autoreply"] || "").trim().toLowerCase();
+  if (xAutoreply && xAutoreply !== "no" && xAutoreply !== "false" && xAutoreply !== "0") {
+    return true;
+  }
+
+  var xAutorespond = String(headers["x-autorespond"] || "").trim().toLowerCase();
+  if (xAutorespond && xAutorespond !== "no" && xAutorespond !== "false" && xAutorespond !== "0") {
+    return true;
+  }
+
+  var precedence = (
+    String(headers.precedence || "") +
+    " " +
+    String(headers["x-precedence"] || "")
+  ).toLowerCase();
+  if (/\b(auto[-_]?reply|bulk|junk)\b/i.test(precedence)) return true;
+
+  var returnPath = String(headers["return-path"] || "").trim();
+  if (returnPath === "<>") return true;
+
+  var rawFrom = String((msgMeta && msgMeta.from) || "").toLowerCase();
+  var emailMatch = rawFrom.match(/<([^>]+)>/);
+  var senderEmail = (emailMatch ? emailMatch[1] : rawFrom).trim();
+  if (
+    /^(mailer-daemon|postmaster|no-reply|noreply|donotreply)@/i.test(senderEmail) ||
+    senderEmail.indexOf("mailer-daemon@") !== -1 ||
+    senderEmail.indexOf("postmaster@") !== -1
+  ) {
+    return true;
+  }
+
+  var subject = String((msgMeta && msgMeta.subject) || "").trim();
+  if (
+    /^\s*(automatic reply|auto[- ]?reply|autoreply|out of office|oof|undeliverable|returned mail)\s*:/i.test(
+      subject
+    ) ||
+    /\b(delivery status notification|mail delivery failed|undeliverable:|returned mail:)\b/i.test(
+      subject
+    ) ||
+    (/your special sauce/i.test(subject) && /verification code/i.test(subject))
+  ) {
+    return true;
+  }
+
   return false;
 }
 

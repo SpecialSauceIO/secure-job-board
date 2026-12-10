@@ -1,3 +1,4 @@
+import crypto from "crypto"
 import {
   getOpsServiceClient,
   loadMergedOpsVault,
@@ -560,9 +561,12 @@ export async function checkActionVelocityAndSpray(params: {
 export async function checkSignupAbuseAndVelocity(params: {
   email: string
   role: "candidate" | "employer"
+  ipAddress?: string
 }): Promise<{ allowed: boolean; error?: string }> {
   const cleanEmail = String(params.email || "").toLowerCase().trim()
   const domain = cleanEmail.split("@")[1] || ""
+  const neutralThrottleError =
+    "Unable to send a verification code right now. Please wait a few minutes and try again, or contact support@specialsauce.io if you need assistance."
 
   if (!domain || DISPOSABLE_EMAIL_DOMAINS.has(domain)) {
     await raiseSecurityAlertAndFlag({
@@ -587,6 +591,80 @@ export async function checkSignupAbuseAndVelocity(params: {
       const vault = await loadMergedOpsVault(client)
       const now = Date.now()
       const tenMinAgo = now - 10 * 60 * 1000
+      const fifteenMinAgo = now - 15 * 60 * 1000
+      const thirtyMinAgo = now - 30 * 60 * 1000
+      const twentyFourHoursAgo = now - 24 * 60 * 60 * 1000
+
+      const frozenMap: Record<
+        string,
+        { frozen_at: string; expires_at: number; reason: string; actor_email: string }
+      > =
+        vault.monitor_meta?.frozen_accounts &&
+        typeof vault.monitor_meta.frozen_accounts === "object"
+          ? vault.monitor_meta.frozen_accounts
+          : {}
+
+      const activeFreeze = frozenMap[cleanEmail]
+      if (activeFreeze && Number(activeFreeze.expires_at) > now) {
+        return { allowed: false, error: neutralThrottleError }
+      }
+
+      const velocityMap: Record<string, number[]> =
+        vault.monitor_meta?.velocity_buckets &&
+        typeof vault.monitor_meta.velocity_buckets === "object"
+          ? { ...vault.monitor_meta.velocity_buckets }
+          : {}
+
+      // Block OTP backscatter when target email is under an active login_failure / credential-stuffing spike
+      const loginFailures = Array.isArray(velocityMap["login_failure:" + cleanEmail])
+        ? velocityMap["login_failure:" + cleanEmail]
+            .map((ts: number) => Number(ts))
+            .filter((ts: number) => Number.isFinite(ts))
+            .sort((a: number, b: number) => a - b)
+        : []
+      const recentLoginFailures = loginFailures.filter((ts: number) => ts > thirtyMinAgo)
+      let hasRecentRapidStuffingBurst = false
+      const dayLoginFailures = loginFailures.filter((ts: number) => ts > twentyFourHoursAgo)
+      for (let i = 0; i + 2 < dayLoginFailures.length; i++) {
+        if (dayLoginFailures[i + 2] - dayLoginFailures[i] <= 60 * 1000) {
+          hasRecentRapidStuffingBurst = true
+          break
+        }
+      }
+      if (recentLoginFailures.length >= 3 || hasRecentRapidStuffingBurst) {
+        return { allowed: false, error: neutralThrottleError }
+      }
+
+      // Per-normalized-email OTP velocity cap: max 3 verification codes per 15 minutes
+      const emailBucketKey = "signup_otp_email:" + cleanEmail
+      const emailHistory = Array.isArray(velocityMap[emailBucketKey])
+        ? velocityMap[emailBucketKey].filter((ts: number) => ts > fifteenMinAgo)
+        : []
+      if (emailHistory.length >= 3) {
+        return { allowed: false, error: neutralThrottleError }
+      }
+
+      // Per-IP OTP velocity cap: max 6 verification codes per 15 minutes (hashed IP, no raw PII stored)
+      const cleanIp = String(params.ipAddress || "").trim()
+      const ipHash = cleanIp
+        ? crypto.createHash("sha256").update("ss-signup-ip:" + cleanIp).digest("hex").slice(0, 16)
+        : ""
+      const ipBucketKey = ipHash ? "signup_otp_ip:" + ipHash : ""
+      const ipHistory =
+        ipBucketKey && Array.isArray(velocityMap[ipBucketKey])
+          ? velocityMap[ipBucketKey].filter((ts: number) => ts > fifteenMinAgo)
+          : []
+      if (ipBucketKey && ipHistory.length >= 6) {
+        return { allowed: false, error: neutralThrottleError }
+      }
+
+      emailHistory.push(now)
+      velocityMap[emailBucketKey] = emailHistory.slice(-20)
+      if (ipBucketKey) {
+        ipHistory.push(now)
+        velocityMap[ipBucketKey] = ipHistory.slice(-30)
+      }
+
       const recentSignups: number[] = Array.isArray(
         vault.monitor_meta?.recent_signup_timestamps
       )
@@ -598,6 +676,7 @@ export async function checkSignupAbuseAndVelocity(params: {
       recentSignups.push(now)
       vault.monitor_meta = {
         ...vault.monitor_meta,
+        velocity_buckets: velocityMap,
         recent_signup_timestamps: recentSignups.slice(-50),
       }
       await saveMergedOpsVault(client, vault)

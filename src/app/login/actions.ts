@@ -706,8 +706,8 @@ export async function requestAccountLoginOtp(
   const resendKey = cleanEnvKey(process.env.RESEND_API_KEY)
   const fallbackInbox = cleanEnvKey(process.env.RESEND_TEST_TO_EMAIL)
   const fromAddress =
-    cleanEnvKey(process.env.RESEND_FROM_EMAIL) ||
-    "Special Sauce Security <support@specialsauce.io>"
+    cleanEnvKey(process.env.RESEND_AUTH_FROM_EMAIL) ||
+    "Special Sauce Security <no-reply@specialsauce.io>"
 
   if (!resendKey) {
     return {
@@ -733,7 +733,7 @@ export async function requestAccountLoginOtp(
     "<h2 style=\"color: #0f172a; font-size: 22px; font-weight: 800; margin: 0 0 10px 0;\">Your 6-Digit Sign-In Code</h2>" +
     "<p style=\"color: #475569; font-size: 14px; line-height: 1.6; margin: 0 0 20px 0;\">Enter the 6-digit verification code below to finish signing in to your Special Sauce™ account (<strong>" + email + "</strong>). This code expires in <strong>5 minutes</strong>.</p>" +
     "<div style=\"background-color: #f8fafc; border: 2px solid #cbd5e1; border-radius: 12px; padding: 18px; text-align: center; font-family: monospace; font-size: 32px; font-weight: 900; letter-spacing: 0.28em; color: #0f172a; margin-bottom: 20px;\">" + otpCode + "</div>" +
-    "<p style=\"color: #94a3b8; font-size: 12px; line-height: 1.5; margin: 0; padding-top: 14px; border-top: 1px solid #f1f5f9;\">🔒 Special Sauce™ Security • If you did not attempt to sign in, please reset your password immediately.</p>" +
+    "<p style=\"color: #94a3b8; font-size: 12px; line-height: 1.5; margin: 0; padding-top: 14px; border-top: 1px solid #f1f5f9;\">🔒 Special Sauce™ Security • If you did not attempt to sign in, please reset your password immediately. This is an automated security email—if you need assistance, contact <a href=\"mailto:support@specialsauce.io\" style=\"color: #0077D4; text-decoration: none;\">support@specialsauce.io</a>.</p>" +
     "</div>"
 
   try {
@@ -747,6 +747,10 @@ export async function requestAccountLoginOtp(
         from: fromAddress,
         to: [primaryRecipient],
         subject: "[" + otpCode + "] Your Special Sauce™ verification code",
+        headers: {
+          "Auto-Submitted": "auto-generated",
+          "X-Auto-Response-Suppress": "All",
+        },
         html: buildOtpHtml(
           routedToFallback
             ? "Test Inbox Routing: Sign-in OTP code for " + email
@@ -766,6 +770,10 @@ export async function requestAccountLoginOtp(
           from: fromAddress,
           to: [fallbackInbox],
           subject: "[" + otpCode + "] Your Special Sauce™ verification code",
+          headers: {
+            "Auto-Submitted": "auto-generated",
+            "X-Auto-Response-Suppress": "All",
+          },
           html: buildOtpHtml("Test Inbox Fallback: Sign-in OTP code for " + email),
         }),
       })

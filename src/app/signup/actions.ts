@@ -1,6 +1,6 @@
 'use server'
 import crypto from 'crypto'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/utils/supabase/server'
 import { createClient as createSupabaseAdminClient } from '@supabase/supabase-js'
@@ -49,7 +49,10 @@ export async function requestAccountSignupOtp(emailInput: string, passwordInput:
   if (!email || !password) return { success: false, error: 'Please enter both your email address and password.' }
   if (password.length < 6) return { success: false, error: 'Password must be at least 6 characters.' }
   if (role === 'employer') { const dom = email.split('@')[1]?.toLowerCase(); if (!dom || FREE_DOMAINS.includes(dom)) return { success: false, error: 'Employers must use a valid corporate work email address.' } }
-  const guard = await checkSignupAbuseAndVelocity({ email, role }); if (!guard.allowed) return { success: false, error: guard.error || 'Signup restricted.' }
+  const hdrs = await headers()
+  const rawFwd = hdrs.get('x-forwarded-for') || ''
+  const ipAddress = (rawFwd.split(',')[0] || hdrs.get('cf-connecting-ip') || hdrs.get('x-real-ip') || '').trim()
+  const guard = await checkSignupAbuseAndVelocity({ email, role, ipAddress }); if (!guard.allowed) return { success: false, error: guard.error || 'Signup restricted.' }
   const sbUrl = cleanEnvKey(process.env.NEXT_PUBLIC_SUPABASE_URL); const sbAnon = cleanEnvKey(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY); const srvKey = cleanEnvKey(process.env.SUPABASE_SERVICE_ROLE_KEY)
   let existingAccountSignIn = false
   if (sbUrl && sbAnon) {
@@ -63,12 +66,12 @@ export async function requestAccountSignupOtp(emailInput: string, passwordInput:
   }
   const otpCode = String(crypto.randomInt(100000, 999999)); const otpHash = crypto.createHmac('sha256', getEncKey()).update(email + ':' + otpCode).digest('hex')
   const token = encJson({ email, password, role, selectedPlan, nextPath: bridgeNextPath, existingAccountSignIn, otpHash, attempts: 0, exp: Date.now() + 300000 })
-  const resendKey = cleanEnvKey(process.env.RESEND_API_KEY); const fb = cleanEnvKey(process.env.RESEND_TEST_TO_EMAIL); const fromAddr = cleanEnvKey(process.env.RESEND_FROM_EMAIL) || 'Special Sauce Security <support@specialsauce.io>'
+  const resendKey = cleanEnvKey(process.env.RESEND_API_KEY); const fb = cleanEnvKey(process.env.RESEND_TEST_TO_EMAIL); const fromAddr = cleanEnvKey(process.env.RESEND_AUTH_FROM_EMAIL) || 'Special Sauce Security <no-reply@specialsauce.io>'
   if (!resendKey) return { success: false, error: 'RESEND_API_KEY is missing in environment variables.' }
   const isTest = email.endsWith('@test.com') || email.endsWith('@example.com') || email.endsWith('.demo@specialsauce.io')
   const recip = isTest && fb ? fb : email; let routedToFallback = recip !== email
-  const html = (note?: string) => '<div style="font-family:sans-serif;max-width:540px;margin:0 auto;padding:28px;border:1px solid #e2e8f0;border-radius:16px;">' + (note ? '<div style="margin-bottom:14px;padding:8px 12px;background:#fef3c7;color:#92400e;border-radius:8px;font-size:11px;font-weight:700;">' + note + '</div>' : '') + '<h2 style="color:#0f172a;font-size:20px;font-weight:800;">Your 6-Digit Verification Code</h2><p style="color:#475569;font-size:14px;">Enter this 6-digit code to verify <strong>' + email + '</strong> (expires in 5 minutes):</p><div style="background:#f8fafc;border:2px solid #cbd5e1;border-radius:12px;padding:18px;text-align:center;font-family:monospace;font-size:32px;font-weight:900;letter-spacing:0.28em;color:#0f172a;">' + otpCode + '</div></div>'
-  const send = (to: string, note?: string) => fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + resendKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: fromAddr, to: [to], subject: '[' + otpCode + '] Your Special Sauce™ verification code', html: html(note) }) })
+  const html = (note?: string) => '<div style="font-family:sans-serif;max-width:540px;margin:0 auto;padding:28px;border:1px solid #e2e8f0;border-radius:16px;">' + (note ? '<div style="margin-bottom:14px;padding:8px 12px;background:#fef3c7;color:#92400e;border-radius:8px;font-size:11px;font-weight:700;">' + note + '</div>' : '') + '<h2 style="color:#0f172a;font-size:20px;font-weight:800;">Your 6-Digit Verification Code</h2><p style="color:#475569;font-size:14px;">Enter this 6-digit code to verify <strong>' + email + '</strong> (expires in 5 minutes):</p><div style="background:#f8fafc;border:2px solid #cbd5e1;border-radius:12px;padding:18px;text-align:center;font-family:monospace;font-size:32px;font-weight:900;letter-spacing:0.28em;color:#0f172a;margin-bottom:18px;">' + otpCode + '</div><p style="color:#94a3b8;font-size:12px;line-height:1.5;margin:0;padding-top:14px;border-top:1px solid #f1f5f9;">🔒 Special Sauce™ Security • This is an automated security email—please do not reply directly. If you need assistance, contact <a href="mailto:support@specialsauce.io" style="color:#0077D4;text-decoration:none;">support@specialsauce.io</a>.</p></div>'
+  const send = (to: string, note?: string) => fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + resendKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: fromAddr, to: [to], subject: '[' + otpCode + '] Your Special Sauce™ verification code', headers: { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All' }, html: html(note) }) })
   try { const r = await send(recip, routedToFallback ? 'Test Inbox Routing: OTP for ' + email : undefined); if (!r.ok && fb && fb !== recip) { const r2 = await send(fb, 'Test Inbox Fallback: OTP for ' + email); if (!r2.ok) return { success: false, error: 'Could not send verification email.' }; routedToFallback = true } else if (!r.ok) { return { success: false, error: 'Could not send verification email.' } } } catch { return { success: false, error: 'Network error sending verification code.' } }
   cs.set(SIGNUP_OTP_COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 300, sameSite: 'lax' })
   return { success: true, maskedEmail: maskEmail(email), routedToFallback, existingAccountSignIn }

@@ -5,6 +5,68 @@ import {
   saveMergedOpsVault,
 } from "@/lib/ops-bridge"
 
+function normalizeEmailHeaders(rawHeaders: any): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (!rawHeaders) return out
+  if (Array.isArray(rawHeaders)) {
+    for (const entry of rawHeaders) {
+      const name = String(entry?.name || entry?.key || "").trim().toLowerCase()
+      const val = String(entry?.value || "").trim()
+      if (name && val) out[name] = out[name] ? `${out[name]}, ${val}` : val
+    }
+    return out
+  }
+  if (typeof rawHeaders === "object") {
+    for (const [k, v] of Object.entries(rawHeaders)) {
+      const name = String(k || "").trim().toLowerCase()
+      const val = Array.isArray(v) ? v.map((x) => String(x || "").trim()).filter(Boolean).join(", ") : String(v || "").trim()
+      if (name && val) out[name] = val
+    }
+  }
+  return out
+}
+
+function isAutoReplyOrBounceEmail(rawHeaders: any, senderEmail: string, subject: string): boolean {
+  const headers = normalizeEmailHeaders(rawHeaders)
+  const autoSubmitted = (headers["auto-submitted"] || "").toLowerCase()
+  if (autoSubmitted && autoSubmitted !== "no") return true
+
+  const xAutoreply = (headers["x-autoreply"] || "").toLowerCase()
+  if (xAutoreply && !["no", "false", "0"].includes(xAutoreply)) return true
+
+  const xAutorespond = (headers["x-autorespond"] || "").toLowerCase()
+  if (xAutorespond && !["no", "false", "0"].includes(xAutorespond)) return true
+
+  const precedence = `${headers["precedence"] || ""} ${headers["x-precedence"] || ""}`.toLowerCase()
+  if (/\b(auto[-_]?reply|bulk|junk)\b/i.test(precedence)) return true
+
+  if ((headers["return-path"] || "").trim() === "<>") return true
+
+  const lowerSender = String(senderEmail || "").toLowerCase().trim()
+  if (
+    /^(mailer-daemon|postmaster|no-reply|noreply|donotreply)@/i.test(lowerSender) ||
+    lowerSender.includes("mailer-daemon@") ||
+    lowerSender.includes("postmaster@")
+  ) {
+    return true
+  }
+
+  const cleanSubject = String(subject || "").trim()
+  if (
+    /^\s*(automatic reply|auto[- ]?reply|autoreply|out of office|oof|undeliverable|returned mail)\s*:/i.test(
+      cleanSubject
+    ) ||
+    /\b(delivery status notification|mail delivery failed|undeliverable:|returned mail:)\b/i.test(
+      cleanSubject
+    ) ||
+    (/your special sauce/i.test(cleanSubject) && /verification code/i.test(cleanSubject))
+  ) {
+    return true
+  }
+
+  return false
+}
+
 function extractTicketId(text?: string | null): string | null {
   if (!text) return null
   const match = String(text).match(
@@ -172,6 +234,22 @@ export async function POST(req: NextRequest) {
       .trim()
 
     const subject = String(emailData?.subject || "").trim()
+
+    if (isAutoReplyOrBounceEmail(emailData?.headers, senderEmail, subject)) {
+      if (hasSecretMatch) {
+        const vault = await loadMergedOpsVault(client)
+        vault.monitor_meta = {
+          ...(vault.monitor_meta || {}),
+          last_gmail_heartbeat_at: nowIso,
+        }
+        await saveMergedOpsVault(client, vault)
+      }
+      return NextResponse.json({
+        ok: true,
+        ignored: "auto_reply",
+      })
+    }
+
     let rawBody = String(
       emailData?.text ||
         emailData?.reply_text ||
