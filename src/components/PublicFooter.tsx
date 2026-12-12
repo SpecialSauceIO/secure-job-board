@@ -5,13 +5,13 @@ export function PublicFooter() {
   return (
     <footer className="bg-[#050a18] border-t border-slate-800/90 text-slate-300 pt-14 pb-12 sm:pt-16 sm:pb-14 px-5 sm:px-6 md:px-10 w-full overflow-hidden">
       <div className="max-w-7xl mx-auto">
-        {/* Upper Architectural Grid: Brand & Corporate HQ + 3 Scannable Columns */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8">
-          {/* Left Brand & Headquarters Column */}
-          <div className="lg:col-span-5 space-y-4">
+        {/* Upper Architectural Grid: Brand & Corporate HQ + 4 Side-by-Side Link Columns (2x2 on mobile/tablet, 5-col single row on desktop) */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr_1fr_1fr_1fr] gap-10 lg:gap-8">
+          {/* Column 1: Brand & Headquarters (logo offset matches 14-15px transparent left PNG padding) */}
+          <div className="space-y-3.5">
             <Link
               href="/"
-              className="inline-flex items-center hover:opacity-90 transition-opacity focus:outline-none"
+              className="inline-flex items-center -ml-[14px] sm:-ml-[15px] hover:opacity-90 transition-opacity focus:outline-none"
             >
               <img
                 src="/logo.png?v=20261024"
@@ -21,12 +21,10 @@ export function PublicFooter() {
                 className="h-11 sm:h-12 w-auto object-contain"
               />
             </Link>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-sky-400/90">
-              THE WORLD&apos;S FIRST SECURED WORKFORCE ECOSYSTEM™
-            </p>
-            <div className="text-sm text-slate-400 leading-relaxed space-y-1 pt-1">
-              <p>5900 Balcones Dr #34619 · Austin, TX 78731</p>
-              <p>
+            <div className="text-sm text-slate-400 leading-relaxed space-y-1">
+              <p className="whitespace-nowrap">5900 Balcones Dr #34619</p>
+              <p className="whitespace-nowrap">Austin, TX 78731</p>
+              <p className="whitespace-nowrap">
                 <a
                   href={`mailto:${LEGAL_CONFIG.supportEmail}`}
                   className="text-slate-300 hover:text-white transition-colors underline-offset-4 hover:underline"
@@ -37,81 +35,118 @@ export function PublicFooter() {
             </div>
           </div>
 
-          {/* Right Navigation Columns */}
-          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8 sm:gap-6">
+          {/* Columns 2–5: 2x2 grid on mobile/tablet, flattened into columns 2–5 on lg+ via lg:contents */}
+          <div className="grid grid-cols-2 gap-8 sm:gap-10 lg:contents">
+            {/* Column 2: Employers */}
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
                 Employers
               </h3>
               <ul className="space-y-3 text-sm font-medium text-slate-400">
                 <li>
-                  <Link href="/how-it-works?tab=employer" className="hover:text-white transition-colors">
+                  <Link href="/how-it-works?tab=employer" className="hover:text-white transition-colors whitespace-nowrap">
                     How It Works
                   </Link>
                 </li>
                 <li>
-                  <Link href="/pricing#employers" className="hover:text-white transition-colors">
+                  <Link href="/pricing#employers" className="hover:text-white transition-colors whitespace-nowrap">
                     Plans &amp; Pricing
                   </Link>
                 </li>
                 <li>
-                  <Link href="/hiring-bridge" className="hover:text-white transition-colors">
+                  <Link href="/hiring-bridge" className="hover:text-white transition-colors whitespace-nowrap">
                     Verified Hiring Bridge
                   </Link>
                 </li>
                 <li>
-                  <Link href="/signup/employer" className="text-emerald-400 hover:text-emerald-300 transition-colors">
+                  <Link href="/signup/employer" className="text-emerald-400 hover:text-emerald-300 transition-colors whitespace-nowrap">
                     Verify Org ($25)
                   </Link>
                 </li>
               </ul>
             </div>
 
+            {/* Column 3: Professionals */}
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
                 Professionals
               </h3>
               <ul className="space-y-3 text-sm font-medium text-slate-400">
                 <li>
-                  <Link href="/how-it-works?tab=professional" className="hover:text-white transition-colors">
+                  <Link href="/how-it-works?tab=professional" className="hover:text-white transition-colors whitespace-nowrap">
                     How It Works
                   </Link>
                 </li>
                 <li>
-                  <Link href="/pricing#professionals" className="hover:text-white transition-colors">
-                    Plans &amp; Perks
+                  <Link href="/pricing#professionals" className="hover:text-white transition-colors whitespace-nowrap">
+                    Plans &amp; Pricing
                   </Link>
                 </li>
                 <li>
-                  <Link href="/signup/professional" className="text-sky-400 hover:text-sky-300 transition-colors">
+                  <Link href="/security" className="hover:text-white transition-colors whitespace-nowrap">
+                    2-Stage Privacy Vault
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/signup/professional" className="text-sky-400 hover:text-sky-300 transition-colors whitespace-nowrap">
                     Start Explorer ($5)
                   </Link>
                 </li>
               </ul>
             </div>
 
-            <div className="col-span-2 sm:col-span-1">
+            {/* Column 4: Partners */}
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
+                Partners
+              </h3>
+              <ul className="space-y-3 text-sm font-medium text-slate-400">
+                <li>
+                  <Link href="/partners#how-it-works" className="hover:text-white transition-colors whitespace-nowrap">
+                    How It Works
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/partners#packages" className="hover:text-white transition-colors whitespace-nowrap">
+                    Plans &amp; Pricing
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/partners/compliance" className="hover:text-white transition-colors whitespace-nowrap">
+                    FERPA &amp; Procurement
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/partners/enroll" className="text-amber-400 hover:text-amber-300 transition-colors whitespace-nowrap">
+                    Enroll Institution
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 5: Ecosystem & Trust */}
+            <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
                 Ecosystem &amp; Trust
               </h3>
               <ul className="space-y-3 text-sm font-medium text-slate-400">
                 <li>
-                  <Link href="/about" className="hover:text-white transition-colors">
+                  <Link href="/about" className="hover:text-white transition-colors whitespace-nowrap">
                     About SpecialSauce
                   </Link>
                 </li>
                 <li>
-                  <Link href="/security" className="hover:text-white transition-colors">
+                  <Link href="/security" className="hover:text-white transition-colors whitespace-nowrap">
                     Security &amp; Trust
                   </Link>
                 </li>
                 <li>
-                  <Link href="/faq" className="hover:text-white transition-colors">
+                  <Link href="/faq" className="hover:text-white transition-colors whitespace-nowrap">
                     Help &amp; FAQ
                   </Link>
                 </li>
                 <li>
-                  <Link href="/login" className="hover:text-white transition-colors">
+                  <Link href="/login" className="hover:text-white transition-colors whitespace-nowrap">
                     Sign In
                   </Link>
                 </li>

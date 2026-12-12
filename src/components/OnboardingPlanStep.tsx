@@ -283,8 +283,8 @@ export default function OnboardingPlanStep({
                 <li>✓ 1-Time Stripe ID Check &amp; Verified Shield</li>
                 <li>✓ Live Anonymous Profile in Employer Search</li>
                 <li>✓ Unlimited Inbound Employer Invitations</li>
-                <li>✓ Instant TrueFit Score™ Checks</li>
-                <li>✓ Automatic Weekly 1-Year Prestige Drawing</li>
+                <li>✓ Instant TrueFit Score™ Match Previews</li>
+                <li>✓ Private 2-Stage Resume &amp; Contact Vault</li>
                 <li className="text-amber-300 font-semibold">✓ 100% credited toward Month 1 upon subscribing</li>
               </ul>
             </div>

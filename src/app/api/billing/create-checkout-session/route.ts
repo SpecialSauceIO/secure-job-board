@@ -34,7 +34,7 @@ export const CANDIDATE_SAAS_TIERS: Record<
     envVar: 'STRIPE_PRICE_CANDIDATE_EXPLORER_5_ONETIME',
     defaultPriceId: 'price_1UYCkwLAill3LX5XeuEcLOxC',
     description:
-      'One-Time Real-Person ID Verification ($0/mo forever after · $5 Credited Toward Month 1 if You Ever Subscribe): Includes Verified Professional Shield, live profile in Employer Search, unlimited employer invitations, and Weekly 1-Year Prestige Drawing entry.',
+      'One-Time Real-Person ID Verification ($0/mo forever after · $5 Credited Toward Month 1 if You Ever Subscribe): Includes Verified Professional Shield, anonymous profile in Employer Search, free TrueFit Score™ match previews, and unlimited inbound employer invitations.',
   },
   candidate_explorer: {
     id: 'explorer',
@@ -44,7 +44,7 @@ export const CANDIDATE_SAAS_TIERS: Record<
     envVar: 'STRIPE_PRICE_CANDIDATE_EXPLORER_5_ONETIME',
     defaultPriceId: 'price_1UYCkwLAill3LX5XeuEcLOxC',
     description:
-      'One-Time Real-Person ID Verification ($0/mo forever after · $5 Credited Toward Month 1 if You Ever Subscribe): Includes Verified Professional Shield, live profile in Employer Search, unlimited employer invitations, and Weekly 1-Year Prestige Drawing entry.',
+      'One-Time Real-Person ID Verification ($0/mo forever after · $5 Credited Toward Month 1 if You Ever Subscribe): Includes Verified Professional Shield, anonymous profile in Employer Search, free TrueFit Score™ match previews, and unlimited inbound employer invitations.',
   },
   professional: {
     id: 'professional',

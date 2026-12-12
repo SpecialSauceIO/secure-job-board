@@ -57,9 +57,19 @@ export const SECURITY_ARCHITECTURE_DATA = {
         'All initial conversations happen inside secure threads on the platform, keeping your personal email and phone number private until you are ready to share them.',
     },
     {
+      title: 'Zero Raw Identity Document Custody (Perimeter Verification)',
+      detail:
+        'Special Sauce Solutions LLC never stores raw driver’s license scans, passport photos, selfie biometrics, or Social Security Numbers on SpecialSauce.io infrastructure; government-ID verification executes at the perimeter through Stripe Identity.',
+    },
+    {
       title: '30-Day Fresh Job Listings',
       detail:
         'To prevent ghost jobs and bulk resume scraping, every job listing automatically closes after 30 days unless renewed, and employers must message the professionals they unlock before unlocking more profiles.',
+    },
+    {
+      title: 'Seat License Roster & Aggregate Outcome Reporting (FERPA & WIOA)',
+      detail:
+        'Sponsoring institutions can audit which participant emails and employer domains claimed their funded seats or passes (and rotate codes or revoke unauthorized claims for grant/P-Card accountability) plus view aggregate hiring handshakes—while Private Resume Vault files, confidential 1-on-1 messages, individual job application transcripts, salary preferences, and perimeter Stripe Identity documents remain strictly isolated and inaccessible to sponsors.',
     },
   ],
   copyPasteSecurityBrief: `====================================================================
@@ -126,6 +136,11 @@ export const TECHNICAL_SECURITY_ARCHITECTURE_DATA = {
       title: "30-Day Job Auto-Expiration & 5-Unlock Anti-Scraping Ceiling",
       detail:
         "To eliminate ghost roles and bulk resume scraping, all job listings enforce a hard 30-day TTL unless manually renewed by the employer. Employer accounts are also rate-limited at a maximum of 5 unmessaged unlocked threads at a time.",
+    },
+    {
+      title: "Zero Raw ID Custody & Seat License Roster Reporting (FERPA & WIOA)",
+      detail:
+        "Special Sauce Solutions LLC never persists raw driver's license images, passport scans, selfie biometrics, or Social Security Numbers on SpecialSauce.io infrastructure—identity verification executes strictly at the perimeter inside Stripe Identity. Sponsoring institutional portals provide license stewardship (participant email / employer domain roster, code rotation, domain locks, and revoke/restore controls) plus aggregate hiring-handshake counts, while Private Resume Vault files, confidential messages, job application transcripts, and salary preferences remain strictly isolated and inaccessible to sponsors.",
     },
   ],
   copyPasteSecurityBrief: `====================================================================
@@ -223,7 +238,7 @@ SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
         step: 'Step 1',
         title: 'Start in Explorer ($5 Once, $0/Mo Forever)',
         description:
-          'Complete your $5 one-time verification to unlock Explorer at $0/mo forever—including unlimited employer invitations and automatic entry into our Weekly 1-Year Prestige Drawing.',
+          'Complete your $5 one-time verification to unlock Explorer at $0/mo forever—including your government-ID Verified Shield, anonymous Employer Search visibility, free TrueFit Score™ match previews, and unlimited inbound employer invitations.',
       },
       {
         step: 'Step 2',
@@ -260,7 +275,7 @@ SPECIAL SAUCE — PROFESSIONAL QUICK-START GUIDE
 - The Conversation (One-Click Release): Your full name, email, and PDF resume remain private until you click "Release Resume & Contact Vault."
 
 2. PROFESSIONAL PLANS:
-- Explorer ($5 one-time · $0/mo forever): Lifetime ID verification, live anonymous profile, free TrueFit Score™ checks, unlimited employer invitations, and Weekly 1-Year Prestige Drawing entry.
+- Explorer ($5 one-time · $0/mo forever): Government-ID Verified Shield, anonymous Employer Search visibility, free TrueFit Score™ match previews, and unlimited inbound employer invitations.
 - Professional ($12/mo): Everything in Explorer + 15 applications/mo and Permanent Founding Member badge ($7 Month 1 when upgrading with your one-time $5 Explorer credit).
 - Prestige ($19/mo): Everything in Professional + unlimited applications, top-priority search placement, and priority support ($14 Month 1 when upgrading with your one-time $5 Explorer credit).
 (Includes Real-Person ID Verification at no extra fee. Downgrade to Professional ($12/mo) or Explorer ($0/mo) anytime.)
@@ -342,7 +357,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'What is the difference between Explorer ($5 once), Professional ($12/mo), and Prestige ($19/mo)?',
     answer:
-      'Explorer ($5 one-time ID verification · $0/mo forever) lets you get discovered by employers, run free TrueFit Score™ checks, accept unlimited employer invitations, and enter our Weekly 1-Year Prestige Drawing at $0/mo. If you ever upgrade from Explorer, your $5 verification is credited toward Month 1 ($7 today for Professional or $14 today for Prestige). Professional ($12/mo) adds 15 applications per month and Founding Member status, while Prestige ($19/mo) unlocks unlimited applications, top-priority search placement, and priority US support. Starting directly on Professional or Prestige includes ID verification at no extra fee, and you can downgrade to Explorer ($0/mo) anytime.',
+      'Explorer ($5 one-time ID verification · $0/mo forever) gives you a government-ID Verified Shield, anonymous Employer Search visibility, free TrueFit Score™ match previews, and unlimited inbound employer invitations at $0/mo. If you ever upgrade from Explorer, your $5 verification is credited toward Month 1 ($7 today for Professional or $14 today for Prestige). Professional ($12/mo) adds 15 Protected Applications per month and Founding Member status, while Prestige ($19/mo) unlocks unlimited Protected Applications, top-priority search placement, and priority US support. Starting directly on Professional or Prestige includes ID verification at no extra fee, and you can downgrade to Explorer ($0/mo) anytime.',
   },
 
   // ------------------------------------------------------------------

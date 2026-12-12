@@ -6,8 +6,12 @@ import { PublicFooter } from '@/components/PublicFooter'
 import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
-export default function EmployerSignupPage({ searchParams }: { searchParams: Promise<{ message?: string; plan?: string; step?: string; next?: string }> }) {
+export default function EmployerSignupPage({ searchParams }: { searchParams: Promise<{ message?: string; plan?: string; step?: string; next?: string; code?: string }> }) {
   const resolvedParams = use(searchParams)
+  const rawCode = (resolvedParams.code || '').trim().toUpperCase()
+  const partnerCode = rawCode.startsWith('SS-EMP-') || rawCode.startsWith('SS-PRO-') ? rawCode : ''
+  const rawNextStr = typeof resolvedParams.next === 'string' ? resolvedParams.next.trim() : ''
+  const partnerEnrollNext = rawNextStr.startsWith('/partners/enroll') || rawNextStr.startsWith('/dashboard/partner') ? rawNextStr : ''
   const selectedPlan =
     resolvedParams.plan === 'founding_launch' ||
     resolvedParams.plan === 'employer_verify' ||
@@ -58,6 +62,9 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
     selectedPlan || (isFoundingOfferDisplay ? 'founding_launch' : '')
 
   useEffect(() => {
+    if (partnerCode && typeof window !== 'undefined') {
+      try { window.sessionStorage.setItem('ss_institutional_code', partnerCode) } catch {}
+    }
     if (nextPath && typeof window !== 'undefined') {
       try { window.sessionStorage.setItem('ss_shield_return_to', nextPath) } catch {}
     }
@@ -67,7 +74,7 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
       if (error || !data?.user) return
       const { data: prof } = await supabase.from('profiles').select('id').eq('id', data.user.id).maybeSingle()
       if (!prof?.id) { await supabase.auth.signOut(); return }
-      router.replace('/onboarding')
+      router.replace(partnerEnrollNext || (partnerCode ? `/onboarding?code=${encodeURIComponent(partnerCode)}` : '/onboarding'))
     })
   }, [router, selectedPlan, step, isSubmitting])
   const validateEmail = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -79,8 +86,13 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault(); if (emailError) return; setErrorMsg(''); setInfoMsg(''); setIsSubmitting(true)
     try {
-      const res = await requestAccountSignupOtp(email, password, 'employer', effectiveSignupPlan)
+      const res = await requestAccountSignupOtp(email, password, 'employer', effectiveSignupPlan, partnerEnrollNext || nextPath)
       if (!res.success) { setErrorMsg(res.error || 'Unable to send verification code.'); setIsSubmitting(false); return }
+      if ((res as any).bypassedOtp) {
+        const dest = partnerEnrollNext || (partnerCode ? `/onboarding?code=${encodeURIComponent(partnerCode)}` : ((res as any).redirectTo || '/onboarding'))
+        window.location.assign(dest)
+        return
+      }
       setMaskedEmail(res.maskedEmail || email); setRoutedToFallback(Boolean(res.routedToFallback)); setExistingAccountSignIn(Boolean(res.existingAccountSignIn)); setOtpCode(''); setStep('otp')
     } catch { setErrorMsg('Network error while requesting verification code.') } finally { setIsSubmitting(false) }
   }
@@ -89,7 +101,8 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
     try {
       const res = await verifyAccountSignupOtp(otpCode)
       if (!res.success) { setErrorMsg(res.error || 'Invalid 6-digit verification code.'); setIsSubmitting(false); return }
-      router.replace(res.redirectTo || '/onboarding')
+      const destination = partnerEnrollNext || (partnerCode ? `/onboarding?code=${encodeURIComponent(partnerCode)}` : (res.redirectTo || '/onboarding'))
+      router.replace(destination)
     } catch { setErrorMsg('Network error verifying code.'); setIsSubmitting(false) }
   }
   const handleResendOtp = async () => {

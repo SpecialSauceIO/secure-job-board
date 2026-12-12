@@ -22,6 +22,7 @@ import {
 } from '@/app/dashboard/actions'
 import VerifyButton from './VerifyButton'
 import EmployerBrandLogoUploader from '@/components/EmployerBrandLogoUploader'
+import { getInstitutionalBlocksForUser } from '@/lib/institutional-blocks'
 
 export const dynamic = 'force-dynamic'
 
@@ -192,81 +193,133 @@ export default async function DashboardPage({
   // ROLE SELECTION INTERCEPTOR
   // ============================================================================
   if (!profile?.role) {
+    const partnerBlocks = await getInstitutionalBlocksForUser({
+      userId: user.id,
+      userEmail: user.email,
+    }).catch(() => [])
+    if (partnerBlocks.length > 0) {
+      redirect('/dashboard/partner')
+    }
+
     return (
       <div className="min-h-[80vh] flex items-center justify-center p-2 sm:p-6">
-        <div className="max-w-3xl w-full bg-white rounded-3xl shadow-xl border-2 border-slate-300 overflow-hidden">
-          <div className="p-6 sm:p-10 text-center bg-slate-900 text-white">
+        <div className="max-w-5xl w-full bg-[#0b1220] rounded-3xl shadow-2xl border border-slate-800 overflow-hidden">
+          <div className="p-6 sm:p-10 text-center bg-[#0f172a] border-b border-slate-800 text-white">
+            <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 mb-3">
+              The World&apos;s First Secured Workforce Ecosystem™
+            </span>
             <h1 className="text-xl sm:text-2xl md:text-4xl font-extrabold mb-3 tracking-tight">
               Welcome to Special Sauce
             </h1>
-            <p className="text-slate-400 text-lg max-w-xl mx-auto">
+            <p className="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto">
               Select your account type below to launch your workspace.
             </p>
           </div>
 
-          <div className="p-5 sm:p-10 bg-white">
-            <form
-              action={setRole}
-              className="grid grid-cols-1 md:grid-cols-2 gap-6"
-            >
-              <button
-                type="submit"
-                name="role"
-                value="candidate"
-                className="group relative p-5 sm:p-8 border-2 border-slate-300 rounded-2xl hover:border-indigo-600 hover:bg-indigo-50 transition-all text-left shadow-sm hover:shadow-md cursor-pointer"
-              >
-                <div className="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center mb-5">
-                  <svg
-                    className="w-6 h-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                    ></path>
-                  </svg>
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-2">
-                  I&apos;m a Professional
-                </h3>
-                <p className="text-sm text-slate-500 leading-relaxed">
-                  Build your private skill profile, check your TrueFit Score™, and connect with verified employers.
-                </p>
-              </button>
+          <div className="p-5 sm:p-8 bg-[#0b1220]">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <form action={setRole} className="contents">
+                <button
+                  type="submit"
+                  name="role"
+                  value="candidate"
+                  className="group relative p-5 sm:p-7 border border-slate-800 bg-[#0f172a]/80 rounded-2xl hover:border-sky-500/60 hover:bg-[#0f172a] transition-all text-left shadow-sm hover:shadow-md cursor-pointer flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="w-12 h-12 bg-sky-500/15 border border-sky-500/30 text-sky-400 rounded-xl flex items-center justify-center mb-5">
+                      <svg
+                        className="w-6 h-6"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                        ></path>
+                      </svg>
+                    </div>
+                    <h3 className="text-xl font-bold text-white mb-2">
+                      I&apos;m a Professional
+                    </h3>
+                    <p className="text-sm text-slate-400 leading-relaxed">
+                      Build your private skill profile, check your TrueFit Score™, and connect with verified employers.
+                    </p>
+                  </div>
+                  <div className="mt-5 text-xs font-extrabold text-sky-400">
+                    Launch Professional Workspace →
+                  </div>
+                </button>
 
-              <button
-                type="submit"
-                name="role"
-                value="employer"
-                className="group relative p-5 sm:p-8 border-2 border-slate-300 rounded-2xl hover:border-emerald-600 hover:bg-emerald-50 transition-all text-left shadow-sm hover:shadow-md cursor-pointer"
+                <button
+                  type="submit"
+                  name="role"
+                  value="employer"
+                  className="group relative p-5 sm:p-7 border border-slate-800 bg-[#0f172a]/80 rounded-2xl hover:border-emerald-500/60 hover:bg-[#0f172a] transition-all text-left shadow-sm hover:shadow-md cursor-pointer flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="w-12 h-12 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 rounded-xl flex items-center justify-center mb-5">
+                      <svg
+                        className="w-6 h-6"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                        ></path>
+                      </svg>
+                    </div>
+                    <h3 className="text-xl font-bold text-white mb-2">
+                      I&apos;m an Employer
+                    </h3>
+                    <p className="text-sm text-slate-400 leading-relaxed">
+                      Verify your organization, post Protected Roles with upfront pay, and invite matched professionals.
+                    </p>
+                  </div>
+                  <div className="mt-5 text-xs font-extrabold text-emerald-400">
+                    Launch Employer Workspace →
+                  </div>
+                </button>
+              </form>
+
+              <Link
+                href="/dashboard/partner/enroll"
+                className="group relative p-5 sm:p-7 border border-slate-800 bg-[#0f172a]/80 rounded-2xl hover:border-amber-400/60 hover:bg-[#0f172a] transition-all text-left shadow-sm hover:shadow-md flex flex-col justify-between"
               >
-                <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center mb-5">
-                  <svg
-                    className="w-6 h-6"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                    ></path>
-                  </svg>
+                <div>
+                  <div className="w-12 h-12 bg-amber-500/15 border border-amber-500/30 text-amber-300 rounded-xl flex items-center justify-center mb-5">
+                    <svg
+                      className="w-6 h-6"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"
+                      ></path>
+                    </svg>
+                  </div>
+                  <h3 className="text-xl font-bold text-white mb-2">
+                    I&apos;m a Workforce or Education Partner
+                  </h3>
+                  <p className="text-sm text-slate-400 leading-relaxed">
+                    Purchase sponsored 90-day Professional seat blocks and Founding Employer Passes with FERPA and WIOA aggregate telemetry.
+                  </p>
                 </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-2">
-                  I&apos;m an Employer
-                </h3>
-                <p className="text-sm text-slate-500 leading-relaxed">
-                  Verify your organization, post roles with upfront pay, and invite matched professionals.
-                </p>
-              </button>
-            </form>
+                <div className="mt-5 text-xs font-extrabold text-amber-300">
+                  Enroll Institutional Seat Block →
+                </div>
+              </Link>
+            </div>
           </div>
         </div>
       </div>

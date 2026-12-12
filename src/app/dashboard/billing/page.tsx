@@ -10,6 +10,7 @@ import {
   resolveCandidateTierInfo,
   activateSandboxCandidateTier,
 } from '@/app/dashboard/actions'
+import InstitutionalCodeRedeemCard from '@/components/InstitutionalCodeRedeemCard'
 
 export default function CandidateBillingPage() {
   const router = useRouter()
@@ -63,6 +64,11 @@ export default function CandidateBillingPage() {
         .single(),
       resolveCandidateTierInfo(user.id),
     ])
+
+    if (profile?.role !== 'candidate' && profile?.role !== 'employer') {
+      router.replace('/dashboard/partner')
+      return
+    }
 
     const hasActivePaidOrTrialTier =
       Boolean(info?.tier) && info.tier !== 'free'
@@ -341,8 +347,8 @@ export default function CandidateBillingPage() {
         <div className="rounded-2xl bg-slate-900 dark:bg-[#0b1220] text-white p-4 sm:p-7 border border-slate-800 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wider">
-              <span className="text-amber-300">
-                🛡️ Verified Professionals • Weekly 1-Year Prestige Drawing
+              <span className="text-sky-300">
+                🛡️ Verified Professionals • $0/Mo Forever Explorer Vault
               </span>
               <span className="text-slate-600">•</span>
               {(isVerified || normalizedTier === 'explorer' || normalizedTier === 'professional' || normalizedTier === 'prestige') ? (
@@ -362,8 +368,19 @@ export default function CandidateBillingPage() {
             </h2>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Stay in Explorer at $0/mo forever, and subscribe only when you&apos;re ready to submit applications. Every verified member is automatically entered into our Weekly Drawing for a free 1-Year Prestige membership.
+              Stay in Explorer at $0/mo forever with your Verified Shield, anonymous Employer Search visibility, free TrueFit Score™ match previews, and unlimited inbound employer invitations—and subscribe only when you&apos;re ready to submit Protected Applications.
             </p>
+            {(tierInfo as any)?.isInstitutionalSponsored && (
+              <div className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs text-sky-200">
+                <span className="font-extrabold text-sky-300">
+                  Sponsored by {(tierInfo as any)?.sponsoredOrgName}
+                </span>
+                <span>•</span>
+                <span>
+                  {(tierInfo as any)?.sponsoredDaysRemaining ?? 0} days remaining before automatic transition to $0/mo Explorer (Verified Shield stays active)
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Live Status Box */}
@@ -409,6 +426,16 @@ export default function CandidateBillingPage() {
             )}
           </div>
         </div>
+
+        {/* Collapsed Campus / Workforce Partner Code Disclosure */}
+        {!(tierInfo as any)?.isInstitutionalSponsored && normalizedTier !== 'prestige' && (
+          <InstitutionalCodeRedeemCard
+            mode="pro"
+            onRedeemed={() => {
+              window.location.reload()
+            }}
+          />
+        )}
 
         {/* 3 Professional Tier Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -456,7 +483,7 @@ export default function CandidateBillingPage() {
                 <li>
                   ✓ <strong>Unlimited Employer Invitations</strong> &amp; Private Chat
                 </li>
-                <li>✓ Free TrueFit Score™ checks &amp; Weekly Drawing entry</li>
+                <li>✓ Free TrueFit Score™ match previews &amp; Verified Shield</li>
                 <li className="text-emerald-700 dark:text-emerald-400 font-bold">
                   ✓ <strong>$5 credited toward Month 1</strong> if you ever subscribe
                 </li>

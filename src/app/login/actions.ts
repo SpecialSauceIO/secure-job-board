@@ -6,10 +6,12 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { checkActionVelocityAndSpray, recordHandshakeTelemetry } from '@/lib/security-telemetry'
+import { resolveQaBypassForEmail } from '@/lib/ops-bridge'
 import {
   BRIDGE_RETURN_COOKIE,
   resolveTrustedOriginCandidate,
   sanitizeBridgeReturnPath,
+  sanitizePartnerReturnPath,
 } from '@/lib/trusted-origin'
 import { createClient as createSupabaseAdminClient } from '@supabase/supabase-js'
 
@@ -600,6 +602,7 @@ export async function requestAccountLoginOtp(
     sanitizeBridgeReturnPath(nextPathInput) ||
     sanitizeBridgeReturnPath(initialCookies.get(BRIDGE_RETURN_COOKIE)?.value) ||
     ""
+  const partnerNextPath = sanitizePartnerReturnPath(nextPathInput) || ""
   if (bridgeNextPath) {
     initialCookies.set(BRIDGE_RETURN_COOKIE, bridgeNextPath, {
       httpOnly: true,
@@ -658,8 +661,13 @@ export async function requestAccountLoginOtp(
   const isOfficialDemoStudioAccount =
     email === "alex.mercer.demo@specialsauce.io" ||
     email === "apex.hiring.demo@specialsauce.io"
+  const qaBypass = isOfficialDemoStudioAccount
+    ? { matched: false, skipLoginOtp: false, skipInstitutionalPayment: false, source: null }
+    : await resolveQaBypassForEmail(email)
+  const shouldBypassOtp =
+    isOfficialDemoStudioAccount || Boolean(qaBypass.matched && qaBypass.skipLoginOtp)
 
-  if (isOfficialDemoStudioAccount) {
+  if (shouldBypassOtp) {
     await applySessionLifetimePolicy(Boolean(rememberMe))
     const supabase = await createClient()
     const { error: sessionErr } = await supabase.auth.signInWithPassword({
@@ -669,21 +677,24 @@ export async function requestAccountLoginOtp(
     if (sessionErr) {
       return {
         success: false,
-        error: sessionErr.message || "Could not establish demo session.",
+        error: sessionErr.message || "Could not establish session.",
       }
     }
     await recordHandshakeTelemetry({
       handshakeId: "auth_and_profiles_rls",
-      label: "Demo Studio Account Sign-In",
+      label: isOfficialDemoStudioAccount
+        ? "Demo Studio Account Sign-In"
+        : "QA Bypass Post-Password Sign-In",
       platformArea: "Onboarding & Authentication",
       ok: true,
     })
     revalidatePath("/", "layout")
+    const resolvedNext = partnerNextPath || bridgeNextPath
     return {
       success: true,
       bypassedOtp: true,
       maskedEmail: maskEmailAddress(email) || email,
-      ...(bridgeNextPath ? { redirectTo: bridgeNextPath } : {}),
+      ...(resolvedNext ? { redirectTo: resolvedNext } : {}),
     }
   }
 

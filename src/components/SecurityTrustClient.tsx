@@ -61,11 +61,12 @@ const STANDARD_PILLARS = [
     badge: "2. Stripe Identity & Business Verification",
     badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-400/40",
     dotColor: "bg-emerald-400",
-    title: "No Sensitive IDs or Cards Stored on Our Servers",
-    summary: "Special Sauce never stores government ID photos, selfies, Social Security Numbers, or credit card numbers on our servers.",
+    title: "Zero Raw Identity Document Custody & Perimeter Verification",
+    summary: "Special Sauce Solutions LLC never stores raw driver's license scans, passport photos, selfie biometrics, or Social Security Numbers on SpecialSauce.io infrastructure; government-ID verification executes at the perimeter through Stripe Identity.",
     bullets: [
       "Professional Verification: Handled directly by Stripe Identity so we only receive a simple verified confirmation.",
       "Employer Verification: Every business confirms its corporate domain, tax ID (EIN), and account admin identity before publishing Protected Roles.",
+      "Seat License Roster & Aggregate Outcome Reporting (FERPA & WIOA Privacy By Design): Sponsoring institutions can audit which participant emails and employer domains claimed their funded seats or passes (and rotate codes or revoke unauthorized claims for grant/P-Card accountability) plus view aggregate hiring handshakes—while Private Resume Vault files, confidential 1-on-1 messages, individual job application transcripts, salary preferences, and perimeter Stripe Identity documents remain strictly isolated and inaccessible to sponsors.",
     ],
   },
   {
@@ -109,11 +110,12 @@ const TECHNICAL_PILLARS = [
     badge: "2. Offloaded Biometric & Payment Vaulting",
     badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-400/40",
     dotColor: "bg-emerald-400",
-    title: "Zero Raw Biometrics, Government IDs, or PAN Data on Our Servers",
-    summary: "Special Sauce never ingests or persists government ID images, live biometric selfies, Social Security Numbers, or raw payment card numbers (PAN) in our database.",
+    title: "Zero Raw Identity Document Custody, Biometrics, or PAN Data on Our Servers",
+    summary: "Special Sauce Solutions LLC never ingests or persists raw driver's license scans, passport photos, live biometric selfies, Social Security Numbers, or raw payment card numbers (PAN) on SpecialSauce.io infrastructure—government-ID verification executes strictly at the perimeter through Stripe Identity.",
     bullets: [
       "Professional Verification: Processed inside Stripe Identity (SOC 2 Type II & ISO 27001 certified); Special Sauce receives an HMAC-SHA256 signed webhook and persists only a boolean identity_verified flag.",
       "Employer 3-Pillar Verification: Enforces corporate domain DNS MX/TXT verification, 90-day RDAP domain registration age checks, IRS EIN attestation, and admin Stripe Identity verification.",
+      "Seat License Roster & Aggregate Outcome Reporting (FERPA & WIOA Privacy By Design): Sponsoring institutions can audit which participant emails and employer domains claimed their funded seats or passes (and rotate codes or revoke unauthorized claims for grant/P-Card accountability) plus view aggregate hiring handshakes—while Private Resume Vault files, confidential 1-on-1 messages, individual job application transcripts, salary preferences, and perimeter Stripe Identity documents remain strictly isolated and inaccessible to sponsors.",
     ],
   },
   {

@@ -448,7 +448,7 @@ export default async function PricingMatrixPage() {
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span>Free TrueFit Score™ checks &amp; Weekly 1-Year Prestige Drawing entry</span>
+                      <span>Free TrueFit Score™ match previews &amp; Verified Shield</span>
                     </li>
                     <li className="flex items-start gap-2.5 text-emerald-300 font-bold">
                       <span className="shrink-0">✓</span>
@@ -579,6 +579,91 @@ export default async function PricingMatrixPage() {
               </div>
             </div>
           </div>
+
+          {/* Institutional & Workforce Partner Micro-Purchase Section */}
+          <section className="rounded-3xl bg-[#0b1220] border border-slate-800 p-6 sm:p-8 space-y-6 shadow-xl">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="space-y-2 max-w-3xl">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+                  Colleges, Veteran Programs &amp; Public Workforce Boards
+                </span>
+                <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                  Institutional Seat Blocks (Under $10,000 Federal Micro-Purchase Threshold)
+                </h2>
+                <p className="text-sm text-slate-300 leading-relaxed">
+                  Sponsor verified direct-hire access for your graduating class, veteran transition group, or regional workforce program—$0 personal card required for participants (90 days of Sponsored Professional access with automatic step-down to $0/mo Explorer) plus Founding Employer Passes for local hiring partners.
+                </p>
+              </div>
+              <div className="shrink-0 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/partners"
+                  className="inline-flex items-center justify-center rounded-xl border border-slate-700 bg-[#0f172a] hover:border-sky-400 px-4 py-3 text-xs sm:text-sm font-extrabold text-sky-300 hover:text-white transition-colors"
+                >
+                  Learn How Partner Seat Blocks Work →
+                </Link>
+                <Link
+                  href="/partners/enroll"
+                  className="inline-flex items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-400 px-5 py-3 text-xs sm:text-sm font-black text-slate-950 transition-colors"
+                >
+                  Enroll Your Institution →
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Link
+                href="/partners/enroll?tier=campus_pilot"
+                className="rounded-2xl border border-slate-800 bg-[#0f172a] hover:border-sky-500/50 p-5 space-y-2 transition-colors"
+              >
+                <div className="text-xs font-extrabold uppercase tracking-wider text-sky-300">
+                  Campus &amp; Chapter Pilot
+                </div>
+                <div className="text-2xl font-black text-white">
+                  $2,250 <span className="text-xs font-semibold text-slate-400">one-time</span>
+                </div>
+                <p className="text-xs text-slate-300">
+                  50 Sponsored Professional Seats (90 days) + 10 Founding Employer Passes
+                </p>
+              </Link>
+              <Link
+                href="/partners/enroll?tier=regional_pack"
+                className="rounded-2xl border border-slate-800 bg-[#0f172a] hover:border-sky-500/50 p-5 space-y-2 transition-colors"
+              >
+                <div className="text-xs font-extrabold uppercase tracking-wider text-sky-300">
+                  Regional Program Pack
+                </div>
+                <div className="text-2xl font-black text-white">
+                  $4,450 <span className="text-xs font-semibold text-slate-400">one-time</span>
+                </div>
+                <p className="text-xs text-slate-300">
+                  100 Sponsored Professional Seats (90 days) + 15 Founding Employer Passes
+                </p>
+              </Link>
+              <Link
+                href="/partners/enroll?tier=workforce_board_pack"
+                className="rounded-2xl border border-slate-800 bg-[#0f172a] hover:border-emerald-500/50 p-5 space-y-2 transition-colors"
+              >
+                <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+                  Workforce Board Pack
+                </div>
+                <div className="text-2xl font-black text-white">
+                  $9,450 <span className="text-xs font-semibold text-slate-400">one-time</span>
+                </div>
+                <p className="text-xs text-slate-300">
+                  225 Sponsored Professional Seats (90 days) + 30 Founding Employer Passes
+                </p>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-800 text-xs text-slate-400">
+              <div>
+                <strong className="text-slate-200">Zero Raw Identity Document Custody:</strong> Special Sauce Solutions LLC never stores raw driver&apos;s license scans, passport photos, selfie biometrics, or Social Security Numbers on SpecialSauce.io infrastructure; government-ID verification executes at the perimeter through Stripe Identity.
+              </div>
+              <div>
+                <strong className="text-slate-200">Seat License Roster &amp; Aggregate Outcome Reporting (FERPA &amp; WIOA):</strong> Sponsoring institutions can audit which participant emails and employer domains claimed funded seats or passes (and rotate codes or revoke unauthorized claims for grant/P-Card accountability) plus view aggregate hiring handshakes—while Private Resume Vault files, confidential messages, job application transcripts, salary preferences, and perimeter Stripe Identity documents remain strictly isolated and inaccessible to sponsors.
+              </div>
+            </div>
+          </section>
 
           {/* Closing Trust, Security & FAQ Reassurance Band */}
           <section className="rounded-3xl bg-[#0b1220] border border-slate-800 p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-5 shadow-xl">

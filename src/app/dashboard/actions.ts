@@ -434,6 +434,11 @@ function extractCandidateMeta(rawSkills: any): {
   trialBaselineApps?: number
   verifiedExplorerPaid?: boolean
   firstMonthCreditUsed?: boolean
+  sponsored_until?: string
+  sponsored_block_id?: string
+  sponsored_org_name?: string
+  stripeSubscriptionId?: string
+  stripeCustomerId?: string
 } {
   if (!Array.isArray(rawSkills)) return {}
   const metaItem = rawSkills.find(
@@ -601,6 +606,10 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
   daysRemaining: number
   trialExpired: boolean
   verifyCreditEligible?: boolean
+  isInstitutionalSponsored?: boolean
+  sponsoredOrgName?: string
+  sponsoredUntil?: string
+  sponsoredDaysRemaining?: number
 }> {
   const supabase = await createClient()
   let targetUserId = candidateUserId
@@ -653,8 +662,49 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
     }
   }
 
-  // Professional ($12/mo - 15 Protected Applications/mo)
+  // Professional ($12/mo - 15 Protected Applications/mo) or 90-Day Sponsored Professional
   if (rawPlan === 'professional' || rawPlan === 'trial') {
+    // Deterministic Cron-Free Day-91 Step-Down to Explorer ($0/mo) for Institutional Sponsored Seats
+    const hasPaidStripeSub = Boolean(meta.stripeSubscriptionId)
+    const sponsoredUntilIso = String(meta.sponsored_until || '').trim()
+    const sponsoredUntilMs = sponsoredUntilIso ? Date.parse(sponsoredUntilIso) : 0
+    const isInstitutionalSeat = Boolean(sponsoredUntilMs > 0 && !hasPaidStripeSub)
+
+    if (isInstitutionalSeat && Date.now() > sponsoredUntilMs) {
+      const rawSkillsArr = Array.isArray(profile?.structured_skills) ? profile.structured_skills : []
+      const filteredSkills = rawSkillsArr.filter(
+        (s: any) => !(s && typeof s === 'object' && s._ss_meta === true)
+      )
+      const steppedDownMeta = {
+        ...meta,
+        _ss_meta: true,
+        plan: 'explorer',
+        verifiedExplorerPaid: true,
+      }
+      await db
+        .from('profiles')
+        .update({ structured_skills: [...filteredSkills, steppedDownMeta] })
+        .eq('id', targetUserId)
+
+      return {
+        tier: 'explorer',
+        label: '★ Explorer Plan ($0/mo Forever · ID Verified Inbound Vault)',
+        canApply: false,
+        appsUsed: totalOutboundApps || 0,
+        freeAppsRemaining: 0,
+        daysRemaining: 30,
+        trialExpired: false,
+        verifyCreditEligible: !Boolean(meta.firstMonthCreditUsed),
+      }
+    }
+
+    const sponsoredDaysRemaining = isInstitutionalSeat
+      ? Math.max(0, Math.ceil((sponsoredUntilMs - Date.now()) / (1000 * 60 * 60 * 24)))
+      : undefined
+    const sponsoredOrgName = isInstitutionalSeat
+      ? String(meta.sponsored_org_name || 'Institutional Partner')
+      : undefined
+
     const baseline = meta.trialBaselineApps || 0
     const appsUsedInCycle = Math.max(0, (totalOutboundApps || 0) - baseline)
     const freeAppsRemaining = Math.max(
@@ -666,30 +716,44 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
       meta.trialStart || profile?.created_at || new Date().toISOString()
     const elapsedMs = Date.now() - new Date(startIso).getTime()
     const elapsedDays = Math.floor(elapsedMs / (1000 * 60 * 60 * 24))
-    const daysRemaining = Math.max(0, CANDIDATE_TRIAL_DAYS - elapsedDays)
+    const daysRemaining = isInstitutionalSeat
+      ? sponsoredDaysRemaining || 0
+      : Math.max(0, CANDIDATE_TRIAL_DAYS - elapsedDays)
 
     const quotaExhausted = freeAppsRemaining <= 0
 
     if (quotaExhausted) {
       return {
         tier: 'professional',
-        label: 'Professional Plan ($12/mo · 0/15 Monthly Applications Left — Upgrade to Prestige for Unlimited)',
+        label: isInstitutionalSeat
+          ? `Sponsored Professional (${sponsoredOrgName} · 0/15 Monthly Apps Left)`
+          : 'Professional Plan ($12/mo · 0/15 Monthly Applications Left — Upgrade to Prestige for Unlimited)',
         canApply: false,
         appsUsed: appsUsedInCycle,
         freeAppsRemaining: 0,
         daysRemaining,
         trialExpired: true,
+        isInstitutionalSponsored: isInstitutionalSeat,
+        sponsoredOrgName,
+        sponsoredUntil: isInstitutionalSeat ? sponsoredUntilIso : undefined,
+        sponsoredDaysRemaining,
       }
     }
 
     return {
       tier: 'professional',
-      label: `★ Professional Plan ($12/mo · ${freeAppsRemaining}/${CANDIDATE_TRIAL_MAX_APPS} Monthly Apps Left)`,
+      label: isInstitutionalSeat
+        ? `★ Sponsored Professional (${sponsoredOrgName} · ${sponsoredDaysRemaining}d left · ${freeAppsRemaining}/${CANDIDATE_TRIAL_MAX_APPS} Apps)`
+        : `★ Professional Plan ($12/mo · ${freeAppsRemaining}/${CANDIDATE_TRIAL_MAX_APPS} Monthly Apps Left)`,
       canApply: true,
       appsUsed: appsUsedInCycle,
       freeAppsRemaining,
       daysRemaining,
       trialExpired: false,
+      isInstitutionalSponsored: isInstitutionalSeat,
+      sponsoredOrgName,
+      sponsoredUntil: isInstitutionalSeat ? sponsoredUntilIso : undefined,
+      sponsoredDaysRemaining,
     }
   }
 
@@ -840,7 +904,7 @@ export async function activateSandboxCandidateTier(
         isPrestige
           ? 'Your Prestige plan is active with Real-Person ID Verification access, Unlimited Protected Applications, Top-Priority Employer Search placement, and Founding Member status.'
           : isExplorer
-          ? 'Your Explorer plan ($0/mo forever after $5 1-time ID pass) is active with Real-Person ID Verification access, live placement in Employer Talent Search once verified, unlimited inbound Professional Invitation unlocks, and entry into our Weekly 1-Year Prestige Drawing.'
+          ? 'Your Explorer plan ($0/mo forever after $5 1-time ID pass) is active with Real-Person ID Verification access, live anonymous placement in Employer Search once verified, free TrueFit Score™ match previews, and unlimited inbound Employer Invitations.'
           : 'Your Professional plan is active with Real-Person ID Verification access, 15 Protected Applications per month, and Founding Member status.',
         `Subscription Reference ID: ${refId}`,
       ],

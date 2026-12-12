@@ -103,6 +103,649 @@ export const DEFAULT_FOUNDING_EMPLOYER_OFFER: FoundingEmployerOfferConfig = {
   redemptions: [],
 }
 
+export type InstitutionalOrgCategory =
+  | "higher_education"
+  | "workforce_board"
+  | "nonprofit_veteran"
+
+export type InstitutionalPackageKey =
+  | "campus_pilot"
+  | "regional_pack"
+  | "workforce_board_pack"
+
+export type InstitutionalBlockStatus =
+  | "pending_payment"
+  | "pending_review"
+  | "active"
+  | "paused"
+  | "rejected_refunded"
+
+export interface InstitutionalProRedemption {
+  redemption_id: string
+  user_id: string
+  email: string
+  display_name?: string
+  redeemed_at: string
+  expires_at: string
+  sponsored_until: string
+  status: "active" | "revoked" | "expired"
+  id_verified: boolean
+  identity_verified: boolean
+  id_check_consumed: boolean
+  revoked_at: string | null
+  revoked_reason: string | null
+  updated_at: string
+}
+
+export interface InstitutionalEmployerRedemption {
+  redemption_id: string
+  user_id: string
+  redeemed_by_user_id: string
+  org_id: string | null
+  org_name: string
+  official_domain: string
+  contact_email: string
+  redeemed_at: string
+  status: "active" | "revoked"
+  role_published: boolean
+  id_checks_consumed: number
+  revoked_at: string | null
+  revoked_reason: string | null
+  updated_at: string
+}
+
+export type InstitutionalEntityIdType = "ein" | "ipeds" | "gov_agency_id"
+
+export interface InstitutionalCollaborator {
+  collaborator_id: string
+  email: string
+  name: string
+  role: "coordinator"
+  status: "active" | "removed"
+  added_by_email: string
+  added_at: string
+  updated_at: string
+}
+
+export function getCollaboratorCapForPackage(packageKey: InstitutionalPackageKey): number {
+  if (packageKey === "workforce_board_pack") return 15
+  if (packageKey === "regional_pack") return 10
+  return 5
+}
+
+export interface InstitutionalBlock {
+  block_id: string
+  org_name: string
+  org_category: InstitutionalOrgCategory
+  official_domain: string
+  website_url: string
+  contact_name: string
+  contact_title: string
+  contact_email: string
+  user_id: string
+  no_fee_attestation: boolean
+  entity_identifier: string
+  entity_identifier_type: InstitutionalEntityIdType
+  department_or_program: string
+  street_address: string
+  address_line2: string
+  city: string
+  state: string
+  zip_code: string
+  city_state: string
+  contact_phone: string
+  verification_url: string
+  program_use_summary: string
+  email_domain: string
+  domain_matches_website: boolean
+  is_public_institutional_tld: boolean
+  dns_mx_valid: boolean
+  verification_notes: string
+  package_key: InstitutionalPackageKey
+  amount_cents: 225000 | 445000 | 945000
+  pro_seats_total: number
+  emp_passes_total: number
+  pro_code: string
+  emp_code: string
+  pro_code_paused: boolean
+  emp_code_paused: boolean
+  pro_code_rotated_at: string | null
+  emp_code_rotated_at: string | null
+  revoked_codes: string[]
+  allowed_email_domains: string[]
+  allowed_employer_domains: string[]
+  collaborators: InstitutionalCollaborator[]
+  status: InstitutionalBlockStatus
+  stripe_checkout_session_id: string | null
+  stripe_payment_intent_id: string | null
+  paid_at: string | null
+  approved_at: string | null
+  approved_by: string | null
+  refunded_at: string | null
+  rejection_reason: string | null
+  ops_ticket_id?: string | null
+  archived?: boolean
+  created_at: string
+  updated_at: string
+  pro_redemptions: InstitutionalProRedemption[]
+  employer_redemptions: InstitutionalEmployerRedemption[]
+}
+
+export const INSTITUTIONAL_PACKAGE_CATALOG: Record<
+  InstitutionalPackageKey,
+  {
+    key: InstitutionalPackageKey
+    name: string
+    amount_cents: 225000 | 445000 | 945000
+    price_formatted: string
+    pro_seats_total: number
+    emp_passes_total: number
+    summary: string
+  }
+> = {
+  campus_pilot: {
+    key: "campus_pilot",
+    name: "Campus & Chapter Pilot",
+    amount_cents: 225000,
+    price_formatted: "$2,250",
+    pro_seats_total: 50,
+    emp_passes_total: 10,
+    summary: "50 Sponsored Professional Seats (90 days) + 10 Founding Employer Passes",
+  },
+  regional_pack: {
+    key: "regional_pack",
+    name: "Regional Program Pack",
+    amount_cents: 445000,
+    price_formatted: "$4,450",
+    pro_seats_total: 100,
+    emp_passes_total: 15,
+    summary: "100 Sponsored Professional Seats (90 days) + 15 Founding Employer Passes",
+  },
+  workforce_board_pack: {
+    key: "workforce_board_pack",
+    name: "Workforce Board Pack",
+    amount_cents: 945000,
+    price_formatted: "$9,450",
+    pro_seats_total: 225,
+    emp_passes_total: 30,
+    summary: "225 Sponsored Professional Seats (90 days) + 30 Founding Employer Passes",
+  },
+}
+
+export function normalizeInstitutionalBlock(raw: any): InstitutionalBlock | null {
+  if (!raw || typeof raw !== "object" || !String(raw.block_id || "").trim()) {
+    return null
+  }
+  const pkgKey: InstitutionalPackageKey =
+    raw.package_key === "regional_pack" || raw.package_key === "workforce_board_pack"
+      ? raw.package_key
+      : "campus_pilot"
+  const pkgDef = INSTITUTIONAL_PACKAGE_CATALOG[pkgKey]
+  const cat: InstitutionalOrgCategory =
+    raw.org_category === "workforce_board" || raw.org_category === "nonprofit_veteran"
+      ? raw.org_category
+      : "higher_education"
+  const validStatuses: InstitutionalBlockStatus[] = [
+    "pending_payment",
+    "pending_review",
+    "active",
+    "paused",
+    "rejected_refunded",
+  ]
+  const status: InstitutionalBlockStatus = validStatuses.includes(raw.status)
+    ? raw.status
+    : "pending_payment"
+
+  const allowedDomains: string[] = Array.isArray(raw.allowed_email_domains)
+    ? Array.from(
+        new Set<string>(
+          raw.allowed_email_domains
+            .map((d: any) =>
+              String(d || "")
+                .trim()
+                .toLowerCase()
+                .replace(/^@+/, "")
+                .replace(/^https?:\/\//, "")
+                .replace(/^www\./, "")
+                .split("/")[0]
+            )
+            .filter((d: string) => Boolean(d && d.includes(".")))
+        )
+      )
+    : []
+
+  const allowedEmployerDomains: string[] = Array.isArray(raw.allowed_employer_domains)
+    ? Array.from(
+        new Set<string>(
+          raw.allowed_employer_domains
+            .map((d: any) =>
+              String(d || "")
+                .trim()
+                .toLowerCase()
+                .replace(/^@+/, "")
+                .replace(/^https?:\/\//, "")
+                .replace(/^www\./, "")
+                .split("/")[0]
+            )
+            .filter((d: string) => Boolean(d && d.includes(".")))
+        )
+      )
+    : []
+
+  const collaborators: InstitutionalCollaborator[] = Array.isArray(raw.collaborators)
+    ? raw.collaborators
+        .filter((c: any) => c && String(c.email || "").trim().includes("@"))
+        .map((c: any) => {
+          const email = String(c.email || "").trim().toLowerCase()
+          const addedAt = String(c.added_at || new Date(0).toISOString())
+          return {
+            collaborator_id: String(c.collaborator_id || `collab_${email.replace(/[^a-z0-9]/g, "").slice(0, 12)}`).trim(),
+            email,
+            name: String(c.name || email.split("@")[0] || "Coordinator").trim(),
+            role: "coordinator" as const,
+            status: c.status === "removed" ? "removed" : "active",
+            added_by_email: String(c.added_by_email || "").trim().toLowerCase(),
+            added_at: addedAt,
+            updated_at: String(c.updated_at || addedAt),
+          }
+        })
+    : []
+
+  const proRedemptions: InstitutionalProRedemption[] = Array.isArray(raw.pro_redemptions)
+    ? raw.pro_redemptions
+        .filter((r: any) => r && (String(r.user_id || "").trim() || String(r.redemption_id || "").trim()))
+        .map((r: any) => {
+          const uid = String(r.user_id || "").trim()
+          const redeemedAt = String(r.redeemed_at || new Date(0).toISOString())
+          const expiresAt = String(r.expires_at || r.sponsored_until || new Date(0).toISOString())
+          const verified = Boolean(r.id_verified ?? r.identity_verified)
+          const statusVal: "active" | "revoked" | "expired" =
+            r.status === "revoked" || r.status === "expired" ? r.status : "active"
+          return {
+            redemption_id: String(r.redemption_id || `pro_${uid}`).trim(),
+            user_id: uid,
+            email: String(r.email || "").trim().toLowerCase(),
+            display_name: r.display_name ? String(r.display_name).trim() : undefined,
+            redeemed_at: redeemedAt,
+            expires_at: expiresAt,
+            sponsored_until: expiresAt,
+            status: statusVal,
+            id_verified: verified,
+            identity_verified: verified,
+            id_check_consumed: Boolean(r.id_check_consumed ?? verified),
+            revoked_at: r.revoked_at ? String(r.revoked_at) : null,
+            revoked_reason: r.revoked_reason ? String(r.revoked_reason).trim() : null,
+            updated_at: String(r.updated_at || r.revoked_at || redeemedAt),
+          }
+        })
+    : []
+
+  const empRedemptions: InstitutionalEmployerRedemption[] = Array.isArray(raw.employer_redemptions)
+    ? raw.employer_redemptions
+        .filter((r: any) => r && (String(r.org_id || "").trim() || String(r.user_id || r.redeemed_by_user_id || "").trim() || String(r.redemption_id || "").trim()))
+        .map((r: any) => {
+          const orgId = r.org_id ? String(r.org_id).trim() : null
+          const uid = String(r.user_id || r.redeemed_by_user_id || "").trim()
+          const redeemedAt = String(r.redeemed_at || new Date(0).toISOString())
+          const statusVal: "active" | "revoked" = r.status === "revoked" ? "revoked" : "active"
+          return {
+            redemption_id: String(r.redemption_id || `emp_${orgId || uid}`).trim(),
+            user_id: uid,
+            redeemed_by_user_id: uid,
+            org_id: orgId,
+            org_name: String(r.org_name || "").trim(),
+            official_domain: String(r.official_domain || "").trim().toLowerCase(),
+            contact_email: String(r.contact_email || "").trim().toLowerCase(),
+            redeemed_at: redeemedAt,
+            status: statusVal,
+            role_published: Boolean(r.role_published),
+            id_checks_consumed: Math.max(0, Math.floor(Number(r.id_checks_consumed) || 0)),
+            revoked_at: r.revoked_at ? String(r.revoked_at) : null,
+            revoked_reason: r.revoked_reason ? String(r.revoked_reason).trim() : null,
+            updated_at: String(r.updated_at || r.revoked_at || redeemedAt),
+          }
+        })
+    : []
+
+  const revokedCodes: string[] = Array.isArray(raw.revoked_codes)
+    ? Array.from(
+        new Set<string>(
+          raw.revoked_codes
+            .map((c: any) => String(c || "").trim().toUpperCase())
+            .filter(Boolean)
+        )
+      )
+    : []
+
+  const createdAt = String(raw.created_at || new Date(0).toISOString())
+  const updatedAt = String(raw.updated_at || createdAt)
+  const entityIdType: InstitutionalEntityIdType =
+    raw.entity_identifier_type === "ipeds" || raw.entity_identifier_type === "gov_agency_id"
+      ? raw.entity_identifier_type
+      : "ein"
+  const normContactEmail = String(raw.contact_email || "").trim().toLowerCase()
+  const normOfficialDomain = String(raw.official_domain || "").trim().toLowerCase()
+  const fallbackEmailDomain = normContactEmail.includes("@")
+    ? normContactEmail.split("@")[1]?.trim() || ""
+    : ""
+
+  return {
+    block_id: String(raw.block_id).trim(),
+    org_name: String(raw.org_name || "").trim(),
+    org_category: cat,
+    official_domain: normOfficialDomain,
+    website_url: String(raw.website_url || "").trim(),
+    contact_name: String(raw.contact_name || "").trim(),
+    contact_title: String(raw.contact_title || "").trim(),
+    contact_email: normContactEmail,
+    user_id: String(raw.user_id || "").trim(),
+    no_fee_attestation: Boolean(raw.no_fee_attestation),
+    entity_identifier: String(raw.entity_identifier || "").trim(),
+    entity_identifier_type: entityIdType,
+    department_or_program: String(raw.department_or_program || "").trim(),
+    street_address: String(raw.street_address || "").trim(),
+    address_line2: String(raw.address_line2 || "").trim(),
+    city: String(raw.city || "").trim(),
+    state: String(raw.state || "").trim().toUpperCase().slice(0, 2),
+    zip_code: String(raw.zip_code || "").replace(/\D/g, "").slice(0, 5),
+    city_state: String(
+      raw.city_state ||
+        (raw.city && raw.state
+          ? `${String(raw.city).trim()}, ${String(raw.state).trim().toUpperCase()}${raw.zip_code ? ` ${String(raw.zip_code).replace(/\D/g, "").slice(0, 5)}` : ""}`
+          : "")
+    ).trim(),
+    contact_phone: String(raw.contact_phone || "").trim(),
+    verification_url: String(raw.verification_url || "").trim(),
+    program_use_summary: String(raw.program_use_summary || "").trim(),
+    email_domain: String(raw.email_domain || fallbackEmailDomain).trim().toLowerCase(),
+    domain_matches_website: Boolean(raw.domain_matches_website),
+    is_public_institutional_tld: Boolean(raw.is_public_institutional_tld),
+    dns_mx_valid: Boolean(raw.dns_mx_valid),
+    verification_notes: String(raw.verification_notes || "").trim(),
+    package_key: pkgKey,
+    amount_cents: pkgDef.amount_cents,
+    pro_seats_total:
+      Number.isFinite(Number(raw.pro_seats_total)) && Number(raw.pro_seats_total) > 0
+        ? Math.floor(Number(raw.pro_seats_total))
+        : pkgDef.pro_seats_total,
+    emp_passes_total:
+      Number.isFinite(Number(raw.emp_passes_total)) && Number(raw.emp_passes_total) > 0
+        ? Math.floor(Number(raw.emp_passes_total))
+        : pkgDef.emp_passes_total,
+    pro_code: String(raw.pro_code || "").trim().toUpperCase(),
+    emp_code: String(raw.emp_code || "").trim().toUpperCase(),
+    pro_code_paused: Boolean(raw.pro_code_paused),
+    emp_code_paused: Boolean(raw.emp_code_paused),
+    pro_code_rotated_at: raw.pro_code_rotated_at ? String(raw.pro_code_rotated_at) : null,
+    emp_code_rotated_at: raw.emp_code_rotated_at ? String(raw.emp_code_rotated_at) : null,
+    revoked_codes: revokedCodes,
+    allowed_email_domains: allowedDomains,
+    allowed_employer_domains: allowedEmployerDomains,
+    collaborators,
+    status,
+    stripe_checkout_session_id: raw.stripe_checkout_session_id
+      ? String(raw.stripe_checkout_session_id).trim()
+      : null,
+    stripe_payment_intent_id: raw.stripe_payment_intent_id
+      ? String(raw.stripe_payment_intent_id).trim()
+      : null,
+    paid_at: raw.paid_at ? String(raw.paid_at) : null,
+    approved_at: raw.approved_at ? String(raw.approved_at) : null,
+    approved_by: raw.approved_by ? String(raw.approved_by).trim() : null,
+    refunded_at: raw.refunded_at ? String(raw.refunded_at) : null,
+    rejection_reason: raw.rejection_reason ? String(raw.rejection_reason).trim() : null,
+    ops_ticket_id: raw.ops_ticket_id ? String(raw.ops_ticket_id).trim() : null,
+    archived: Boolean(raw.archived),
+    created_at: createdAt,
+    updated_at: updatedAt,
+    pro_redemptions: proRedemptions,
+    employer_redemptions: empRedemptions,
+  }
+}
+
+export function mergeInstitutionalBlocks(
+  listA?: any[] | null,
+  listB?: any[] | null
+): InstitutionalBlock[] {
+  const byId = new Map<string, InstitutionalBlock>()
+
+  const upsert = (raw: any) => {
+    const next = normalizeInstitutionalBlock(raw)
+    if (!next) return
+    const prev = byId.get(next.block_id)
+    if (!prev) {
+      byId.set(next.block_id, next)
+      return
+    }
+
+    const prevTs = new Date(prev.updated_at || prev.created_at || 0).getTime()
+    const nextTs = new Date(next.updated_at || next.created_at || 0).getTime()
+    const newer = nextTs >= prevTs ? next : prev
+    const older = nextTs >= prevTs ? prev : next
+
+    // Union-merge pro_redemptions by redemption_id/user_id (newer updated_at wins so revoked never reverts)
+    const proMap = new Map<string, InstitutionalProRedemption>()
+    for (const r of [...prev.pro_redemptions, ...next.pro_redemptions]) {
+      const key = r.redemption_id || r.user_id
+      const existing = proMap.get(key)
+      if (!existing) {
+        proMap.set(key, { ...r })
+      } else {
+        const exUpd = new Date(existing.updated_at || existing.redeemed_at || 0).getTime()
+        const curUpd = new Date(r.updated_at || r.redeemed_at || 0).getTime()
+        const win = curUpd >= exUpd ? r : existing
+        const lose = curUpd >= exUpd ? existing : r
+        const verified = Boolean(existing.id_verified || r.id_verified || existing.identity_verified || r.identity_verified)
+        const consumed = Boolean(existing.id_check_consumed || r.id_check_consumed)
+        const maxExpires =
+          new Date(win.expires_at || 0).getTime() >= new Date(lose.expires_at || 0).getTime()
+            ? win.expires_at
+            : lose.expires_at
+        proMap.set(key, {
+          ...lose,
+          ...win,
+          email: win.email || lose.email,
+          display_name: win.display_name || lose.display_name,
+          expires_at: maxExpires,
+          sponsored_until: maxExpires,
+          id_verified: verified,
+          identity_verified: verified,
+          id_check_consumed: consumed,
+        })
+      }
+    }
+
+    // Union-merge employer_redemptions by redemption_id/org_id (newer updated_at wins so revoked never reverts)
+    const empMap = new Map<string, InstitutionalEmployerRedemption>()
+    for (const r of [...prev.employer_redemptions, ...next.employer_redemptions]) {
+      const key = r.redemption_id || r.org_id || r.user_id
+      const existing = empMap.get(key)
+      if (!existing) {
+        empMap.set(key, { ...r })
+      } else {
+        const exUpd = new Date(existing.updated_at || existing.redeemed_at || 0).getTime()
+        const curUpd = new Date(r.updated_at || r.redeemed_at || 0).getTime()
+        const win = curUpd >= exUpd ? r : existing
+        const lose = curUpd >= exUpd ? existing : r
+        empMap.set(key, {
+          ...lose,
+          ...win,
+          org_id: win.org_id || lose.org_id,
+          org_name: win.org_name || lose.org_name,
+          official_domain: win.official_domain || lose.official_domain,
+          contact_email: win.contact_email || lose.contact_email,
+          role_published: Boolean(existing.role_published || r.role_published),
+          id_checks_consumed: Math.max(existing.id_checks_consumed || 0, r.id_checks_consumed || 0),
+        })
+      }
+    }
+
+    const mergedRevokedCodes = Array.from(
+      new Set<string>([...older.revoked_codes, ...newer.revoked_codes])
+    )
+
+    // Union-merge collaborators by lowercase email (newer updated_at wins so removed never reverts)
+    const collabMap = new Map<string, InstitutionalCollaborator>()
+    for (const c of [...prev.collaborators, ...next.collaborators]) {
+      const key = c.email.toLowerCase().trim()
+      const existing = collabMap.get(key)
+      if (!existing) {
+        collabMap.set(key, { ...c })
+      } else {
+        const exUpd = new Date(existing.updated_at || existing.added_at || 0).getTime()
+        const curUpd = new Date(c.updated_at || c.added_at || 0).getTime()
+        collabMap.set(key, curUpd >= exUpd ? { ...existing, ...c } : { ...c, ...existing })
+      }
+    }
+
+    byId.set(next.block_id, {
+      ...older,
+      ...newer,
+      stripe_checkout_session_id:
+        newer.stripe_checkout_session_id || older.stripe_checkout_session_id || null,
+      stripe_payment_intent_id:
+        newer.stripe_payment_intent_id || older.stripe_payment_intent_id || null,
+      paid_at: newer.paid_at || older.paid_at || null,
+      ops_ticket_id: newer.ops_ticket_id || older.ops_ticket_id || null,
+      pro_code: newer.pro_code || older.pro_code,
+      emp_code: newer.emp_code || older.emp_code,
+      revoked_codes: mergedRevokedCodes,
+      collaborators: Array.from(collabMap.values()).sort(
+        (a, b) => new Date(b.added_at || 0).getTime() - new Date(a.added_at || 0).getTime()
+      ),
+      pro_redemptions: Array.from(proMap.values()).sort(
+        (a, b) => new Date(b.redeemed_at || 0).getTime() - new Date(a.redeemed_at || 0).getTime()
+      ),
+      employer_redemptions: Array.from(empMap.values()).sort(
+        (a, b) => new Date(b.redeemed_at || 0).getTime() - new Date(a.redeemed_at || 0).getTime()
+      ),
+    })
+  }
+
+  for (const b of listA || []) upsert(b)
+  for (const b of listB || []) upsert(b)
+
+  return Array.from(byId.values()).sort(
+    (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+  )
+}
+
+export interface QaBypassAccount {
+  email: string
+  active: boolean
+  skip_login_otp: boolean
+  skip_institutional_payment: boolean
+  updated_at: string
+}
+
+export function normalizeQaBypassAccount(raw: any): QaBypassAccount | null {
+  const email = String(raw?.email || "").trim().toLowerCase()
+  if (!email || !email.includes("@")) return null
+  return {
+    email,
+    active: typeof raw?.active === "boolean" ? raw.active : true,
+    skip_login_otp:
+      typeof raw?.skip_login_otp === "boolean" ? raw.skip_login_otp : true,
+    skip_institutional_payment:
+      typeof raw?.skip_institutional_payment === "boolean"
+        ? raw.skip_institutional_payment
+        : true,
+    updated_at: String(raw?.updated_at || new Date(0).toISOString()),
+  }
+}
+
+export function mergeQaBypassAccounts(
+  listA?: any[] | null,
+  listB?: any[] | null
+): QaBypassAccount[] {
+  const byEmail = new Map<string, QaBypassAccount>()
+  const upsert = (raw: any) => {
+    const next = normalizeQaBypassAccount(raw)
+    if (!next) return
+    const prev = byEmail.get(next.email)
+    if (!prev) {
+      byEmail.set(next.email, next)
+      return
+    }
+    const prevTs = new Date(prev.updated_at || 0).getTime()
+    const nextTs = new Date(next.updated_at || 0).getTime()
+    byEmail.set(next.email, nextTs >= prevTs ? next : prev)
+  }
+  for (const item of listA || []) upsert(item)
+  for (const item of listB || []) upsert(item)
+  return Array.from(byEmail.values()).sort(
+    (a, b) => new Date(b.updated_at || 0).getTime() - new Date(a.updated_at || 0).getTime()
+  )
+}
+
+function canonicalizeEmailForPlusAlias(email: string): string {
+  const clean = String(email || "").trim().toLowerCase()
+  const atIdx = clean.indexOf("@")
+  if (atIdx <= 0) return clean
+  const local = clean.slice(0, atIdx)
+  const domain = clean.slice(atIdx + 1)
+  const plusIdx = local.indexOf("+")
+  const baseLocal = plusIdx >= 0 ? local.slice(0, plusIdx) : local
+  return `${baseLocal}@${domain}`
+}
+
+export async function resolveQaBypassForEmail(rawEmail?: string | null): Promise<{
+  matched: boolean
+  skipLoginOtp: boolean
+  skipInstitutionalPayment: boolean
+  source: "env" | "vault" | null
+}> {
+  const clean = String(rawEmail || "").trim().toLowerCase()
+  if (!clean || !clean.includes("@")) {
+    return { matched: false, skipLoginOtp: false, skipInstitutionalPayment: false, source: null }
+  }
+  const canonicalTarget = canonicalizeEmailForPlusAlias(clean)
+
+  // 1. Optional server env fallback SS_QA_BYPASS_EMAILS (comma-separated)
+  const envList = cleanEnv(process.env.SS_QA_BYPASS_EMAILS)
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+  for (const envEmail of envList) {
+    if (envEmail === clean || canonicalizeEmailForPlusAlias(envEmail) === canonicalTarget) {
+      return {
+        matched: true,
+        skipLoginOtp: true,
+        skipInstitutionalPayment: true,
+        source: "env",
+      }
+    }
+  }
+
+  // 2. Ops Vault allowlist (qa_bypass_accounts)
+  const client = getOpsServiceClient()
+  if (!client) {
+    return { matched: false, skipLoginOtp: false, skipInstitutionalPayment: false, source: null }
+  }
+  try {
+    const vault = await loadMergedOpsVault(client)
+    const accounts = mergeQaBypassAccounts(
+      vault.qa_bypass_accounts,
+      vault.monitor_meta?.qa_bypass_accounts
+    )
+    const hit = accounts.find(
+      (a) =>
+        a.active &&
+        (a.email === clean || canonicalizeEmailForPlusAlias(a.email) === canonicalTarget)
+    )
+    if (hit) {
+      return {
+        matched: true,
+        skipLoginOtp: Boolean(hit.skip_login_otp),
+        skipInstitutionalPayment: Boolean(hit.skip_institutional_payment),
+        source: "vault",
+      }
+    }
+  } catch {}
+
+  return { matched: false, skipLoginOtp: false, skipInstitutionalPayment: false, source: null }
+}
+
 export function normalizeFoundingEmployerOffer(
   raw?: Partial<FoundingEmployerOfferConfig> | null
 ): FoundingEmployerOfferConfig {
@@ -251,10 +894,14 @@ export async function loadMergedOpsVault(
   const vault: {
     work_items: any[]
     behavioral_flags: any[]
+    institutional_blocks: InstitutionalBlock[]
+    qa_bypass_accounts: QaBypassAccount[]
     monitor_meta: Record<string, any>
   } = {
     work_items: [],
     behavioral_flags: [],
+    institutional_blocks: [],
+    qa_bypass_accounts: [],
     monitor_meta: {},
   }
 
@@ -304,13 +951,48 @@ export async function loadMergedOpsVault(
             mergedMeta.founding_employer_offer,
             parsed.monitor_meta.founding_employer_offer
           )
+          const mergedInstitutionalBlocks = mergeInstitutionalBlocks(
+            mergedMeta.institutional_blocks,
+            mergeInstitutionalBlocks(
+              parsed.institutional_blocks,
+              parsed.monitor_meta.institutional_blocks
+            )
+          )
+          const mergedQaBypass = mergeQaBypassAccounts(
+            mergedMeta.qa_bypass_accounts,
+            mergeQaBypassAccounts(
+              parsed.qa_bypass_accounts,
+              parsed.monitor_meta.qa_bypass_accounts
+            )
+          )
           mergedMeta = {
             ...mergedMeta,
             ...parsed.monitor_meta,
             ...(bestHb ? { last_gmail_heartbeat_at: bestHb } : {}),
             ...(bestHm ? { last_health_matrix_at: bestHm } : {}),
             founding_employer_offer: mergedOffer,
+            institutional_blocks: mergedInstitutionalBlocks,
+            qa_bypass_accounts: mergedQaBypass,
           }
+          } else {
+            if (Array.isArray(parsed?.institutional_blocks)) {
+              mergedMeta = {
+                ...mergedMeta,
+                institutional_blocks: mergeInstitutionalBlocks(
+                  mergedMeta.institutional_blocks,
+                  parsed.institutional_blocks
+                ),
+              }
+            }
+            if (Array.isArray(parsed?.qa_bypass_accounts)) {
+              mergedMeta = {
+                ...mergedMeta,
+                qa_bypass_accounts: mergeQaBypassAccounts(
+                  mergedMeta.qa_bypass_accounts,
+                  parsed.qa_bypass_accounts
+                ),
+              }
+            }
           }
         } catch {}
       }
@@ -367,12 +1049,24 @@ export async function loadMergedOpsVault(
       (a, b) =>
         new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
     )
+    const normalizedInstitutionalBlocks = mergeInstitutionalBlocks(
+      mergedMeta?.institutional_blocks,
+      null
+    )
+    const normalizedQaBypass = mergeQaBypassAccounts(
+      mergedMeta?.qa_bypass_accounts,
+      null
+    )
+    vault.institutional_blocks = normalizedInstitutionalBlocks
+    vault.qa_bypass_accounts = normalizedQaBypass
     vault.monitor_meta = {
       ...mergedMeta,
       founding_employer_offer: mergeFoundingEmployerOffer(
         mergedMeta?.founding_employer_offer,
         null
       ),
+      institutional_blocks: normalizedInstitutionalBlocks,
+      qa_bypass_accounts: normalizedQaBypass,
     }
   } catch {}
 
@@ -381,7 +1075,13 @@ export async function loadMergedOpsVault(
 
 export async function saveMergedOpsVault(
   client: NonNullable<ReturnType<typeof getOpsServiceClient>>,
-  vault: { work_items: any[]; behavioral_flags: any[]; monitor_meta?: Record<string, any> }
+  vault: {
+    work_items: any[]
+    behavioral_flags: any[]
+    institutional_blocks?: InstitutionalBlock[]
+    qa_bypass_accounts?: QaBypassAccount[]
+    monitor_meta?: Record<string, any>
+  }
 ) {
   try {
     const { data: currentData } = await client.storage.from(OPS_BUCKET).download(OPS_VAULT_PATH)
@@ -425,6 +1125,28 @@ export async function saveMergedOpsVault(
         const prevHm = String(remoteMeta.last_health_matrix_at || "")
         const nextHm = String(localMeta.last_health_matrix_at || "")
         const bestHm = prevHm > nextHm ? prevHm : nextHm
+        const mergedBlocks = mergeInstitutionalBlocks(
+          mergeInstitutionalBlocks(
+            currentParsed.institutional_blocks,
+            remoteMeta.institutional_blocks
+          ),
+          mergeInstitutionalBlocks(
+            vault.institutional_blocks,
+            localMeta.institutional_blocks
+          )
+        )
+        const mergedQaBypass = mergeQaBypassAccounts(
+          mergeQaBypassAccounts(
+            currentParsed.qa_bypass_accounts,
+            remoteMeta.qa_bypass_accounts
+          ),
+          mergeQaBypassAccounts(
+            vault.qa_bypass_accounts,
+            localMeta.qa_bypass_accounts
+          )
+        )
+        vault.institutional_blocks = mergedBlocks
+        vault.qa_bypass_accounts = mergedQaBypass
         vault.monitor_meta = {
           ...remoteMeta,
           ...localMeta,
@@ -434,10 +1156,29 @@ export async function saveMergedOpsVault(
             remoteMeta.founding_employer_offer,
             localMeta.founding_employer_offer
           ),
+          institutional_blocks: mergedBlocks,
+          qa_bypass_accounts: mergedQaBypass,
         }
       }
     }
   } catch {}
+  {
+    const syncedBlocks = mergeInstitutionalBlocks(
+      vault.institutional_blocks,
+      vault.monitor_meta?.institutional_blocks
+    )
+    const syncedQaBypass = mergeQaBypassAccounts(
+      vault.qa_bypass_accounts,
+      vault.monitor_meta?.qa_bypass_accounts
+    )
+    vault.institutional_blocks = syncedBlocks
+    vault.qa_bypass_accounts = syncedQaBypass
+    vault.monitor_meta = {
+      ...(vault.monitor_meta || {}),
+      institutional_blocks: syncedBlocks,
+      qa_bypass_accounts: syncedQaBypass,
+    }
+  }
   if (vault.monitor_meta) {
     delete vault.monitor_meta.vault_reset_epoch
   }

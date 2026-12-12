@@ -90,3 +90,25 @@ export function sanitizeBridgeReturnPath(rawPath?: unknown): string | null {
     return null
   }
 }
+
+export function sanitizePartnerReturnPath(rawPath?: unknown): string | null {
+  const internal = sanitizeInternalReturnPath(rawPath)
+  if (!internal) return null
+  try {
+    const parsed = new URL(internal, CANONICAL_PROD_ORIGIN)
+    if (parsed.origin !== CANONICAL_PROD_ORIGIN) return null
+    if (parsed.pathname !== '/partners/enroll' && parsed.pathname !== '/dashboard/partner') {
+      return null
+    }
+    const safeParams = new URLSearchParams()
+    parsed.searchParams.forEach((val, key) => {
+      if (['tier', 'cancelled'].includes(key)) {
+        safeParams.set(key, val.slice(0, 40))
+      }
+    })
+    const qs = safeParams.toString()
+    return qs ? `${parsed.pathname}?${qs}` : parsed.pathname
+  } catch {
+    return null
+  }
+}

@@ -15,6 +15,7 @@ import type {
   ProtectedRolePassId,
   RolePassInventory,
 } from '@/lib/sponsored-verification'
+import InstitutionalCodeRedeemCard from '@/components/InstitutionalCodeRedeemCard'
 
 export default function EmployerBillingPage() {
   const router = useRouter()
@@ -506,6 +507,15 @@ export default function EmployerBillingPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {activeTier === 'free' && !isFoundingLaunch && (
+        <InstitutionalCodeRedeemCard
+          mode="emp"
+          onRedeemed={() => {
+            window.location.reload()
+          }}
+        />
       )}
 
       {/* Feedback Banner */}

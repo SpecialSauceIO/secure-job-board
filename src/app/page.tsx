@@ -1305,6 +1305,51 @@ export default function LandingPage() {
             </Link>
           </div>
 
+          {/* Balanced 3-Sided Ecosystem Band: Workforce & Education Partners */}
+          <div className="mt-8 p-6 sm:p-8 rounded-2xl bg-[#0b1220] border border-slate-800 shadow-lg space-y-5">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+              <div className="space-y-2 max-w-2xl">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
+                  Workforce &amp; Education Partners • 3-Sided Secured Ecosystem
+                </span>
+                <h3 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+                  Sponsor Verified Direct-Hire Access for Colleges, Workforce Boards &amp; Veteran Programs
+                </h3>
+                <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                  Stand up both sides of a verified regional hiring loop in one micro-purchase block—funding <strong className="text-white">50 to 225</strong> 90-day Sponsored Professional Seats (<strong className="text-white">$0 personal card required</strong>; automatic step-down to $0/mo Explorer on Day 91) alongside <strong className="text-white">10 to 30</strong> Sponsored Founding Employer Passes for vetted regional employers, with FERPA &amp; WIOA aggregate-only reporting.
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 shrink-0">
+                <Link
+                  href="/partners"
+                  className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 border border-slate-700 hover:border-sky-400 text-sky-300 hover:text-white text-sm font-extrabold text-center transition-colors"
+                >
+                  Explore Partner Packages →
+                </Link>
+                <Link
+                  href="/partners/enroll"
+                  className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold text-center shadow-sm transition-colors"
+                >
+                  Enroll Your Institution →
+                </Link>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-slate-800 text-xs">
+              <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5">
+                <div className="font-extrabold text-sky-300">Campus &amp; Chapter Pilot — $2,250</div>
+                <div className="text-slate-400 mt-0.5">50 Pro Seats (90 days) + 10 Founding Employer Passes</div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5">
+                <div className="font-extrabold text-sky-300">Regional Program Pack — $4,450</div>
+                <div className="text-slate-400 mt-0.5">100 Pro Seats (90 days) + 15 Founding Employer Passes</div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5">
+                <div className="font-extrabold text-emerald-300">Workforce Board Pack — $9,450</div>
+                <div className="text-slate-400 mt-0.5">225 Pro Seats (90 days) + 30 Passes (under $10k threshold)</div>
+              </div>
+            </div>
+          </div>
+
           {/* Final Bottom Conversion Band */}
           <div className="mt-8 p-6 sm:p-10 rounded-2xl bg-[#0b1220] border border-slate-800 shadow-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="space-y-2 max-w-2xl">

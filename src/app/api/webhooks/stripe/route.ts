@@ -4,6 +4,10 @@ import { createClient } from '@supabase/supabase-js'
 import { recordHandshakeTelemetry, raiseSecurityAlertAndFlag } from '@/lib/security-telemetry'
 import { fulfillPaidEmployerVerificationPass } from '@/lib/founding-offer-fulfillment'
 import {
+  markInstitutionalBlockPaidForReview,
+  markInstitutionalProIdentityVerified,
+} from '@/lib/institutional-blocks'
+import {
   INITIAL_INCLUDED_ROLE_PASS_BY_TIER,
   PROTECTED_ROLE_PASSES,
   ProtectedRolePassId,
@@ -202,6 +206,46 @@ export async function POST(req: Request) {
     ) {
       return NextResponse.json({ received: true, ignored: 'unpaid_session' })
     }
+    const checkoutKind = String(session.metadata?.checkout_kind || '').trim()
+    if (checkoutKind === 'institutional_block') {
+      const blockId = String(session.metadata?.block_id || session.client_reference_id || '').trim()
+      const paymentIntentId =
+        typeof session.payment_intent === 'string'
+          ? session.payment_intent
+          : (session.payment_intent as any)?.id || null
+      const customerEmail = session.customer_details?.email || session.customer_email || ''
+      if (blockId) {
+        const instRes = await markInstitutionalBlockPaidForReview({
+          blockId,
+          stripeCheckoutSessionId: session.id,
+          stripePaymentIntentId: paymentIntentId,
+          customerEmail,
+        })
+        const amountFormatted = `$${((session.amount_total || 0) / 100).toFixed(2)} ${(session.currency || 'usd').toUpperCase()}`
+        await sendRealtimeOpsAlert({
+          subject: `🏛️ [INSTITUTIONAL BLOCK PAID — REVIEW REQUIRED] ${instRes.block?.org_name || blockId} (${amountFormatted})`,
+          badge: 'Institutional Partner Gate',
+          headline: 'Paid Institutional Partner Block Ready for Ops Verification',
+          details: [
+            { label: 'Block ID', value: blockId },
+            { label: 'Organization', value: instRes.block?.org_name || session.metadata?.org_name || 'N/A' },
+            { label: 'Package Tier', value: String(session.metadata?.package_key || instRes.block?.package_key || 'N/A') },
+            { label: 'Amount Paid', value: amountFormatted },
+            { label: 'Contact Email', value: instRes.block?.contact_email || customerEmail || 'N/A' },
+            { label: 'Stripe PaymentIntent', value: paymentIntentId || 'N/A' },
+            { label: 'Ops Review Ticket', value: instRes.createdTicketId || instRes.block?.ops_ticket_id || 'Queued' },
+          ],
+        })
+      }
+      await recordHandshakeTelemetry({
+        handshakeId: 'stripe_webhook_receiver',
+        label: `Stripe Webhook (${event.type} · institutional_block)`,
+        platformArea: 'Billing, Subscriptions & Credits',
+        ok: true,
+      })
+      return NextResponse.json({ received: true, checkout_kind: 'institutional_block' })
+    }
+
     const audience = session.metadata?.audience || ''
     const tierId = (session.metadata?.tierId || '').toLowerCase()
     const packId = (session.metadata?.packId || '').toLowerCase()
@@ -705,6 +749,9 @@ export async function POST(req: Request) {
       if (error) {
         console.error('Database Update Error (Profile Identity):', error)
       } else {
+        if (!isEmployerRole) {
+          await markInstitutionalProIdentityVerified(userId)
+        }
         console.log(`Professional ${userId} successfully verified!`)
         const verifiedUser = await resolveUserSummary(userId, (session as any)?.provided_details?.email)
         const roleLabel = isEmployerRole ? 'Employer' : 'Professional'

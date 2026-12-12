@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import DashboardNav from '@/components/DashboardNav'
 import { getActiveSystemStatusBanner } from '@/lib/ops-bridge'
+import { getInstitutionalBlocksForUser } from '@/lib/institutional-blocks'
 import {
   resolveCandidateTierInfo,
   resolveEmployerTierInfo,
@@ -72,6 +73,15 @@ export default async function DashboardLayout({
     (profile?.role as 'candidate' | 'employer' | null) || null
   let tierLabel = ''
   const statusBannerPromise = getActiveSystemStatusBanner(role)
+  const partnerBlocks = await getInstitutionalBlocksForUser({
+    userId: user.id,
+    userEmail: user.email,
+  }).catch(() => [])
+  const hasPartnerBlocks = partnerBlocks.length > 0
+  const isPartnerOnly = hasPartnerBlocks && role !== 'employer' && role !== 'candidate'
+  if (isPartnerOnly) {
+    tierLabel = `Institutional Partner · ${partnerBlocks.length} ${partnerBlocks.length === 1 ? 'Seat Block' : 'Seat Blocks'}`
+  }
 
   if (role === 'employer') {
 
@@ -87,7 +97,7 @@ export default async function DashboardLayout({
 
     const tInfo = await resolveEmployerTierInfo(orgData)
     const isEmpVerified = Boolean(((profile as any)?.identity_verified === true || (profile as any)?.is_verified === true) && ((orgData as any)?.verification_status === 'verified' || (orgData as any)?.domain_verified || tInfo.isFoundingLaunch || tInfo.tier !== 'free'))
-      if (isEmpVerified === false) {
+      if (isEmpVerified === false && !hasPartnerBlocks) {
         redirect('/onboarding')
       }
     const shortTierMap = {
@@ -123,7 +133,7 @@ export default async function DashboardLayout({
   } else if (role === 'candidate') {
     const cInfo = await resolveCandidateTierInfo(user.id)
     const isCandVerified = Boolean((profile as any)?.identity_verified === true || (profile as any)?.is_verified === true)
-      if (isCandVerified === false) {
+      if (isCandVerified === false && !hasPartnerBlocks) {
         redirect('/onboarding')
       }
     tierLabel = cInfo.tier === "prestige" || cInfo.tier === "pro" ? "Prestige · Unlimited Protected Applications" : cInfo.tier === "professional" || cInfo.tier === "trial" ? `Professional · ${cInfo.freeAppsRemaining} of 15 Protected Applications` : cInfo.tier === "explorer" ? "Explorer ($0/mo) · 0 Monthly Applications · Verified Vault" : "Inactive · Activate Membership"
@@ -138,6 +148,8 @@ export default async function DashboardLayout({
         role={role}
         userEmail={user.email || ''}
         tierLabel={tierLabel}
+        hasPartnerBlocks={hasPartnerBlocks}
+        isPartnerOnly={isPartnerOnly}
         initialStatusBanner={initialStatusBanner}
         signOutAction={signOut}
       />
@@ -146,9 +158,9 @@ export default async function DashboardLayout({
       <main className="flex-1 px-4 py-6 sm:p-6 md:p-8">{children}</main>
 
       {/* Subtle Dashboard Footer */}
-      <footer className="border-t border-slate-300 bg-white py-5 px-4 sm:px-8 mt-auto [overflow-anchor:none]">
-          <div className="max-w-[1440px] mx-auto flex flex-col xl:grid xl:grid-cols-3 items-center gap-4 text-xs font-medium text-slate-500">
-            <div className="text-xs font-medium text-slate-500 text-center xl:text-left xl:justify-self-start leading-tight space-y-1">
+      <footer className="border-t border-slate-300 bg-white py-5 px-6 sm:px-8 mt-auto w-full [overflow-anchor:none]">
+          <div className="max-w-7xl w-full mx-auto flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 text-xs font-medium text-slate-500">
+            <div className="w-full xl:w-auto text-xs font-medium text-slate-500 text-left leading-tight space-y-1 shrink-0">
               <p className="whitespace-nowrap">5900 Balcones Dr #34619</p>
               <p className="whitespace-nowrap">Austin, TX 78731</p>
               <p className="whitespace-nowrap">
@@ -160,7 +172,7 @@ export default async function DashboardLayout({
                 </a>
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center xl:justify-self-center gap-x-5 gap-y-2 text-center">
+            <div className="min-w-0 flex flex-wrap items-center justify-start xl:justify-center gap-x-5 gap-y-2 text-left xl:text-center">
               <Link
                 href="/dashboard/support"
                 className="text-xs font-bold text-[#0077D4] dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 transition-colors whitespace-nowrap"
@@ -186,7 +198,7 @@ export default async function DashboardLayout({
                 Privacy Policy
               </Link>
             </div>
-            <p className="text-xs font-medium text-slate-500 text-center xl:text-right xl:justify-self-end whitespace-nowrap">
+            <p className="w-full xl:w-auto text-xs font-medium text-slate-500 text-left xl:text-right whitespace-nowrap shrink-0">
               © {new Date().getFullYear()} Special Sauce Solutions LLC. All rights reserved.
             </p>
           </div>

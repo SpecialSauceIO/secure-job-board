@@ -12,9 +12,13 @@ import { BRIDGE_RETURN_STORAGE_KEY, sanitizeBridgeReturnPath } from '@/lib/trust
 import Link from 'next/link'
 import { PublicHeader } from '@/components/PublicHeader'
 import { PublicFooter } from '@/components/PublicFooter'
-export default function ProfessionalSignupPage({ searchParams }: { searchParams: Promise<{ message?: string; plan?: string; step?: string; next?: string }> }) {
+export default function ProfessionalSignupPage({ searchParams }: { searchParams: Promise<{ message?: string; plan?: string; step?: string; next?: string; code?: string }> }) {
   const resolvedParams = use(searchParams)
   const selectedPlan = resolvedParams.plan === 'professional' || resolvedParams.plan === 'prestige' ? resolvedParams.plan : 'explorer'
+  const rawCode = (resolvedParams.code || '').trim().toUpperCase()
+  const partnerCode = rawCode.startsWith('SS-PRO-') || rawCode.startsWith('SS-EMP-') ? rawCode : ''
+  const rawNextStr = typeof resolvedParams.next === 'string' ? resolvedParams.next.trim() : ''
+  const partnerEnrollNext = rawNextStr.startsWith('/partners/enroll') || rawNextStr.startsWith('/dashboard/partner') ? rawNextStr : ''
   const urlNextPath = sanitizeBridgeReturnPath(resolvedParams.next) || ''
   const [bridgeNextPath, setBridgeNextPath] = useState<string>(urlNextPath)
   const effectiveBridgeNext = urlNextPath || bridgeNextPath
@@ -56,13 +60,17 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
         }
       }
 
+      if (partnerCode && typeof window !== 'undefined') {
+        try { window.sessionStorage.setItem('ss_institutional_code', partnerCode) } catch {}
+      }
       if (step === 'otp' || isSubmitting) return
       const supabase = createClient()
       const { data, error } = await supabase.auth.getUser()
       if (error || !data?.user || !active) return
       const { data: prof } = await supabase.from('profiles').select('id').eq('id', data.user.id).maybeSingle()
       if (!prof?.id) { await supabase.auth.signOut(); return }
-      router.replace(resolvedBridge || '/onboarding')
+      const defaultDest = partnerEnrollNext || (partnerCode ? `/onboarding?code=${encodeURIComponent(partnerCode)}` : '/onboarding')
+      router.replace(resolvedBridge || defaultDest)
     }
     syncBridgeAndSession()
     return () => { active = false }
@@ -70,8 +78,13 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault(); setErrorMsg(''); setInfoMsg(''); setIsSubmitting(true)
     try {
-      const res = await requestAccountSignupOtp(email, password, 'professional', selectedPlan, effectiveBridgeNext)
+      const res = await requestAccountSignupOtp(email, password, 'professional', selectedPlan, partnerEnrollNext || effectiveBridgeNext)
       if (!res.success) { setErrorMsg(res.error || 'Unable to send verification code.'); setIsSubmitting(false); return }
+      if ((res as any).bypassedOtp) {
+        const dest = partnerEnrollNext || (partnerCode ? `/onboarding?code=${encodeURIComponent(partnerCode)}` : ((res as any).redirectTo || effectiveBridgeNext || '/onboarding'))
+        window.location.assign(dest)
+        return
+      }
       setMaskedEmail(res.maskedEmail || email); setRoutedToFallback(Boolean(res.routedToFallback)); setExistingAccountSignIn(Boolean(res.existingAccountSignIn)); setOtpCode(''); setStep('otp')
     } catch { setErrorMsg('Network error while requesting verification code.') } finally { setIsSubmitting(false) }
   }
@@ -80,7 +93,8 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
     try {
       const res = await verifyAccountSignupOtp(otpCode, effectiveBridgeNext)
       if (!res.success) { setErrorMsg(res.error || 'Invalid 6-digit verification code.'); setIsSubmitting(false); return }
-      const destination = res.redirectTo || effectiveBridgeNext || '/onboarding'
+      const fallbackDest = partnerEnrollNext || (partnerCode ? `/onboarding?code=${encodeURIComponent(partnerCode)}` : '/onboarding')
+      const destination = partnerEnrollNext || (partnerCode ? `/onboarding?code=${encodeURIComponent(partnerCode)}` : (res.redirectTo || effectiveBridgeNext || fallbackDest))
       router.replace(destination)
       router.refresh()
     } catch { setErrorMsg('Network error verifying code.'); setIsSubmitting(false) }

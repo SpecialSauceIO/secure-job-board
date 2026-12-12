@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { PublicHeader } from '@/components/PublicHeader'
 import { PublicFooter } from '@/components/PublicFooter'
 import OnboardingPlanStep from '@/components/OnboardingPlanStep'
+import InstitutionalCodeRedeemCard from '@/components/InstitutionalCodeRedeemCard'
 import {
   activateSandboxCandidateTier,
   activateSandboxEmployerTier,
@@ -26,6 +27,7 @@ export default function OnboardingPage() {
   const [email, setEmail] = useState<string>('')
   const [selectedPlan, setSelectedPlan] = useState<string>('')
   const [alreadyPaid, setAlreadyPaid] = useState(false)
+  const [partnerCode, setPartnerCode] = useState<string>('')
   const [pendingBridgePath, setPendingBridgePath] = useState<string | null>(null)
   const [showLocalQaUnlock, setShowLocalQaUnlock] = useState(
     process.env.NODE_ENV === 'development'
@@ -126,6 +128,18 @@ export default function OnboardingPage() {
       if (active) setRole(resolvedRole)
 
       const params = new URLSearchParams(window.location.search)
+      const urlCode = (params.get('code') || '').trim().toUpperCase()
+      let resolvedPartnerCode =
+        urlCode.startsWith('SS-PRO-') || urlCode.startsWith('SS-EMP-') ? urlCode : ''
+      if (!resolvedPartnerCode && typeof window !== 'undefined') {
+        try {
+          const savedCode = (window.sessionStorage.getItem('ss_institutional_code') || '').trim().toUpperCase()
+          if (savedCode.startsWith('SS-PRO-') || savedCode.startsWith('SS-EMP-')) {
+            resolvedPartnerCode = savedCode
+          }
+        } catch {}
+      }
+      if (resolvedPartnerCode && active) setPartnerCode(resolvedPartnerCode)
       const billingStatus = params.get('billing')
       const planParam = (params.get('plan') || '').trim().toLowerCase()
       if (active && !billingStatus && planParam) setSelectedPlan(planParam)
@@ -296,6 +310,20 @@ export default function OnboardingPage() {
                     Restore Verified Access &amp; Enter Dashboard →
                   </button>
                 </div>
+              </div>
+            )}
+            {!alreadyPaid && (
+              <div className="max-w-5xl mx-auto">
+                <InstitutionalCodeRedeemCard
+                  mode={role === 'employer' ? 'emp' : 'pro'}
+                  initialCode={partnerCode}
+                  onRedeemed={(payload) => {
+                    setAlreadyPaid(true)
+                    if (payload.kind === 'emp') {
+                      window.location.href = '/dashboard/employer/organization'
+                    }
+                  }}
+                />
               </div>
             )}
             <OnboardingPlanStep

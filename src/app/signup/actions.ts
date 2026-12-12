@@ -6,7 +6,8 @@ import { createClient } from '@/utils/supabase/server'
 import { createClient as createSupabaseAdminClient } from '@supabase/supabase-js'
 import { redirect } from 'next/navigation'
 import { checkSignupAbuseAndVelocity, recordHandshakeTelemetry } from '@/lib/security-telemetry'
-import { BRIDGE_RETURN_COOKIE, sanitizeBridgeReturnPath } from '@/lib/trusted-origin'
+import { resolveQaBypassForEmail } from '@/lib/ops-bridge'
+import { BRIDGE_RETURN_COOKIE, sanitizeBridgeReturnPath, sanitizePartnerReturnPath } from '@/lib/trusted-origin'
 const SIGNUP_OTP_COOKIE = 'ss_signup_otp_challenge'
 const FREE_DOMAINS = ['gmail.com','yahoo.com','hotmail.com','outlook.com','aol.com','icloud.com','live.com','msn.com','protonmail.com','proton.me']
 function cleanEnvKey(k?: string | null): string { return k ? k.trim().replace(/^["\x27]+|["\x27]+$/g, '').trim() : '' }
@@ -43,6 +44,8 @@ export async function requestAccountSignupOtp(emailInput: string, passwordInput:
   const email = (emailInput || '').trim().toLowerCase(); const password = passwordInput || ''; const role = roleInput === 'employer' ? 'employer' : 'candidate'; const selectedPlan = (selectedPlanInput || '').trim().toLowerCase()
   const cs = await cookies()
   const bridgeNextPath = sanitizeBridgeReturnPath(nextPathInput) || sanitizeBridgeReturnPath(cs.get(BRIDGE_RETURN_COOKIE)?.value) || ''
+  const partnerNextPath = sanitizePartnerReturnPath(nextPathInput) || ''
+  const persistedNextPath = partnerNextPath || bridgeNextPath
   if (bridgeNextPath) {
     cs.set(BRIDGE_RETURN_COOKIE, bridgeNextPath, { httpOnly: true, secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 24, sameSite: 'lax' })
   }
@@ -64,8 +67,54 @@ export async function requestAccountSignupOtp(emailInput: string, passwordInput:
       if (ul?.users?.some((u) => (u.email || '').trim().toLowerCase() === email)) return { success: false, error: 'An account with this email already exists with a different password. Please click Sign in below or reset your password on the Sign In page.' }
     }
   }
+  if (existingAccountSignIn) {
+    const qaBypass = await resolveQaBypassForEmail(email)
+    if (qaBypass.matched && qaBypass.skipLoginOtp) {
+      const maxAge = 12 * 60 * 60
+      cs.set(
+        'ss_session_policy',
+        JSON.stringify({ remember: false, exp: Date.now() + maxAge * 1000 }),
+        {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          path: '/',
+          maxAge,
+          sameSite: 'lax',
+        }
+      )
+      const supabase = await createClient()
+      const { error: sessErr } = await supabase.auth.signInWithPassword({ email, password })
+      if (sessErr) {
+        return { success: false, error: sessErr.message || 'Could not establish session.' }
+      }
+      await recordHandshakeTelemetry({
+        handshakeId: 'auth_and_profiles_rls',
+        label: 'QA Bypass Post-Password Signup/Sign-In',
+        platformArea: 'Onboarding & Authentication',
+        ok: true,
+      })
+      revalidatePath('/', 'layout')
+      const allowedPlans =
+        role === 'employer'
+          ? ['founding_launch', 'employer_verify', 'starter', 'growth', 'enterprise']
+          : ['explorer', 'professional', 'prestige']
+      const safePlan = allowedPlans.includes(selectedPlan) ? selectedPlan : ''
+      const redirectTo =
+        partnerNextPath ||
+        bridgeNextPath ||
+        (safePlan ? `/onboarding?plan=${encodeURIComponent(safePlan)}` : '/onboarding')
+      return {
+        success: true,
+        bypassedOtp: true,
+        redirectTo,
+        maskedEmail: maskEmail(email),
+        routedToFallback: false,
+        existingAccountSignIn: true,
+      }
+    }
+  }
   const otpCode = String(crypto.randomInt(100000, 999999)); const otpHash = crypto.createHmac('sha256', getEncKey()).update(email + ':' + otpCode).digest('hex')
-  const token = encJson({ email, password, role, selectedPlan, nextPath: bridgeNextPath, existingAccountSignIn, otpHash, attempts: 0, exp: Date.now() + 300000 })
+  const token = encJson({ email, password, role, selectedPlan, nextPath: persistedNextPath, existingAccountSignIn, otpHash, attempts: 0, exp: Date.now() + 300000 })
   const resendKey = cleanEnvKey(process.env.RESEND_API_KEY); const fb = cleanEnvKey(process.env.RESEND_TEST_TO_EMAIL); const fromAddr = cleanEnvKey(process.env.RESEND_AUTH_FROM_EMAIL) || 'Special Sauce Security <no-reply@specialsauce.io>'
   if (!resendKey) return { success: false, error: 'RESEND_API_KEY is missing in environment variables.' }
   const isTest = email.endsWith('@test.com') || email.endsWith('@example.com') || email.endsWith('.demo@specialsauce.io')
@@ -107,6 +156,12 @@ export async function verifyAccountSignupOtp(otpInput: string, nextPathInput?: s
   await supabase.from('profiles').update({ role: ch.role }).eq('id', si.user.id)
   await recordHandshakeTelemetry({ handshakeId: ch.role === 'employer' ? 'employer_auth_signup' : 'candidate_auth_signup', label: ch.role === 'employer' ? 'Employer Auth & Registration' : 'Professional Auth & Registration', platformArea: 'Onboarding & Authentication', ok: true, latencyMs: Date.now() - startMs })
   revalidatePath('/', 'layout')
+  const partnerReturn =
+    sanitizePartnerReturnPath(nextPathInput) ||
+    sanitizePartnerReturnPath(ch.nextPath)
+  if (partnerReturn) {
+    return { success: true, redirectTo: partnerReturn }
+  }
   const bridgeReturn =
     sanitizeBridgeReturnPath(nextPathInput) ||
     sanitizeBridgeReturnPath(ch.nextPath) ||

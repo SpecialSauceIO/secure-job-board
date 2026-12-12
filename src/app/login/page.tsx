@@ -30,16 +30,22 @@ function LoginContent() {
   const planParam = (searchParams.get('plan') || '').trim().toLowerCase()
   const nextParam = (searchParams.get('next') || '').trim()
   const urlBridgeNext = sanitizeBridgeReturnPath(nextParam) || ''
+  const safeInternalNext =
+    nextParam.startsWith('/partners/enroll') || nextParam.startsWith('/dashboard/partner')
+      ? nextParam
+      : ''
   const [storedBridgeNext, setStoredBridgeNext] = useState<string>(urlBridgeNext)
   const effectiveBridgeNext = urlBridgeNext || storedBridgeNext
   const isBridgeMode = Boolean(effectiveBridgeNext)
   const postLoginDestination = effectiveBridgeNext
     ? effectiveBridgeNext
-    : planParam === 'explorer' || planParam === 'professional' || planParam === 'prestige'
-      ? `/dashboard/membership?select=${encodeURIComponent(planParam)}`
-      : planParam === 'employer_verify' || planParam === 'starter' || planParam === 'growth' || planParam === 'enterprise'
-        ? `/dashboard/employer/membership?select=${encodeURIComponent(planParam)}`
-        : '/dashboard'
+    : safeInternalNext
+      ? safeInternalNext
+      : planParam === 'explorer' || planParam === 'professional' || planParam === 'prestige'
+        ? `/dashboard/membership?select=${encodeURIComponent(planParam)}`
+        : planParam === 'employer_verify' || planParam === 'starter' || planParam === 'growth' || planParam === 'enterprise'
+          ? `/dashboard/employer/membership?select=${encodeURIComponent(planParam)}`
+          : '/dashboard'
 
   const emailInputRef = useRef<HTMLInputElement>(null)
 
@@ -261,7 +267,7 @@ function LoginContent() {
     setIsLoading(true)
     setFeedback(null)
 
-    const res = await requestAccountLoginOtp(loginEmail, loginPassword, rememberMe, effectiveBridgeNext)
+    const res = await requestAccountLoginOtp(loginEmail, loginPassword, rememberMe, effectiveBridgeNext || safeInternalNext)
     setIsLoading(false)
 
     if (!res.success) {
@@ -277,10 +283,12 @@ function LoginContent() {
         type: "success",
         text: isBridgeMode
           ? "✓ Session verified! Returning directly to your Protected Role..."
-          : "✓ Demo Studio session verified! Redirecting to your workspace...",
+          : safeInternalNext
+          ? "✓ Session verified! Continuing to Institutional Enrollment..."
+          : "✓ Session verified! Redirecting to your workspace...",
       })
-      router.replace(res.redirectTo || postLoginDestination)
-      router.refresh()
+      const dest = safeInternalNext || res.redirectTo || postLoginDestination
+      window.location.assign(dest)
       return
     }
 
@@ -316,7 +324,7 @@ function LoginContent() {
         ? "✓ 2-Step Verification complete! Returning directly to your Protected Role..."
         : "✓ 2-Step Verification complete! Redirecting to your workspace...",
     })
-    router.replace(res.redirectTo || postLoginDestination)
+    router.replace(safeInternalNext || res.redirectTo || postLoginDestination)
     router.refresh()
   }
 
