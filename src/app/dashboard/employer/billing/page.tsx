@@ -1051,7 +1051,7 @@ export default function EmployerBillingPage() {
         </div>
       )}
 
-      {/* QA Sandbox Controls */}
+      {/* QA Controls (Local Only) */}
       {showQaControls && (
       <div className="bg-slate-100 dark:bg-[#0b1220] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
