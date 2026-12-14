@@ -148,9 +148,7 @@ export default async function PricingMatrixPage() {
                       : '✓ Up to 25–100 Free External Applicant ID Checks / Role'}
                   </span>
                   <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">
-                    {isFoundingLive
-                      ? '✓ $25 One-Time Verification (100% Credited Toward Month 1)'
-                      : '✓ $25 One-Time Verification (100% Credited Toward Month 1)'}
+                    ✓ $25 One-Time Verification (100% Credited Toward Month 1)
                   </span>
                   <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
                     {isFoundingLive
@@ -368,6 +366,7 @@ export default async function PricingMatrixPage() {
                   <div>
                     <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">⚡ Secured Matching &amp; Verification</div>
                     <h3 className="text-lg sm:text-xl font-black text-white">We Verify &amp; Match — You Hire Directly Through Your Own HR Stack</h3>
+                    <p className="text-xs text-slate-300 mt-1">$0-commission Direct W-2 Hire and Direct 1099 / C2C Contractor Connections.</p>
                   </div>
                   <Link href="/how-it-works?tab=employer" className="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-400/40 text-xs font-extrabold text-emerald-300 transition-colors">
                     How It Works →

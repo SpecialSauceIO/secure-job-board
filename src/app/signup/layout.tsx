@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Get Started",
-  description: "Join SpecialSauce.io as a verified professional or verified employer. Verify once and explore job matches for free.",
+  description: "Join The World's First Secured Workforce Ecosystem™ as a verified Employer, Professional, or Workforce & Education Partner.",
   alternates: {
     canonical: "/signup",
   },

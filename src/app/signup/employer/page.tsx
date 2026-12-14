@@ -107,7 +107,7 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
   }
   const handleResendOtp = async () => {
     if (!email || !password) return; setErrorMsg(''); setInfoMsg(''); setIsSubmitting(true)
-    try { const res = await requestAccountSignupOtp(email, password, 'employer', selectedPlan); if (res.success) setInfoMsg('A fresh 6-digit verification code has been sent to your work email.'); else setErrorMsg(res.error || 'Could not resend verification code.') } finally { setIsSubmitting(false) }
+    try { const res = await requestAccountSignupOtp(email, password, 'employer', effectiveSignupPlan, partnerEnrollNext || nextPath); if (res.success) setInfoMsg('A fresh 6-digit verification code has been sent to your work email.'); else setErrorMsg(res.error || 'Could not resend verification code.') } finally { setIsSubmitting(false) }
   }
 
   return (
@@ -153,7 +153,7 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
           {infoMsg && <div className="mb-6 p-4 bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 text-xs font-bold rounded-xl text-center">{infoMsg}</div>}
           {step === 'credentials' ? (
             <form onSubmit={handleRequestOtp} className="space-y-5">
-              <input type="hidden" name="plan" value={selectedPlan} />
+              <input type="hidden" name="plan" value={effectiveSignupPlan} />
               <div className="space-y-4">
                 <div>
                   <label htmlFor="email" className="block text-sm font-bold text-slate-200 mb-1.5">Work Email Address</label>
