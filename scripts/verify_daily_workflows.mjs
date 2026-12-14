@@ -221,15 +221,24 @@ function mergeFoundingOffer(a, b) {
   }
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 async function downloadFreshVaultPath(supabase, storagePath) {
+  const nonce = `${Date.now()}_${crypto.randomBytes(4).toString('hex')}`
   const { data: signed, error: signErr } = await supabase.storage
     .from(OPS_BUCKET)
     .createSignedUrl(storagePath, 60)
   if (!signErr && signed?.signedUrl) {
     const sep = signed.signedUrl.includes('?') ? '&' : '?'
-    const res = await fetch(`${signed.signedUrl}${sep}cb=${Date.now()}`, {
+    const res = await fetch(`${signed.signedUrl}${sep}cb=${nonce}`, {
       cache: 'no-store',
-      headers: { 'Cache-Control': 'no-cache' },
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        Pragma: 'no-cache',
+        'x-cache-bust': nonce,
+      },
     })
     if (res.ok) {
       return parseOpsVaultJson(await res.text())
@@ -330,56 +339,89 @@ async function readFreshMergedVault(supabase) {
 /**
  * Tab-1-safe locked read-modify-write on ops_vault_v2.json ONLY (does not spawn extra
  * versioned snapshots during synthetic QA writes, avoiding snapshot resurrection).
+ * Supports bounded read-after-write consistency verification + retry when a concurrent
+ * heartbeat/ops-health write races with the unversioned object upload.
  */
-async function mutatePrimaryVaultSafely(supabase, mutatorFn) {
-  const current = await readFreshPrimaryVault(supabase)
-  const beforeHb = String(current?.monitor_meta?.last_gmail_heartbeat_at || '')
-  const beforeHm = String(current?.monitor_meta?.last_health_matrix_at || '')
+async function mutatePrimaryVaultSafely(supabase, mutatorFn, options = {}) {
+  const {
+    verifyPersisted = null,
+    maxAttempts = 4,
+    retryDelaysMs = [350, 500, 650, 750],
+  } = options
 
-  const next = await mutatorFn(structuredClone(current))
+  let lastVault = null
 
-  // Preserve newest heartbeat & health matrix timestamps + founding offer
-  const afterHb = String(next?.monitor_meta?.last_gmail_heartbeat_at || '')
-  const afterHm = String(next?.monitor_meta?.last_health_matrix_at || '')
-  const bestHb = beforeHb > afterHb ? beforeHb : afterHb
-  const bestHm = beforeHm > afterHm ? beforeHm : afterHm
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const current = await readFreshPrimaryVault(supabase)
+    const beforeHb = String(current?.monitor_meta?.last_gmail_heartbeat_at || '')
+    const beforeHm = String(current?.monitor_meta?.last_health_matrix_at || '')
 
-  const syncedBlocks = Array.isArray(next.institutional_blocks)
-    ? next.institutional_blocks
-    : Array.isArray(next?.monitor_meta?.institutional_blocks)
-      ? next.monitor_meta.institutional_blocks
-      : []
-  const syncedQaBypass = Array.isArray(next.qa_bypass_accounts)
-    ? next.qa_bypass_accounts
-    : Array.isArray(next?.monitor_meta?.qa_bypass_accounts)
-      ? next.monitor_meta.qa_bypass_accounts
-      : []
+    const next = await mutatorFn(structuredClone(current))
 
-  next.institutional_blocks = syncedBlocks
-  next.qa_bypass_accounts = syncedQaBypass
-  next.monitor_meta = {
-    ...(next.monitor_meta || {}),
-    ...(bestHb ? { last_gmail_heartbeat_at: bestHb } : {}),
-    ...(bestHm ? { last_health_matrix_at: bestHm } : {}),
-    founding_employer_offer: mergeFoundingOffer(
-      current?.monitor_meta?.founding_employer_offer,
-      next?.monitor_meta?.founding_employer_offer
-    ),
-    institutional_blocks: syncedBlocks,
-    qa_bypass_accounts: syncedQaBypass,
+    // Preserve newest heartbeat & health matrix timestamps + founding offer (Tab 1 invariants)
+    const afterHb = String(next?.monitor_meta?.last_gmail_heartbeat_at || '')
+    const afterHm = String(next?.monitor_meta?.last_health_matrix_at || '')
+    const bestHb = beforeHb > afterHb ? beforeHb : afterHb
+    const bestHm = beforeHm > afterHm ? beforeHm : afterHm
+
+    const syncedBlocks = Array.isArray(next.institutional_blocks)
+      ? next.institutional_blocks
+      : Array.isArray(next?.monitor_meta?.institutional_blocks)
+        ? next.monitor_meta.institutional_blocks
+        : []
+    const syncedQaBypass = Array.isArray(next.qa_bypass_accounts)
+      ? next.qa_bypass_accounts
+      : Array.isArray(next?.monitor_meta?.qa_bypass_accounts)
+        ? next.monitor_meta.qa_bypass_accounts
+        : []
+
+    next.institutional_blocks = syncedBlocks
+    next.qa_bypass_accounts = syncedQaBypass
+    next.monitor_meta = {
+      ...(next.monitor_meta || {}),
+      ...(bestHb ? { last_gmail_heartbeat_at: bestHb } : {}),
+      ...(bestHm ? { last_health_matrix_at: bestHm } : {}),
+      founding_employer_offer: mergeFoundingOffer(
+        current?.monitor_meta?.founding_employer_offer,
+        next?.monitor_meta?.founding_employer_offer
+      ),
+      institutional_blocks: syncedBlocks,
+      qa_bypass_accounts: syncedQaBypass,
+    }
+    delete next.monitor_meta.vault_reset_epoch
+
+    const buf = serializeOpsVaultBuffer(next)
+    const { error } = await supabase.storage.from(OPS_BUCKET).upload(OPS_VAULT_PATH, buf, {
+      upsert: true,
+      cacheControl: '0',
+      contentType: 'application/json',
+    })
+    if (error) {
+      throw new Error(`Failed to upload ${OPS_VAULT_PATH}: ${error.message}`)
+    }
+
+    if (typeof verifyPersisted !== 'function') {
+      return next
+    }
+
+    const settleDelay = retryDelaysMs[Math.min(attempt - 1, retryDelaysMs.length - 1)] ?? 500
+    await sleep(settleDelay)
+
+    let verified = await readFreshPrimaryVault(supabase)
+    if (verifyPersisted(verified)) {
+      return verified
+    }
+
+    await sleep(350)
+    verified = await readFreshPrimaryVault(supabase)
+    if (verifyPersisted(verified)) {
+      return verified
+    }
+
+    lastVault = verified
   }
-  delete next.monitor_meta.vault_reset_epoch
 
-  const buf = serializeOpsVaultBuffer(next)
-  const { error } = await supabase.storage.from(OPS_BUCKET).upload(OPS_VAULT_PATH, buf, {
-    upsert: true,
-    cacheControl: '0',
-    contentType: 'application/json',
-  })
-  if (error) {
-    throw new Error(`Failed to upload ${OPS_VAULT_PATH}: ${error.message}`)
-  }
-  return next
+  return lastVault
 }
 
 function isPaidSupportTier(tierValue) {
@@ -493,33 +535,40 @@ async function autoResolveDailyVerifierOutages(supabase, { runId, target, baseUr
   if (openAlerts.length === 0) return []
 
   const nowIso = new Date().toISOString()
-  const resolvedIds = []
+  const resolvedIdSet = new Set()
 
-  await mutatePrimaryVaultSafely(supabase, (vault) => {
-    const items = Array.isArray(vault.work_items) ? vault.work_items : []
-    for (const w of items) {
-      if (w.state === 'open' && isDailyVerifierOutage(w)) {
-        w.state = 'closed'
-        w.status = 'resolved'
-        w.closed_at = nowIso
-        w.updated_at = nowIso
-        w.thread = mergeThreadUnion(w.thread, [
-          {
-            id: `msg-daily-resolved-${runId}`,
-            author: 'Daily Workflow Verifier',
-            direction: 'internal_note',
-            text: `[${centralTimestamp}] Auto-resolved: Daily 3-Pillar Workflow Verifier passed 6/6 steps on ${target} (${baseUrl}) with zero residue (Run ID: ${runId}).`,
-            created_at: nowIso,
-          },
-        ])
-        resolvedIds.push(w.id)
+  await mutatePrimaryVaultSafely(
+    supabase,
+    (vault) => {
+      const items = Array.isArray(vault.work_items) ? vault.work_items : []
+      for (const w of items) {
+        if (w.state === 'open' && isDailyVerifierOutage(w)) {
+          w.state = 'closed'
+          w.status = 'resolved'
+          w.closed_at = nowIso
+          w.updated_at = nowIso
+          w.thread = mergeThreadUnion(w.thread, [
+            {
+              id: `msg-daily-resolved-${runId}`,
+              author: 'Daily Workflow Verifier',
+              direction: 'internal_note',
+              text: `[${centralTimestamp}] Auto-resolved: Daily 3-Pillar Workflow Verifier passed 6/6 steps on ${target} (${baseUrl}) with zero residue (Run ID: ${runId}).`,
+              created_at: nowIso,
+            },
+          ])
+          resolvedIdSet.add(w.id)
+        }
       }
+      vault.work_items = items
+      return vault
+    },
+    {
+      verifyPersisted: (v) =>
+        !(v.work_items || []).some((w) => w.state === 'open' && isDailyVerifierOutage(w)),
     }
-    vault.work_items = items
-    return vault
-  })
+  )
 
-  return resolvedIds
+  return Array.from(resolvedIdSet)
 }
 
 async function sendResendFailureAlert({ runId, target, baseUrl, failedStepLabel, errorMessage, centralTimestamp, alertId }) {
@@ -1003,12 +1052,18 @@ async function main() {
 
       state.createdBlockIds.push(state.blockId)
 
-      await mutatePrimaryVaultSafely(supabase, (vault) => {
-        vault.institutional_blocks = mergeBlocksById(vault.institutional_blocks || [], [qaBlock])
-        return vault
-      })
+      const afterVault = await mutatePrimaryVaultSafely(
+        supabase,
+        (vault) => {
+          vault.institutional_blocks = mergeBlocksById(vault.institutional_blocks || [], [qaBlock])
+          return vault
+        },
+        {
+          verifyPersisted: (v) =>
+            (v.institutional_blocks || []).some((b) => b.block_id === state.blockId),
+        }
+      )
 
-      const afterVault = await readFreshPrimaryVault(supabase)
       const persisted = (afterVault.institutional_blocks || []).find(
         (b) => b.block_id === state.blockId
       )
@@ -1115,15 +1170,22 @@ async function main() {
 
       state.createdWorkItemIds.push(fbId, tktId)
 
-      await mutatePrimaryVaultSafely(supabase, (vault) => {
-        vault.work_items = mergeWorkItemsUnion(vault.work_items || [], [
-          syntheticFeedback,
-          syntheticTicket,
-        ])
-        return vault
-      })
+      const verifyVault = await mutatePrimaryVaultSafely(
+        supabase,
+        (vault) => {
+          vault.work_items = mergeWorkItemsUnion(vault.work_items || [], [
+            syntheticFeedback,
+            syntheticTicket,
+          ])
+          return vault
+        },
+        {
+          verifyPersisted: (v) =>
+            (v.work_items || []).some((w) => w.id === fbId) &&
+            (v.work_items || []).some((w) => w.id === tktId),
+        }
+      )
 
-      const verifyVault = await readFreshPrimaryVault(supabase)
       const foundFb = (verifyVault.work_items || []).find((w) => w.id === fbId)
       const foundTkt = (verifyVault.work_items || []).find((w) => w.id === tktId)
 
@@ -1183,19 +1245,27 @@ async function main() {
       const blockIdSet = new Set(state.createdBlockIds)
 
       if (itemIdSet.size > 0 || blockIdSet.size > 0) {
-        await mutatePrimaryVaultSafely(supabase, (vault) => {
-          vault.work_items = (vault.work_items || []).filter(
-            (w) => !itemIdSet.has(w?.id) && w?.related_ref_id !== runId
-          )
-          const cleanedBlocks = (vault.institutional_blocks || []).filter(
-            (b) => !blockIdSet.has(b?.block_id)
-          )
-          vault.institutional_blocks = cleanedBlocks
-          if (vault.monitor_meta) {
-            vault.monitor_meta.institutional_blocks = cleanedBlocks
+        await mutatePrimaryVaultSafely(
+          supabase,
+          (vault) => {
+            vault.work_items = (vault.work_items || []).filter(
+              (w) => !itemIdSet.has(w?.id) && w?.related_ref_id !== runId
+            )
+            const cleanedBlocks = (vault.institutional_blocks || []).filter(
+              (b) => !blockIdSet.has(b?.block_id)
+            )
+            vault.institutional_blocks = cleanedBlocks
+            if (vault.monitor_meta) {
+              vault.monitor_meta.institutional_blocks = cleanedBlocks
+            }
+            return vault
+          },
+          {
+            verifyPersisted: (v) =>
+              !(v.work_items || []).some((w) => itemIdSet.has(w?.id) || w?.related_ref_id === runId) &&
+              !(v.institutional_blocks || []).some((b) => blockIdSet.has(b?.block_id)),
           }
-          return vault
-        })
+        )
 
         // Also scrub any versioned snapshot created concurrently during this run if it captured our runId
         const { data: snapList } = await supabase.storage.from(OPS_BUCKET).list(OPS_VAULT_DIR, {
@@ -1264,13 +1334,23 @@ async function main() {
         if (remAuth?.user) cleanupErrors.push(`Residue: auth user ${uid} still exists`)
       }
 
-      const finalVault = await readFreshMergedVault(supabase)
-      const leftoverItems = (finalVault.work_items || []).filter(
+      let finalVault = await readFreshMergedVault(supabase)
+      let leftoverItems = (finalVault.work_items || []).filter(
         (w) => itemIdSet.has(w?.id) || w?.related_ref_id === runId
       )
-      const leftoverBlocks = (finalVault.institutional_blocks || []).filter((b) =>
+      let leftoverBlocks = (finalVault.institutional_blocks || []).filter((b) =>
         blockIdSet.has(b?.block_id)
       )
+      if (leftoverItems.length > 0 || leftoverBlocks.length > 0) {
+        await sleep(450)
+        finalVault = await readFreshMergedVault(supabase)
+        leftoverItems = (finalVault.work_items || []).filter(
+          (w) => itemIdSet.has(w?.id) || w?.related_ref_id === runId
+        )
+        leftoverBlocks = (finalVault.institutional_blocks || []).filter((b) =>
+          blockIdSet.has(b?.block_id)
+        )
+      }
       if (leftoverItems.length > 0) {
         cleanupErrors.push(`Residue: ${leftoverItems.length} synthetic work_items in Ops Vault`)
       }

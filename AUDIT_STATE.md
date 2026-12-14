@@ -12,9 +12,9 @@
 - True Horizon™ (`horizon` DLC): Strictly gated off until 2027 (`NEXT_PUBLIC_ENABLE_TRUE_HORIZON` remains unset).
 
 ## Completed & Live on Production (`origin/main`)
-- [x] Core Platform, Workspaces & Security Hardening (Waves 1–9) — Resume Auto-Fill, Role Generator, Talent Search, Protected Applications, Invitations, Match Preferences, Org Verification, HR Sync, Support Desk, Hiring Bridge (`ss_inv_`), Tab 7 Containment, AES-256-GCM Ops Vault, Next.js 16.4.6 LTS.
-- [x] Hiring Bridge Wave 1 & Founding Offer Waves 2–2C (`6905256`, `584ec35`) — Pre-Stripe 40%+ TrueFit™ Gate, 1-Attempt Role Lock Ledger, $25 self-funded Checkout (`founding-offer-fulfillment.ts`), Hero Slide #2, EOR-era copy scrub.
-- [x] Ops Poller, Daily Briefing & Auth OTP Hardening (`1bab38f`, `0ac9fd0`, `c47c818`, `0c5c094`) — Auth OTPs isolated to `no-reply@specialsauce.io`, RFC 3834/M365 auto-reply & bounce filters across `Code.gs`/`ops-inbound-email`/`ingest`, Gmail `+alias` separation in `daily-digest`, legacy payroll routes decommissioned.
+- [x] Core Platform, Workspaces & Security Hardening (Waves 1–9) — Resume Auto-Fill, Role Generator, Talent Search, Protected Applications, Invitations, Org Verification, HR Sync, Support Desk, Hiring Bridge (`ss_inv_`), Tab 7 Containment, AES-256-GCM Ops Vault, Next.js 16.4.6 LTS.
+- [x] Hiring Bridge Wave 1 & Founding Offer Waves 2–2C (`6905256`, `584ec35`) — Pre-Stripe 40%+ TrueFit™ Gate, 1-Attempt Role Lock, $25 self-funded Checkout (`founding-offer-fulfillment.ts`), Hero Slide #2, EOR-era copy scrub.
+- [x] Ops Poller, Daily Briefing & Auth OTP Hardening (`1bab38f`, `0ac9fd0`, `c47c818`, `0c5c094`) — Auth OTPs on `no-reply@specialsauce.io`, RFC 3834/M365 auto-reply/bounce filters (`Code.gs`/`ops-inbound-email`/`ingest`), Gmail `+alias` in `daily-digest`, legacy payroll routes removed.
 - [x] Wave 3 Steps 1–4 — Institutional Partners (`345ef23`, `28943a1` in `secure-job-board`; `3adf5f5` in `special-sauce-ops`):
   - Step 1 (`345ef23`): Public `/partners` ($2,250/$4,450/$9,450 micro-purchase tiers below $10,000 2 CFR 200.320), `/partners/compliance`, `xl+` header tagline, 3-column `Solutions` mega-menu + 5-column footer, 3-sided `/signup`, `/dashboard/partner` auto-routing, Tab-7-safe `/dashboard/partner/enroll`.
   - Steps 2–4: Cross-repo `institutional_blocks` & `qa_bypass_accounts` Tab 1 union-merge, `create-institutional-checkout`, `/api/institutional/manage`, zero-card `/api/institutional/redeem` (`SS-PRO` 90d Pro to Day-91 Explorer; `SS-EMP` $25 waiver), Ops Dossier & QA purge, FERPA/WIOA disclosures.
@@ -23,9 +23,10 @@
 - [x] Daily 3-Pillar E2E Workflow Verifier (`cb2b5fe`, `b07a9da`) — Unattended 6-step verifier (`verify_daily_workflows.mjs`) + Antigravity sidecar (`08:00 America/Chicago`), `--no-alert`, Tab-1-safe `System_Outage` alerting, Resend dispatch, and 6/6 auto-resolution.
 - [x] 3-Pillar `PublicHeader` Pricing Subtext (`4af9f09`) — Replaced raw dollar ranges under `Plans & Pricing` with tier scope descriptions across Employers, Professionals, and Partners.
 - [x] WF5 Institutional Partner Integrity Sensor (`456af44` / `d186a77` ops) — Added 12th live sensor (`workflow_institutional_partner_integrity`) across `ops-health/route.ts`, `LiveTelemetryDashboard.tsx`, `/telemetry`, `verify_ops_dependencies.py` (Tab 10), and `verify_daily_workflows.mjs`.
+- [x] Employer & Partner Conversion Funnel Audit (Step 3 of 3) (`e1a3982`) — Verified `/hiring-bridge`, `/pricing`, `/partners`, `/partners/compliance`, `/signup*`, and `/onboarding` for Option A parity, zero banned terms, Tab 8 pricing, Wave 2C & Wave 3 tiers; fixed `signup/employer` OTP resend plan retention, `/signup/professional` canonical route, 3-pillar `/signup` metadata, and `/pricing` $0-commission Direct W-2 & 1099 / C2C clarity.
 
 ## Pending Localhost / Staging QA (`staging`)
-- [ ] Employer & Partner Conversion Funnel Audit (Step 3 of 3) (`staging`) — Verified `/hiring-bridge`, `/pricing`, `/partners`, `/partners/compliance`, `/signup`, `/signup/partner`, `/signup/employer`, `/signup/professional`, and `/onboarding` (plus imported components) for Option A parity, zero banned terms/jargon, locked Tab 8 pricing, Wave 2C Founding Offer, and Wave 3 Partner tiers; fixed `signup/employer/page.tsx` (preserve `effectiveSignupPlan`/`next` on OTP resend), `signup/candidate/layout.tsx` (canonical `/signup/professional`), `signup/layout.tsx` (3-pillar metadata), and `pricing/page.tsx` ($0-commission Direct W-2 & 1099 / C2C clarity).
+- [ ] Daily Workflow Verifier Storage Read-After-Write Consistency Fix (`staging`) — Hardened `downloadFreshVaultPath` & `mutatePrimaryVaultSafely` in `scripts/verify_daily_workflows.mjs` with unique cache-busting headers and a 4-attempt Tab-1-safe read-after-write verification + retry loop across Steps 4–6 and outage auto-resolution.
 
 ## Next Feature Queue & Deferred Modules
 - [ ] True Horizon™ (`horizon` — deferred until 2027; `NEXT_PUBLIC_ENABLE_TRUE_HORIZON` stays unset)
