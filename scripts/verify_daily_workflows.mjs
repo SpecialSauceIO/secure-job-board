@@ -14,6 +14,7 @@
  *   node scripts/verify_daily_workflows.mjs
  *   node scripts/verify_daily_workflows.mjs --target=prod
  *   node scripts/verify_daily_workflows.mjs --base-url=https://www.specialsauce.io
+ *   node scripts/verify_daily_workflows.mjs --no-alert
  */
 
 import crypto from 'node:crypto'
@@ -32,6 +33,8 @@ const OPS_VAULT_PREFIX = 'ops_vault_v2_'
 const OPS_VAULT_PATH = '_isolated_ops_control_plane/ops_vault_v2.json'
 const DEFAULT_PROD_BASE_URL = 'https://www.specialsauce.io'
 const MAX_GMAIL_HEARTBEAT_AGE_MIN = 45
+const DAILY_VERIFIER_REF_ID = 'DAILY-WORKFLOW-VERIFIER'
+const DAILY_VERIFIER_SUBJECT = '🚨 [SYSTEM OUTAGE] Daily 3-Pillar Workflow Verifier Failure'
 
 function cleanEnvValue(val) {
   if (!val) return ''
@@ -58,11 +61,14 @@ function loadEnvLocalIfUnset() {
 function parseCliArgs(argv) {
   let target = 'prod'
   let baseUrl = ''
+  let noAlert = false
   for (const arg of argv) {
     if (arg.startsWith('--target=')) {
       target = arg.slice('--target='.length).trim().toLowerCase()
     } else if (arg.startsWith('--base-url=')) {
       baseUrl = arg.slice('--base-url='.length).trim()
+    } else if (arg === '--no-alert') {
+      noAlert = true
     }
   }
   if (!baseUrl) {
@@ -72,7 +78,7 @@ function parseCliArgs(argv) {
         : DEFAULT_PROD_BASE_URL
   }
   baseUrl = baseUrl.replace(/\/+$/, '')
-  return { target, baseUrl }
+  return { target, baseUrl, noAlert }
 }
 
 function formatCentralTime(date = new Date()) {
@@ -393,9 +399,173 @@ function isPaidSupportTier(tierValue) {
   )
 }
 
+function isDailyVerifierOutage(item) {
+  if (!item || item.work_item_type !== 'System_Outage') return false
+  return (
+    item.related_ref_id === DAILY_VERIFIER_REF_ID ||
+    (typeof item.subject === 'string' && item.subject.includes('Daily 3-Pillar Workflow Verifier'))
+  )
+}
+
+async function upsertDailyVerifierOutageAlert(supabase, { runId, target, baseUrl, failedStepLabel, errorMessage, centralTimestamp }) {
+  const nowIso = new Date().toISOString()
+  let alertId = ''
+  let action = 'created'
+
+  const description = [
+    `Unattended Daily 3-Pillar Workflow Verifier detected a failure.`,
+    ``,
+    `Run ID: ${runId}`,
+    `Target: ${target} (${baseUrl})`,
+    `Failed Step: ${failedStepLabel}`,
+    `Timestamp (America/Chicago): ${centralTimestamp}`,
+    `Error Detail: ${errorMessage}`,
+  ].join('\n')
+
+  const threadEntry = {
+    id: `msg-daily-fail-${runId}`,
+    author: 'Daily Workflow Verifier',
+    direction: 'internal_note',
+    text: `[${centralTimestamp}] Run ${runId} (${target}) failed at ${failedStepLabel}: ${errorMessage}`,
+    created_at: nowIso,
+  }
+
+  await mutatePrimaryVaultSafely(supabase, (vault) => {
+    const items = Array.isArray(vault.work_items) ? vault.work_items : []
+    const existing = items.find((w) => w.state === 'open' && isDailyVerifierOutage(w))
+    if (existing) {
+      alertId = existing.id
+      action = 'updated'
+      existing.state = 'open'
+      existing.status = existing.status === 'resolved' ? 'new' : existing.status || 'new'
+      existing.priority = 'P0_Critical'
+      existing.subject = DAILY_VERIFIER_SUBJECT
+      existing.related_ref_id = DAILY_VERIFIER_REF_ID
+      existing.description = description
+      existing.closed_at = null
+      existing.updated_at = nowIso
+      existing.thread = mergeThreadUnion(existing.thread, [threadEntry])
+    } else {
+      alertId = `INC-${Date.now().toString().slice(-6)}`
+      action = 'created'
+      items.unshift({
+        id: alertId,
+        work_item_type: 'System_Outage',
+        state: 'open',
+        status: 'new',
+        priority: 'P0_Critical',
+        owned_by: 'Steve Briley (Founder / Lead Ops)',
+        subject: DAILY_VERIFIER_SUBJECT,
+        category: 'Technical Issue / Bug Report',
+        platform_area: 'Other / General Platform',
+        root_cause: 'Confirmed Bug / Technical Defect',
+        related_ref_id: DAILY_VERIFIER_REF_ID,
+        account_tier: 'SYSTEM WATCHDOG',
+        description,
+        reporter_user_id: 'system-daily-verifier',
+        reporter_name: 'Daily Workflow Verifier',
+        reporter_email: 'support@specialsauce.io',
+        reporter_role: 'SYSTEM',
+        organization_context: 'Unattended Daily E2E Verifier',
+        page_url: '/api/ops-health',
+        user_agent: 'SpecialSauce-Daily-Workflow-Verifier',
+        attachments: [],
+        parent_ticket_id: null,
+        child_ticket_ids: [],
+        created_at: nowIso,
+        updated_at: nowIso,
+        closed_at: null,
+        thread: [threadEntry],
+      })
+    }
+    vault.work_items = items
+    return vault
+  })
+
+  return { alertId, action }
+}
+
+async function autoResolveDailyVerifierOutages(supabase, { runId, target, baseUrl, centralTimestamp }) {
+  const current = await readFreshPrimaryVault(supabase)
+  const openAlerts = (current.work_items || []).filter(
+    (w) => w.state === 'open' && isDailyVerifierOutage(w)
+  )
+  if (openAlerts.length === 0) return []
+
+  const nowIso = new Date().toISOString()
+  const resolvedIds = []
+
+  await mutatePrimaryVaultSafely(supabase, (vault) => {
+    const items = Array.isArray(vault.work_items) ? vault.work_items : []
+    for (const w of items) {
+      if (w.state === 'open' && isDailyVerifierOutage(w)) {
+        w.state = 'closed'
+        w.status = 'resolved'
+        w.closed_at = nowIso
+        w.updated_at = nowIso
+        w.thread = mergeThreadUnion(w.thread, [
+          {
+            id: `msg-daily-resolved-${runId}`,
+            author: 'Daily Workflow Verifier',
+            direction: 'internal_note',
+            text: `[${centralTimestamp}] Auto-resolved: Daily 3-Pillar Workflow Verifier passed 6/6 steps on ${target} (${baseUrl}) with zero residue (Run ID: ${runId}).`,
+            created_at: nowIso,
+          },
+        ])
+        resolvedIds.push(w.id)
+      }
+    }
+    vault.work_items = items
+    return vault
+  })
+
+  return resolvedIds
+}
+
+async function sendResendFailureAlert({ runId, target, baseUrl, failedStepLabel, errorMessage, centralTimestamp, alertId }) {
+  const resendApiKey = cleanEnvValue(process.env.RESEND_API_KEY)
+  if (!resendApiKey) return { sent: false, reason: 'RESEND_API_KEY not configured' }
+
+  const bodyLines = [
+    'SpecialSauce.io Daily 3-Pillar Workflow Verifier FAILED',
+    '',
+    `Alert ID    : ${alertId || 'N/A'}`,
+    `Run ID      : ${runId}`,
+    `Target      : ${target} (${baseUrl})`,
+    `Timestamp   : ${centralTimestamp}`,
+    `Failed Step : ${failedStepLabel}`,
+    `Error       : ${errorMessage}`,
+    '',
+    'Atomic QA teardown completed before this alert was dispatched.',
+    'Review the open System_Outage work item in Special Sauce Ops.',
+  ]
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${resendApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: 'Special Sauce Daily Verifier <no-reply@specialsauce.io>',
+      to: ['support@specialsauce.io'],
+      reply_to: 'support@specialsauce.io',
+      subject: `[SYSTEM OUTAGE] Daily Workflow Verifier Failed (${failedStepLabel})`,
+      text: bodyLines.join('\n'),
+    }),
+    signal: AbortSignal.timeout(10000),
+  })
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '')
+    return { sent: false, reason: `Resend HTTP ${res.status}: ${errText.slice(0, 160)}` }
+  }
+  return { sent: true, reason: 'dispatched' }
+}
+
 async function main() {
   loadEnvLocalIfUnset()
-  const { target, baseUrl } = parseCliArgs(process.argv.slice(2))
+  const { target, baseUrl, noAlert } = parseCliArgs(process.argv.slice(2))
 
   const scriptStartMs = Date.now()
   const randHex = crypto.randomBytes(3).toString('hex')
@@ -1122,6 +1292,58 @@ async function main() {
   const totalMs = Date.now() - scriptStartMs
   const finishedCentral = formatCentralTime(new Date())
 
+  // Post-teardown Tab-1-safe System_Outage alerting & auto-resolution
+  let alertNotice = ''
+  if (fatalError) {
+    if (noAlert) {
+      alertNotice = 'Alerting skipped (--no-alert flag set).'
+    } else {
+      const failedSteps = stepResults.filter((r) => r.status === 'FAIL')
+      const failedStepLabel =
+        failedSteps.length > 0
+          ? failedSteps.map((s) => `Step ${s.step}: ${s.title}`).join('; ')
+          : 'Unhandled Execution Error'
+      const errorMessage = fatalError?.message || String(fatalError)
+
+      try {
+        const { alertId, action } = await upsertDailyVerifierOutageAlert(supabase, {
+          runId,
+          target,
+          baseUrl,
+          failedStepLabel,
+          errorMessage,
+          centralTimestamp: finishedCentral,
+        })
+        const emailResult = await sendResendFailureAlert({
+          runId,
+          target,
+          baseUrl,
+          failedStepLabel,
+          errorMessage,
+          centralTimestamp: finishedCentral,
+          alertId,
+        })
+        alertNotice = `System_Outage ${action} (${alertId}) | Resend alert: ${emailResult.sent ? 'sent to support@specialsauce.io' : emailResult.reason}`
+      } catch (alertErr) {
+        alertNotice = `Alert dispatch warning: ${alertErr?.message || String(alertErr)}`
+      }
+    }
+  } else {
+    try {
+      const resolvedIds = await autoResolveDailyVerifierOutages(supabase, {
+        runId,
+        target,
+        baseUrl,
+        centralTimestamp: finishedCentral,
+      })
+      if (resolvedIds.length > 0) {
+        alertNotice = `Auto-resolved prior Daily Workflow Verifier System_Outage item(s): ${resolvedIds.join(', ')}`
+      }
+    } catch (resolveErr) {
+      alertNotice = `Auto-resolve warning: ${resolveErr?.message || String(resolveErr)}`
+    }
+  }
+
   console.log('\n--- DAILY VERIFICATION SUMMARY (America/Chicago) ---')
   console.log('Step | Status | Elapsed | Check')
   console.log('-----|--------|---------|-----------------------------------------------')
@@ -1133,6 +1355,9 @@ async function main() {
   }
   console.log('----------------------------------------------------------------------')
   console.log(`Finished (CT): ${finishedCentral} | Total Elapsed: ${totalMs}ms`)
+  if (alertNotice) {
+    console.log(`Ops Alert    : ${alertNotice}`)
+  }
   console.log(
     fatalError
       ? `RESULT: FAIL (${fatalError.message})`
