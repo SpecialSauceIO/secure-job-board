@@ -5,6 +5,7 @@ import dns from 'node:dns/promises'
 import {
   getOpsServiceClient,
   loadMergedOpsVault,
+  mergeInstitutionalBlocks,
   saveMergedOpsVault,
   getActiveSystemStatusBanner,
   setManualSystemStatusBanner,
@@ -440,6 +441,141 @@ export async function GET(req: NextRequest) {
     checked_at: nowIso,
   })
 
+  // Workflow 5: Institutional Partner Block Ceilings, Collaborator Bounds & 90-Day Pro-to-Explorer Transitions
+  const wf5T0 = Date.now()
+  const mergedInstBlocks = mergeInstitutionalBlocks(
+    vault.institutional_blocks,
+    vault.monitor_meta?.institutional_blocks
+  )
+  const activeInstBlocks = mergedInstBlocks.filter((b) => {
+    const isQaBlock = Boolean(
+      String(b.block_id || "").startsWith("inst_qa_") ||
+        String(b.stripe_payment_intent_id || "").startsWith("qa_bypass_") ||
+        String(b.stripe_checkout_session_id || "").startsWith("qa_bypass_") ||
+        String(b.verification_notes || "").startsWith("QA_DAILY_SYNTHETIC:")
+    )
+    return b.status === "active" && !b.archived && !isQaBlock
+  })
+
+  const MAX_COLLABORATORS_PER_BLOCK = 5
+  let totalProRedeemed = 0
+  let totalEmpRedeemed = 0
+  const ceilingBreaches: string[] = []
+  const collaboratorAnomalies: string[] = []
+  const expiredProCandidates: Array<{ block_id: string; user_id: string }> = []
+
+  for (const blk of activeInstBlocks) {
+    const activePro = (blk.pro_redemptions || []).filter((r) => r.status !== "revoked")
+    const activeEmp = (blk.employer_redemptions || []).filter((r) => r.status !== "revoked")
+    totalProRedeemed += activePro.length
+    totalEmpRedeemed += activeEmp.length
+
+    if (activePro.length > blk.pro_seats_total) {
+      ceilingBreaches.push(
+        `${blk.block_id} SS-PRO ${activePro.length}/${blk.pro_seats_total}`
+      )
+    }
+    if (activeEmp.length > blk.emp_passes_total) {
+      ceilingBreaches.push(
+        `${blk.block_id} SS-EMP ${activeEmp.length}/${blk.emp_passes_total}`
+      )
+    }
+
+    const activeCollabs = (blk.collaborators || []).filter((c) => c.status === "active")
+    const seenCollabEmails = new Set<string>()
+    let dupCollabCount = 0
+    for (const c of activeCollabs) {
+      const normEmail = String(c.email || "").trim().toLowerCase()
+      if (!normEmail) continue
+      if (seenCollabEmails.has(normEmail)) dupCollabCount++
+      else seenCollabEmails.add(normEmail)
+    }
+    if (activeCollabs.length > MAX_COLLABORATORS_PER_BLOCK) {
+      collaboratorAnomalies.push(
+        `${blk.block_id} has ${activeCollabs.length}/${MAX_COLLABORATORS_PER_BLOCK} collaborators`
+      )
+    }
+    if (dupCollabCount > 0) {
+      collaboratorAnomalies.push(
+        `${blk.block_id} has ${dupCollabCount} duplicate collaborator email(s)`
+      )
+    }
+
+    for (const r of activePro) {
+      if (!r.user_id) continue
+      const expIso = r.expires_at || r.sponsored_until || ""
+      let expMs = expIso ? Date.parse(expIso) : 0
+      if ((!expMs || Number.isNaN(expMs)) && r.redeemed_at) {
+        const redMs = Date.parse(r.redeemed_at)
+        if (redMs > 0 && !Number.isNaN(redMs)) {
+          expMs = redMs + 90 * 24 * 60 * 60 * 1000
+        }
+      }
+      if (expMs > 0 && now > expMs) {
+        expiredProCandidates.push({ block_id: blk.block_id, user_id: r.user_id })
+      }
+    }
+  }
+
+  let overdue90dTransitions = 0
+  if (dbHealthy && expiredProCandidates.length > 0) {
+    try {
+      const uniqueExpiredUserIds = Array.from(
+        new Set(expiredProCandidates.map((x) => x.user_id))
+      )
+      const { data: expProfiles } = await client
+        .from("profiles")
+        .select("id, structured_skills")
+        .in("id", uniqueExpiredUserIds)
+
+      const expProfileMap = new Map<string, any>(
+        (Array.isArray(expProfiles) ? expProfiles : []).map((p: any) => [p.id, p])
+      )
+      for (const item of expiredProCandidates) {
+        const prof = expProfileMap.get(item.user_id)
+        const rawSkills = Array.isArray(prof?.structured_skills) ? prof.structured_skills : []
+        const meta = rawSkills.find(
+          (entry: any) => entry && typeof entry === "object" && entry._ss_meta === true
+        )
+        const plan = String(meta?.plan || "").trim().toLowerCase()
+        const hasPaidStripeSub = Boolean(
+          meta?.stripeSubscriptionId || meta?.stripe_subscription_id
+        )
+        const isSponsoredByBlock = Boolean(
+          meta?.sponsored_block_id === item.block_id || meta?.sponsored_until
+        )
+        if (plan === "professional" && isSponsoredByBlock && !hasPaidStripeSub) {
+          overdue90dTransitions++
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (ceilingBreaches.length > 0) {
+    criticalIssues.push({
+      area: "Institutional Partner Blocks",
+      summary: "Institutional Partner Seat/Pass Redemption Ceiling Breached",
+      detail: `Active redemptions exceeded allocated block ceiling: ${ceilingBreaches.join(", ")}`,
+    })
+  }
+
+  const wf5ContractOk = vaultHealthy && dbHealthy && ceilingBreaches.length === 0
+  const wf5DegradedReasons: string[] = []
+  if (collaboratorAnomalies.length > 0) {
+    wf5DegradedReasons.push(`Collaborator bounds: ${collaboratorAnomalies.join("; ")}`)
+  }
+  if (overdue90dTransitions > 0) {
+    wf5DegradedReasons.push(
+      `${overdue90dTransitions} overdue 90d Pro-to-Explorer transition(s)`
+    )
+  }
+  const wf5Status: "healthy" | "degraded" | "critical" = !wf5ContractOk
+    ? "critical"
+    : wf5DegradedReasons.length > 0
+      ? "degraded"
+      : "healthy"
+  const wf5Latency = Math.max(2, Date.now() - wf5T0)
+
   let autoResolvedPreWf4 = false
   if (criticalIssues.length === 0 && Array.isArray(vault?.work_items)) {
     for (const w of vault.work_items) {
@@ -478,6 +614,23 @@ export async function GET(req: NextRequest) {
         : !hbFresh
           ? `GMAIL POLLER STALE: Last Google Apps Script heartbeat was ${lastHbIso ? hbAgeMin + "m ago (" + lastHbIso + ")" : "NEVER"} (>45m threshold). Check script.google.com trigger for support@specialsauce.io.`
           : `STEP 1 [PASS] Gmail Poller Heartbeat fresh (${hbAgeMin}m ago) | STEP 2 [PASS] Ops Vault synced (${vaultItems.length} work items, ${openSupportTickets} open tickets, 0 open outages) | STEP 3 [PASS] Resend [TKT-XXXXXX] threading verified`,
+    checked_at: nowIso,
+  })
+
+  checks.push({
+    id: "workflow_institutional_partner_integrity",
+    name: "Workflow 5: Institutional Partner Block Ceilings -> Collaborator Bounds -> 90d Explorer Transitions",
+    platform_area: "Institutional Partner Blocks",
+    category: "Marketplace_Core",
+    status: wf5Status,
+    latency_ms: wf5Latency,
+    detail: !vaultHealthy || !dbHealthy
+      ? "Ops Vault or Supabase database unreachable for institutional partner audit."
+      : ceilingBreaches.length > 0
+        ? `CEILING BREACH: ${ceilingBreaches.join("; ")} across ${activeInstBlocks.length} active partner block(s)`
+        : wf5DegradedReasons.length > 0
+          ? `PARTNER INTEGRITY WARNING: ${wf5DegradedReasons.join(" • ")} across ${activeInstBlocks.length} active partner block(s)`
+          : `STEP 1 [PASS] ${activeInstBlocks.length} active partner block(s) audited (${totalProRedeemed} SS-PRO seats, ${totalEmpRedeemed} SS-EMP passes; 0 ceiling breaches) | STEP 2 [PASS] Collaborator bounds verified (max 5/block, 0 duplicates) | STEP 3 [PASS] 0 overdue 90d transitions`,
     checked_at: nowIso,
   })
 

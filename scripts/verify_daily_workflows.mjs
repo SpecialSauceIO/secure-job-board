@@ -3,7 +3,7 @@
  * SpecialSauce.io — Unattended Daily End-to-End Platform & 3-Pillar Workflow Verifier
  *
  * Verifies:
- *   Step 1: /api/ops-health (11 sensors: 7 core + WF1-WF4) + 45m Gmail Poller heartbeat
+ *   Step 1: /api/ops-health (12 sensors: 7 core + WF1-WF5) + 45m Gmail Poller heartbeat
  *   Step 2: Professional Onboarding Walkthrough (Unverified -> $0/mo Explorer -> Professional)
  *   Step 3: Employer Onboarding Walkthrough (Practice Mode Pass -> Active Starter Readiness)
  *   Step 4: Institutional Partner Onboarding Walkthrough (QA Block + SS-PRO / SS-EMP invariants)
@@ -644,9 +644,9 @@ async function main() {
 
   try {
     // ------------------------------------------------------------------
-    // STEP 1: /api/ops-health (11 Sensors + 45m Gmail Poller Heartbeat)
+    // STEP 1: /api/ops-health (12 Sensors + 45m Gmail Poller Heartbeat)
     // ------------------------------------------------------------------
-    await runStep(1, '/api/ops-health (11 Sensors + 45m Heartbeat)', async () => {
+    await runStep(1, '/api/ops-health (12 Sensors + 45m Heartbeat)', async () => {
       const url = `${baseUrl}/api/ops-health`
       let payload = null
       let lastStatus = 0
@@ -681,9 +681,21 @@ async function main() {
       const checks = Array.isArray(payload?.checks) ? payload.checks : []
       const overallStatus = payload?.overallStatus || payload?.status || 'unknown'
 
-      if (checks.length < 11) {
+      if (checks.length < 12) {
         throw new Error(
-          `Expected 11 sensors from /api/ops-health, received ${checks.length} (check auth secret parity).`
+          `Expected 12 sensors from /api/ops-health, received ${checks.length} (check auth secret parity).`
+        )
+      }
+
+      const wf5Check = checks.find((c) => c.id === 'workflow_institutional_partner_integrity')
+      if (!wf5Check) {
+        throw new Error(
+          'Missing WF5 sensor (workflow_institutional_partner_integrity) in /api/ops-health response.'
+        )
+      }
+      if (wf5Check.status !== 'healthy') {
+        throw new Error(
+          `WF5 sensor workflow_institutional_partner_integrity is ${wf5Check.status}: ${wf5Check.detail}`
         )
       }
 
@@ -707,7 +719,7 @@ async function main() {
         )
       }
 
-      return `HTTP 200 | overallStatus=healthy | ${checks.length}/11 sensors PASS | Gmail heartbeat ${hbAgeMin}m ago`
+      return `HTTP 200 | overallStatus=healthy | ${checks.length}/12 sensors PASS (incl. WF5 Institutional) | Gmail heartbeat ${hbAgeMin}m ago`
     })
 
     // ------------------------------------------------------------------

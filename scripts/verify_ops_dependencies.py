@@ -204,15 +204,55 @@ check(
     f"Files with imports before use client: {bad_client_files}",
 )
 
-# Tab 10: Module-level SDK build guard (prevent Vercel Preview build crashes when env vars are missing at page-data collection)
+# Tab 10: Module-level SDK build guard + 12-Sensor Live Telemetry Contract (7 Core + WF1-WF5)
 wh_file = job_repo / "src/app/api/webhooks/stripe/route.ts"
 if wh_file.exists():
     wh_c = wh_file.read_text()
     check(
         "new Stripe(process.env.STRIPE_SECRET_KEY!" not in wh_c and "process.env.SUPABASE_SERVICE_ROLE_KEY!" not in wh_c.split("export async function")[0],
-        "Tab 10: Stripe webhook uses build-safe env fallbacks for Vercel Preview builds",
+        "Tab 10a: Stripe webhook uses build-safe env fallbacks for Vercel Preview builds",
         "webhooks/stripe/route.ts contains unguarded module-level env vars",
     )
+
+telemetry_dash_txt = (ops_repo / "src/components/LiveTelemetryDashboard.tsx").read_text()
+required_12_sensors = [
+    "stage1_2_vault_storage",
+    "auth_and_profiles_rls",
+    "marketplace_pitch_application_engine",
+    "stripe_identity_gate",
+    "ai_fit_radar_engine",
+    "employer_dns_verifier",
+    "resend_outbound_notifications",
+    "workflow_professional_onboarding_checkout",
+    "workflow_employer_onboarding_pass",
+    "workflow_dashboard_auth_and_support_gating",
+    "workflow_ops_inbound_outbound_email_bridge",
+    "workflow_institutional_partner_integrity",
+]
+missing_sensors = [sid for sid in required_12_sensors if sid not in ops_health_txt]
+ops_health_invariants_ok = all(
+    tok in ops_health_txt
+    for tok in [
+        "overallStatus",
+        "hbAgeMin <= 45",
+        "w.updated_at = nowIso",
+        "error_logs",
+        "export async function POST",
+    ]
+)
+dash_first_line = telemetry_dash_txt.splitlines()[0].strip() if telemetry_dash_txt.splitlines() else ""
+dash_12_ok = (
+    dash_first_line in ('"use client"', "'use client'", '"use client";', "'use client';")
+    and "12-Sensor" in telemetry_dash_txt
+    and "WF1–WF5" in telemetry_dash_txt
+    and "indigo-" not in telemetry_dash_txt
+    and "purple-" not in telemetry_dash_txt
+)
+check(
+    len(missing_sensors) == 0 and ops_health_invariants_ok and dash_12_ok,
+    "Tab 10b: 12-Sensor Live Telemetry (7 Core + WF1-WF5 Institutional Partner Integrity), 45m Gmail heartbeat, System_Outage updated_at, error_logs & Option A LiveTelemetryDashboard verified",
+    f"missing_sensors={missing_sensors} | ops_health_invariants_ok={ops_health_invariants_ok} | dash_12_ok={dash_12_ok}",
+)
 
 # Canonical Route Architecture Wave 1, Wave 2 & Wave 3 Guard
 next_cfg_txt = (job_repo / "next.config.ts").read_text()
