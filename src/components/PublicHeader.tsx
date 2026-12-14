@@ -66,21 +66,21 @@ export function PublicHeader({
 
   const employerLinks = [
     { href: '/how-it-works?tab=employer', label: 'How It Works', sub: '5-step direct-hire guide' },
-    { href: '/pricing#employers', label: 'Plans & Pricing', sub: '$299–$999/mo · Roles included' },
+    { href: '/pricing#employers', label: 'Plans & Pricing', sub: 'Role slots, team seats & tier details' },
     { href: '/hiring-bridge', label: 'Verified Hiring Bridge', sub: 'Filter external links & leads' },
     { href: '/signup/employer', label: 'Verify Organization ($25)', sub: 'Start $0/mo Practice Mode', cta: true },
   ]
 
   const professionalLinks = [
     { href: '/how-it-works?tab=professional', label: 'How It Works', sub: '5-step privacy-first guide' },
-    { href: '/pricing#professionals', label: 'Plans & Pricing', sub: '$0/mo Explorer to $19/mo Prestige' },
+    { href: '/pricing#professionals', label: 'Plans & Pricing', sub: 'Explorer, Pro & Prestige plan details' },
     { href: '/security', label: '2-Stage Privacy Vault', sub: 'Anonymous matching & ID shield' },
     { href: '/signup/professional', label: 'Start Explorer ($5)', sub: 'Verify once · $0/mo forever', cta: true },
   ]
 
   const partnerLinks = [
     { href: '/partners#how-it-works', label: 'How It Works', sub: 'Sponsored seats & Employer Passes' },
-    { href: '/partners#packages', label: 'Plans & Pricing', sub: '$2,250–$9,450 seat & pass packs' },
+    { href: '/partners#packages', label: 'Plans & Pricing', sub: 'Seat blocks, pass packs & tier details' },
     { href: '/partners/compliance', label: 'FERPA & Procurement', sub: 'Privacy, WIOA & P-Card guide' },
     { href: '/partners/enroll', label: 'Enroll Institution', sub: 'Self-serve block checkout', cta: true },
   ]

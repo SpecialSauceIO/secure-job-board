@@ -24,6 +24,7 @@
 
 ## Pending Localhost / Staging QA (`staging`)
 - [ ] Daily Workflow Verifier Step 1 Hardening (`staging`) — Hardened Antigravity `Automations` sidecar (`specialsauce-daily-workflow-verifier/sidecar.json`) for first-try `BypassSandbox: true` network execution at 08:00 `America/Chicago` and added post-teardown Tab-1-safe `System_Outage` failure alerting, Resend dispatch (`--no-alert` opt-out), and pass auto-resolution to `scripts/verify_daily_workflows.mjs`.
+- [ ] `PublicHeader` 3-Pillar `Plans & Pricing` Subtext (`staging`) — Replaced raw price ranges with plan-scope descriptions across Employers, Professionals, and Partners in `PublicHeader.tsx`.
 
 ## Next Feature Queue & Deferred Modules
 - [ ] True Horizon™ (`horizon` — deferred until 2027; `NEXT_PUBLIC_ENABLE_TRUE_HORIZON` stays unset)
