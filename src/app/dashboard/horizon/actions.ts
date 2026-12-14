@@ -73,7 +73,7 @@ export async function runTrueHorizonScanAction(): Promise<{
     ? 'Prestige ($19/mo)'
     : isPaidSubscriber
     ? 'Professional ($12/mo)'
-    : 'Explorer ($0/mo Sandbox)'
+    : 'Explorer ($0/mo Forever)'
 
   return {
     data: analysis,

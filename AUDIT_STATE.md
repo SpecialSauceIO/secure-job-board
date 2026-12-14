@@ -17,8 +17,12 @@
   - Steps 2–3: Cross-repo `institutional_blocks` (IPEDS/EIN/Gov ID, US physical address, phone, verification URL, TLD/domain/DNS-MX signals, `allowed_employer_domains`, `collaborators` with 5/10/15 caps, `archived` QA purge, `pro_redemptions`/`employer_redemptions`, `revoked_codes`, pause/rotation) & `qa_bypass_accounts` (`+alias`) Tab 1 union-merge parity in `ops-bridge.ts` & `ops-store.ts`, `/partners/enroll` + `/dashboard/partner/enroll` + `POST /api/stripe/create-institutional-checkout` (Tab 8 untouched; QA payment + post-password OTP bypass), `POST /api/institutional/manage` (Owner vs Coordinator permissions, Pro/Emp Domain Chip Managers, Invite Kits, Retired Codes, always-visible roster headers, 1-click revoke & restore, CSV export, gated QA Test Controls, Org Settings, Team Collaborators), Ops blank-by-default lookup + Pending toggle + Dossier + `Make Owner` + Leak Overrides + QA Test purge, and zero-card `POST /api/institutional/redeem` (`SS-PRO` 90-day Pro to Day-91 `$0/mo` Explorer; `SS-EMP` $25 waiver, employer domain gate, $0 Month-1 credit).
   - Step 4: Aligned Zero Raw Identity Document Custody and Seat License Roster + Aggregate Outcome Reporting (FERPA & WIOA Privacy By Design) disclosures across `/security`, `/dashboard/support?tab=security`, `/pricing`, `/partners`, `/partners/compliance`, `InstitutionalCodeRedeemCard.tsx`, and `src/constants/faqs.ts`, and completed sitewide copy & promotional scrub across both repos.
 
+## Completed Audit Checkpoints
+- [x] Weekend Sitewide Copy, Palette & 10-Tab Parity Audit (`a8fcc20`) — Cleaned residual legacy JSX comment in `src/app/dashboard/employer/billing/page.tsx` and verified 10/10 Dependency Guard checks across `secure-job-board` and `special-sauce-ops` (`3adf5f5`).
+
 ## Pending Localhost / Staging QA (`staging`)
-- [ ] Weekend Sitewide Copy, Palette & 10-Tab Parity Audit (`staging`) — Cleaned residual legacy JSX comment in `src/app/dashboard/employer/billing/page.tsx` and synced `AUDIT_STATE.md` for Wave 3 production release (`28943a1` / `3adf5f5`).
+- [ ] Post-Wave-3 Full-Site Verbiage & Metadata Scrub (`staging`) — Aligned social card metadata (`src/app/opengraph-image.tsx`, `src/app/twitter-image.tsx`), Practice Mode portal error labels (`src/app/api/billing/create-portal-session/route.ts`), and dormant Horizon labels (`src/app/dashboard/horizon/actions.ts`, `src/components/TrueHorizonClient.tsx`, `src/lib/true-horizon-engine.ts`) with 0 TypeScript errors and 10/10 Dependency Guard checks passing.
 
 ## Next Feature Queue & Deferred Modules
+- [ ] Daily Real-Time 3-Pillar E2E Workflow & Support Ticket Verification Runner (`scripts/verify_daily_workflows.mjs`)
 - [ ] True Horizon™ (`horizon` — deferred until 2027; `NEXT_PUBLIC_ENABLE_TRUE_HORIZON` stays unset)

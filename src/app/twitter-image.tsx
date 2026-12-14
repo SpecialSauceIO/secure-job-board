@@ -3,7 +3,7 @@ import fs from 'fs'
 import path from 'path'
 
 export const runtime = 'nodejs'
-export const alt = 'SpecialSauce.io | Verified Job Marketplace for Professionals & Employers'
+export const alt = "SpecialSauce.io | The World's First Secured Workforce Ecosystem™"
 export const size = {
   width: 1200,
   height: 630,

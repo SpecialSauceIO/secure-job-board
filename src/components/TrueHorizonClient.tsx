@@ -287,7 +287,7 @@ export default function TrueHorizonClient({
                     Completed accredited certification / official training module
                   </option>
                   <option value="hands_on_lab">
-                    Built hands-on sandbox project / production workflow
+                    Built hands-on practice project / production workflow
                   </option>
                 </select>
               </div>
@@ -868,7 +868,7 @@ export default function TrueHorizonClient({
                     3. True Bridge-Delta Simulator &amp; &ldquo;How to Bridge&rdquo; Playbooks
                   </h4>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Only <strong>Self-Paced Certs &amp; Sandbox Labs</strong> can be checked to simulate short-term score lift. Skills marked <strong>🏥/🛑 Industry Exposure or License Required</strong> are locked from short-term self-study simulation so your projected score reflects true readiness:
+                    Only <strong>Self-Paced Certs &amp; Practice Labs</strong> can be checked to simulate short-term score lift. Skills marked <strong>🏥/🛑 Industry Exposure or License Required</strong> are locked from short-term self-study simulation so your projected score reflects true readiness:
                   </p>
                 </div>
 
