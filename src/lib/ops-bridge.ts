@@ -1981,14 +1981,26 @@ export async function getFoundingEmployerOfferStatus(forceFresh = false): Promis
   } else {
     const client = getOpsServiceClient()
     if (client) {
+      let vaultTimer: ReturnType<typeof setTimeout> | null = null
       try {
-        const vault = await loadMergedOpsVault(client)
-        offer = mergeFoundingEmployerOffer(vault.monitor_meta?.founding_employer_offer, null)
-        foundingOfferCache = { ts: Date.now(), offer }
+        const vault = await Promise.race([
+          loadMergedOpsVault(client),
+          new Promise<null>((resolve) => {
+            vaultTimer = setTimeout(() => resolve(null), 4500)
+          }),
+        ])
+        if (vault) {
+          offer = mergeFoundingEmployerOffer(vault.monitor_meta?.founding_employer_offer, null)
+          foundingOfferCache = { ts: Date.now(), offer }
+        } else if (foundingOfferCache) {
+          offer = foundingOfferCache.offer
+        }
       } catch {
         if (foundingOfferCache) {
           offer = foundingOfferCache.offer
         }
+      } finally {
+        if (vaultTimer) clearTimeout(vaultTimer)
       }
     }
   }

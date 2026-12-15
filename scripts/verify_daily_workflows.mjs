@@ -697,7 +697,7 @@ async function cancelStripeIdentitySession(stripeIdentityKey, sessionId) {
 }
 
 // ============================================================================
-// Playwright Browser + Supabase SSR Auth Helpers
+// Playwright Browser + Supabase SSR Auth + Hydration-Safe Resilience Helpers
 // ============================================================================
 
 function attachPageErrorCollector(page) {
@@ -706,6 +706,196 @@ function attachPageErrorCollector(page) {
     errors.push(err?.message || String(err))
   })
   return errors
+}
+
+function createLabeledTimeoutError(label, cause, detail = '') {
+  const raw = cause?.message || String(cause || 'Timed out')
+  const suffix = detail ? ` (${detail})` : ''
+  const err = new Error(`[${label}] ${raw}${suffix}`)
+  err.name = 'TimeoutError'
+  err.isTransientTimeout = true
+  return err
+}
+
+function createNonRetryableError(message) {
+  const err = new Error(message)
+  err.isNonRetryable = true
+  return err
+}
+
+function isTransientPlaywrightTimeoutError(err) {
+  if (!err || err.isNonRetryable) return false
+  if (err.isTransientTimeout === true) return true
+  const msg = String(err.message || err)
+  if (/\bHTTP\s+[45]\d\d\b/i.test(msg)) return false
+  if (/Client runtime crash|Tab 5 violation|Tab 7 containment leak|Residue:|state mismatch|Stripe/i.test(msg) && !/Timeout \d+ms exceeded/i.test(msg)) {
+    return false
+  }
+  return (
+    err.name === 'TimeoutError' ||
+    /Timeout \d+ms exceeded/i.test(msg) ||
+    /ERR_TIMED_OUT|ETIMEDOUT|Navigation timeout/i.test(msg)
+  )
+}
+
+async function warmUpBrowserRoutes(baseUrl) {
+  const routes = ['/signup', '/onboarding', '/partners/enroll']
+  const t0 = Date.now()
+  const results = await Promise.all(
+    routes.map(async (route) => {
+      try {
+        const res = await fetch(`${baseUrl}${route}`, {
+          method: 'GET',
+          redirect: 'manual',
+          cache: 'no-store',
+          headers: { 'User-Agent': 'SpecialSauce-Daily-Workflow-Verifier-Warmup/2.0' },
+          signal: AbortSignal.timeout(15000),
+        })
+        return `${route} (${res.status})`
+      } catch (err) {
+        return `${route} (warmup-err: ${err?.name || 'timeout'})`
+      }
+    })
+  )
+  console.log(`🔥 Cold-start warm-up (${Date.now() - t0}ms): ${results.join(' | ')}`)
+}
+
+async function waitForButtonReady(button, timeoutMs = 15000, label = 'Button readiness') {
+  try {
+    await button.waitFor({ state: 'visible', timeout: timeoutMs })
+  } catch (err) {
+    throw createLabeledTimeoutError(label, err, 'waiting for button visible')
+  }
+  await button.scrollIntoViewIfNeeded().catch(() => {})
+  const deadline = Date.now() + Math.min(timeoutMs, 10000)
+  while (Date.now() < deadline) {
+    const disabled = await button.isDisabled().catch(() => true)
+    if (!disabled) return
+    await new Promise((r) => setTimeout(r, 150))
+  }
+  throw createLabeledTimeoutError(label, new Error('Button remained disabled after hydration'))
+}
+
+async function gotoHydratedPage(
+  page,
+  url,
+  {
+    label,
+    readyLocator = null,
+    readyText = '',
+    readyButton = null,
+    timeoutMs = 30000,
+    networkIdleTimeoutMs = 12000,
+    readyTimeoutMs = 20000,
+  } = {}
+) {
+  let res = null
+  try {
+    res = await page.goto(url, { waitUntil: 'load', timeout: timeoutMs })
+  } catch (err) {
+    throw createLabeledTimeoutError(label || `GET ${url}`, err, `navigating to ${url}`)
+  }
+
+  const status = res?.status() || 0
+  if (status >= 400) {
+    throw createNonRetryableError(`[${label || url}] GET ${url} returned HTTP ${status}`)
+  }
+
+  await page.waitForLoadState('networkidle', { timeout: networkIdleTimeoutMs }).catch(() => {})
+
+  if (readyText) {
+    try {
+      await page.getByText(readyText, { exact: false }).first().waitFor({
+        state: 'visible',
+        timeout: readyTimeoutMs,
+      })
+    } catch (err) {
+      throw createLabeledTimeoutError(
+        label || `GET ${url}`,
+        err,
+        `waiting for ready text "${readyText}" at ${page.url()}`
+      )
+    }
+  }
+
+  if (readyLocator) {
+    try {
+      await readyLocator.waitFor({ state: 'visible', timeout: readyTimeoutMs })
+    } catch (err) {
+      throw createLabeledTimeoutError(
+        label || `GET ${url}`,
+        err,
+        `waiting for ready control at ${page.url()}`
+      )
+    }
+  }
+
+  if (readyButton) {
+    await waitForButtonReady(readyButton, readyTimeoutMs, `${label || url} ready button`)
+  }
+
+  return res
+}
+
+async function fillAndVerifyFields(page, fields, { label, retries = 2 } = {}) {
+  const applyField = async (f) => {
+    const type = f.type || 'input'
+    try {
+      await f.locator.waitFor({ state: 'visible', timeout: 15000 })
+    } catch (err) {
+      throw createLabeledTimeoutError(label || 'Form fill', err, `field "${f.name}" not visible`)
+    }
+    if (type === 'select') {
+      await f.locator.selectOption(String(f.value))
+    } else if (type === 'checkbox') {
+      const wantChecked = Boolean(f.value)
+      const isChecked = await f.locator.isChecked().catch(() => false)
+      if (wantChecked && !isChecked) await f.locator.check()
+      if (!wantChecked && isChecked) await f.locator.uncheck()
+    } else {
+      await f.locator.fill(String(f.value))
+    }
+  }
+
+  const readMismatch = async () => {
+    const mismatched = []
+    for (const f of fields) {
+      const type = f.type || 'input'
+      if (type === 'checkbox') {
+        const isChecked = await f.locator.isChecked().catch(() => false)
+        if (isChecked !== Boolean(f.value)) mismatched.push(f)
+      } else {
+        const cur = await f.locator.inputValue().catch(() => '')
+        const expected = String(f.value)
+        const norm = typeof f.normalize === 'function' ? f.normalize : (v) => (f.caseInsensitive ? v.toUpperCase() : v)
+        if (norm(cur) !== norm(expected)) {
+          mismatched.push(f)
+        }
+      }
+    }
+    return mismatched
+  }
+
+  for (const f of fields) {
+    await applyField(f)
+  }
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    await page.waitForTimeout(200)
+    const mismatched = await readMismatch()
+    if (mismatched.length === 0) return
+    if (attempt === retries) {
+      const names = mismatched.map((f) => f.name).join(', ')
+      throw createLabeledTimeoutError(
+        label || 'Form fill',
+        new Error(`Post-hydration input verification mismatch for: ${names}`),
+        `url=${page.url()}`
+      )
+    }
+    for (const f of mismatched) {
+      await applyField(f)
+    }
+  }
 }
 
 async function createAuthenticatedBrowserContext(
@@ -732,7 +922,9 @@ async function createAuthenticatedBrowserContext(
 
   const { data, error } = await ssrClient.auth.signInWithPassword({ email, password })
   if (error || !data?.session) {
-    throw new Error(`Supabase SSR signInWithPassword(${email}) failed: ${error?.message || 'no session'}`)
+    throw createNonRetryableError(
+      `Supabase SSR signInWithPassword(${email}) failed: ${error?.message || 'no session'}`
+    )
   }
 
   const parsedUrl = new URL(baseUrl)
@@ -767,31 +959,35 @@ async function createAuthenticatedBrowserContext(
   return context
 }
 
-async function assertPublicRouteRenders(context, url, { expectEmailInput = false, expectedText = '' } = {}) {
+async function assertPublicRouteRenders(
+  context,
+  url,
+  { label = '', expectEmailInput = false, expectedText = '' } = {}
+) {
   const page = await context.newPage()
   const pageErrors = attachPageErrorCollector(page)
+  const routeLabel = label || `Public route ${new URL(url).pathname}`
   try {
-    const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 })
-    const status = res?.status() || 0
-    if (status < 200 || status >= 400) {
-      throw new Error(`GET ${url} returned HTTP ${status}`)
-    }
-    if (expectEmailInput) {
-      await page.locator('input[type="email"]').first().waitFor({ state: 'visible', timeout: 15000 })
-    }
-    if (expectedText) {
-      await page.getByText(expectedText, { exact: false }).first().waitFor({ state: 'visible', timeout: 15000 })
-    }
+    await gotoHydratedPage(page, url, {
+      label: routeLabel,
+      readyLocator: expectEmailInput ? page.locator('input[type="email"]').first() : null,
+      readyText: expectedText,
+      timeoutMs: 30000,
+    })
     if (pageErrors.length > 0) {
-      throw new Error(`Client runtime crash on ${url}: ${pageErrors[0]}`)
+      throw createNonRetryableError(`[${routeLabel}] Client runtime crash on ${url}: ${pageErrors[0]}`)
     }
   } finally {
     await page.close().catch(() => {})
   }
 }
 
-async function clickAndWaitForPostResponse(page, button, apiPathSubstring, timeoutMs = 35000) {
-  await waitForButtonReady(button, 15000)
+async function clickAndWaitForPostResponse(
+  page,
+  { label, button, apiPathSubstring, timeoutMs = 35000 }
+) {
+  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
+  await waitForButtonReady(button, 15000, label)
   await page.waitForTimeout(250)
 
   let requestFired = false
@@ -814,29 +1010,33 @@ async function clickAndWaitForPostResponse(page, button, apiPathSubstring, timeo
     )
     await button.click()
 
+    // Safe 1x hydration click retry: ONLY if zero matching POST left Chromium within 5s.
+    // Never retries once a POST has been dispatched, preventing duplicate Stripe sessions/redemptions.
     const firedQuickly = await Promise.race([
       requestFiredPromise,
       new Promise((resolve) => setTimeout(() => resolve(false), 5000)),
     ])
     if (!firedQuickly && !requestFired) {
-      await waitForButtonReady(button, 5000).catch(() => {})
+      await waitForButtonReady(button, 5000, `${label} (retry click)`).catch(() => {})
       await button.click()
     }
 
-    return await responsePromise
+    try {
+      return await responsePromise
+    } catch (err) {
+      const uiErr = await page
+        .locator('.text-rose-200')
+        .first()
+        .innerText({ timeout: 1500 })
+        .catch(() => '')
+      throw createLabeledTimeoutError(
+        label,
+        err,
+        `api=${apiPathSubstring}, requestFired=${requestFired}, url=${page.url()}${uiErr ? `, uiErr="${uiErr.trim().slice(0, 140)}"` : ''}`
+      )
+    }
   } finally {
     page.off('request', onRequest)
-  }
-}
-
-async function waitForButtonReady(button, timeoutMs = 15000) {
-  await button.waitFor({ state: 'visible', timeout: timeoutMs })
-  await button.scrollIntoViewIfNeeded().catch(() => {})
-  const deadline = Date.now() + Math.min(timeoutMs, 8000)
-  while (Date.now() < deadline) {
-    const disabled = await button.isDisabled().catch(() => true)
-    if (!disabled) return
-    await new Promise((r) => setTimeout(r, 150))
   }
 }
 
@@ -857,7 +1057,7 @@ async function finalizeStripeRedirect(
   const setCookieHeader = apiRes.headers()['set-cookie'] || ''
 
   if (apiStatus !== 200) {
-    throw new Error(
+    throw createNonRetryableError(
       `[${label}] ${apiPathSubstring} failed (HTTP ${apiStatus}): ${apiBody?.error || JSON.stringify(apiBody).slice(0, 180)}`
     )
   }
@@ -866,12 +1066,22 @@ async function finalizeStripeRedirect(
     state.createdBlockIds.push(String(apiBody.block_id))
   }
 
-  await page.waitForURL((u) => u.hostname.includes(expectedHost), { timeout: 30000 })
-  await page.waitForLoadState('domcontentloaded', { timeout: 20000 })
+  try {
+    await page.waitForURL((u) => u.hostname.includes(expectedHost), { timeout: 30000 })
+    await page.waitForLoadState('domcontentloaded', { timeout: 20000 })
+  } catch (err) {
+    throw createLabeledTimeoutError(
+      label,
+      err,
+      `waiting for redirect to ${expectedHost}, currentUrl=${page.url()}`
+    )
+  }
 
   const finalUrl = page.url()
   if (!new URL(finalUrl).hostname.includes(expectedHost)) {
-    throw new Error(`[${label}] Expected navigation to ${expectedHost}, landed on ${finalUrl}`)
+    throw createNonRetryableError(
+      `[${label}] Expected navigation to ${expectedHost}, landed on ${finalUrl}`
+    )
   }
 
   const bodyLen = await page.evaluate(() => (document.body?.innerText || '').trim().length).catch(() => 0)
@@ -892,7 +1102,9 @@ async function finalizeStripeRedirect(
     if (expRes.ok) {
       state.stripeCheckoutSessions.set(csId, { label, expired: true })
     } else if (!expRes.skipped) {
-      throw new Error(`[${label}] Failed to expire Stripe Checkout Session ${csId}: ${expRes.reason}`)
+      throw createNonRetryableError(
+        `[${label}] Failed to expire Stripe Checkout Session ${csId}: ${expRes.reason}`
+      )
     }
   }
 
@@ -935,7 +1147,6 @@ async function clickAndVerifyLiveStripeRedirect(
   {
     label,
     button,
-    clickAction,
     apiPathSubstring,
     expectedHost,
     stripeSecretKey,
@@ -944,59 +1155,20 @@ async function clickAndVerifyLiveStripeRedirect(
     responseTimeoutMs = 35000,
   }
 ) {
-  await page.waitForLoadState('load', { timeout: 20000 }).catch(() => {})
-  if (button) {
-    await waitForButtonReady(button, 15000)
-  }
-  await page.waitForTimeout(250)
-
-  let requestFired = false
-  let resolveRequestFired = null
-  const requestFiredPromise = new Promise((resolve) => {
-    resolveRequestFired = resolve
+  const apiRes = await clickAndWaitForPostResponse(page, {
+    label,
+    button,
+    apiPathSubstring,
+    timeoutMs: responseTimeoutMs,
   })
-  const onRequest = (req) => {
-    if (req.url().includes(apiPathSubstring) && req.method() === 'POST') {
-      requestFired = true
-      if (resolveRequestFired) resolveRequestFired(true)
-    }
-  }
-  page.on('request', onRequest)
-
-  try {
-    const responsePromise = page.waitForResponse(
-      (res) => res.url().includes(apiPathSubstring) && res.request().method() === 'POST',
-      { timeout: responseTimeoutMs }
-    )
-
-    const doClick = button ? () => button.click() : clickAction
-    await doClick()
-
-    // Hydration guard: if no matching POST left the browser within 5s, retry the click once.
-    // Never retries once a POST has been dispatched, preventing duplicate Stripe sessions.
-    const firedQuickly = await Promise.race([
-      requestFiredPromise,
-      new Promise((resolve) => setTimeout(() => resolve(false), 5000)),
-    ])
-    if (!firedQuickly && !requestFired) {
-      if (button) {
-        await waitForButtonReady(button, 5000).catch(() => {})
-      }
-      await doClick()
-    }
-
-    const apiRes = await responsePromise
-    return await finalizeStripeRedirect(page, apiRes, {
-      label,
-      apiPathSubstring,
-      expectedHost,
-      stripeSecretKey,
-      stripeIdentityKey,
-      state,
-    })
-  } finally {
-    page.off('request', onRequest)
-  }
+  return await finalizeStripeRedirect(page, apiRes, {
+    label,
+    apiPathSubstring,
+    expectedHost,
+    stripeSecretKey,
+    stripeIdentityKey,
+    state,
+  })
 }
 
 async function fetchOpsHealthStatus(baseUrl, opsSecretCandidates) {
@@ -1033,36 +1205,30 @@ async function fetchOpsHealthStatus(baseUrl, opsSecretCandidates) {
   return payload
 }
 
-async function fillInstitutionalEnrollForm(page, { orgName, domain, contactEmail, contactName }) {
-  const fillOnce = async () => {
-    await page.locator('input[placeholder*="Midwest State University"]').first().fill(orgName)
-    await page.locator('input[placeholder="https://career.midweststate.edu"]').fill(`https://${domain}`)
-    await page.locator('input[placeholder="director@midweststate.edu"]').fill(contactEmail)
-    await page.locator('input[placeholder="Jordan Taylor"]').fill(contactName)
-    await page.locator('input[placeholder="Director of Career Services"]').fill('Director of Career Services')
-    await page.locator('input[placeholder*="Career Services — Engineering"]').first().fill('Career Services QA Verification')
-    await page.locator('input[placeholder="(512) 555-0148"]').fill('5125550148')
-    await page.locator('input[placeholder="228723"]').fill('228723')
-    await page.locator('input[placeholder="https://career.midweststate.edu/staff"]').fill(`https://${domain}/staff`)
-    await page.locator('input[placeholder="501 W Mitchell St"]').fill('5900 Balcones Dr')
-    await page.locator('input[placeholder="Austin"]').fill('Austin')
-    await page.locator('select:has(option[value="TX"])').first().selectOption('TX')
-    await page.locator('input[placeholder="78731"]').fill('78731')
-
-    const attestationBox = page.locator('input[type="checkbox"]').first()
-    if (!(await attestationBox.isChecked())) {
-      await attestationBox.check()
-    }
-  }
-
-  await fillOnce()
-  await page.waitForTimeout(200)
-  // Guard against React hydration resetting controlled inputs filled before hydration completed
-  const currentOrgVal = await page.locator('input[placeholder*="Midwest State University"]').first().inputValue().catch(() => '')
-  const isChecked = await page.locator('input[type="checkbox"]').first().isChecked().catch(() => false)
-  if (currentOrgVal !== orgName || !isChecked) {
-    await fillOnce()
-  }
+async function fillInstitutionalEnrollForm(
+  page,
+  { orgName, domain, contactEmail, contactName, label = 'Step 4b: Institutional Enroll Form' }
+) {
+  await fillAndVerifyFields(
+    page,
+    [
+      { name: 'orgName', locator: page.locator('input[placeholder*="Midwest State University"]').first(), value: orgName },
+      { name: 'websiteUrl', locator: page.locator('input[placeholder="https://career.midweststate.edu"]'), value: `https://${domain}` },
+      { name: 'contactEmail', locator: page.locator('input[placeholder="director@midweststate.edu"]'), value: contactEmail },
+      { name: 'contactName', locator: page.locator('input[placeholder="Jordan Taylor"]'), value: contactName },
+      { name: 'contactTitle', locator: page.locator('input[placeholder="Director of Career Services"]'), value: 'Director of Career Services' },
+      { name: 'department', locator: page.locator('input[placeholder*="Career Services — Engineering"]').first(), value: 'Career Services QA Verification' },
+      { name: 'phone', locator: page.locator('input[placeholder="(512) 555-0148"]'), value: '(512) 555-0148', normalize: (v) => String(v).replace(/\D/g, '') },
+      { name: 'ipeds', locator: page.locator('input[placeholder="228723"]'), value: '228723' },
+      { name: 'verificationUrl', locator: page.locator('input[placeholder="https://career.midweststate.edu/staff"]'), value: `https://${domain}/staff` },
+      { name: 'street', locator: page.locator('input[placeholder="501 W Mitchell St"]'), value: '5900 Balcones Dr' },
+      { name: 'city', locator: page.locator('input[placeholder="Austin"]'), value: 'Austin' },
+      { name: 'state', type: 'select', locator: page.locator('select:has(option[value="TX"])').first(), value: 'TX' },
+      { name: 'zip', locator: page.locator('input[placeholder="78731"]'), value: '78731' },
+      { name: 'attestation', type: 'checkbox', locator: page.locator('input[type="checkbox"]').first(), value: true },
+    ],
+    { label, retries: 2 }
+  )
 }
 
 async function main() {
@@ -1130,26 +1296,77 @@ async function main() {
   const stepResults = []
   let fatalError = null
 
-  async function runStep(stepNum, title, fn) {
+  async function expireTrackedStripeSessionsFrom(checkoutStartIdx, identityStartIdx) {
+    const csEntries = Array.from(state.stripeCheckoutSessions.entries()).slice(checkoutStartIdx)
+    for (const [csId, meta] of csEntries) {
+      if (!meta.expired) {
+        const expRes = await expireStripeCheckoutSession(stripeSecretKey, csId).catch(() => ({ ok: false }))
+        if (expRes.ok) meta.expired = true
+      }
+    }
+    const vsEntries = Array.from(state.stripeIdentitySessions.entries()).slice(identityStartIdx)
+    for (const [vsId, meta] of vsEntries) {
+      if (!meta.canceled) {
+        const cancelRes = await cancelStripeIdentitySession(stripeIdentityKey, vsId).catch(() => ({ ok: false }))
+        if (cancelRes.ok) meta.canceled = true
+      }
+    }
+  }
+
+  async function closeTrackedContextsFrom(ctxStartIdx) {
+    const slice = trackedContexts.splice(ctxStartIdx)
+    for (const ctx of slice) {
+      await ctx.close().catch(() => {})
+    }
+  }
+
+  async function runStep(stepNum, title, fn, options = {}) {
+    const { onTransientTimeoutTeardown = null } = options
     const t0 = Date.now()
-    try {
-      const detail = await fn()
-      stepResults.push({
-        step: stepNum,
-        title,
-        status: 'PASS',
-        ms: Date.now() - t0,
-        detail: detail || 'OK',
-      })
-    } catch (err) {
-      stepResults.push({
-        step: stepNum,
-        title,
-        status: 'FAIL',
-        ms: Date.now() - t0,
-        detail: err?.message || String(err),
-      })
-      throw err
+    const maxAttempts = typeof onTransientTimeoutTeardown === 'function' ? 2 : 1
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const ctxStartIdx = trackedContexts.length
+      const csStartIdx = state.stripeCheckoutSessions.size
+      const vsStartIdx = state.stripeIdentitySessions.size
+      const btnStartIdx = state.verifiedButtons.length
+
+      try {
+        const detail = await fn(attempt)
+        stepResults.push({
+          step: stepNum,
+          title,
+          status: 'PASS',
+          ms: Date.now() - t0,
+          detail: `${detail || 'OK'}${attempt > 1 ? ' [passed on transient timeout retry 2/2]' : ''}`,
+        })
+        return
+      } catch (err) {
+        const canRetry = attempt < maxAttempts && isTransientPlaywrightTimeoutError(err)
+        if (canRetry) {
+          console.log(
+            `⚠️  Step ${stepNum} transient Playwright timeout on attempt ${attempt}/${maxAttempts}: ${err?.message || err}`
+          )
+          console.log(`   Tearing down partial Step ${stepNum} state before single clean retry...`)
+          await closeTrackedContextsFrom(ctxStartIdx)
+          await expireTrackedStripeSessionsFrom(csStartIdx, vsStartIdx)
+          state.verifiedButtons.length = btnStartIdx
+          await onTransientTimeoutTeardown().catch((teardownErr) => {
+            console.log(`   Partial teardown notice for Step ${stepNum}: ${teardownErr?.message || teardownErr}`)
+          })
+          await sleep(1000)
+          continue
+        }
+
+        stepResults.push({
+          step: stepNum,
+          title,
+          status: 'FAIL',
+          ms: Date.now() - t0,
+          detail: err?.message || String(err),
+        })
+        throw err
+      }
     }
   }
 
@@ -1211,380 +1428,93 @@ async function main() {
       return `HTTP 200 | overallStatus=healthy | ${checks.length}/12 sensors PASS (incl. WF5 Institutional) | Gmail heartbeat ${hbAgeMin}m ago`
     })
 
-    // Launch headless Chromium for Steps 2–5
+    // Cold-start warm-up + launch headless Chromium for Steps 2–5
+    await warmUpBrowserRoutes(baseUrl)
     browser = await chromium.launch({ headless: !headed })
 
     // ------------------------------------------------------------------
     // STEP 2: Professional Real-Browser Onboarding, Stripe Routing & Return
     // ------------------------------------------------------------------
-    await runStep(2, 'Professional Browser Onboarding, Stripe & /dashboard', async () => {
-      // 2a. Public /signup/professional check
-      const pubCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-      trackedContexts.push(pubCtx)
-      await assertPublicRouteRenders(pubCtx, `${baseUrl}/signup/professional`, {
-        expectEmailInput: true,
-      })
-      await pubCtx.close()
-
-      // 2b. Provision temporary QA Professional user
-      const { data: created, error: createErr } = await supabase.auth.admin.createUser({
-        email: state.proEmail,
-        password: state.proPassword,
-        email_confirm: true,
-        user_metadata: {
-          role: 'candidate',
-          full_name: `QA Daily Professional (${runId})`,
-          is_verified: false,
-          qa_run_id: runId,
-        },
-      })
-      if (createErr || !created?.user?.id) {
-        throw new Error(`createUser(pro) failed: ${createErr?.message || 'no user id'}`)
-      }
-      state.proUserId = created.user.id
-
-      const { error: profInsertErr } = await supabase.from('profiles').upsert(
-        {
-          id: state.proUserId,
-          role: 'candidate',
-          full_name: `QA Daily Professional (${runId})`,
-          is_verified: false,
-          identity_verified: false,
-          structured_skills: [
-            {
-              _ss_meta: true,
-              plan: 'free',
-              subscription_tier: 'free',
-              qa_run_id: runId,
-            },
-          ],
-        },
-        { onConflict: 'id' }
-      )
-      if (profInsertErr) throw new Error(`profiles upsert (unverified) failed: ${profInsertErr.message}`)
-
-      const proCtx = await createAuthenticatedBrowserContext(browser, {
-        baseUrl,
-        supabaseUrl,
-        anonKey: supabaseAnonKey,
-        email: state.proEmail,
-        password: state.proPassword,
-        trackedContexts,
-      })
-      const page = await proCtx.newPage()
-      const pageErrors = attachPageErrorCollector(page)
-
-      // 2c. Click Explorer ($5), Professional ($12/mo), Prestige ($19/mo) on /onboarding
-      const onboardingProTiers = [
-        { label: 'Explorer ($5)', btnText: 'Verify & Start Explorer ($5 One-Time)' },
-        { label: 'Professional ($12/mo)', btnText: 'Start Professional ($12/mo)' },
-        { label: 'Prestige ($19/mo)', btnText: 'Start Prestige ($19/mo)' },
-      ]
-
-      for (const tier of onboardingProTiers) {
-        await page.goto(`${baseUrl}/onboarding`, { waitUntil: 'load', timeout: 25000 })
-        const btn = page.getByRole('button', { name: tier.btnText, exact: false }).first()
-        await btn.waitFor({ state: 'visible', timeout: 15000 })
-        const res = await clickAndVerifyLiveStripeRedirect(page, {
-          label: `Pro ${tier.label}`,
-          clickAction: () => btn.click(),
-          apiPathSubstring: '/api/billing/create-checkout-session',
-          expectedHost: 'checkout.stripe.com',
-          stripeSecretKey,
-          stripeIdentityKey,
-          state,
+    await runStep(
+      2,
+      'Professional Browser Onboarding, Stripe & /dashboard',
+      async () => {
+        // 2a. Public /signup/professional check
+        const pubCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+        trackedContexts.push(pubCtx)
+        await assertPublicRouteRenders(pubCtx, `${baseUrl}/signup/professional`, {
+          label: 'Step 2a: /signup/professional',
+          expectEmailInput: true,
         })
-        state.verifiedButtons.push(`${res.label} -> ${res.host}`)
-      }
+        await pubCtx.close()
 
-      // 2d. Trigger Stripe Identity (verify.stripe.com) via /onboarding "Verify Government ID Now"
-      const { error: paidMetaErr } = await supabase
-        .from('profiles')
-        .update({
-          is_verified: false,
-          identity_verified: false,
-          structured_skills: [
-            {
-              _ss_meta: true,
-              plan: 'explorer',
-              subscription_tier: 'explorer',
-              verifiedExplorerPaid: true,
-              qa_run_id: runId,
-            },
-          ],
+        // 2b. Provision temporary QA Professional user
+        const { data: created, error: createErr } = await supabase.auth.admin.createUser({
+          email: state.proEmail,
+          password: state.proPassword,
+          email_confirm: true,
+          user_metadata: {
+            role: 'candidate',
+            full_name: `QA Daily Professional (${runId})`,
+            is_verified: false,
+            qa_run_id: runId,
+          },
         })
-        .eq('id', state.proUserId)
-      if (paidMetaErr) throw new Error(`profiles explorer-paid transition failed: ${paidMetaErr.message}`)
-
-      await page.goto(`${baseUrl}/onboarding`, { waitUntil: 'domcontentloaded', timeout: 25000 })
-      const verifyIdBtn = page.getByRole('button', { name: 'Verify Government ID Now', exact: false }).first()
-      await verifyIdBtn.waitFor({ state: 'visible', timeout: 15000 })
-      const proIdRes = await clickAndVerifyLiveStripeRedirect(page, {
-        label: 'Pro Stripe Identity',
-        clickAction: () => verifyIdBtn.click(),
-        apiPathSubstring: '/api/identity/create-session',
-        expectedHost: 'verify.stripe.com',
-        stripeSecretKey,
-        stripeIdentityKey,
-        state,
-      })
-      state.verifiedButtons.push(`${proIdRes.label} -> ${proIdRes.host}`)
-
-      // 2e. Mark Explorer verified & verify /dashboard/membership upgrade button ($5 credit applied)
-      const { error: explorerVerifiedErr } = await supabase
-        .from('profiles')
-        .update({
-          is_verified: true,
-          identity_verified: true,
-          structured_skills: [
-            {
-              _ss_meta: true,
-              plan: 'explorer',
-              subscription_tier: 'explorer',
-              verifiedExplorerPaid: true,
-              qa_run_id: runId,
-            },
-          ],
-        })
-        .eq('id', state.proUserId)
-      if (explorerVerifiedErr) throw new Error(`profiles explorer verify failed: ${explorerVerifiedErr.message}`)
-
-      await supabase.auth.admin.updateUserById(state.proUserId, {
-        user_metadata: {
-          role: 'candidate',
-          full_name: `QA Daily Professional (${runId})`,
-          is_verified: true,
-          qa_run_id: runId,
-        },
-      })
-
-      await page.goto(`${baseUrl}/dashboard/membership`, { waitUntil: 'domcontentloaded', timeout: 30000 })
-      await page.getByText('Explorer Plan Active', { exact: false }).first().waitFor({ state: 'visible', timeout: 25000 })
-      const upgradeProBtn = page
-        .locator('button')
-        .filter({ hasText: /Upgrade for \$7 Month 1|Activate Professional \(\$12\/mo\)/i })
-        .first()
-      await upgradeProBtn.waitFor({ state: 'visible', timeout: 15000 })
-      const memProRes = await clickAndVerifyLiveStripeRedirect(page, {
-        label: 'Membership Pro Upgrade ($12/mo w/ $5 credit)',
-        clickAction: () => upgradeProBtn.click(),
-        apiPathSubstring: '/api/billing/create-checkout-session',
-        expectedHost: 'checkout.stripe.com',
-        stripeSecretKey,
-        stripeIdentityKey,
-        state,
-      })
-      state.verifiedButtons.push(`${memProRes.label} -> ${memProRes.host}`)
-
-      // 2f. Apply Professional tier & verify post-verification/payment return lands on /dashboard
-      const { error: proUpgradeErr } = await supabase
-        .from('profiles')
-        .update({
-          structured_skills: [
-            {
-              _ss_meta: true,
-              plan: 'professional',
-              subscription_tier: 'professional',
-              verifiedExplorerPaid: true,
-              firstMonthCreditUsed: true,
-              qa_run_id: runId,
-            },
-          ],
-        })
-        .eq('id', state.proUserId)
-      if (proUpgradeErr) throw new Error(`profiles professional transition failed: ${proUpgradeErr.message}`)
-
-      await page.goto(`${baseUrl}/dashboard?verification=pending`, {
-        waitUntil: 'domcontentloaded',
-        timeout: 25000,
-      })
-      await page.waitForTimeout(1000)
-      const landedUrl = new URL(page.url())
-      if (landedUrl.pathname !== '/dashboard') {
-        throw new Error(`Expected Professional return to stay on /dashboard, bounced to ${landedUrl.pathname}`)
-      }
-      await page.locator('nav, aside').first().waitFor({ state: 'visible', timeout: 15000 })
-      if (pageErrors.length > 0) {
-        throw new Error(`Client runtime crash in Professional flow: ${pageErrors[0]}`)
-      }
-
-      await page.close()
-      await proCtx.close()
-
-      return `Chromium verified /signup/professional, Explorer($5)+Pro($12)+Prestige($19)+Membership upgrade -> checkout.stripe.com, Identity -> verify.stripe.com, return -> /dashboard`
-    })
-
-    // ------------------------------------------------------------------
-    // STEP 3: Employer Real-Browser Onboarding, Stripe Routing & Return
-    // ------------------------------------------------------------------
-    await runStep(3, 'Employer Browser Onboarding, Stripe & /dashboard/employer', async () => {
-      // 3a. Public /signup/employer check
-      const pubCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-      trackedContexts.push(pubCtx)
-      await assertPublicRouteRenders(pubCtx, `${baseUrl}/signup/employer`, {
-        expectEmailInput: true,
-      })
-      await pubCtx.close()
-
-      // 3b. Provision temporary QA Employer user + unverified org
-      const { data: created, error: createErr } = await supabase.auth.admin.createUser({
-        email: state.empEmail,
-        password: state.empPassword,
-        email_confirm: true,
-        user_metadata: {
-          role: 'employer',
-          full_name: `QA Daily Employer (${runId})`,
-          company_name: `QA Daily Org ${runId}`,
-          is_verified: false,
-          qa_run_id: runId,
-        },
-      })
-      if (createErr || !created?.user?.id) {
-        throw new Error(`createUser(emp) failed: ${createErr?.message || 'no user id'}`)
-      }
-      state.empUserId = created.user.id
-
-      const { error: empProfErr } = await supabase.from('profiles').upsert(
-        {
-          id: state.empUserId,
-          role: 'employer',
-          full_name: `QA Daily Employer (${runId})`,
-          is_verified: false,
-          identity_verified: false,
-        },
-        { onConflict: 'id' }
-      )
-      if (empProfErr) throw new Error(`employer profile upsert failed: ${empProfErr.message}`)
-
-      const { data: orgRow, error: orgErr } = await supabase
-        .from('organizations')
-        .insert({
-          name: `QA Daily Org ${runId}`,
-          domain: `qa-${randHex}.specialsauce.test`,
-          description: `Synthetic daily verifier org (${runId})`,
-          verification_status: 'unverified',
-          subscription_status: 'inactive',
-          subscription_tier: 'free',
-          connection_credits: 0,
-        })
-        .select('id')
-        .single()
-      if (orgErr || !orgRow?.id) {
-        throw new Error(`organizations insert failed: ${orgErr?.message || 'no org id'}`)
-      }
-      state.orgId = orgRow.id
-
-      const { error: memErr } = await supabase.from('organization_members').insert({
-        organization_id: state.orgId,
-        user_id: state.empUserId,
-        role: 'owner',
-      })
-      if (memErr) throw new Error(`organization_members insert failed: ${memErr.message}`)
-
-      const empCtx = await createAuthenticatedBrowserContext(browser, {
-        baseUrl,
-        supabaseUrl,
-        anonKey: supabaseAnonKey,
-        email: state.empEmail,
-        password: state.empPassword,
-        trackedContexts,
-      })
-      const page = await empCtx.newPage()
-      const pageErrors = attachPageErrorCollector(page)
-
-      // 3c. Employer $25 Verification Pass (wait for /api/founding-offer to settle so card doesn't swap mid-click)
-      await page.goto(`${baseUrl}/onboarding`, { waitUntil: 'networkidle', timeout: 25000 })
-      await page.getByRole('button', { name: 'Start Starter ($299/mo)', exact: false }).first().waitFor({ state: 'visible', timeout: 15000 })
-
-      const foundingBtn = page.getByRole('button', { name: 'Claim Founding Employer Pass ($25)', exact: false }).first()
-      const standardVerifyBtn = page.getByRole('button', { name: 'Verify Company ($25)', exact: false }).first()
-
-      if (await foundingBtn.isVisible().catch(() => false)) {
-        const syntheticEin = `74-${String(scriptStartMs).slice(-7)}`
-        await waitForButtonReady(foundingBtn, 15000)
-        await foundingBtn.click()
-
-        const companyInput = page.locator('input[placeholder*="Acme Robotics"]').first()
-        const einField = page.locator('input[placeholder="XX-XXXXXXX"]').first()
-        await companyInput.waitFor({ state: 'visible', timeout: 10000 })
-        await companyInput.fill(`QA Daily Org ${runId}`)
-        await einField.fill(syntheticEin)
-
-        const submitFoundingBtn = page
-          .getByRole('button', { name: 'Continue to $25 Verification Checkout', exact: false })
-          .first()
-        await waitForButtonReady(submitFoundingBtn, 10000)
-
-        // Submit the Founding form and deterministically observe either:
-        //  (1) Direct Founding Stripe Checkout POST (/api/billing/create-checkout-session), OR
-        //  (2) Domain/slot fallback to the standard $25 Verification Pass button (Verify Company ($25)).
-        // Avoid racing two un-cancellable clickAndVerifyLiveStripeRedirect calls against each other.
-        let serverActionDispatched = false
-        let checkoutDispatched = false
-        let checkoutResponse = null
-        let serverActionStatus = null
-
-        const onFoundingRequest = (req) => {
-          if (req.method() !== 'POST') return
-          if (req.url().includes('/onboarding')) serverActionDispatched = true
-          if (req.url().includes('/api/billing/create-checkout-session')) checkoutDispatched = true
+        if (createErr || !created?.user?.id) {
+          throw createNonRetryableError(`createUser(pro) failed: ${createErr?.message || 'no user id'}`)
         }
-        const onFoundingResponse = (res) => {
-          if (res.request().method() !== 'POST') return
-          if (res.url().includes('/onboarding')) serverActionStatus = res.status()
-          if (res.url().includes('/api/billing/create-checkout-session')) checkoutResponse = res
-        }
-        page.on('request', onFoundingRequest)
-        page.on('response', onFoundingResponse)
+        state.proUserId = created.user.id
 
-        let foundingOutcome = 'timeout'
-        let nonFallbackUiErr = ''
-        try {
-          await submitFoundingBtn.click()
-
-          // Hydration/click guard: if neither Server Action nor checkout POST fired within 5s, click once more
-          const dispatchDeadline = Date.now() + 5000
-          while (!serverActionDispatched && !checkoutDispatched && Date.now() < dispatchDeadline) {
-            if (await standardVerifyBtn.isVisible().catch(() => false)) break
-            await page.waitForTimeout(150)
-          }
-          if (!serverActionDispatched && !checkoutDispatched && !(await standardVerifyBtn.isVisible().catch(() => false))) {
-            await waitForButtonReady(submitFoundingBtn, 5000).catch(() => {})
-            await submitFoundingBtn.click()
-          }
-
-          const settleDeadline = Date.now() + 35000
-          while (Date.now() < settleDeadline) {
-            if (checkoutResponse) {
-              foundingOutcome = 'founding_checkout'
-              break
-            }
-            if (await standardVerifyBtn.isVisible().catch(() => false)) {
-              foundingOutcome = 'fallback'
-              break
-            }
-            const errBannerVisible = await page.locator('.text-rose-200').first().isVisible().catch(() => false)
-            if (errBannerVisible && !checkoutDispatched) {
-              // Give React one micro-settle in case fallbackToStandard swaps standardVerifyBtn on the same render
-              await page.waitForTimeout(250)
-              if (await standardVerifyBtn.isVisible().catch(() => false)) {
-                foundingOutcome = 'fallback'
-                break
-              }
-              nonFallbackUiErr = await page.locator('.text-rose-200').first().innerText({ timeout: 2000 }).catch(() => '')
-              foundingOutcome = 'ui_error'
-              break
-            }
-            await page.waitForTimeout(200)
-          }
-        } finally {
-          page.off('request', onFoundingRequest)
-          page.off('response', onFoundingResponse)
+        const { error: profInsertErr } = await supabase.from('profiles').upsert(
+          {
+            id: state.proUserId,
+            role: 'candidate',
+            full_name: `QA Daily Professional (${runId})`,
+            is_verified: false,
+            identity_verified: false,
+            structured_skills: [
+              {
+                _ss_meta: true,
+                plan: 'free',
+                subscription_tier: 'free',
+                qa_run_id: runId,
+              },
+            ],
+          },
+          { onConflict: 'id' }
+        )
+        if (profInsertErr) {
+          throw createNonRetryableError(`profiles upsert (unverified) failed: ${profInsertErr.message}`)
         }
 
-        if (foundingOutcome === 'founding_checkout' && checkoutResponse) {
-          const res = await finalizeStripeRedirect(page, checkoutResponse, {
-            label: 'Employer Founding Verification Pass ($25)',
+        const proCtx = await createAuthenticatedBrowserContext(browser, {
+          baseUrl,
+          supabaseUrl,
+          anonKey: supabaseAnonKey,
+          email: state.proEmail,
+          password: state.proPassword,
+          trackedContexts,
+        })
+        const page = await proCtx.newPage()
+        const pageErrors = attachPageErrorCollector(page)
+
+        // 2c. Click Explorer ($5), Professional ($12/mo), Prestige ($19/mo) on /onboarding
+        const onboardingProTiers = [
+          { label: 'Step 2c: Pro Explorer ($5)', btnText: 'Verify & Start Explorer ($5 One-Time)' },
+          { label: 'Step 2c: Pro Professional ($12/mo)', btnText: 'Start Professional ($12/mo)' },
+          { label: 'Step 2c: Pro Prestige ($19/mo)', btnText: 'Start Prestige ($19/mo)' },
+        ]
+
+        for (const tier of onboardingProTiers) {
+          const btn = page.getByRole('button', { name: tier.btnText, exact: false }).first()
+          await gotoHydratedPage(page, `${baseUrl}/onboarding`, {
+            label: `${tier.label} load`,
+            readyButton: btn,
+            timeoutMs: 30000,
+          })
+          const res = await clickAndVerifyLiveStripeRedirect(page, {
+            label: tier.label,
+            button: btn,
             apiPathSubstring: '/api/billing/create-checkout-session',
             expectedHost: 'checkout.stripe.com',
             stripeSecretKey,
@@ -1592,9 +1522,413 @@ async function main() {
             state,
           })
           state.verifiedButtons.push(`${res.label} -> ${res.host}`)
-        } else if (foundingOutcome === 'fallback') {
+        }
+
+        // 2d. Trigger Stripe Identity (verify.stripe.com) via /onboarding "Verify Government ID Now"
+        const { error: paidMetaErr } = await supabase
+          .from('profiles')
+          .update({
+            is_verified: false,
+            identity_verified: false,
+            structured_skills: [
+              {
+                _ss_meta: true,
+                plan: 'explorer',
+                subscription_tier: 'explorer',
+                verifiedExplorerPaid: true,
+                qa_run_id: runId,
+              },
+            ],
+          })
+          .eq('id', state.proUserId)
+        if (paidMetaErr) {
+          throw createNonRetryableError(`profiles explorer-paid transition failed: ${paidMetaErr.message}`)
+        }
+
+        const verifyIdBtn = page.getByRole('button', { name: 'Verify Government ID Now', exact: false }).first()
+        await gotoHydratedPage(page, `${baseUrl}/onboarding`, {
+          label: 'Step 2d: Pro Stripe Identity load',
+          readyButton: verifyIdBtn,
+          timeoutMs: 30000,
+        })
+        const proIdRes = await clickAndVerifyLiveStripeRedirect(page, {
+          label: 'Step 2d: Pro Stripe Identity',
+          button: verifyIdBtn,
+          apiPathSubstring: '/api/identity/create-session',
+          expectedHost: 'verify.stripe.com',
+          stripeSecretKey,
+          stripeIdentityKey,
+          state,
+        })
+        state.verifiedButtons.push(`${proIdRes.label} -> ${proIdRes.host}`)
+
+        // 2e. Mark Explorer verified & verify /dashboard/membership upgrade button ($5 credit applied)
+        const { error: explorerVerifiedErr } = await supabase
+          .from('profiles')
+          .update({
+            is_verified: true,
+            identity_verified: true,
+            structured_skills: [
+              {
+                _ss_meta: true,
+                plan: 'explorer',
+                subscription_tier: 'explorer',
+                verifiedExplorerPaid: true,
+                qa_run_id: runId,
+              },
+            ],
+          })
+          .eq('id', state.proUserId)
+        if (explorerVerifiedErr) {
+          throw createNonRetryableError(`profiles explorer verify failed: ${explorerVerifiedErr.message}`)
+        }
+
+        await supabase.auth.admin.updateUserById(state.proUserId, {
+          user_metadata: {
+            role: 'candidate',
+            full_name: `QA Daily Professional (${runId})`,
+            is_verified: true,
+            qa_run_id: runId,
+          },
+        })
+
+        const upgradeProBtn = page
+          .locator('button')
+          .filter({ hasText: /Upgrade for \$7 Month 1|Activate Professional \(\$12\/mo\)/i })
+          .first()
+        await gotoHydratedPage(page, `${baseUrl}/dashboard/membership`, {
+          label: 'Step 2e: /dashboard/membership load',
+          readyText: 'Explorer Plan Active',
+          readyButton: upgradeProBtn,
+          timeoutMs: 30000,
+          readyTimeoutMs: 25000,
+        })
+        const memProRes = await clickAndVerifyLiveStripeRedirect(page, {
+          label: 'Step 2e: Membership Pro Upgrade ($12/mo w/ $5 credit)',
+          button: upgradeProBtn,
+          apiPathSubstring: '/api/billing/create-checkout-session',
+          expectedHost: 'checkout.stripe.com',
+          stripeSecretKey,
+          stripeIdentityKey,
+          state,
+        })
+        state.verifiedButtons.push(`${memProRes.label} -> ${memProRes.host}`)
+
+        // 2f. Apply Professional tier & verify post-verification/payment return lands on /dashboard
+        const { error: proUpgradeErr } = await supabase
+          .from('profiles')
+          .update({
+            structured_skills: [
+              {
+                _ss_meta: true,
+                plan: 'professional',
+                subscription_tier: 'professional',
+                verifiedExplorerPaid: true,
+                firstMonthCreditUsed: true,
+                qa_run_id: runId,
+              },
+            ],
+          })
+          .eq('id', state.proUserId)
+        if (proUpgradeErr) {
+          throw createNonRetryableError(`profiles professional transition failed: ${proUpgradeErr.message}`)
+        }
+
+        await gotoHydratedPage(page, `${baseUrl}/dashboard?verification=pending`, {
+          label: 'Step 2f: Professional /dashboard return',
+          readyLocator: page.locator('nav, aside').first(),
+          timeoutMs: 30000,
+        })
+        await page.waitForTimeout(800)
+        const landedUrl = new URL(page.url())
+        if (landedUrl.pathname !== '/dashboard') {
+          throw createNonRetryableError(
+            `Expected Professional return to stay on /dashboard, bounced to ${landedUrl.pathname}`
+          )
+        }
+        if (pageErrors.length > 0) {
+          throw createNonRetryableError(`Client runtime crash in Professional flow: ${pageErrors[0]}`)
+        }
+
+        await page.close()
+        await proCtx.close()
+
+        return `Chromium verified /signup/professional, Explorer($5)+Pro($12)+Prestige($19)+Membership upgrade -> checkout.stripe.com, Identity -> verify.stripe.com, return -> /dashboard`
+      },
+      {
+        onTransientTimeoutTeardown: async () => {
+          if (state.proUserId) {
+            await supabase.from('profiles').delete().eq('id', state.proUserId)
+            await supabase.auth.admin.deleteUser(state.proUserId)
+            state.proUserId = null
+          }
+        },
+      }
+    )
+
+    // ------------------------------------------------------------------
+    // STEP 3: Employer Real-Browser Onboarding, Stripe Routing & Return
+    // ------------------------------------------------------------------
+    await runStep(
+      3,
+      'Employer Browser Onboarding, Stripe & /dashboard/employer',
+      async () => {
+        // 3a. Public /signup/employer check
+        const pubCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+        trackedContexts.push(pubCtx)
+        await assertPublicRouteRenders(pubCtx, `${baseUrl}/signup/employer`, {
+          label: 'Step 3a: /signup/employer',
+          expectEmailInput: true,
+        })
+        await pubCtx.close()
+
+        // 3b. Provision temporary QA Employer user + unverified org
+        const { data: created, error: createErr } = await supabase.auth.admin.createUser({
+          email: state.empEmail,
+          password: state.empPassword,
+          email_confirm: true,
+          user_metadata: {
+            role: 'employer',
+            full_name: `QA Daily Employer (${runId})`,
+            company_name: `QA Daily Org ${runId}`,
+            is_verified: false,
+            qa_run_id: runId,
+          },
+        })
+        if (createErr || !created?.user?.id) {
+          throw createNonRetryableError(`createUser(emp) failed: ${createErr?.message || 'no user id'}`)
+        }
+        state.empUserId = created.user.id
+
+        const { error: empProfErr } = await supabase.from('profiles').upsert(
+          {
+            id: state.empUserId,
+            role: 'employer',
+            full_name: `QA Daily Employer (${runId})`,
+            is_verified: false,
+            identity_verified: false,
+          },
+          { onConflict: 'id' }
+        )
+        if (empProfErr) {
+          throw createNonRetryableError(`employer profile upsert failed: ${empProfErr.message}`)
+        }
+
+        const { data: orgRow, error: orgErr } = await supabase
+          .from('organizations')
+          .insert({
+            name: `QA Daily Org ${runId}`,
+            domain: `qa-${randHex}.specialsauce.test`,
+            description: `Synthetic daily verifier org (${runId})`,
+            verification_status: 'unverified',
+            subscription_status: 'inactive',
+            subscription_tier: 'free',
+            connection_credits: 0,
+          })
+          .select('id')
+          .single()
+        if (orgErr || !orgRow?.id) {
+          throw createNonRetryableError(`organizations insert failed: ${orgErr?.message || 'no org id'}`)
+        }
+        state.orgId = orgRow.id
+
+        const { error: memErr } = await supabase.from('organization_members').insert({
+          organization_id: state.orgId,
+          user_id: state.empUserId,
+          role: 'owner',
+        })
+        if (memErr) {
+          throw createNonRetryableError(`organization_members insert failed: ${memErr.message}`)
+        }
+
+        const empCtx = await createAuthenticatedBrowserContext(browser, {
+          baseUrl,
+          supabaseUrl,
+          anonKey: supabaseAnonKey,
+          email: state.empEmail,
+          password: state.empPassword,
+          trackedContexts,
+        })
+        const page = await empCtx.newPage()
+        const pageErrors = attachPageErrorCollector(page)
+
+        // 3c. Employer $25 Verification Pass (wait for /api/founding-offer to settle so card doesn't swap mid-click)
+        const starterReadyBtn = page
+          .getByRole('button', { name: 'Start Starter ($299/mo)', exact: false })
+          .first()
+        await gotoHydratedPage(page, `${baseUrl}/onboarding`, {
+          label: 'Step 3c: Employer /onboarding load',
+          readyButton: starterReadyBtn,
+          timeoutMs: 30000,
+        })
+
+        const foundingBtn = page
+          .getByRole('button', { name: 'Claim Founding Employer Pass ($25)', exact: false })
+          .first()
+        const standardVerifyBtn = page
+          .getByRole('button', { name: 'Verify Company ($25)', exact: false })
+          .first()
+
+        if (await foundingBtn.isVisible().catch(() => false)) {
+          const syntheticEin = `74-${String(scriptStartMs).slice(-7)}`
+          await waitForButtonReady(foundingBtn, 15000, 'Step 3c: Claim Founding Employer Pass ($25)')
+          await foundingBtn.click()
+
+          const companyInput = page.locator('input[placeholder*="Acme Robotics"]').first()
+          const einField = page.locator('input[placeholder="XX-XXXXXXX"]').first()
+          await fillAndVerifyFields(
+            page,
+            [
+              { name: 'companyName', locator: companyInput, value: `QA Daily Org ${runId}` },
+              { name: 'ein', locator: einField, value: syntheticEin },
+            ],
+            { label: 'Step 3c: Founding Employer Form', retries: 2 }
+          )
+
+          const submitFoundingBtn = page
+            .getByRole('button', { name: 'Continue to $25 Verification Checkout', exact: false })
+            .first()
+          await waitForButtonReady(
+            submitFoundingBtn,
+            10000,
+            'Step 3c: Continue to $25 Verification Checkout'
+          )
+
+          // Submit the Founding form and deterministically observe either:
+          //  (1) Direct Founding Stripe Checkout POST (/api/billing/create-checkout-session), OR
+          //  (2) Domain/slot fallback to the standard $25 Verification Pass button (Verify Company ($25)).
+          // Avoid racing two un-cancellable clickAndVerifyLiveStripeRedirect calls against each other.
+          let serverActionDispatched = false
+          let serverActionFailed = ''
+          let checkoutDispatched = false
+          let checkoutResponse = null
+          let serverActionStatus = null
+
+          const isOnboardingActionUrl = (rawUrl) => {
+            try {
+              const u = new URL(rawUrl)
+              return u.origin === new URL(baseUrl).origin && u.pathname === '/onboarding'
+            } catch {
+              return false
+            }
+          }
+
+          const onFoundingRequest = (req) => {
+            if (req.method() !== 'POST') return
+            if (isOnboardingActionUrl(req.url())) serverActionDispatched = true
+            if (req.url().includes('/api/billing/create-checkout-session')) checkoutDispatched = true
+          }
+          const onFoundingResponse = (res) => {
+            if (res.request().method() !== 'POST') return
+            if (isOnboardingActionUrl(res.url())) serverActionStatus = res.status()
+            if (res.url().includes('/api/billing/create-checkout-session')) checkoutResponse = res
+          }
+          const onFoundingRequestFailed = (req) => {
+            if (req.method() !== 'POST') return
+            if (isOnboardingActionUrl(req.url())) {
+              serverActionFailed = req.failure()?.errorText || 'requestfailed'
+            }
+          }
+          page.on('request', onFoundingRequest)
+          page.on('response', onFoundingResponse)
+          page.on('requestfailed', onFoundingRequestFailed)
+
+          let foundingOutcome = 'timeout'
+          let nonFallbackUiErr = ''
+          try {
+            await submitFoundingBtn.click()
+
+            // Safe 1x hydration/transport click retry: ONLY if neither Server Action nor checkout POST
+            // succeeded/fired within 5s (or the Server Action transport failed immediately).
+            const dispatchDeadline = Date.now() + 5000
+            while (!serverActionDispatched && !checkoutDispatched && Date.now() < dispatchDeadline) {
+              if (await standardVerifyBtn.isVisible().catch(() => false)) break
+              await page.waitForTimeout(150)
+            }
+            if (
+              ((!serverActionDispatched && !checkoutDispatched) || Boolean(serverActionFailed)) &&
+              !(await standardVerifyBtn.isVisible().catch(() => false))
+            ) {
+              serverActionFailed = ''
+              await waitForButtonReady(
+                submitFoundingBtn,
+                5000,
+                'Step 3c: Continue to $25 Verification Checkout (retry)'
+              ).catch(() => {})
+              await submitFoundingBtn.click()
+            }
+
+            const settleDeadline = Date.now() + 40000
+            while (Date.now() < settleDeadline) {
+              if (checkoutResponse) {
+                foundingOutcome = 'founding_checkout'
+                break
+              }
+              if (await standardVerifyBtn.isVisible().catch(() => false)) {
+                foundingOutcome = 'fallback'
+                break
+              }
+              const errBannerVisible = await page.locator('.text-rose-200').first().isVisible().catch(() => false)
+              if (errBannerVisible && !checkoutDispatched) {
+                await page.waitForTimeout(250)
+                if (await standardVerifyBtn.isVisible().catch(() => false)) {
+                  foundingOutcome = 'fallback'
+                  break
+                }
+                nonFallbackUiErr = await page
+                  .locator('.text-rose-200')
+                  .first()
+                  .innerText({ timeout: 2000 })
+                  .catch(() => '')
+                foundingOutcome = 'ui_error'
+                break
+              }
+              await page.waitForTimeout(200)
+            }
+          } finally {
+            page.off('request', onFoundingRequest)
+            page.off('response', onFoundingResponse)
+            page.off('requestfailed', onFoundingRequestFailed)
+          }
+
+          if (foundingOutcome === 'founding_checkout' && checkoutResponse) {
+            const res = await finalizeStripeRedirect(page, checkoutResponse, {
+              label: 'Step 3c: Employer Founding Verification Pass ($25)',
+              apiPathSubstring: '/api/billing/create-checkout-session',
+              expectedHost: 'checkout.stripe.com',
+              stripeSecretKey,
+              stripeIdentityKey,
+              state,
+            })
+            state.verifiedButtons.push(`${res.label} -> ${res.host}`)
+          } else if (foundingOutcome === 'fallback') {
+            const res = await clickAndVerifyLiveStripeRedirect(page, {
+              label: 'Step 3c: Employer Verification Pass ($25 Fallback)',
+              button: standardVerifyBtn,
+              apiPathSubstring: '/api/billing/create-checkout-session',
+              expectedHost: 'checkout.stripe.com',
+              stripeSecretKey,
+              stripeIdentityKey,
+              state,
+            })
+            state.verifiedButtons.push(`${res.label} -> ${res.host}`)
+          } else if (foundingOutcome === 'timeout') {
+            throw createLabeledTimeoutError(
+              'Step 3c: Employer $25 Founding Pass submit',
+              new Error('Timed out waiting for checkout or standard $25 fallback'),
+              `actionDispatched=${serverActionDispatched}, actionStatus=${serverActionStatus}, actionFailed=${serverActionFailed || 'none'}, checkoutDispatched=${checkoutDispatched}, url=${page.url()}`
+            )
+          } else {
+            const uiErr =
+              nonFallbackUiErr ||
+              (await page.locator('.text-rose-200').first().innerText({ timeout: 2000 }).catch(() => ''))
+            throw createNonRetryableError(
+              `[Step 3c: Employer $25 Founding Pass] UI error (actionDispatched=${serverActionDispatched}, actionStatus=${serverActionStatus}): ${uiErr || 'unknown error'}`
+            )
+          }
+        } else {
           const res = await clickAndVerifyLiveStripeRedirect(page, {
-            label: 'Employer Verification Pass ($25 Fallback)',
+            label: 'Step 3c: Employer Verification Pass ($25)',
             button: standardVerifyBtn,
             apiPathSubstring: '/api/billing/create-checkout-session',
             expectedHost: 'checkout.stripe.com',
@@ -1603,642 +1937,783 @@ async function main() {
             state,
           })
           state.verifiedButtons.push(`${res.label} -> ${res.host}`)
-        } else {
-          const uiErr =
-            nonFallbackUiErr ||
-            (await page.locator('.text-rose-200').first().innerText({ timeout: 2000 }).catch(() => ''))
-          throw new Error(
-            `Employer $25 Founding Pass checkout failed (${foundingOutcome}; actionDispatched=${serverActionDispatched}, actionStatus=${serverActionStatus}, checkoutDispatched=${checkoutDispatched}): ${uiErr || 'timed out waiting for checkout or standard $25 fallback'}`
+        }
+
+        // 3d. Click Starter ($299/mo), Growth ($599/mo), Enterprise ($999/mo) on /onboarding
+        const empTiers = [
+          { label: 'Step 3d: Employer Starter ($299/mo)', btnText: 'Start Starter ($299/mo)' },
+          { label: 'Step 3d: Employer Growth ($599/mo)', btnText: 'Start Growth ($599/mo)' },
+          { label: 'Step 3d: Employer Enterprise ($999/mo)', btnText: 'Start Enterprise ($999/mo)' },
+        ]
+
+        for (const tier of empTiers) {
+          const btn = page.getByRole('button', { name: tier.btnText, exact: false }).first()
+          await gotoHydratedPage(page, `${baseUrl}/onboarding`, {
+            label: `${tier.label} load`,
+            readyButton: btn,
+            timeoutMs: 30000,
+          })
+          const res = await clickAndVerifyLiveStripeRedirect(page, {
+            label: tier.label,
+            button: btn,
+            apiPathSubstring: '/api/billing/create-checkout-session',
+            expectedHost: 'checkout.stripe.com',
+            stripeSecretKey,
+            stripeIdentityKey,
+            state,
+          })
+          state.verifiedButtons.push(`${res.label} -> ${res.host}`)
+        }
+
+        // 3e. Transition org to Practice Mode (EMPLOYER_VERIFICATION_PASS) and verify Admin Stripe Identity
+        const { error: pmErr } = await supabase
+          .from('organizations')
+          .update({
+            verification_status: 'verified',
+            subscription_status: 'verified_sandbox',
+            subscription_tier: 'EMPLOYER_VERIFICATION_PASS',
+            connection_credits: 0,
+          })
+          .eq('id', state.orgId)
+        if (pmErr) {
+          throw createNonRetryableError(`organizations Practice Mode update failed: ${pmErr.message}`)
+        }
+
+        const empIdBtn = page.getByRole('button', { name: 'Verify Government ID Now', exact: false }).first()
+        await gotoHydratedPage(page, `${baseUrl}/onboarding`, {
+          label: 'Step 3e: Employer Admin Stripe Identity load',
+          readyButton: empIdBtn,
+          timeoutMs: 30000,
+        })
+        const empIdRes = await clickAndVerifyLiveStripeRedirect(page, {
+          label: 'Step 3e: Employer Admin Stripe Identity',
+          button: empIdBtn,
+          apiPathSubstring: '/api/identity/create-session',
+          expectedHost: 'verify.stripe.com',
+          stripeSecretKey,
+          stripeIdentityKey,
+          state,
+        })
+        state.verifiedButtons.push(`${empIdRes.label} -> ${empIdRes.host}`)
+
+        // 3f. Complete Employer verification & transition to Active Starter (10 credits)
+        const { error: empVerifyErr } = await supabase
+          .from('profiles')
+          .update({ is_verified: true, identity_verified: true })
+          .eq('id', state.empUserId)
+        if (empVerifyErr) {
+          throw createNonRetryableError(`employer profile verify update failed: ${empVerifyErr.message}`)
+        }
+
+        await supabase.auth.admin.updateUserById(state.empUserId, {
+          user_metadata: {
+            role: 'employer',
+            full_name: `QA Daily Employer (${runId})`,
+            company_name: `QA Daily Org ${runId}`,
+            is_verified: true,
+            qa_run_id: runId,
+          },
+        })
+
+        const { error: starterErr } = await supabase
+          .from('organizations')
+          .update({
+            verification_status: 'verified',
+            subscription_status: 'active',
+            subscription_tier: 'starter',
+            connection_credits: 10,
+          })
+          .eq('id', state.orgId)
+        if (starterErr) {
+          throw createNonRetryableError(`organizations starter update failed: ${starterErr.message}`)
+        }
+
+        // 3g. Visit /dashboard/employer/membership and click Extra Protected Role Slot ($199)
+        const extraSlotBtn = page
+          .getByRole('button', { name: 'Add Extra Protected Role Slot ($199)', exact: false })
+          .first()
+        await gotoHydratedPage(page, `${baseUrl}/dashboard/employer/membership`, {
+          label: 'Step 3g: /dashboard/employer/membership load',
+          readyText: 'Starter Plan Active',
+          readyButton: extraSlotBtn,
+          timeoutMs: 30000,
+          readyTimeoutMs: 25000,
+        })
+        const slotRes = await clickAndVerifyLiveStripeRedirect(page, {
+          label: 'Step 3g: Employer Extra Protected Role Slot ($199)',
+          button: extraSlotBtn,
+          apiPathSubstring: '/api/billing/create-checkout-session',
+          expectedHost: 'checkout.stripe.com',
+          stripeSecretKey,
+          stripeIdentityKey,
+          state,
+        })
+        state.verifiedButtons.push(`${slotRes.label} -> ${slotRes.host}`)
+
+        // 3h. Navigate post-verification / post-payment return into /dashboard/employer (canonical root redirects to /dashboard Employer Command Center)
+        await gotoHydratedPage(page, `${baseUrl}/dashboard/employer`, {
+          label: 'Step 3h: Employer /dashboard/employer return',
+          readyLocator: page.locator('a[href*="/dashboard/employer/"]').first(),
+          timeoutMs: 30000,
+        })
+        await page.waitForTimeout(800)
+        const empUrl = new URL(page.url())
+        if (empUrl.pathname !== '/dashboard' && !empUrl.pathname.startsWith('/dashboard/employer')) {
+          throw createNonRetryableError(
+            `Expected Employer return on /dashboard or /dashboard/employer, bounced to ${empUrl.pathname}`
           )
         }
-      } else {
-        await waitForButtonReady(standardVerifyBtn, 15000)
-        const res = await clickAndVerifyLiveStripeRedirect(page, {
-          label: 'Employer Verification Pass ($25)',
-          button: standardVerifyBtn,
-          apiPathSubstring: '/api/billing/create-checkout-session',
-          expectedHost: 'checkout.stripe.com',
-          stripeSecretKey,
-          stripeIdentityKey,
-          state,
-        })
-        state.verifiedButtons.push(`${res.label} -> ${res.host}`)
-      }
+        if (pageErrors.length > 0) {
+          throw createNonRetryableError(`Client runtime crash in Employer flow: ${pageErrors[0]}`)
+        }
 
-      // 3d. Click Starter ($299/mo), Growth ($599/mo), Enterprise ($999/mo) on /onboarding
-      const empTiers = [
-        { label: 'Starter ($299/mo)', btnText: 'Start Starter ($299/mo)' },
-        { label: 'Growth ($599/mo)', btnText: 'Start Growth ($599/mo)' },
-        { label: 'Enterprise ($999/mo)', btnText: 'Start Enterprise ($999/mo)' },
-      ]
+        await page.close()
+        await empCtx.close()
 
-      for (const tier of empTiers) {
-        await page.goto(`${baseUrl}/onboarding`, { waitUntil: 'load', timeout: 25000 })
-        const btn = page.getByRole('button', { name: tier.btnText, exact: false }).first()
-        await btn.waitFor({ state: 'visible', timeout: 15000 })
-        const res = await clickAndVerifyLiveStripeRedirect(page, {
-          label: `Employer ${tier.label}`,
-          clickAction: () => btn.click(),
-          apiPathSubstring: '/api/billing/create-checkout-session',
-          expectedHost: 'checkout.stripe.com',
-          stripeSecretKey,
-          stripeIdentityKey,
-          state,
-        })
-        state.verifiedButtons.push(`${res.label} -> ${res.host}`)
-      }
-
-      // 3e. Transition org to Practice Mode (EMPLOYER_VERIFICATION_PASS) and verify Admin Stripe Identity
-      const { error: pmErr } = await supabase
-        .from('organizations')
-        .update({
-          verification_status: 'verified',
-          subscription_status: 'verified_sandbox',
-          subscription_tier: 'EMPLOYER_VERIFICATION_PASS',
-          connection_credits: 0,
-        })
-        .eq('id', state.orgId)
-      if (pmErr) throw new Error(`organizations Practice Mode update failed: ${pmErr.message}`)
-
-      await page.goto(`${baseUrl}/onboarding`, { waitUntil: 'domcontentloaded', timeout: 25000 })
-      const empIdBtn = page.getByRole('button', { name: 'Verify Government ID Now', exact: false }).first()
-      await empIdBtn.waitFor({ state: 'visible', timeout: 15000 })
-      const empIdRes = await clickAndVerifyLiveStripeRedirect(page, {
-        label: 'Employer Admin Stripe Identity',
-        clickAction: () => empIdBtn.click(),
-        apiPathSubstring: '/api/identity/create-session',
-        expectedHost: 'verify.stripe.com',
-        stripeSecretKey,
-        stripeIdentityKey,
-        state,
-      })
-      state.verifiedButtons.push(`${empIdRes.label} -> ${empIdRes.host}`)
-
-      // 3f. Complete Employer verification & transition to Active Starter (10 credits)
-      const { error: empVerifyErr } = await supabase
-        .from('profiles')
-        .update({ is_verified: true, identity_verified: true })
-        .eq('id', state.empUserId)
-      if (empVerifyErr) throw new Error(`employer profile verify update failed: ${empVerifyErr.message}`)
-
-      await supabase.auth.admin.updateUserById(state.empUserId, {
-        user_metadata: {
-          role: 'employer',
-          full_name: `QA Daily Employer (${runId})`,
-          company_name: `QA Daily Org ${runId}`,
-          is_verified: true,
-          qa_run_id: runId,
+        return `Chromium verified /signup/employer, $25 Pass+Starter($299)+Growth($599)+Enterprise($999)+Extra Role Slot($199) -> checkout.stripe.com, Admin ID -> verify.stripe.com, return -> /dashboard/employer`
+      },
+      {
+        onTransientTimeoutTeardown: async () => {
+          if (state.orgId) {
+            await supabase.from('jobs').delete().eq('organization_id', state.orgId)
+            await supabase.from('organization_members').delete().eq('organization_id', state.orgId)
+          }
+          if (state.empUserId) {
+            await supabase.from('organization_members').delete().eq('user_id', state.empUserId)
+          }
+          if (state.orgId) {
+            await supabase.from('organizations').delete().eq('id', state.orgId)
+            state.orgId = null
+          }
+          if (state.empUserId) {
+            await supabase.from('profiles').delete().eq('id', state.empUserId)
+            await supabase.auth.admin.deleteUser(state.empUserId)
+            state.empUserId = null
+          }
         },
-      })
-
-      const { error: starterErr } = await supabase
-        .from('organizations')
-        .update({
-          verification_status: 'verified',
-          subscription_status: 'active',
-          subscription_tier: 'starter',
-          connection_credits: 10,
-        })
-        .eq('id', state.orgId)
-      if (starterErr) throw new Error(`organizations starter update failed: ${starterErr.message}`)
-
-      // 3g. Visit /dashboard/employer/membership and click Extra Protected Role Slot ($199)
-      await page.goto(`${baseUrl}/dashboard/employer/membership`, {
-        waitUntil: 'domcontentloaded',
-        timeout: 30000,
-      })
-      await page.getByText('Starter Plan Active', { exact: false }).first().waitFor({ state: 'visible', timeout: 25000 })
-      const extraSlotBtn = page
-        .getByRole('button', { name: 'Add Extra Protected Role Slot ($199)', exact: false })
-        .first()
-      await extraSlotBtn.waitFor({ state: 'visible', timeout: 15000 })
-      if (await extraSlotBtn.isDisabled()) {
-        throw new Error('Extra Protected Role Slot ($199) button remained disabled for active Starter org')
       }
-      const slotRes = await clickAndVerifyLiveStripeRedirect(page, {
-        label: 'Employer Extra Protected Role Slot ($199)',
-        clickAction: () => extraSlotBtn.click(),
-        apiPathSubstring: '/api/billing/create-checkout-session',
-        expectedHost: 'checkout.stripe.com',
-        stripeSecretKey,
-        stripeIdentityKey,
-        state,
-      })
-      state.verifiedButtons.push(`${slotRes.label} -> ${slotRes.host}`)
-
-      // 3h. Navigate post-verification / post-payment return into /dashboard/employer (canonical root redirects to /dashboard Employer Command Center)
-      await page.goto(`${baseUrl}/dashboard/employer`, {
-        waitUntil: 'domcontentloaded',
-        timeout: 25000,
-      })
-      await page.waitForTimeout(1000)
-      const empUrl = new URL(page.url())
-      if (empUrl.pathname !== '/dashboard' && !empUrl.pathname.startsWith('/dashboard/employer')) {
-        throw new Error(`Expected Employer return on /dashboard or /dashboard/employer, bounced to ${empUrl.pathname}`)
-      }
-      await page.locator('a[href*="/dashboard/employer/"]').first().waitFor({ state: 'visible', timeout: 15000 })
-      if (pageErrors.length > 0) {
-        throw new Error(`Client runtime crash in Employer flow: ${pageErrors[0]}`)
-      }
-
-      await page.close()
-      await empCtx.close()
-
-      return `Chromium verified /signup/employer, $25 Pass+Starter($299)+Growth($599)+Enterprise($999)+Extra Role Slot($199) -> checkout.stripe.com, Admin ID -> verify.stripe.com, return -> /dashboard/employer`
-    })
+    )
 
     // ------------------------------------------------------------------
     // STEP 4: Institutional Partner Real-Browser Enrollment, Redemption & Dashboard
     // ------------------------------------------------------------------
-    await runStep(4, 'Institutional Partner Enrollment, Codes & /dashboard/partner', async () => {
-      // 4a. Public /partners & /signup/partner render checks
-      const pubCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
-      trackedContexts.push(pubCtx)
-      await assertPublicRouteRenders(pubCtx, `${baseUrl}/partners`, { expectedText: '$2,250' })
-      await assertPublicRouteRenders(pubCtx, `${baseUrl}/signup/partner`, { expectEmailInput: true })
-      await pubCtx.close()
-
-      // 4b. Authenticated partner enrollment: test all 3 micro-purchase tiers ($2,250 / $4,450 / $9,450)
-      const partnerCtx = await createAuthenticatedBrowserContext(browser, {
-        baseUrl,
-        supabaseUrl,
-        anonKey: supabaseAnonKey,
-        email: state.empEmail,
-        password: state.empPassword,
-        trackedContexts,
-      })
-      const page = await partnerCtx.newPage()
-      const pageErrors = attachPageErrorCollector(page)
-
-      // Confirm authenticated /dashboard/partner/enroll also renders cleanly
-      const dashEnrollRes = await page.goto(`${baseUrl}/dashboard/partner/enroll`, {
-        waitUntil: 'domcontentloaded',
-        timeout: 25000,
-      })
-      if (!dashEnrollRes || dashEnrollRes.status() >= 400) {
-        throw new Error(`/dashboard/partner/enroll returned HTTP ${dashEnrollRes?.status()}`)
-      }
-      await page.getByText('Campus & Chapter Pilot', { exact: false }).first().waitFor({ state: 'visible', timeout: 15000 })
-
-      const partnerTiers = [
-        { key: 'campus_pilot', name: 'Campus & Chapter Pilot', price: '$2,250' },
-        { key: 'regional_pack', name: 'Regional Program Pack', price: '$4,450' },
-        { key: 'workforce_board_pack', name: 'Workforce Board Pack', price: '$9,450' },
-      ]
-
-      for (const pkg of partnerTiers) {
-        await page.goto(`${baseUrl}/partners/enroll?tier=${pkg.key}`, {
-          waitUntil: 'networkidle',
-          timeout: 25000,
+    await runStep(
+      4,
+      'Institutional Partner Enrollment, Codes & /dashboard/partner',
+      async () => {
+        // 4a. Public /partners & /signup/partner render checks
+        const pubCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+        trackedContexts.push(pubCtx)
+        await assertPublicRouteRenders(pubCtx, `${baseUrl}/partners`, {
+          label: 'Step 4a: /partners',
+          expectedText: '$2,250',
         })
-        const cardBtn = page.getByRole('button', { name: pkg.name, exact: false }).first()
-        await waitForButtonReady(cardBtn, 15000)
-        await cardBtn.click()
+        await assertPublicRouteRenders(pubCtx, `${baseUrl}/signup/partner`, {
+          label: 'Step 4a: /signup/partner',
+          expectEmailInput: true,
+        })
+        await pubCtx.close()
 
-        await fillInstitutionalEnrollForm(page, {
-          orgName: `QA Daily Partner ${pkg.key} (${runId})`,
-          domain: `qa-${randHex}.edu`,
-          contactEmail: state.empEmail,
-          contactName: 'QA Daily Verifier',
+        // 4b. Authenticated partner enrollment: test all 3 micro-purchase tiers ($2,250 / $4,450 / $9,450)
+        const partnerCtx = await createAuthenticatedBrowserContext(browser, {
+          baseUrl,
+          supabaseUrl,
+          anonKey: supabaseAnonKey,
+          email: state.empEmail,
+          password: state.empPassword,
+          trackedContexts,
+        })
+        const page = await partnerCtx.newPage()
+        const pageErrors = attachPageErrorCollector(page)
+
+        // Confirm authenticated /dashboard/partner/enroll also renders cleanly
+        await gotoHydratedPage(page, `${baseUrl}/dashboard/partner/enroll`, {
+          label: 'Step 4b: /dashboard/partner/enroll load',
+          readyText: 'Campus & Chapter Pilot',
+          timeoutMs: 30000,
         })
 
-        const payBtn = page
-          .getByRole('button', { name: `Continue to Secure Payment (${pkg.price})`, exact: false })
-          .first()
-        await waitForButtonReady(payBtn, 10000)
+        const partnerTiers = [
+          { key: 'campus_pilot', name: 'Campus & Chapter Pilot', price: '$2,250' },
+          { key: 'regional_pack', name: 'Regional Program Pack', price: '$4,450' },
+          { key: 'workforce_board_pack', name: 'Workforce Board Pack', price: '$9,450' },
+        ]
 
-        const res = await clickAndVerifyLiveStripeRedirect(page, {
-          label: `Partner ${pkg.name} (${pkg.price})`,
-          button: payBtn,
-          apiPathSubstring: '/api/stripe/create-institutional-checkout',
-          expectedHost: 'checkout.stripe.com',
-          stripeSecretKey,
-          stripeIdentityKey,
-          state,
-        })
-        state.verifiedButtons.push(`${res.label} -> ${res.host}`)
-      }
+        for (const pkg of partnerTiers) {
+          const cardBtn = page.getByRole('button', { name: pkg.name, exact: false }).first()
+          await gotoHydratedPage(page, `${baseUrl}/partners/enroll?tier=${pkg.key}`, {
+            label: `Step 4b: /partners/enroll?tier=${pkg.key} load`,
+            readyButton: cardBtn,
+            timeoutMs: 30000,
+          })
+          await cardBtn.click()
 
-      // 4c. Seed active synthetic QA Institutional Block for real-browser SS-PRO & SS-EMP redemption
-      const nowIso = new Date().toISOString()
-      const codeToken = randHex.toUpperCase()
-      const proCode = `SS-PRO-QA${codeToken}`
-      const empCode = `SS-EMP-QA${codeToken}`
+          await fillInstitutionalEnrollForm(page, {
+            orgName: `QA Daily Partner ${pkg.key} (${runId})`,
+            domain: `qa-${randHex}.edu`,
+            contactEmail: state.empEmail,
+            contactName: 'QA Daily Verifier',
+            label: `Step 4b: Partner ${pkg.name} form`,
+          })
 
-      const beforeVault = await readFreshPrimaryVault(supabase)
-      const realBlockCountBefore = (beforeVault.institutional_blocks || []).filter(
-        (b) => !String(b?.block_id || '').startsWith('inst_qa_') && !String(b?.org_name || '').includes(runId)
-      ).length
+          const payBtn = page
+            .getByRole('button', { name: `Continue to Secure Payment (${pkg.price})`, exact: false })
+            .first()
+          const res = await clickAndVerifyLiveStripeRedirect(page, {
+            label: `Step 4b: Partner ${pkg.name} (${pkg.price})`,
+            button: payBtn,
+            apiPathSubstring: '/api/stripe/create-institutional-checkout',
+            expectedHost: 'checkout.stripe.com',
+            stripeSecretKey,
+            stripeIdentityKey,
+            state,
+          })
+          state.verifiedButtons.push(`${res.label} -> ${res.host}`)
+        }
 
-      const qaBlock = {
-        block_id: state.blockId,
-        org_name: `QA Daily Partner Institution (${runId})`,
-        org_category: 'higher_education',
-        official_domain: `qa-${randHex}.edu`,
-        website_url: `https://qa-${randHex}.edu`,
-        contact_name: 'QA Daily Verifier',
-        contact_title: 'Director of Career Services',
-        contact_email: state.empEmail,
-        user_id: state.empUserId,
-        no_fee_attestation: true,
-        entity_identifier: '228723',
-        entity_identifier_type: 'ipeds',
-        department_or_program: 'Career Services QA Verification',
-        street_address: '5900 Balcones Dr #34619',
-        address_line2: '',
-        city: 'Austin',
-        state: 'TX',
-        zip_code: '78731',
-        city_state: 'Austin, TX 78731',
-        contact_phone: '(512) 555-0100',
-        verification_url: `https://qa-${randHex}.edu/career-services`,
-        program_use_summary: `Synthetic daily workflow verification (${runId})`,
-        email_domain: 'specialsauce.io',
-        domain_matches_website: false,
-        is_public_institutional_tld: true,
-        dns_mx_valid: true,
-        verification_notes: `QA_DAILY_SYNTHETIC:${runId}`,
-        package_key: 'campus_pilot',
-        amount_cents: 225000,
-        pro_seats_total: 50,
-        emp_passes_total: 10,
-        pro_code: proCode,
-        emp_code: empCode,
-        pro_code_paused: false,
-        emp_code_paused: false,
-        pro_code_rotated_at: null,
-        emp_code_rotated_at: null,
-        revoked_codes: [],
-        allowed_email_domains: ['specialsauce.io'],
-        allowed_employer_domains: ['specialsauce.io', `qa-${randHex}.specialsauce.test`],
-        collaborators: [
-          {
-            collaborator_id: `collab_qa_${randHex}`,
-            email: state.proEmail,
-            name: 'QA Coordinator',
-            role: 'coordinator',
-            status: 'active',
-            added_by_email: state.empEmail,
-            added_at: nowIso,
-            updated_at: nowIso,
+        // 4c. Seed active synthetic QA Institutional Block for real-browser SS-PRO & SS-EMP redemption
+        const nowIso = new Date().toISOString()
+        const codeToken = randHex.toUpperCase()
+        const proCode = `SS-PRO-QA${codeToken}`
+        const empCode = `SS-EMP-QA${codeToken}`
+
+        const beforeVault = await readFreshPrimaryVault(supabase)
+        const realBlockCountBefore = (beforeVault.institutional_blocks || []).filter(
+          (b) => !String(b?.block_id || '').startsWith('inst_qa_') && !String(b?.org_name || '').includes(runId)
+        ).length
+
+        const qaBlock = {
+          block_id: state.blockId,
+          org_name: `QA Daily Partner Institution (${runId})`,
+          org_category: 'higher_education',
+          official_domain: `qa-${randHex}.edu`,
+          website_url: `https://qa-${randHex}.edu`,
+          contact_name: 'QA Daily Verifier',
+          contact_title: 'Director of Career Services',
+          contact_email: state.empEmail,
+          user_id: state.empUserId,
+          no_fee_attestation: true,
+          entity_identifier: '228723',
+          entity_identifier_type: 'ipeds',
+          department_or_program: 'Career Services QA Verification',
+          street_address: '5900 Balcones Dr #34619',
+          address_line2: '',
+          city: 'Austin',
+          state: 'TX',
+          zip_code: '78731',
+          city_state: 'Austin, TX 78731',
+          contact_phone: '(512) 555-0100',
+          verification_url: `https://qa-${randHex}.edu/career-services`,
+          program_use_summary: `Synthetic daily workflow verification (${runId})`,
+          email_domain: 'specialsauce.io',
+          domain_matches_website: false,
+          is_public_institutional_tld: true,
+          dns_mx_valid: true,
+          verification_notes: `QA_DAILY_SYNTHETIC:${runId}`,
+          package_key: 'campus_pilot',
+          amount_cents: 225000,
+          pro_seats_total: 50,
+          emp_passes_total: 10,
+          pro_code: proCode,
+          emp_code: empCode,
+          pro_code_paused: false,
+          emp_code_paused: false,
+          pro_code_rotated_at: null,
+          emp_code_rotated_at: null,
+          revoked_codes: [],
+          allowed_email_domains: ['specialsauce.io'],
+          allowed_employer_domains: ['specialsauce.io', `qa-${randHex}.specialsauce.test`],
+          collaborators: [
+            {
+              collaborator_id: `collab_qa_${randHex}`,
+              email: state.proEmail,
+              name: 'QA Coordinator',
+              role: 'coordinator',
+              status: 'active',
+              added_by_email: state.empEmail,
+              added_at: nowIso,
+              updated_at: nowIso,
+            },
+          ],
+          status: 'active',
+          stripe_checkout_session_id: null,
+          stripe_payment_intent_id: null,
+          paid_at: nowIso,
+          approved_at: nowIso,
+          approved_by: 'qa_daily_verifier',
+          refunded_at: null,
+          rejection_reason: null,
+          ops_ticket_id: null,
+          archived: false,
+          created_at: nowIso,
+          updated_at: nowIso,
+          pro_redemptions: [],
+          employer_redemptions: [],
+        }
+
+        state.createdBlockIds.push(state.blockId)
+
+        const afterVault = await mutatePrimaryVaultSafely(
+          supabase,
+          (vault) => {
+            vault.institutional_blocks = mergeBlocksById(vault.institutional_blocks || [], [qaBlock])
+            return vault
           },
-        ],
-        status: 'active',
-        stripe_checkout_session_id: null,
-        stripe_payment_intent_id: null,
-        paid_at: nowIso,
-        approved_at: nowIso,
-        approved_by: 'qa_daily_verifier',
-        refunded_at: null,
-        rejection_reason: null,
-        ops_ticket_id: null,
-        archived: false,
-        created_at: nowIso,
-        updated_at: nowIso,
-        pro_redemptions: [],
-        employer_redemptions: [],
-      }
+          {
+            verifyPersisted: (v) =>
+              (v.institutional_blocks || []).some((b) => b.block_id === state.blockId),
+          }
+        )
 
-      state.createdBlockIds.push(state.blockId)
+        // Also write a temporary versioned snapshot so /api/institutional/redeem (which reads
+        // top-3 versioned snapshots via loadMergedOpsVault) sees qaBlock immediately with zero CDN lag.
+        // Teardown removes all snapshots containing this runId after union-merging real data into ops_vault_v2.json.
+        const tempSnapPath = `${OPS_VAULT_DIR}/${OPS_VAULT_PREFIX}${Date.now()}.json`
+        await supabase.storage
+          .from(OPS_BUCKET)
+          .upload(tempSnapPath, serializeOpsVaultBuffer(afterVault), {
+            upsert: true,
+            cacheControl: '0',
+            contentType: 'application/json',
+          })
+        state.createdSnapshotPaths.push(tempSnapPath)
 
-      const afterVault = await mutatePrimaryVaultSafely(
-        supabase,
-        (vault) => {
-          vault.institutional_blocks = mergeBlocksById(vault.institutional_blocks || [], [qaBlock])
-          return vault
+        const realBlockCountAfter = (afterVault.institutional_blocks || []).filter(
+          (b) => !String(b?.block_id || '').startsWith('inst_qa_') && !String(b?.org_name || '').includes(runId)
+        ).length
+        if (realBlockCountAfter < realBlockCountBefore) {
+          throw createNonRetryableError(
+            `Real institutional_blocks count dropped (${realBlockCountBefore} -> ${realBlockCountAfter})`
+          )
+        }
+
+        // 4d. Real-browser SS-PRO redemption on /onboarding?code=SS-PRO-...
+        await supabase
+          .from('profiles')
+          .update({
+            is_verified: false,
+            identity_verified: false,
+            structured_skills: [{ _ss_meta: true, plan: 'free', subscription_tier: 'free', qa_run_id: runId }],
+          })
+          .eq('id', state.proUserId)
+
+        const proRedeemCtx = await createAuthenticatedBrowserContext(browser, {
+          baseUrl,
+          supabaseUrl,
+          anonKey: supabaseAnonKey,
+          email: state.proEmail,
+          password: state.proPassword,
+          trackedContexts,
+        })
+        const proRedeemPage = await proRedeemCtx.newPage()
+        const proRedeemErrors = attachPageErrorCollector(proRedeemPage)
+
+        const applyProBtn = proRedeemPage.getByRole('button', { name: 'Apply Partner Code', exact: false }).first()
+        await gotoHydratedPage(proRedeemPage, `${baseUrl}/onboarding?code=${encodeURIComponent(proCode)}`, {
+          label: 'Step 4d: SS-PRO /onboarding?code load',
+          readyButton: applyProBtn,
+          timeoutMs: 30000,
+        })
+        await fillAndVerifyFields(
+          proRedeemPage,
+          [
+            {
+              name: 'proPartnerCode',
+              locator: proRedeemPage.locator('input[placeholder*="SS-PRO-"]').first(),
+              value: proCode,
+              caseInsensitive: true,
+            },
+          ],
+          { label: 'Step 4d: SS-PRO Partner Code input', retries: 2 }
+        )
+        const redeemProRes = await clickAndWaitForPostResponse(proRedeemPage, {
+          label: 'Step 4d: SS-PRO Partner Code Redemption',
+          button: applyProBtn,
+          apiPathSubstring: '/api/institutional/redeem',
+          timeoutMs: 35000,
+        })
+        const redeemProJson = await redeemProRes.json().catch(() => ({}))
+        if (redeemProRes.status() !== 200 || !redeemProJson?.ok || redeemProJson?.kind !== 'pro') {
+          throw createNonRetryableError(
+            `SS-PRO browser redemption failed (HTTP ${redeemProRes.status()}): ${redeemProJson?.error || JSON.stringify(redeemProJson)}`
+          )
+        }
+        if (
+          !String(redeemProJson.sponsor_banner || '').includes('90-Day') ||
+          !String(redeemProJson.sponsor_banner || '').includes('Explorer')
+        ) {
+          throw createNonRetryableError(
+            `SS-PRO banner missing 90-day / Explorer transition rule: ${redeemProJson.sponsor_banner}`
+          )
+        }
+
+        // Cancel any auto-launched Stripe Identity session from SS-PRO redemption if triggered
+        await proRedeemPage.waitForTimeout(1500)
+        const proCookies = await proRedeemCtx.cookies().catch(() => [])
+        const proRedeemVs = extractStripeIdentitySessionId(
+          proCookies.find((c) => c.name === 'stripe_vs_id')?.value
+        )
+        if (proRedeemVs && !state.stripeIdentitySessions.has(proRedeemVs)) {
+          state.stripeIdentitySessions.set(proRedeemVs, { label: 'SS-PRO Post-Redeem Identity', canceled: false })
+          const cancelRes = await cancelStripeIdentitySession(stripeIdentityKey, proRedeemVs)
+          if (cancelRes.ok) {
+            state.stripeIdentitySessions.set(proRedeemVs, { label: 'SS-PRO Post-Redeem Identity', canceled: true })
+          }
+        }
+
+        // Restore verified flag & confirm redeemed Professional lands cleanly on /dashboard
+        await supabase
+          .from('profiles')
+          .update({ is_verified: true, identity_verified: true })
+          .eq('id', state.proUserId)
+        await gotoHydratedPage(proRedeemPage, `${baseUrl}/dashboard`, {
+          label: 'Step 4d: SS-PRO /dashboard return',
+          readyLocator: proRedeemPage.locator('nav, aside').first(),
+          timeoutMs: 30000,
+        })
+        await proRedeemPage.waitForTimeout(600)
+        if (new URL(proRedeemPage.url()).pathname !== '/dashboard') {
+          throw createNonRetryableError(
+            `Redeemed SS-PRO user bounced from /dashboard to ${new URL(proRedeemPage.url()).pathname}`
+          )
+        }
+        if (proRedeemErrors.length > 0) {
+          throw createNonRetryableError(`Client runtime crash during SS-PRO redemption: ${proRedeemErrors[0]}`)
+        }
+        await proRedeemPage.close()
+        await proRedeemCtx.close()
+
+        // 4e. Real-browser SS-EMP redemption on /onboarding?code=SS-EMP-...
+        await supabase
+          .from('profiles')
+          .update({ is_verified: false, identity_verified: false })
+          .eq('id', state.empUserId)
+        await supabase
+          .from('organizations')
+          .update({
+            verification_status: 'unverified',
+            subscription_status: 'inactive',
+            subscription_tier: 'free',
+            description: `Synthetic daily verifier org (${runId})`,
+          })
+          .eq('id', state.orgId)
+
+        const applyEmpBtn = page.getByRole('button', { name: 'Apply Partner Code', exact: false }).first()
+        await gotoHydratedPage(page, `${baseUrl}/onboarding?code=${encodeURIComponent(empCode)}`, {
+          label: 'Step 4e: SS-EMP /onboarding?code load',
+          readyButton: applyEmpBtn,
+          timeoutMs: 30000,
+        })
+        await fillAndVerifyFields(
+          page,
+          [
+            {
+              name: 'empPartnerCode',
+              locator: page.locator('input[placeholder*="SS-EMP-"]').first(),
+              value: empCode,
+              caseInsensitive: true,
+            },
+          ],
+          { label: 'Step 4e: SS-EMP Partner Code input', retries: 2 }
+        )
+        const redeemEmpRes = await clickAndWaitForPostResponse(page, {
+          label: 'Step 4e: SS-EMP Partner Code Redemption',
+          button: applyEmpBtn,
+          apiPathSubstring: '/api/institutional/redeem',
+          timeoutMs: 35000,
+        })
+        const redeemEmpJson = await redeemEmpRes.json().catch(() => ({}))
+        if (redeemEmpRes.status() !== 200 || redeemEmpJson?.ok === false) {
+          throw createNonRetryableError(
+            `SS-EMP browser redemption failed (HTTP ${redeemEmpRes.status()}): ${redeemEmpJson?.error || JSON.stringify(redeemEmpJson)}`
+          )
+        }
+
+        const { data: redeemedOrg } = await supabase
+          .from('organizations')
+          .select('subscription_status, subscription_tier, description')
+          .eq('id', state.orgId)
+          .single()
+        if (
+          redeemedOrg?.subscription_status !== 'founding_launch' ||
+          /\[VERIFY_PAID\]/i.test(String(redeemedOrg?.description || '')) ||
+          !/\[INST_EMP_PASS:/i.test(String(redeemedOrg?.description || ''))
+        ) {
+          throw createNonRetryableError(`SS-EMP org state mismatch: ${JSON.stringify(redeemedOrg)}`)
+        }
+
+        // Restore verified flag & confirm redeemed Employer lands on /dashboard/employer + Partner Admin on /dashboard/partner
+        await supabase
+          .from('profiles')
+          .update({ is_verified: true, identity_verified: true })
+          .eq('id', state.empUserId)
+        await gotoHydratedPage(page, `${baseUrl}/dashboard/employer`, {
+          label: 'Step 4e: SS-EMP /dashboard/employer return',
+          readyLocator: page.locator('a[href*="/dashboard/employer/"]').first(),
+          timeoutMs: 30000,
+        })
+        await page.waitForTimeout(600)
+        const empRedeemPath = new URL(page.url()).pathname
+        if (empRedeemPath !== '/dashboard' && !empRedeemPath.startsWith('/dashboard/employer')) {
+          throw createNonRetryableError(
+            `Redeemed SS-EMP user bounced from /dashboard/employer to ${empRedeemPath}`
+          )
+        }
+
+        await gotoHydratedPage(page, `${baseUrl}/dashboard/partner`, {
+          label: 'Step 4e: /dashboard/partner return',
+          readyText: `QA Daily Partner Institution (${runId})`,
+          timeoutMs: 30000,
+        })
+        await page.waitForTimeout(600)
+        if (new URL(page.url()).pathname !== '/dashboard/partner') {
+          throw createNonRetryableError(
+            `Partner admin bounced from /dashboard/partner to ${new URL(page.url()).pathname}`
+          )
+        }
+
+        if (pageErrors.length > 0) {
+          throw createNonRetryableError(`Client runtime crash in Institutional Partner flow: ${pageErrors[0]}`)
+        }
+
+        await page.close()
+        await partnerCtx.close()
+
+        return `Chromium verified /partners, /signup/partner, $2,250+$4,450+$9,450 -> checkout.stripe.com, SS-PRO (90d->Explorer) & SS-EMP ($25 waiver) UI redemption, /dashboard/partner return`
+      },
+      {
+        onTransientTimeoutTeardown: async () => {
+          const blkSet = new Set(state.createdBlockIds)
+          const isStep4Block = (b) =>
+            blkSet.has(b?.block_id) ||
+            String(b?.org_name || '').includes(runId) ||
+            String(b?.verification_notes || '').includes(runId)
+
+          await mutatePrimaryVaultSafely(supabase, (vault) => {
+            const cleaned = (vault.institutional_blocks || []).filter((b) => !isStep4Block(b))
+            vault.institutional_blocks = cleaned
+            if (vault.monitor_meta) vault.monitor_meta.institutional_blocks = cleaned
+            return vault
+          }).catch(() => {})
+
+          if (state.createdSnapshotPaths.length > 0) {
+            await supabase.storage.from(OPS_BUCKET).remove(state.createdSnapshotPaths).catch(() => {})
+            state.createdSnapshotPaths.length = 0
+          }
+          state.createdBlockIds.length = 0
+
+          if (state.proUserId) {
+            await supabase
+              .from('profiles')
+              .update({ is_verified: true, identity_verified: true })
+              .eq('id', state.proUserId)
+          }
+          if (state.empUserId) {
+            await supabase
+              .from('profiles')
+              .update({ is_verified: true, identity_verified: true })
+              .eq('id', state.empUserId)
+          }
+          if (state.orgId) {
+            await supabase
+              .from('organizations')
+              .update({
+                verification_status: 'verified',
+                subscription_status: 'active',
+                subscription_tier: 'starter',
+                connection_credits: 10,
+                description: `Synthetic daily verifier org (${runId})`,
+              })
+              .eq('id', state.orgId)
+          }
         },
-        {
-          verifyPersisted: (v) =>
-            (v.institutional_blocks || []).some((b) => b.block_id === state.blockId),
-        }
-      )
-
-      // Also write a temporary versioned snapshot so /api/institutional/redeem (which reads
-      // top-3 versioned snapshots via loadMergedOpsVault) sees qaBlock immediately with zero CDN lag.
-      // Teardown removes all snapshots containing this runId after union-merging real data into ops_vault_v2.json.
-      const tempSnapPath = `${OPS_VAULT_DIR}/${OPS_VAULT_PREFIX}${Date.now()}.json`
-      await supabase.storage
-        .from(OPS_BUCKET)
-        .upload(tempSnapPath, serializeOpsVaultBuffer(afterVault), {
-          upsert: true,
-          cacheControl: '0',
-          contentType: 'application/json',
-        })
-      state.createdSnapshotPaths.push(tempSnapPath)
-
-      const realBlockCountAfter = (afterVault.institutional_blocks || []).filter(
-        (b) => !String(b?.block_id || '').startsWith('inst_qa_') && !String(b?.org_name || '').includes(runId)
-      ).length
-      if (realBlockCountAfter < realBlockCountBefore) {
-        throw new Error(`Real institutional_blocks count dropped (${realBlockCountBefore} -> ${realBlockCountAfter})`)
       }
-
-      // 4d. Real-browser SS-PRO redemption on /onboarding?code=SS-PRO-...
-      await supabase
-        .from('profiles')
-        .update({
-          is_verified: false,
-          identity_verified: false,
-          structured_skills: [{ _ss_meta: true, plan: 'free', subscription_tier: 'free', qa_run_id: runId }],
-        })
-        .eq('id', state.proUserId)
-
-      const proRedeemCtx = await createAuthenticatedBrowserContext(browser, {
-        baseUrl,
-        supabaseUrl,
-        anonKey: supabaseAnonKey,
-        email: state.proEmail,
-        password: state.proPassword,
-        trackedContexts,
-      })
-      const proRedeemPage = await proRedeemCtx.newPage()
-      const proRedeemErrors = attachPageErrorCollector(proRedeemPage)
-
-      await proRedeemPage.goto(`${baseUrl}/onboarding?code=${encodeURIComponent(proCode)}`, {
-        waitUntil: 'networkidle',
-        timeout: 25000,
-      })
-      const applyProBtn = proRedeemPage.getByRole('button', { name: 'Apply Partner Code', exact: false }).first()
-      const redeemProRes = await clickAndWaitForPostResponse(
-        proRedeemPage,
-        applyProBtn,
-        '/api/institutional/redeem',
-        35000
-      )
-      const redeemProJson = await redeemProRes.json().catch(() => ({}))
-      if (redeemProRes.status() !== 200 || !redeemProJson?.ok || redeemProJson?.kind !== 'pro') {
-        throw new Error(`SS-PRO browser redemption failed (HTTP ${redeemProRes.status()}): ${redeemProJson?.error || JSON.stringify(redeemProJson)}`)
-      }
-      if (!String(redeemProJson.sponsor_banner || '').includes('90-Day') || !String(redeemProJson.sponsor_banner || '').includes('Explorer')) {
-        throw new Error(`SS-PRO banner missing 90-day / Explorer transition rule: ${redeemProJson.sponsor_banner}`)
-      }
-
-      // Cancel any auto-launched Stripe Identity session from SS-PRO redemption if triggered
-      await proRedeemPage.waitForTimeout(1500)
-      const proCookies = await proRedeemCtx.cookies().catch(() => [])
-      const proRedeemVs = extractStripeIdentitySessionId(
-        proCookies.find((c) => c.name === 'stripe_vs_id')?.value
-      )
-      if (proRedeemVs && !state.stripeIdentitySessions.has(proRedeemVs)) {
-        state.stripeIdentitySessions.set(proRedeemVs, { label: 'SS-PRO Post-Redeem Identity', canceled: false })
-        const cancelRes = await cancelStripeIdentitySession(stripeIdentityKey, proRedeemVs)
-        if (cancelRes.ok) {
-          state.stripeIdentitySessions.set(proRedeemVs, { label: 'SS-PRO Post-Redeem Identity', canceled: true })
-        }
-      }
-
-      // Restore verified flag & confirm redeemed Professional lands cleanly on /dashboard
-      await supabase
-        .from('profiles')
-        .update({ is_verified: true, identity_verified: true })
-        .eq('id', state.proUserId)
-      await proRedeemPage.goto(`${baseUrl}/dashboard`, { waitUntil: 'domcontentloaded', timeout: 25000 })
-      await proRedeemPage.waitForTimeout(800)
-      if (new URL(proRedeemPage.url()).pathname !== '/dashboard') {
-        throw new Error(`Redeemed SS-PRO user bounced from /dashboard to ${new URL(proRedeemPage.url()).pathname}`)
-      }
-      if (proRedeemErrors.length > 0) {
-        throw new Error(`Client runtime crash during SS-PRO redemption: ${proRedeemErrors[0]}`)
-      }
-      await proRedeemPage.close()
-      await proRedeemCtx.close()
-
-      // 4e. Real-browser SS-EMP redemption on /onboarding?code=SS-EMP-...
-      await supabase
-        .from('profiles')
-        .update({ is_verified: false, identity_verified: false })
-        .eq('id', state.empUserId)
-      await supabase
-        .from('organizations')
-        .update({
-          verification_status: 'unverified',
-          subscription_status: 'inactive',
-          subscription_tier: 'free',
-          description: `Synthetic daily verifier org (${runId})`,
-        })
-        .eq('id', state.orgId)
-
-      await page.goto(`${baseUrl}/onboarding?code=${encodeURIComponent(empCode)}`, {
-        waitUntil: 'networkidle',
-        timeout: 25000,
-      })
-      const applyEmpBtn = page.getByRole('button', { name: 'Apply Partner Code', exact: false }).first()
-      const redeemEmpRes = await clickAndWaitForPostResponse(
-        page,
-        applyEmpBtn,
-        '/api/institutional/redeem',
-        35000
-      )
-      const redeemEmpJson = await redeemEmpRes.json().catch(() => ({}))
-      if (redeemEmpRes.status() !== 200 || (redeemEmpJson?.ok === false)) {
-        throw new Error(`SS-EMP browser redemption failed (HTTP ${redeemEmpRes.status()}): ${redeemEmpJson?.error || JSON.stringify(redeemEmpJson)}`)
-      }
-
-      const { data: redeemedOrg } = await supabase
-        .from('organizations')
-        .select('subscription_status, subscription_tier, description')
-        .eq('id', state.orgId)
-        .single()
-      if (
-        redeemedOrg?.subscription_status !== 'founding_launch' ||
-        /\[VERIFY_PAID\]/i.test(String(redeemedOrg?.description || '')) ||
-        !/\[INST_EMP_PASS:/i.test(String(redeemedOrg?.description || ''))
-      ) {
-        throw new Error(`SS-EMP org state mismatch: ${JSON.stringify(redeemedOrg)}`)
-      }
-
-      // Restore verified flag & confirm redeemed Employer lands on /dashboard/employer + Partner Admin on /dashboard/partner
-      await supabase
-        .from('profiles')
-        .update({ is_verified: true, identity_verified: true })
-        .eq('id', state.empUserId)
-      await page.goto(`${baseUrl}/dashboard/employer`, { waitUntil: 'domcontentloaded', timeout: 25000 })
-      await page.waitForTimeout(800)
-      const empRedeemPath = new URL(page.url()).pathname
-      if (empRedeemPath !== '/dashboard' && !empRedeemPath.startsWith('/dashboard/employer')) {
-        throw new Error(`Redeemed SS-EMP user bounced from /dashboard/employer to ${empRedeemPath}`)
-      }
-
-      await page.goto(`${baseUrl}/dashboard/partner`, { waitUntil: 'domcontentloaded', timeout: 25000 })
-      await page.waitForTimeout(800)
-      if (new URL(page.url()).pathname !== '/dashboard/partner') {
-        throw new Error(`Partner admin bounced from /dashboard/partner to ${new URL(page.url()).pathname}`)
-      }
-      await page
-        .getByText(`QA Daily Partner Institution (${runId})`, { exact: false })
-        .first()
-        .waitFor({ state: 'visible', timeout: 15000 })
-
-      if (pageErrors.length > 0) {
-        throw new Error(`Client runtime crash in Institutional Partner flow: ${pageErrors[0]}`)
-      }
-
-      await page.close()
-      await partnerCtx.close()
-
-      return `Chromium verified /partners, /signup/partner, $2,250+$4,450+$9,450 -> checkout.stripe.com, SS-PRO (90d->Explorer) & SS-EMP ($25 waiver) UI redemption, /dashboard/partner return`
-    })
+    )
 
     // ------------------------------------------------------------------
     // STEP 5: Real-Browser Workspace Containment & Tab 5 Support Gating
     // ------------------------------------------------------------------
-    await runStep(5, 'Browser Containment (/dashboard/support) & Tab 5 Gating', async () => {
-      // 5a. Browser check of /dashboard/support + Tab 7 containment
-      const supCtx = await createAuthenticatedBrowserContext(browser, {
-        baseUrl,
-        supabaseUrl,
-        anonKey: supabaseAnonKey,
-        email: state.proEmail,
-        password: state.proPassword,
-        trackedContexts,
-      })
-      const supPage = await supCtx.newPage()
-      const supErrors = attachPageErrorCollector(supPage)
+    await runStep(
+      5,
+      'Browser Containment (/dashboard/support) & Tab 5 Gating',
+      async () => {
+        // 5a. Browser check of /dashboard/support + Tab 7 containment
+        const supCtx = await createAuthenticatedBrowserContext(browser, {
+          baseUrl,
+          supabaseUrl,
+          anonKey: supabaseAnonKey,
+          email: state.proEmail,
+          password: state.proPassword,
+          trackedContexts,
+        })
+        const supPage = await supCtx.newPage()
+        const supErrors = attachPageErrorCollector(supPage)
 
-      const supRes = await supPage.goto(`${baseUrl}/dashboard/support`, {
-        waitUntil: 'domcontentloaded',
-        timeout: 25000,
-      })
-      if (!supRes || supRes.status() >= 400) {
-        throw new Error(`/dashboard/support returned HTTP ${supRes?.status()}`)
-      }
-      await supPage.waitForTimeout(800)
-      if (!new URL(supPage.url()).pathname.startsWith('/dashboard/support')) {
-        throw new Error(`Expected /dashboard/support, bounced to ${new URL(supPage.url()).pathname}`)
-      }
-      const leakedLinks = await supPage.evaluate((banned) => {
-        const anchors = Array.from(document.querySelectorAll('a[href]'))
-        const found = []
-        for (const a of anchors) {
-          const href = (a.getAttribute('href') || '').trim()
-          if (banned.some((b) => href === b || href.startsWith(`${b}?`) || href.startsWith(`${b}/`))) {
-            found.push(href)
+        await gotoHydratedPage(supPage, `${baseUrl}/dashboard/support`, {
+          label: 'Step 5a: /dashboard/support containment',
+          readyLocator: supPage.locator('nav, aside, main').first(),
+          timeoutMs: 30000,
+        })
+        await supPage.waitForTimeout(600)
+        if (!new URL(supPage.url()).pathname.startsWith('/dashboard/support')) {
+          throw createNonRetryableError(
+            `Expected /dashboard/support, bounced to ${new URL(supPage.url()).pathname}`
+          )
+        }
+        const leakedLinks = await supPage.evaluate((banned) => {
+          const anchors = Array.from(document.querySelectorAll('a[href]'))
+          const found = []
+          for (const a of anchors) {
+            const href = (a.getAttribute('href') || '').trim()
+            if (banned.some((b) => href === b || href.startsWith(`${b}?`) || href.startsWith(`${b}/`))) {
+              found.push(href)
+            }
           }
+          return Array.from(new Set(found))
+        }, BANNED_DASHBOARD_PUBLIC_LINKS)
+
+        if (leakedLinks.length > 0) {
+          throw createNonRetryableError(`Tab 7 containment leak on /dashboard/support: ${leakedLinks.join(', ')}`)
         }
-        return Array.from(new Set(found))
-      }, BANNED_DASHBOARD_PUBLIC_LINKS)
+        if (supErrors.length > 0) {
+          throw createNonRetryableError(`Client runtime crash on /dashboard/support: ${supErrors[0]}`)
+        }
+        await supPage.close()
+        await supCtx.close()
 
-      if (leakedLinks.length > 0) {
-        throw new Error(`Tab 7 containment leak on /dashboard/support: ${leakedLinks.join(', ')}`)
-      }
-      if (supErrors.length > 0) {
-        throw new Error(`Client runtime crash on /dashboard/support: ${supErrors[0]}`)
-      }
-      await supPage.close()
-      await supCtx.close()
+        // 5b. Tab 5 Support Gating invariants + Tab-1-safe Ops Vault write (0 Resend emails)
+        if (isPaidSupportTier('explorer') || isPaidSupportTier('EMPLOYER_VERIFICATION_PASS')) {
+          throw createNonRetryableError(
+            'Tab 5 violation: $0/mo tier unexpectedly marked eligible for 2-way tickets'
+          )
+        }
+        if (!isPaidSupportTier('professional') || !isPaidSupportTier('starter')) {
+          throw createNonRetryableError(
+            'Tab 5 violation: Paid monthly tier unexpectedly blocked from 2-way tickets'
+          )
+        }
 
-      // 5b. Tab 5 Support Gating invariants + Tab-1-safe Ops Vault write (0 Resend emails)
-      if (isPaidSupportTier('explorer') || isPaidSupportTier('EMPLOYER_VERIFICATION_PASS')) {
-        throw new Error('Tab 5 violation: $0/mo tier unexpectedly marked eligible for 2-way tickets')
-      }
-      if (!isPaidSupportTier('professional') || !isPaidSupportTier('starter')) {
-        throw new Error('Tab 5 violation: Paid monthly tier unexpectedly blocked from 2-way tickets')
-      }
+        const nowIso = new Date().toISOString()
+        const suffix = String(Date.now()).slice(-6)
+        const fbId = `FB-${suffix}`
+        const tktId = `TKT-${suffix}`
 
-      const nowIso = new Date().toISOString()
-      const suffix = String(Date.now()).slice(-6)
-      const fbId = `FB-${suffix}`
-      const tktId = `TKT-${suffix}`
+        if (!/^TKT-\d{6}$/.test(tktId)) {
+          throw createNonRetryableError(`Ticket ID format invalid: ${tktId}`)
+        }
 
-      if (!/^TKT-\d{6}$/.test(tktId)) {
-        throw new Error(`Ticket ID format invalid: ${tktId}`)
-      }
+        const syntheticFeedback = {
+          id: fbId,
+          work_item_type: 'Bug_Defect',
+          state: 'open',
+          status: 'new',
+          priority: 'P2_Normal',
+          owned_by: 'Unassigned',
+          subject: `[QA Daily 1-Way Feedback] ${runId}`,
+          category: 'Technical Issue / Bug Report',
+          platform_area: 'Other / General Platform',
+          root_cause: 'Unclassified',
+          related_ref_id: runId,
+          account_tier: 'Professional • EXPLORER',
+          description: `Synthetic Tab 5 1-way feedback verification (${runId}). No Resend emails dispatched.`,
+          reporter_user_id: state.proUserId,
+          reporter_name: 'QA Daily Professional',
+          reporter_email: state.proEmail,
+          reporter_role: 'CANDIDATE',
+          organization_context: '',
+          page_url: '/dashboard/support',
+          attachments: [],
+          created_at: nowIso,
+          updated_at: nowIso,
+          closed_at: null,
+          thread: [],
+        }
 
-      const syntheticFeedback = {
-        id: fbId,
-        work_item_type: 'Bug_Defect',
-        state: 'open',
-        status: 'new',
-        priority: 'P2_Normal',
-        owned_by: 'Unassigned',
-        subject: `[QA Daily 1-Way Feedback] ${runId}`,
-        category: 'Technical Issue / Bug Report',
-        platform_area: 'Other / General Platform',
-        root_cause: 'Unclassified',
-        related_ref_id: runId,
-        account_tier: 'Professional • EXPLORER',
-        description: `Synthetic Tab 5 1-way feedback verification (${runId}). No Resend emails dispatched.`,
-        reporter_user_id: state.proUserId,
-        reporter_name: 'QA Daily Professional',
-        reporter_email: state.proEmail,
-        reporter_role: 'CANDIDATE',
-        organization_context: '',
-        page_url: '/dashboard/support',
-        attachments: [],
-        created_at: nowIso,
-        updated_at: nowIso,
-        closed_at: null,
-        thread: [],
-      }
+        const syntheticTicket = {
+          id: tktId,
+          work_item_type: 'Support_Ticket',
+          state: 'open',
+          status: 'new',
+          priority: 'P2_Normal',
+          owned_by: 'Special Sauce Support',
+          subject: `[${tktId}] QA Daily 2-Way Support Verification (${runId})`,
+          category: 'Account & Billing',
+          platform_area: 'Subscriptions, Billing & Credits',
+          root_cause: 'Unclassified',
+          related_ref_id: runId,
+          account_tier: 'Professional • PROFESSIONAL',
+          description: `Synthetic Tab 5 2-way paid support verification (${runId}). No Resend emails dispatched.`,
+          reporter_user_id: state.proUserId,
+          reporter_name: 'QA Daily Professional',
+          reporter_email: state.proEmail,
+          reporter_role: 'CANDIDATE',
+          organization_context: '',
+          page_url: '/dashboard/support?tab=ticket',
+          attachments: [],
+          created_at: nowIso,
+          updated_at: nowIso,
+          closed_at: null,
+          thread: [
+            {
+              id: `msg-qa-${runId}`,
+              author: state.proEmail,
+              direction: 'inbound_customer',
+              text: `Synthetic 2-way thread verification message for ${runId}.`,
+              created_at: nowIso,
+            },
+          ],
+        }
 
-      const syntheticTicket = {
-        id: tktId,
-        work_item_type: 'Support_Ticket',
-        state: 'open',
-        status: 'new',
-        priority: 'P2_Normal',
-        owned_by: 'Special Sauce Support',
-        subject: `[${tktId}] QA Daily 2-Way Support Verification (${runId})`,
-        category: 'Account & Billing',
-        platform_area: 'Subscriptions, Billing & Credits',
-        root_cause: 'Unclassified',
-        related_ref_id: runId,
-        account_tier: 'Professional • PROFESSIONAL',
-        description: `Synthetic Tab 5 2-way paid support verification (${runId}). No Resend emails dispatched.`,
-        reporter_user_id: state.proUserId,
-        reporter_name: 'QA Daily Professional',
-        reporter_email: state.proEmail,
-        reporter_role: 'CANDIDATE',
-        organization_context: '',
-        page_url: '/dashboard/support?tab=ticket',
-        attachments: [],
-        created_at: nowIso,
-        updated_at: nowIso,
-        closed_at: null,
-        thread: [
-          {
-            id: `msg-qa-${runId}`,
-            author: state.proEmail,
-            direction: 'inbound_customer',
-            text: `Synthetic 2-way thread verification message for ${runId}.`,
-            created_at: nowIso,
+        state.createdWorkItemIds.push(fbId, tktId)
+
+        const verifyVault = await mutatePrimaryVaultSafely(
+          supabase,
+          (vault) => {
+            vault.work_items = mergeWorkItemsUnion(vault.work_items || [], [
+              syntheticFeedback,
+              syntheticTicket,
+            ])
+            return vault
           },
-        ],
-      }
+          {
+            verifyPersisted: (v) =>
+              (v.work_items || []).some((w) => w.id === fbId) &&
+              (v.work_items || []).some((w) => w.id === tktId),
+          }
+        )
 
-      state.createdWorkItemIds.push(fbId, tktId)
+        const foundFb = (verifyVault.work_items || []).find((w) => w.id === fbId)
+        const foundTkt = (verifyVault.work_items || []).find((w) => w.id === tktId)
 
-      const verifyVault = await mutatePrimaryVaultSafely(
-        supabase,
-        (vault) => {
-          vault.work_items = mergeWorkItemsUnion(vault.work_items || [], [
-            syntheticFeedback,
-            syntheticTicket,
-          ])
-          return vault
-        },
-        {
-          verifyPersisted: (v) =>
-            (v.work_items || []).some((w) => w.id === fbId) &&
-            (v.work_items || []).some((w) => w.id === tktId),
+        if (!foundFb) throw createNonRetryableError(`1-Way Feedback ${fbId} did not persist`)
+        if (!foundTkt) throw createNonRetryableError(`2-Way Ticket ${tktId} did not persist`)
+        if (foundTkt.state !== 'open') {
+          throw createNonRetryableError(`Expected ticket state="open", got "${foundTkt.state}"`)
         }
-      )
+        if (!foundTkt.updated_at || Number.isNaN(Date.parse(foundTkt.updated_at))) {
+          throw createNonRetryableError(`Invalid updated_at ISO stamp on ${tktId}: ${foundTkt.updated_at}`)
+        }
+        if (!Array.isArray(foundTkt.thread) || foundTkt.thread.length !== 1) {
+          throw createNonRetryableError(`Expected 1 thread entry on ${tktId}, got ${foundTkt.thread?.length}`)
+        }
 
-      const foundFb = (verifyVault.work_items || []).find((w) => w.id === fbId)
-      const foundTkt = (verifyVault.work_items || []).find((w) => w.id === tktId)
-
-      if (!foundFb) throw new Error(`1-Way Feedback ${fbId} did not persist`)
-      if (!foundTkt) throw new Error(`2-Way Ticket ${tktId} did not persist`)
-      if (foundTkt.state !== 'open') throw new Error(`Expected ticket state="open", got "${foundTkt.state}"`)
-      if (!foundTkt.updated_at || Number.isNaN(Date.parse(foundTkt.updated_at))) {
-        throw new Error(`Invalid updated_at ISO stamp on ${tktId}: ${foundTkt.updated_at}`)
+        return `/dashboard/support PASS (0 Tab 7 leaks) | Tab 5 gated ($0/mo=1-Way ${fbId}; Paid=2-Way [${tktId}], 0 Resend emails)`
+      },
+      {
+        onTransientTimeoutTeardown: async () => {
+          if (state.createdWorkItemIds.length > 0) {
+            const idSet = new Set(state.createdWorkItemIds)
+            await mutatePrimaryVaultSafely(supabase, (vault) => {
+              vault.work_items = (vault.work_items || []).filter(
+                (w) => !idSet.has(w?.id) && w?.related_ref_id !== runId
+              )
+              return vault
+            }).catch(() => {})
+            state.createdWorkItemIds.length = 0
+          }
+        },
       }
-      if (!Array.isArray(foundTkt.thread) || foundTkt.thread.length !== 1) {
-        throw new Error(`Expected 1 thread entry on ${tktId}, got ${foundTkt.thread?.length}`)
-      }
-
-      return `/dashboard/support PASS (0 Tab 7 leaks) | Tab 5 gated ($0/mo=1-Way ${fbId}; Paid=2-Way [${tktId}], 0 Resend emails)`
-    })
+    )
   } catch (err) {
     fatalError = err
   } finally {
@@ -2340,56 +2815,69 @@ async function main() {
       const realWorkItemsFromMerged = (preCleanMerged.work_items || []).filter((w) => !isRunArtifactItem(w))
       const realBlocksFromMerged = (preCleanMerged.institutional_blocks || []).filter((b) => !isRunArtifactBlock(b))
 
-      await mutatePrimaryVaultSafely(
-        supabase,
-        (vault) => {
-          const cleanPrimaryItems = (vault.work_items || []).filter((w) => !isRunArtifactItem(w))
-          vault.work_items = mergeWorkItemsUnion(cleanPrimaryItems, realWorkItemsFromMerged)
-          const cleanPrimaryBlocks = (vault.institutional_blocks || []).filter((b) => !isRunArtifactBlock(b))
-          const mergedCleanBlocks = mergeBlocksById(cleanPrimaryBlocks, realBlocksFromMerged)
-          vault.institutional_blocks = mergedCleanBlocks
-          if (vault.monitor_meta) {
-            vault.monitor_meta.institutional_blocks = mergedCleanBlocks
+      const removePollutedSnapshots = async () => {
+        const snapshotsToRemove = new Set(state.createdSnapshotPaths)
+        const { data: snapList } = await supabase.storage.from(OPS_BUCKET).list(OPS_VAULT_DIR, {
+          limit: 30,
+          sortBy: { column: 'name', order: 'desc' },
+        })
+        for (const f of snapList || []) {
+          if (!f.name.startsWith(OPS_VAULT_PREFIX) || !f.name.endsWith('.json')) continue
+          const snapPath = `${OPS_VAULT_DIR}/${f.name}`
+          if (snapshotsToRemove.has(snapPath)) continue
+          let snapVault = null
+          try {
+            snapVault = await downloadFreshVaultPath(supabase, snapPath)
+          } catch {
+            continue
           }
-          return vault
-        },
-        {
-          verifyPersisted: (v) =>
-            !(v.work_items || []).some((w) => isRunArtifactItem(w)) &&
-            !(v.institutional_blocks || []).some((b) => isRunArtifactBlock(b)),
+          const hadSynthetic =
+            (snapVault.work_items || []).some((w) => isRunArtifactItem(w)) ||
+            (snapVault.institutional_blocks || []).some((b) => isRunArtifactBlock(b)) ||
+            (snapVault.monitor_meta?.institutional_blocks || []).some((b) => isRunArtifactBlock(b))
+          if (hadSynthetic) {
+            snapshotsToRemove.add(snapPath)
+          }
         }
-      )
+        if (snapshotsToRemove.size > 0) {
+          const removeList = Array.from(snapshotsToRemove)
+          const { error: rmErr } = await supabase.storage.from(OPS_BUCKET).remove(removeList)
+          if (rmErr) {
+            cleanupErrors.push(`storage.remove(${removeList.length} snapshots): ${rmErr.message}`)
+          }
+          state.createdSnapshotPaths.length = 0
+        }
+      }
 
-      // Remove any versioned snapshots created during this run that captured our synthetic artifacts
-      const snapshotsToRemove = new Set(state.createdSnapshotPaths)
-      const { data: snapList } = await supabase.storage.from(OPS_BUCKET).list(OPS_VAULT_DIR, {
-        limit: 25,
-        sortBy: { column: 'name', order: 'desc' },
-      })
-      for (const f of snapList || []) {
-        if (!f.name.startsWith(OPS_VAULT_PREFIX) || !f.name.endsWith('.json')) continue
-        const snapPath = `${OPS_VAULT_DIR}/${f.name}`
-        if (snapshotsToRemove.has(snapPath)) continue
-        let snapVault = null
-        try {
-          snapVault = await downloadFreshVaultPath(supabase, snapPath)
-        } catch {
-          continue
-        }
-        const hadSynthetic =
-          (snapVault.work_items || []).some((w) => isRunArtifactItem(w)) ||
-          (snapVault.institutional_blocks || []).some((b) => isRunArtifactBlock(b))
-        if (hadSynthetic) {
-          snapshotsToRemove.add(snapPath)
-        }
+      const cleanPrimaryVaultOnce = async () => {
+        await mutatePrimaryVaultSafely(
+          supabase,
+          (vault) => {
+            const cleanPrimaryItems = (vault.work_items || []).filter((w) => !isRunArtifactItem(w))
+            vault.work_items = mergeWorkItemsUnion(cleanPrimaryItems, realWorkItemsFromMerged)
+            const cleanPrimaryBlocks = (vault.institutional_blocks || []).filter((b) => !isRunArtifactBlock(b))
+            const mergedCleanBlocks = mergeBlocksById(cleanPrimaryBlocks, realBlocksFromMerged)
+            vault.institutional_blocks = mergedCleanBlocks
+            if (vault.monitor_meta) {
+              vault.monitor_meta.institutional_blocks = mergedCleanBlocks
+            }
+            return vault
+          },
+          {
+            verifyPersisted: (v) =>
+              !(v.work_items || []).some((w) => isRunArtifactItem(w)) &&
+              !(v.institutional_blocks || []).some((b) => isRunArtifactBlock(b)) &&
+              !(v.monitor_meta?.institutional_blocks || []).some((b) => isRunArtifactBlock(b)),
+          }
+        )
       }
-      if (snapshotsToRemove.size > 0) {
-        const removeList = Array.from(snapshotsToRemove)
-        const { error: rmErr } = await supabase.storage.from(OPS_BUCKET).remove(removeList)
-        if (rmErr) {
-          cleanupErrors.push(`storage.remove(${removeList.length} snapshots): ${rmErr.message}`)
-        }
-      }
+
+      // Delete polluted versioned snapshots BEFORE cleaning ops_vault_v2.json so a concurrent
+      // heartbeat/ops-health write cannot resurrect synthetic blocks from an older snapshot,
+      // then run one follow-up sweep in case a background write raced during the removal window.
+      await removePollutedSnapshots()
+      await cleanPrimaryVaultOnce()
+      await removePollutedSnapshots()
 
       // 6e. Zero-Residue Verification across Supabase, Ops Vault, and 12/12 Telemetry
       if (state.orgId) {
@@ -2424,6 +2912,9 @@ async function main() {
       let leftoverItems = (finalVault.work_items || []).filter((w) => isRunArtifactItem(w))
       let leftoverBlocks = (finalVault.institutional_blocks || []).filter((b) => isRunArtifactBlock(b))
       if (leftoverItems.length > 0 || leftoverBlocks.length > 0) {
+        await removePollutedSnapshots()
+        await cleanPrimaryVaultOnce()
+        await removePollutedSnapshots()
         await sleep(500)
         finalVault = await readFreshMergedVault(supabase)
         leftoverItems = (finalVault.work_items || []).filter((w) => isRunArtifactItem(w))

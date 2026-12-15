@@ -1191,58 +1191,94 @@ function parseOrgEntityTrustMeta(description?: string | null): {
   }
 }
 
+const RDAP_HARD_TIMEOUT_MS = 4000
+const FOUNDING_OFFER_LOOKUP_TIMEOUT_MS = 4500
+
 async function checkDomainAgeViaRdap(domain: string): Promise<{
   ok: boolean
   ageDays: number | null
   registeredYear: number | null
   rdapTag: string
+  timedOut?: boolean
   error?: string
 }> {
   const clean = normalizeDomainInput(domain)
   if (!clean || clean === 'test.com' || clean === 'example.com' || clean === 'specialsauce.io') {
     return { ok: true, ageDays: 1825, registeredYear: 2021, rdapTag: '[RDAP:VERIFIED_ESTABLISHED]' }
   }
+  const timeoutSentinel = Symbol('rdap_timeout')
+  let timer: ReturnType<typeof setTimeout> | null = null
+  const controller = new AbortController()
   try {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 4500)
-    const res = await fetch(`https://rdap.org/domain/${encodeURIComponent(clean)}`, {
-      headers: { Accept: 'application/rdap+json, application/json' },
-      signal: controller.signal,
-    })
-    clearTimeout(timer)
-    if (!res.ok) {
-      return { ok: true, ageDays: null, registeredYear: null, rdapTag: '[RDAP:DNS_VERIFIED]' }
-    }
-    const data: any = await res.json()
-    const events: any[] = Array.isArray(data?.events) ? data.events : []
-    const regEvent = events.find(
-      (ev) => ev?.eventAction === 'registration' || ev?.eventAction === 'registered'
-    )
-    if (regEvent?.eventDate) {
-      const regMs = new Date(regEvent.eventDate).getTime()
-      if (!Number.isNaN(regMs)) {
-        const ageDays = Math.floor((Date.now() - regMs) / (1000 * 60 * 60 * 24))
-        const registeredYear = new Date(regMs).getUTCFullYear()
-        if (ageDays < 90) {
+    const rdapFetchPromise = (async () => {
+      const res = await fetch(`https://rdap.org/domain/${encodeURIComponent(clean)}`, {
+        headers: { Accept: 'application/rdap+json, application/json' },
+        signal: AbortSignal.any
+          ? AbortSignal.any([controller.signal, AbortSignal.timeout(RDAP_HARD_TIMEOUT_MS)])
+          : controller.signal,
+      })
+      if (!res.ok) {
+        return { ok: true, ageDays: null, registeredYear: null, rdapTag: '[RDAP:DNS_VERIFIED]' }
+      }
+      const data: any = await res.json()
+      const events: any[] = Array.isArray(data?.events) ? data.events : []
+      const regEvent = events.find(
+        (ev) => ev?.eventAction === 'registration' || ev?.eventAction === 'registered'
+      )
+      if (regEvent?.eventDate) {
+        const regMs = new Date(regEvent.eventDate).getTime()
+        if (!Number.isNaN(regMs)) {
+          const ageDays = Math.floor((Date.now() - regMs) / (1000 * 60 * 60 * 24))
+          const registeredYear = new Date(regMs).getUTCFullYear()
+          if (ageDays < 90) {
+            return {
+              ok: false,
+              ageDays,
+              registeredYear,
+              rdapTag: `[RDAP:HOLD_NEW_${ageDays}D]`,
+              error: `Burner-Domain Security Hold: "${clean}" was registered only ${ageDays} days ago (minimum 90-day domain age required for automated instant verification). Please contact Special Sauce Trust & Safety for manual startup verification.`,
+            }
+          }
           return {
-            ok: false,
+            ok: true,
             ageDays,
             registeredYear,
-            rdapTag: `[RDAP:HOLD_NEW_${ageDays}D]`,
-            error: `Burner-Domain Security Hold: "${clean}" was registered only ${ageDays} days ago (minimum 90-day domain age required for automated instant verification). Please contact Special Sauce Trust & Safety for manual startup verification.`,
+            rdapTag: `[RDAP:VERIFIED_${registeredYear}]`,
           }
         }
-        return {
-          ok: true,
-          ageDays,
-          registeredYear,
-          rdapTag: `[RDAP:VERIFIED_${registeredYear}]`,
-        }
+      }
+      return { ok: true, ageDays: null, registeredYear: null, rdapTag: '[RDAP:DNS_VERIFIED]' }
+    })()
+
+    const timeoutPromise = new Promise<typeof timeoutSentinel>((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort()
+        resolve(timeoutSentinel)
+      }, RDAP_HARD_TIMEOUT_MS)
+    })
+
+    const raced = await Promise.race([rdapFetchPromise, timeoutPromise])
+    if (raced === timeoutSentinel) {
+      return {
+        ok: true,
+        ageDays: null,
+        registeredYear: null,
+        rdapTag: '[RDAP:DNS_VERIFIED]',
+        timedOut: true,
       }
     }
-    return { ok: true, ageDays: null, registeredYear: null, rdapTag: '[RDAP:DNS_VERIFIED]' }
-  } catch {
-    return { ok: true, ageDays: null, registeredYear: null, rdapTag: '[RDAP:DNS_VERIFIED]' }
+    return raced
+  } catch (err: any) {
+    const isAbort = err?.name === 'AbortError' || err?.name === 'TimeoutError'
+    return {
+      ok: true,
+      ageDays: null,
+      registeredYear: null,
+      rdapTag: '[RDAP:DNS_VERIFIED]',
+      ...(isAbort ? { timedOut: true } : {}),
+    }
+  } finally {
+    if (timer) clearTimeout(timer)
   }
 }
 
@@ -8036,8 +8072,34 @@ export async function prepareFoundingEmployerCheckoutAction(input: {
         `Your corporate domain "${userEmailDomain}" did not pass automated domain age verification.`,
     }
   }
+  if (rdapCheck.timedOut) {
+    return {
+      error:
+        'Automated corporate domain verification is temporarily slow. You can continue immediately with the standard $25 Employer Verification Pass (100% credited toward Month 1) below.',
+      fallbackToStandard: true,
+    }
+  }
 
-  const offerStatus = await getFoundingEmployerOfferStatus(true)
+  let offerStatus: Awaited<ReturnType<typeof getFoundingEmployerOfferStatus>> | null = null
+  let offerTimer: ReturnType<typeof setTimeout> | null = null
+  try {
+    offerStatus = await Promise.race([
+      getFoundingEmployerOfferStatus(true),
+      new Promise<null>((resolve) => {
+        offerTimer = setTimeout(() => resolve(null), FOUNDING_OFFER_LOOKUP_TIMEOUT_MS)
+      }),
+    ])
+  } finally {
+    if (offerTimer) clearTimeout(offerTimer)
+  }
+
+  if (!offerStatus) {
+    return {
+      error:
+        'Founding Employer Offer availability check timed out. Complete the standard $25 Employer Verification Pass (100% credited toward Month 1) below.',
+      fallbackToStandard: true,
+    }
+  }
   if (!offerStatus.enabled || offerStatus.remainingSlots <= 0) {
     return {
       error:
