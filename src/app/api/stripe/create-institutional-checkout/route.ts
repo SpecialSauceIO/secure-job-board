@@ -311,6 +311,7 @@ export async function POST(req: Request) {
             currency: 'usd',
             unit_amount: pkg.amount_cents,
             product_data: {
+              tax_code: 'txcd_10103001',
               name: `Special Sauce™ Institutional Partner — ${pkg.name}`,
               description: `${pkg.summary}. Subject to institutional eligibility verification (automatic full refund if ineligible).`,
             },

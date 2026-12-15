@@ -141,9 +141,11 @@ export async function POST(req: Request) {
 
     const { data: profile } = await sbAdmin
       .from('profiles')
-      .select('id, role, email, full_name, identity_verified, is_verified, structured_skills')
+      .select('id, role, full_name, identity_verified, is_verified, structured_skills')
       .eq('id', user.id)
       .maybeSingle()
+
+    const resolvedProfileRole = String(profile?.role || user.user_metadata?.role || '').toLowerCase()
 
     const nowIso = new Date().toISOString()
 
@@ -151,7 +153,7 @@ export async function POST(req: Request) {
     // 1. SS-PRO-... REDEMPTION (PROFESSIONALS — 90-DAY SPONSORED PRO, $0 CARD)
     // =========================================================================
     if (isProCode) {
-      if (profile?.role === 'employer') {
+      if (resolvedProfileRole === 'employer') {
         return NextResponse.json(
           {
             error:
@@ -161,7 +163,7 @@ export async function POST(req: Request) {
         )
       }
 
-      const userEmail = String(user.email || profile?.email || '').trim().toLowerCase()
+      const userEmail = String(user.email || '').trim().toLowerCase()
       const userEmailDomain = userEmail.includes('@') ? userEmail.split('@')[1] : ''
       if (block.allowed_email_domains.length > 0) {
         const domainAllowed = Boolean(
@@ -305,7 +307,7 @@ export async function POST(req: Request) {
     // =========================================================================
     // 2. SS-EMP-... REDEMPTION (EMPLOYERS — $0 VERIFY FEE, 1 ROLE + 10 BRIDGE, $0 CREDIT)
     // =========================================================================
-    if (profile?.role !== 'employer') {
+    if (resolvedProfileRole !== 'employer') {
       return NextResponse.json(
         {
           error:
@@ -451,7 +453,7 @@ export async function POST(req: Request) {
         org_id: orgId,
         org_name: String(orgObj.name || user.user_metadata?.company_name || orgDomain).trim(),
         official_domain: orgDomain,
-        contact_email: String(user.email || profile?.email || '').trim().toLowerCase(),
+        contact_email: String(user.email || '').trim().toLowerCase(),
         redeemed_at: nowIso,
         status: 'active' as const,
         role_published: false,
