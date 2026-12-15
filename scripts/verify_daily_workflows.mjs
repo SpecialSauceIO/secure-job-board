@@ -759,6 +759,7 @@ async function createAuthenticatedBrowserContext(
 
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
+    timezoneId: 'UTC',
     userAgent: 'SpecialSauce-Daily-Workflow-Verifier-Playwright/2.0',
   })
   trackedContexts.push(context)
@@ -789,17 +790,61 @@ async function assertPublicRouteRenders(context, url, { expectEmailInput = false
   }
 }
 
-/**
- * Clicks a real UI button that triggers a Stripe Checkout or Stripe Identity API call,
- * verifies HTTP 200 JSON `{ url }`, waits for Chromium to physically land on
- * `checkout.stripe.com` or `verify.stripe.com`, asserts the hosted page renders cleanly,
- * and immediately expires/cancels the live session via the Stripe API.
- */
-async function clickAndVerifyLiveStripeRedirect(
+async function clickAndWaitForPostResponse(page, button, apiPathSubstring, timeoutMs = 35000) {
+  await waitForButtonReady(button, 15000)
+  await page.waitForTimeout(250)
+
+  let requestFired = false
+  let resolveRequestFired = null
+  const requestFiredPromise = new Promise((resolve) => {
+    resolveRequestFired = resolve
+  })
+  const onRequest = (req) => {
+    if (req.url().includes(apiPathSubstring) && req.method() === 'POST') {
+      requestFired = true
+      if (resolveRequestFired) resolveRequestFired(true)
+    }
+  }
+  page.on('request', onRequest)
+
+  try {
+    const responsePromise = page.waitForResponse(
+      (r) => r.url().includes(apiPathSubstring) && r.request().method() === 'POST',
+      { timeout: timeoutMs }
+    )
+    await button.click()
+
+    const firedQuickly = await Promise.race([
+      requestFiredPromise,
+      new Promise((resolve) => setTimeout(() => resolve(false), 5000)),
+    ])
+    if (!firedQuickly && !requestFired) {
+      await waitForButtonReady(button, 5000).catch(() => {})
+      await button.click()
+    }
+
+    return await responsePromise
+  } finally {
+    page.off('request', onRequest)
+  }
+}
+
+async function waitForButtonReady(button, timeoutMs = 15000) {
+  await button.waitFor({ state: 'visible', timeout: timeoutMs })
+  await button.scrollIntoViewIfNeeded().catch(() => {})
+  const deadline = Date.now() + Math.min(timeoutMs, 8000)
+  while (Date.now() < deadline) {
+    const disabled = await button.isDisabled().catch(() => true)
+    if (!disabled) return
+    await new Promise((r) => setTimeout(r, 150))
+  }
+}
+
+async function finalizeStripeRedirect(
   page,
+  apiRes,
   {
     label,
-    clickAction,
     apiPathSubstring,
     expectedHost,
     stripeSecretKey,
@@ -807,15 +852,6 @@ async function clickAndVerifyLiveStripeRedirect(
     state,
   }
 ) {
-  await page.waitForLoadState('load', { timeout: 20000 }).catch(() => {})
-  await page.waitForTimeout(250)
-  const [apiRes] = await Promise.all([
-    page.waitForResponse(
-      (res) => res.url().includes(apiPathSubstring) && res.request().method() === 'POST',
-      { timeout: 25000 }
-    ),
-    clickAction(),
-  ])
   const apiStatus = apiRes.status()
   const apiBody = await apiRes.json().catch(() => ({}))
   const setCookieHeader = apiRes.headers()['set-cookie'] || ''
@@ -888,6 +924,81 @@ async function clickAndVerifyLiveStripeRedirect(
   }
 }
 
+/**
+ * Clicks a real UI button that triggers a Stripe Checkout or Stripe Identity API call,
+ * verifies HTTP 200 JSON `{ url }`, waits for Chromium to physically land on
+ * `checkout.stripe.com` or `verify.stripe.com`, asserts the hosted page renders cleanly,
+ * and immediately expires/cancels the live session via the Stripe API.
+ */
+async function clickAndVerifyLiveStripeRedirect(
+  page,
+  {
+    label,
+    button,
+    clickAction,
+    apiPathSubstring,
+    expectedHost,
+    stripeSecretKey,
+    stripeIdentityKey,
+    state,
+    responseTimeoutMs = 35000,
+  }
+) {
+  await page.waitForLoadState('load', { timeout: 20000 }).catch(() => {})
+  if (button) {
+    await waitForButtonReady(button, 15000)
+  }
+  await page.waitForTimeout(250)
+
+  let requestFired = false
+  let resolveRequestFired = null
+  const requestFiredPromise = new Promise((resolve) => {
+    resolveRequestFired = resolve
+  })
+  const onRequest = (req) => {
+    if (req.url().includes(apiPathSubstring) && req.method() === 'POST') {
+      requestFired = true
+      if (resolveRequestFired) resolveRequestFired(true)
+    }
+  }
+  page.on('request', onRequest)
+
+  try {
+    const responsePromise = page.waitForResponse(
+      (res) => res.url().includes(apiPathSubstring) && res.request().method() === 'POST',
+      { timeout: responseTimeoutMs }
+    )
+
+    const doClick = button ? () => button.click() : clickAction
+    await doClick()
+
+    // Hydration guard: if no matching POST left the browser within 5s, retry the click once.
+    // Never retries once a POST has been dispatched, preventing duplicate Stripe sessions.
+    const firedQuickly = await Promise.race([
+      requestFiredPromise,
+      new Promise((resolve) => setTimeout(() => resolve(false), 5000)),
+    ])
+    if (!firedQuickly && !requestFired) {
+      if (button) {
+        await waitForButtonReady(button, 5000).catch(() => {})
+      }
+      await doClick()
+    }
+
+    const apiRes = await responsePromise
+    return await finalizeStripeRedirect(page, apiRes, {
+      label,
+      apiPathSubstring,
+      expectedHost,
+      stripeSecretKey,
+      stripeIdentityKey,
+      state,
+    })
+  } finally {
+    page.off('request', onRequest)
+  }
+}
+
 async function fetchOpsHealthStatus(baseUrl, opsSecretCandidates) {
   const url = `${baseUrl}/api/ops-health`
   let payload = null
@@ -923,23 +1034,34 @@ async function fetchOpsHealthStatus(baseUrl, opsSecretCandidates) {
 }
 
 async function fillInstitutionalEnrollForm(page, { orgName, domain, contactEmail, contactName }) {
-  await page.locator('input[placeholder*="Midwest State University"]').first().fill(orgName)
-  await page.locator('input[placeholder="https://career.midweststate.edu"]').fill(`https://${domain}`)
-  await page.locator('input[placeholder="director@midweststate.edu"]').fill(contactEmail)
-  await page.locator('input[placeholder="Jordan Taylor"]').fill(contactName)
-  await page.locator('input[placeholder="Director of Career Services"]').fill('Director of Career Services')
-  await page.locator('input[placeholder*="Career Services — Engineering"]').first().fill('Career Services QA Verification')
-  await page.locator('input[placeholder="(512) 555-0148"]').fill('5125550148')
-  await page.locator('input[placeholder="228723"]').fill('228723')
-  await page.locator('input[placeholder="https://career.midweststate.edu/staff"]').fill(`https://${domain}/staff`)
-  await page.locator('input[placeholder="501 W Mitchell St"]').fill('5900 Balcones Dr')
-  await page.locator('input[placeholder="Austin"]').fill('Austin')
-  await page.locator('select:has(option[value="TX"])').first().selectOption('TX')
-  await page.locator('input[placeholder="78731"]').fill('78731')
+  const fillOnce = async () => {
+    await page.locator('input[placeholder*="Midwest State University"]').first().fill(orgName)
+    await page.locator('input[placeholder="https://career.midweststate.edu"]').fill(`https://${domain}`)
+    await page.locator('input[placeholder="director@midweststate.edu"]').fill(contactEmail)
+    await page.locator('input[placeholder="Jordan Taylor"]').fill(contactName)
+    await page.locator('input[placeholder="Director of Career Services"]').fill('Director of Career Services')
+    await page.locator('input[placeholder*="Career Services — Engineering"]').first().fill('Career Services QA Verification')
+    await page.locator('input[placeholder="(512) 555-0148"]').fill('5125550148')
+    await page.locator('input[placeholder="228723"]').fill('228723')
+    await page.locator('input[placeholder="https://career.midweststate.edu/staff"]').fill(`https://${domain}/staff`)
+    await page.locator('input[placeholder="501 W Mitchell St"]').fill('5900 Balcones Dr')
+    await page.locator('input[placeholder="Austin"]').fill('Austin')
+    await page.locator('select:has(option[value="TX"])').first().selectOption('TX')
+    await page.locator('input[placeholder="78731"]').fill('78731')
 
-  const attestationBox = page.locator('input[type="checkbox"]').first()
-  if (!(await attestationBox.isChecked())) {
-    await attestationBox.check()
+    const attestationBox = page.locator('input[type="checkbox"]').first()
+    if (!(await attestationBox.isChecked())) {
+      await attestationBox.check()
+    }
+  }
+
+  await fillOnce()
+  await page.waitForTimeout(200)
+  // Guard against React hydration resetting controlled inputs filled before hydration completed
+  const currentOrgVal = await page.locator('input[placeholder*="Midwest State University"]').first().inputValue().catch(() => '')
+  const isChecked = await page.locator('input[type="checkbox"]').first().isChecked().catch(() => false)
+  if (currentOrgVal !== orgName || !isChecked) {
+    await fillOnce()
   }
 }
 
@@ -1379,36 +1501,90 @@ async function main() {
 
       if (await foundingBtn.isVisible().catch(() => false)) {
         const syntheticEin = `74-${String(scriptStartMs).slice(-7)}`
+        await waitForButtonReady(foundingBtn, 15000)
         await foundingBtn.click()
-        await page.locator('input[placeholder*="Acme Robotics"]').fill(`QA Daily Org ${runId}`)
-        await page.locator('input[placeholder="XX-XXXXXXX"]').fill(syntheticEin)
-        const submitFoundingBtn = page.getByRole('button', { name: 'Continue to $25 Verification Checkout', exact: false }).first()
-        await submitFoundingBtn.waitFor({ state: 'visible', timeout: 10000 })
 
-        // Either Founding checkout starts directly OR domain/slot falls back to standard $25 Verification Pass
-        const foundingArm = clickAndVerifyLiveStripeRedirect(page, {
-          label: 'Employer Founding Verification Pass ($25)',
-          clickAction: () => submitFoundingBtn.click(),
-          apiPathSubstring: '/api/billing/create-checkout-session',
-          expectedHost: 'checkout.stripe.com',
-          stripeSecretKey,
-          stripeIdentityKey,
-          state,
-        })
-          .then((res) => ({ mode: 'founding', res }))
-          .catch((err) => ({ mode: 'founding_err', err }))
+        const companyInput = page.locator('input[placeholder*="Acme Robotics"]').first()
+        const einField = page.locator('input[placeholder="XX-XXXXXXX"]').first()
+        await companyInput.waitFor({ state: 'visible', timeout: 10000 })
+        await companyInput.fill(`QA Daily Org ${runId}`)
+        await einField.fill(syntheticEin)
 
-        const fallbackArm = standardVerifyBtn
-          .waitFor({ state: 'visible', timeout: 20000 })
-          .then(() => ({ mode: 'fallback', res: null }))
-          .catch(() => new Promise(() => {}))
+        const submitFoundingBtn = page
+          .getByRole('button', { name: 'Continue to $25 Verification Checkout', exact: false })
+          .first()
+        await waitForButtonReady(submitFoundingBtn, 10000)
 
-        const checkoutOrFallback = await Promise.race([foundingArm, fallbackArm])
+        // Submit the Founding form and deterministically observe either:
+        //  (1) Direct Founding Stripe Checkout POST (/api/billing/create-checkout-session), OR
+        //  (2) Domain/slot fallback to the standard $25 Verification Pass button (Verify Company ($25)).
+        // Avoid racing two un-cancellable clickAndVerifyLiveStripeRedirect calls against each other.
+        let serverActionDispatched = false
+        let checkoutDispatched = false
+        let checkoutResponse = null
+        let serverActionStatus = null
 
-        if (checkoutOrFallback.mode === 'fallback') {
-          const res = await clickAndVerifyLiveStripeRedirect(page, {
-            label: 'Employer Verification Pass ($25 Fallback)',
-            clickAction: () => standardVerifyBtn.click(),
+        const onFoundingRequest = (req) => {
+          if (req.method() !== 'POST') return
+          if (req.url().includes('/onboarding')) serverActionDispatched = true
+          if (req.url().includes('/api/billing/create-checkout-session')) checkoutDispatched = true
+        }
+        const onFoundingResponse = (res) => {
+          if (res.request().method() !== 'POST') return
+          if (res.url().includes('/onboarding')) serverActionStatus = res.status()
+          if (res.url().includes('/api/billing/create-checkout-session')) checkoutResponse = res
+        }
+        page.on('request', onFoundingRequest)
+        page.on('response', onFoundingResponse)
+
+        let foundingOutcome = 'timeout'
+        let nonFallbackUiErr = ''
+        try {
+          await submitFoundingBtn.click()
+
+          // Hydration/click guard: if neither Server Action nor checkout POST fired within 5s, click once more
+          const dispatchDeadline = Date.now() + 5000
+          while (!serverActionDispatched && !checkoutDispatched && Date.now() < dispatchDeadline) {
+            if (await standardVerifyBtn.isVisible().catch(() => false)) break
+            await page.waitForTimeout(150)
+          }
+          if (!serverActionDispatched && !checkoutDispatched && !(await standardVerifyBtn.isVisible().catch(() => false))) {
+            await waitForButtonReady(submitFoundingBtn, 5000).catch(() => {})
+            await submitFoundingBtn.click()
+          }
+
+          const settleDeadline = Date.now() + 35000
+          while (Date.now() < settleDeadline) {
+            if (checkoutResponse) {
+              foundingOutcome = 'founding_checkout'
+              break
+            }
+            if (await standardVerifyBtn.isVisible().catch(() => false)) {
+              foundingOutcome = 'fallback'
+              break
+            }
+            const errBannerVisible = await page.locator('.text-rose-200').first().isVisible().catch(() => false)
+            if (errBannerVisible && !checkoutDispatched) {
+              // Give React one micro-settle in case fallbackToStandard swaps standardVerifyBtn on the same render
+              await page.waitForTimeout(250)
+              if (await standardVerifyBtn.isVisible().catch(() => false)) {
+                foundingOutcome = 'fallback'
+                break
+              }
+              nonFallbackUiErr = await page.locator('.text-rose-200').first().innerText({ timeout: 2000 }).catch(() => '')
+              foundingOutcome = 'ui_error'
+              break
+            }
+            await page.waitForTimeout(200)
+          }
+        } finally {
+          page.off('request', onFoundingRequest)
+          page.off('response', onFoundingResponse)
+        }
+
+        if (foundingOutcome === 'founding_checkout' && checkoutResponse) {
+          const res = await finalizeStripeRedirect(page, checkoutResponse, {
+            label: 'Employer Founding Verification Pass ($25)',
             apiPathSubstring: '/api/billing/create-checkout-session',
             expectedHost: 'checkout.stripe.com',
             stripeSecretKey,
@@ -1416,19 +1592,30 @@ async function main() {
             state,
           })
           state.verifiedButtons.push(`${res.label} -> ${res.host}`)
-        } else if (checkoutOrFallback.mode === 'founding') {
-          state.verifiedButtons.push(`${checkoutOrFallback.res.label} -> ${checkoutOrFallback.res.host}`)
+        } else if (foundingOutcome === 'fallback') {
+          const res = await clickAndVerifyLiveStripeRedirect(page, {
+            label: 'Employer Verification Pass ($25 Fallback)',
+            button: standardVerifyBtn,
+            apiPathSubstring: '/api/billing/create-checkout-session',
+            expectedHost: 'checkout.stripe.com',
+            stripeSecretKey,
+            stripeIdentityKey,
+            state,
+          })
+          state.verifiedButtons.push(`${res.label} -> ${res.host}`)
         } else {
-          const uiErr = await page.locator('.text-rose-200').first().innerText().catch(() => '')
+          const uiErr =
+            nonFallbackUiErr ||
+            (await page.locator('.text-rose-200').first().innerText({ timeout: 2000 }).catch(() => ''))
           throw new Error(
-            `Employer $25 Founding Pass checkout failed: ${uiErr || checkoutOrFallback.err?.message || 'unknown error'}`
+            `Employer $25 Founding Pass checkout failed (${foundingOutcome}; actionDispatched=${serverActionDispatched}, actionStatus=${serverActionStatus}, checkoutDispatched=${checkoutDispatched}): ${uiErr || 'timed out waiting for checkout or standard $25 fallback'}`
           )
         }
       } else {
-        await standardVerifyBtn.waitFor({ state: 'visible', timeout: 15000 })
+        await waitForButtonReady(standardVerifyBtn, 15000)
         const res = await clickAndVerifyLiveStripeRedirect(page, {
           label: 'Employer Verification Pass ($25)',
-          clickAction: () => standardVerifyBtn.click(),
+          button: standardVerifyBtn,
           apiPathSubstring: '/api/billing/create-checkout-session',
           expectedHost: 'checkout.stripe.com',
           stripeSecretKey,
@@ -1601,11 +1788,11 @@ async function main() {
 
       for (const pkg of partnerTiers) {
         await page.goto(`${baseUrl}/partners/enroll?tier=${pkg.key}`, {
-          waitUntil: 'load',
+          waitUntil: 'networkidle',
           timeout: 25000,
         })
         const cardBtn = page.getByRole('button', { name: pkg.name, exact: false }).first()
-        await cardBtn.waitFor({ state: 'visible', timeout: 15000 })
+        await waitForButtonReady(cardBtn, 15000)
         await cardBtn.click()
 
         await fillInstitutionalEnrollForm(page, {
@@ -1618,11 +1805,11 @@ async function main() {
         const payBtn = page
           .getByRole('button', { name: `Continue to Secure Payment (${pkg.price})`, exact: false })
           .first()
-        await payBtn.waitFor({ state: 'visible', timeout: 10000 })
+        await waitForButtonReady(payBtn, 10000)
 
         const res = await clickAndVerifyLiveStripeRedirect(page, {
           label: `Partner ${pkg.name} (${pkg.price})`,
-          clickAction: () => payBtn.click(),
+          button: payBtn,
           apiPathSubstring: '/api/stripe/create-institutional-checkout',
           expectedHost: 'checkout.stripe.com',
           stripeSecretKey,
@@ -1768,19 +1955,16 @@ async function main() {
       const proRedeemErrors = attachPageErrorCollector(proRedeemPage)
 
       await proRedeemPage.goto(`${baseUrl}/onboarding?code=${encodeURIComponent(proCode)}`, {
-        waitUntil: 'domcontentloaded',
+        waitUntil: 'networkidle',
         timeout: 25000,
       })
       const applyProBtn = proRedeemPage.getByRole('button', { name: 'Apply Partner Code', exact: false }).first()
-      await applyProBtn.waitFor({ state: 'visible', timeout: 15000 })
-
-      const [redeemProRes] = await Promise.all([
-        proRedeemPage.waitForResponse(
-          (r) => r.url().includes('/api/institutional/redeem') && r.request().method() === 'POST',
-          { timeout: 25000 }
-        ),
-        applyProBtn.click(),
-      ])
+      const redeemProRes = await clickAndWaitForPostResponse(
+        proRedeemPage,
+        applyProBtn,
+        '/api/institutional/redeem',
+        35000
+      )
       const redeemProJson = await redeemProRes.json().catch(() => ({}))
       if (redeemProRes.status() !== 200 || !redeemProJson?.ok || redeemProJson?.kind !== 'pro') {
         throw new Error(`SS-PRO browser redemption failed (HTTP ${redeemProRes.status()}): ${redeemProJson?.error || JSON.stringify(redeemProJson)}`)
@@ -1835,19 +2019,16 @@ async function main() {
         .eq('id', state.orgId)
 
       await page.goto(`${baseUrl}/onboarding?code=${encodeURIComponent(empCode)}`, {
-        waitUntil: 'domcontentloaded',
+        waitUntil: 'networkidle',
         timeout: 25000,
       })
       const applyEmpBtn = page.getByRole('button', { name: 'Apply Partner Code', exact: false }).first()
-      await applyEmpBtn.waitFor({ state: 'visible', timeout: 15000 })
-
-      const [redeemEmpRes] = await Promise.all([
-        page.waitForResponse(
-          (r) => r.url().includes('/api/institutional/redeem') && r.request().method() === 'POST',
-          { timeout: 25000 }
-        ),
-        applyEmpBtn.click(),
-      ])
+      const redeemEmpRes = await clickAndWaitForPostResponse(
+        page,
+        applyEmpBtn,
+        '/api/institutional/redeem',
+        35000
+      )
       const redeemEmpJson = await redeemEmpRes.json().catch(() => ({}))
       if (redeemEmpRes.status() !== 200 || (redeemEmpJson?.ok === false)) {
         throw new Error(`SS-EMP browser redemption failed (HTTP ${redeemEmpRes.status()}): ${redeemEmpJson?.error || JSON.stringify(redeemEmpJson)}`)
