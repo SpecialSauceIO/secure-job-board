@@ -14,6 +14,40 @@ import {
 export { EXTRA_PROTECTED_ROLE_SLOT }
 import Stripe from 'stripe'
 
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
+
+const STRIPE_CLIENT_TIMEOUT_MS = 20000
+const STRIPE_CALL_GUARD_MS = 22000
+const DB_READ_GUARD_MS = 10000
+
+class CheckoutTimeoutError extends Error {
+  code = 'CHECKOUT_TIMEOUT'
+  retryable = true
+  constructor(label: string, timeoutMs: number) {
+    super(`${label} timed out after ${timeoutMs}ms. Please retry.`)
+    this.name = 'CheckoutTimeoutError'
+  }
+}
+
+async function withBoundedTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new CheckoutTimeoutError(label, timeoutMs)), timeoutMs)
+      }),
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204 })
+}
+
 export const CANDIDATE_SAAS_TIERS: Record<
   string,
   {
@@ -244,10 +278,10 @@ function resolveCanonicalPriceId(envVarName: string, defaultPriceId: string): st
   return envVal
 }
 
-async function ensureEmployerOrganizationId(supabase: any, user: any): Promise<string | null> {
+async function ensureEmployerOrganizationId(supabase: any, user: any, sbAdminClient?: any): Promise<string | null> {
   const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
   const srvKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
-  const db = (sbUrl && srvKey) ? createSupabaseAdmin(sbUrl, srvKey, { auth: { persistSession: false } }) : supabase
+  const db = sbAdminClient || ((sbUrl && srvKey) ? createSupabaseAdmin(sbUrl, srvKey, { auth: { persistSession: false } }) : supabase)
 
   const { data: existing } = await db
     .from('organization_members')
@@ -299,17 +333,19 @@ async function ensureEmployerOrganizationId(supabase: any, user: any): Promise<s
 
 export async function POST(req: Request) {
   try {
-    const supabase = await createClient()
+    const [supabase, body] = await Promise.all([
+      createClient(),
+      req.json().catch(() => ({})),
+    ])
     const {
       data: { user },
       error: authError,
-    } = await supabase.auth.getUser()
+    } = await withBoundedTimeout(supabase.auth.getUser(), DB_READ_GUARD_MS, 'Session verification')
 
     if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const body = await req.json()
     const rawKey = (body?.tierId || body?.packId || body?.tier || body?.plan || body?.targetId || '').toLowerCase().trim()
     const rateType = (body?.rateType || 'founding').toLowerCase().trim()
 
@@ -327,6 +363,8 @@ export async function POST(req: Request) {
 
     const stripe = new Stripe(stripeKey, {
       apiVersion: '2026-09-30.endive' as any,
+      timeout: STRIPE_CLIENT_TIMEOUT_MS,
+      maxNetworkRetries: 1,
     })
 
     const origin = resolveTrustedAppOrigin(req)
@@ -348,19 +386,26 @@ export async function POST(req: Request) {
       const explorerCatalogPriceId = resolveCanonicalPriceId(explorerTier.envVar, explorerTier.defaultPriceId)
       const isOneTimeExplorer = candidateTier.billingMode === 'payment'
 
-      const { data: adminCandProf } = await sbAdmin
-        .from('profiles')
-        .select('is_verified, identity_verified, structured_skills')
-        .eq('id', user.id)
-        .maybeSingle()
-      const { data: userCandProf } = adminCandProf
-        ? { data: null }
-        : await supabase
+      const hasDistinctAdmin = sbAdmin !== supabase
+      const [adminProfRes, userProfRes] = await withBoundedTimeout(
+        Promise.all([
+          sbAdmin
             .from('profiles')
             .select('is_verified, identity_verified, structured_skills')
             .eq('id', user.id)
-            .maybeSingle()
-      const candProf = adminCandProf || userCandProf
+            .maybeSingle(),
+          hasDistinctAdmin
+            ? supabase
+                .from('profiles')
+                .select('is_verified, identity_verified, structured_skills')
+                .eq('id', user.id)
+                .maybeSingle()
+            : Promise.resolve({ data: null }),
+        ]),
+        DB_READ_GUARD_MS,
+        'Profile lookup'
+      )
+      const candProf = adminProfRes?.data || userProfRes?.data
       const skillsList = Array.isArray(candProf?.structured_skills) ? candProf.structured_skills : []
       const metaObj = skillsList.find((s: any) => s && typeof s === 'object' && s._ss_meta === true) || {}
       const legacyPlanObj = skillsList.find((s: any) => s && typeof s === 'object' && s._type === 'ss_candidate_plan') || {}
@@ -381,7 +426,11 @@ export async function POST(req: Request) {
         const couponKey = 'ss_professional_verify_credit_500'
         let lastCouponErr: any = null
         try {
-          const existingCoupon = await stripe.coupons.retrieve(couponKey)
+          const existingCoupon = await withBoundedTimeout(
+            stripe.coupons.retrieve(couponKey),
+            STRIPE_CALL_GUARD_MS,
+            'Stripe coupon lookup'
+          )
           if (existingCoupon && !existingCoupon.deleted) {
             proVerifyCouponId = existingCoupon.id
           }
@@ -390,13 +439,17 @@ export async function POST(req: Request) {
         }
         if (!proVerifyCouponId) {
           try {
-            const createdCoupon = await stripe.coupons.create({
-              id: couponKey,
-              amount_off: 500,
-              currency: 'usd',
-              duration: 'once',
-              name: '$5 Explorer Verification Credit',
-            })
+            const createdCoupon = await withBoundedTimeout(
+              stripe.coupons.create({
+                id: couponKey,
+                amount_off: 500,
+                currency: 'usd',
+                duration: 'once',
+                name: '$5 Explorer Verification Credit',
+              }),
+              STRIPE_CALL_GUARD_MS,
+              'Stripe coupon creation'
+            )
             proVerifyCouponId = createdCoupon.id
           } catch (couponErr: any) {
             lastCouponErr = couponErr
@@ -434,7 +487,8 @@ export async function POST(req: Request) {
               quantity: 1,
             }
 
-      const checkoutSession = await stripe.checkout.sessions.create({
+      const checkoutSession = await withBoundedTimeout(
+        stripe.checkout.sessions.create({
         mode: isOneTimeExplorer ? 'payment' : 'subscription',
         customer_email: user.email,
         client_reference_id: user.id,
@@ -467,7 +521,10 @@ export async function POST(req: Request) {
         billing_address_collection: 'auto',
         success_url: body?.fromOnboarding ? `${origin}/onboarding?billing=success&plan=${candidateTier.id}&session_id={CHECKOUT_SESSION_ID}` : `${origin}/dashboard/membership?billing=success&plan=${candidateTier.id}&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: body?.fromOnboarding ? `${origin}/onboarding?billing=cancelled` : `${origin}/dashboard/membership?billing=cancelled`,
-      })
+      }),
+        STRIPE_CALL_GUARD_MS,
+        'Stripe Checkout Session creation'
+      )
 
       const cookieStore = await cookies()
       cookieStore.set('stripe_candidate_cs_id', checkoutSession.id, {
@@ -486,7 +543,11 @@ export async function POST(req: Request) {
       rawKey === 'employer_explorer' ||
       rawKey === 'founding_launch'
     ) {
-      const autoOrgId = await ensureEmployerOrganizationId(supabase, user)
+      const autoOrgId = await withBoundedTimeout(
+        ensureEmployerOrganizationId(supabase, user, sbAdmin),
+        DB_READ_GUARD_MS,
+        'Employer organization lookup'
+      )
       const member = autoOrgId ? { organization_id: autoOrgId } : null
 
       if (!member?.organization_id) {
@@ -496,16 +557,21 @@ export async function POST(req: Request) {
         )
       }
 
-      const foundingEligibility = await checkEmployerFoundingEligibility({
-        sbAdmin,
-        organizationId: member.organization_id,
-        userId: user.id,
-        userEmail: user.email,
-      })
+      const foundingEligibility = await withBoundedTimeout(
+        checkEmployerFoundingEligibility({
+          sbAdmin,
+          organizationId: member.organization_id,
+          userId: user.id,
+          userEmail: user.email,
+        }),
+        DB_READ_GUARD_MS,
+        'Founding eligibility check'
+      )
 
       const catalogPriceId = EMPLOYER_VERIFICATION_PASS.priceCents >= 2500 ? resolveCanonicalPriceId(EMPLOYER_VERIFICATION_PASS.envVar, EMPLOYER_VERIFICATION_PASS.defaultPriceId) : null
 
-      const checkoutSession = await stripe.checkout.sessions.create({
+      const checkoutSession = await withBoundedTimeout(
+        stripe.checkout.sessions.create({
         mode: 'payment',
         customer_email: user.email,
         client_reference_id: member.organization_id,
@@ -540,7 +606,10 @@ export async function POST(req: Request) {
         ...(EMPLOYER_VERIFICATION_PASS.priceCents > 0 ? { invoice_creation: { enabled: true } } : {}),
         success_url: body?.fromOnboarding ? `${origin}/onboarding?billing=verify_success&session_id={CHECKOUT_SESSION_ID}` : `${origin}/dashboard/employer/membership?billing=verify_success&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: body?.fromOnboarding ? `${origin}/onboarding?billing=cancelled` : `${origin}/dashboard/employer/membership?billing=cancelled`,
-      })
+      }),
+        STRIPE_CALL_GUARD_MS,
+        'Employer Verification Checkout Session creation'
+      )
 
       return NextResponse.json({ url: checkoutSession.url })
     }
@@ -593,7 +662,8 @@ export async function POST(req: Request) {
         ? `${origin}/dashboard/employer/roles?billing=cancelled`
         : `${origin}/dashboard/employer/membership?billing=cancelled`
 
-      const checkoutSession = await stripe.checkout.sessions.create({
+      const checkoutSession = await withBoundedTimeout(
+        stripe.checkout.sessions.create({
         mode: 'payment',
         customer_email: user.email,
         client_reference_id: member.organization_id,
@@ -627,7 +697,10 @@ export async function POST(req: Request) {
         invoice_creation: { enabled: true },
         success_url: returnToJobs,
         cancel_url: cancelPath,
-      })
+      }),
+        STRIPE_CALL_GUARD_MS,
+        'Extra Protected Role Slot Checkout Session creation'
+      )
 
       return NextResponse.json({ url: checkoutSession.url })
     }
@@ -647,7 +720,8 @@ export async function POST(req: Request) {
 
       const catalogPriceId = resolveCanonicalPriceId(topupPack.envVar, topupPack.defaultPriceId)
 
-      const checkoutSession = await stripe.checkout.sessions.create({
+      const checkoutSession = await withBoundedTimeout(
+        stripe.checkout.sessions.create({
         mode: 'payment',
         customer_email: user.email,
         client_reference_id: member.organization_id,
@@ -680,7 +754,10 @@ export async function POST(req: Request) {
         invoice_creation: { enabled: true },
         success_url: `${origin}/dashboard/employer/membership?billing=topup_success&pack=${topupPack.id}&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: body?.fromOnboarding ? `${origin}/onboarding?billing=cancelled` : `${origin}/dashboard/employer/membership?billing=cancelled`,
-      })
+      }),
+        STRIPE_CALL_GUARD_MS,
+        'Employer Top-Up Checkout Session creation'
+      )
 
       return NextResponse.json({ url: checkoutSession.url })
     }
@@ -734,7 +811,11 @@ export async function POST(req: Request) {
       const couponKey = 'ss_employer_verify_credit_2500'
       let lastCouponErr: any = null
       try {
-        const existingCoupon = await stripe.coupons.retrieve(couponKey)
+        const existingCoupon = await withBoundedTimeout(
+          stripe.coupons.retrieve(couponKey),
+          STRIPE_CALL_GUARD_MS,
+          'Employer verification coupon lookup'
+        )
         if (existingCoupon && !existingCoupon.deleted) {
           verifyCreditCouponId = existingCoupon.id
         }
@@ -743,13 +824,17 @@ export async function POST(req: Request) {
       }
       if (!verifyCreditCouponId) {
         try {
-          const createdCoupon = await stripe.coupons.create({
-            id: couponKey,
-            amount_off: 2500,
-            currency: 'usd',
-            duration: 'once',
-            name: '$25 Verification Deposit Credit',
-          })
+          const createdCoupon = await withBoundedTimeout(
+            stripe.coupons.create({
+              id: couponKey,
+              amount_off: 2500,
+              currency: 'usd',
+              duration: 'once',
+              name: '$25 Verification Deposit Credit',
+            }),
+            STRIPE_CALL_GUARD_MS,
+            'Employer verification coupon creation'
+          )
           verifyCreditCouponId = createdCoupon.id
         } catch (couponErr: any) {
           lastCouponErr = couponErr
@@ -770,7 +855,8 @@ export async function POST(req: Request) {
       }
     }
 
-    const checkoutSession = await stripe.checkout.sessions.create({
+    const checkoutSession = await withBoundedTimeout(
+      stripe.checkout.sessions.create({
       mode: 'subscription',
       customer_email: user.email,
       client_reference_id: member.organization_id,
@@ -818,7 +904,10 @@ export async function POST(req: Request) {
       tax_id_collection: { enabled: true },
       success_url: body?.fromOnboarding ? `${origin}/onboarding?billing=success&tier=${tier.id}&plan=${tier.id}&session_id={CHECKOUT_SESSION_ID}` : `${origin}/dashboard/employer/membership?billing=success&tier=${tier.id}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: body?.fromOnboarding ? `${origin}/onboarding?billing=cancelled` : `${origin}/dashboard/employer/membership?billing=cancelled`,
-    })
+    }),
+      STRIPE_CALL_GUARD_MS,
+      'Employer Subscription Checkout Session creation'
+    )
 
     const cookieStore = await cookies()
     cookieStore.set('stripe_billing_cs_id', checkoutSession.id, {
@@ -830,11 +919,30 @@ export async function POST(req: Request) {
     return NextResponse.json({ url: checkoutSession.url })
   } catch (error: any) {
     console.error('Stripe Subscription Checkout Error:', error)
+    const isTimeout =
+      error instanceof CheckoutTimeoutError ||
+      error?.code === 'CHECKOUT_TIMEOUT' ||
+      error?.name === 'AbortError' ||
+      error?.type === 'StripeConnectionError' ||
+      /timeout|timed out|aborted/i.test(String(error?.message || ''))
+    if (isTimeout) {
+      return NextResponse.json(
+        {
+          error:
+            'Checkout took too long to connect with Stripe. Please click the button again to retry.',
+          code: 'CHECKOUT_TIMEOUT',
+          retryable: true,
+        },
+        { status: 504 }
+      )
+    }
     return NextResponse.json(
       {
         error:
-          error.message ||
-          'Stripe Checkout failed. Check your Stripe API permissions or use the QA controls below.',
+          error?.message ||
+          'Stripe Checkout failed. Check your Stripe API permissions or try again.',
+        code: error?.code || 'CHECKOUT_ERROR',
+        retryable: false,
       },
       { status: 500 }
     )

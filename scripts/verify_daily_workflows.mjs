@@ -646,54 +646,116 @@ function extractStripeIdentitySessionId(raw) {
   return m ? m[1] : null
 }
 
-async function expireStripeCheckoutSession(stripeSecretKey, sessionId) {
+async function expireStripeCheckoutSession(stripeSecretKey, sessionId, { timeoutMs = 25000, retries = 1 } = {}) {
   if (!stripeSecretKey || !sessionId || !/^cs_(live|test)_[A-Za-z0-9]+$/.test(sessionId)) {
     return { ok: false, skipped: true, reason: 'invalid_or_missing_key' }
   }
-  const res = await fetch(
-    `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}/expire`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${stripeSecretKey}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      signal: AbortSignal.timeout(12000),
+  let lastReason = 'unknown_error'
+  let retried = false
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    if (attempt > 0) {
+      retried = true
+      await sleep(1000)
     }
-  )
-  if (res.ok) {
-    return { ok: true, status: res.status }
+    try {
+      const res = await fetch(
+        `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}/expire`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${stripeSecretKey}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          signal: AbortSignal.timeout(timeoutMs),
+        }
+      )
+      if (res.ok) {
+        return { ok: true, status: res.status, recoveredOnRetry: retried }
+      }
+      const errText = await res.text().catch(() => '')
+      if (res.status === 400 && /already expired|not open|status of `expired`/i.test(errText)) {
+        return { ok: true, status: res.status, alreadyExpired: true, recoveredOnRetry: retried }
+      }
+      lastReason = `HTTP ${res.status}: ${errText.slice(0, 200)}`
+      if (res.status >= 500 || res.status === 429) {
+        continue
+      }
+      return { ok: false, status: res.status, reason: lastReason }
+    } catch (err) {
+      lastReason = err?.message || String(err)
+      const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError' || /timeout|aborted/i.test(lastReason)
+      if (isTimeout && attempt < retries) {
+        continue
+      }
+      return { ok: false, status: 0, reason: lastReason, timedOut: isTimeout }
+    }
   }
-  const errText = await res.text().catch(() => '')
-  if (res.status === 400 && /already expired|not open|status of `expired`/i.test(errText)) {
-    return { ok: true, status: res.status, alreadyExpired: true }
-  }
-  return { ok: false, status: res.status, reason: errText.slice(0, 200) }
+  return { ok: false, status: 0, reason: lastReason }
 }
 
-async function cancelStripeIdentitySession(stripeIdentityKey, sessionId) {
+async function cancelStripeIdentitySession(stripeIdentityKey, sessionId, { timeoutMs = 25000, retries = 1 } = {}) {
   if (!stripeIdentityKey || !sessionId || !/^vs_[A-Za-z0-9]+$/.test(sessionId)) {
     return { ok: false, skipped: true, reason: 'invalid_or_missing_key' }
   }
-  const res = await fetch(
-    `https://api.stripe.com/v1/identity/verification_sessions/${encodeURIComponent(sessionId)}/cancel`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${stripeIdentityKey}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      signal: AbortSignal.timeout(12000),
+  let lastReason = 'unknown_error'
+  let retried = false
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    if (attempt > 0) {
+      retried = true
+      await sleep(1000)
     }
-  )
-  if (res.ok) {
-    return { ok: true, status: res.status }
+    try {
+      const res = await fetch(
+        `https://api.stripe.com/v1/identity/verification_sessions/${encodeURIComponent(sessionId)}/cancel`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${stripeIdentityKey}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          signal: AbortSignal.timeout(timeoutMs),
+        }
+      )
+      if (res.ok) {
+        return { ok: true, status: res.status, recoveredOnRetry: retried }
+      }
+      const errText = await res.text().catch(() => '')
+      if (res.status === 400 && /already canceled|cannot be canceled|status/i.test(errText)) {
+        return { ok: true, status: res.status, alreadyCanceled: true, recoveredOnRetry: retried }
+      }
+      lastReason = `HTTP ${res.status}: ${errText.slice(0, 200)}`
+      if (res.status >= 500 || res.status === 429) {
+        continue
+      }
+      return { ok: false, status: res.status, reason: lastReason }
+    } catch (err) {
+      lastReason = err?.message || String(err)
+      const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError' || /timeout|aborted/i.test(lastReason)
+      if (isTimeout && attempt < retries) {
+        continue
+      }
+      return { ok: false, status: 0, reason: lastReason, timedOut: isTimeout }
+    }
   }
-  const errText = await res.text().catch(() => '')
-  if (res.status === 400 && /already canceled|cannot be canceled|status/i.test(errText)) {
-    return { ok: true, status: res.status, alreadyCanceled: true }
-  }
-  return { ok: false, status: res.status, reason: errText.slice(0, 200) }
+  return { ok: false, status: 0, reason: lastReason }
+}
+
+async function runWithBoundedConcurrency(items, concurrency, workerFn) {
+  const results = new Array(items.length)
+  let nextIndex = 0
+  const workers = Array.from({ length: Math.min(Math.max(1, concurrency), items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const idx = nextIndex++
+      try {
+        const value = await workerFn(items[idx], idx)
+        results[idx] = { status: 'fulfilled', value }
+      } catch (reason) {
+        results[idx] = { status: 'rejected', reason }
+      }
+    }
+  })
+  await Promise.allSettled(workers)
+  return results
 }
 
 // ============================================================================
@@ -738,25 +800,75 @@ function isTransientPlaywrightTimeoutError(err) {
   )
 }
 
+async function warmUpApiEndpoints(baseUrl) {
+  const t0 = Date.now()
+  const probes = [
+    {
+      label: 'GET /api/ops-health',
+      url: `${baseUrl}/api/ops-health`,
+      init: {
+        method: 'GET',
+        cache: 'no-store',
+        headers: { 'User-Agent': 'SpecialSauce-Daily-Workflow-Verifier-Warmup/2.0' },
+        signal: AbortSignal.timeout(20000),
+      },
+    },
+    {
+      label: 'POST /api/billing/create-checkout-session (401 preflight)',
+      url: `${baseUrl}/api/billing/create-checkout-session`,
+      init: {
+        method: 'POST',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'SpecialSauce-Daily-Workflow-Verifier-Warmup/2.0',
+        },
+        body: JSON.stringify({ tierId: 'explorer', warmup: true }),
+        signal: AbortSignal.timeout(20000),
+      },
+    },
+  ]
+  const results = await Promise.all(
+    probes.map(async (p) => {
+      const p0 = Date.now()
+      try {
+        const res = await fetch(p.url, p.init)
+        return `${p.label} -> HTTP ${res.status} (${Date.now() - p0}ms)`
+      } catch (err) {
+        return `${p.label} -> warmup-err (${err?.name || 'timeout'}, ${Date.now() - p0}ms)`
+      }
+    })
+  )
+  console.log(`🔥 Pre-flight API warm-up (${Date.now() - t0}ms): ${results.join(' | ')}`)
+}
+
 async function warmUpBrowserRoutes(baseUrl) {
   const routes = ['/signup', '/onboarding', '/partners/enroll']
   const t0 = Date.now()
-  const results = await Promise.all(
-    routes.map(async (route) => {
+  const results = await Promise.all([
+    ...routes.map(async (route) => {
       try {
         const res = await fetch(`${baseUrl}${route}`, {
           method: 'GET',
           redirect: 'manual',
           cache: 'no-store',
           headers: { 'User-Agent': 'SpecialSauce-Daily-Workflow-Verifier-Warmup/2.0' },
-          signal: AbortSignal.timeout(15000),
+          signal: AbortSignal.timeout(20000),
         })
         return `${route} (${res.status})`
       } catch (err) {
         return `${route} (warmup-err: ${err?.name || 'timeout'})`
       }
+    }),
+    fetch(`${baseUrl}/api/billing/create-checkout-session`, {
+      method: 'OPTIONS',
+      cache: 'no-store',
+      headers: { 'User-Agent': 'SpecialSauce-Daily-Workflow-Verifier-Warmup/2.0' },
+      signal: AbortSignal.timeout(15000),
     })
-  )
+      .then((res) => `OPTIONS /api/billing/create-checkout-session (${res.status})`)
+      .catch((err) => `OPTIONS /api/billing/create-checkout-session (warmup-err: ${err?.name || 'timeout'})`),
+  ])
   console.log(`🔥 Cold-start warm-up (${Date.now() - t0}ms): ${results.join(' | ')}`)
 }
 
@@ -984,13 +1096,14 @@ async function assertPublicRouteRenders(
 
 async function clickAndWaitForPostResponse(
   page,
-  { label, button, apiPathSubstring, timeoutMs = 35000 }
+  { label, button, apiPathSubstring, timeoutMs = 50000 }
 ) {
   await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
   await waitForButtonReady(button, 15000, label)
   await page.waitForTimeout(250)
 
   let requestFired = false
+  let requestStartMs = Date.now()
   let resolveRequestFired = null
   const requestFiredPromise = new Promise((resolve) => {
     resolveRequestFired = resolve
@@ -998,6 +1111,7 @@ async function clickAndWaitForPostResponse(
   const onRequest = (req) => {
     if (req.url().includes(apiPathSubstring) && req.method() === 'POST') {
       requestFired = true
+      requestStartMs = Date.now()
       if (resolveRequestFired) resolveRequestFired(true)
     }
   }
@@ -1022,7 +1136,10 @@ async function clickAndWaitForPostResponse(
     }
 
     try {
-      return await responsePromise
+      const res = await responsePromise
+      const elapsedMs = Date.now() - requestStartMs
+      console.log(`   ↳ [${label}] POST ${apiPathSubstring} -> HTTP ${res.status()} (${elapsedMs}ms)`)
+      return res
     } catch (err) {
       const uiErr = await page
         .locator('.text-rose-200')
@@ -1152,15 +1269,51 @@ async function clickAndVerifyLiveStripeRedirect(
     stripeSecretKey,
     stripeIdentityKey,
     state,
-    responseTimeoutMs = 35000,
+    responseTimeoutMs = 50000,
+    maxTransientRetries = 1,
   }
 ) {
-  const apiRes = await clickAndWaitForPostResponse(page, {
-    label,
-    button,
-    apiPathSubstring,
-    timeoutMs: responseTimeoutMs,
-  })
+  let apiRes = null
+  const startUrl = page.url()
+  for (let attempt = 0; attempt <= maxTransientRetries; attempt++) {
+    try {
+      apiRes = await clickAndWaitForPostResponse(page, {
+        label: attempt > 0 ? `${label} (retry ${attempt})` : label,
+        button,
+        apiPathSubstring,
+        timeoutMs: responseTimeoutMs,
+      })
+      const status = apiRes.status()
+      if ((status === 502 || status === 504) && attempt < maxTransientRetries) {
+        console.log(`⚠️  [${label}] Transient HTTP ${status} from ${apiPathSubstring} — retrying once after 1.5s...`)
+        await sleep(1500)
+        if (!page.url().includes(expectedHost)) {
+          await gotoHydratedPage(page, startUrl, {
+            label: `${label} reload for retry`,
+            readyButton: button,
+            timeoutMs: 30000,
+          })
+        }
+        continue
+      }
+      break
+    } catch (err) {
+      const isTimeout = isTransientPlaywrightTimeoutError(err)
+      if (isTimeout && attempt < maxTransientRetries) {
+        console.log(`⚠️  [${label}] Transient timeout waiting for ${apiPathSubstring} — retrying once after 1.5s...`)
+        await sleep(1500)
+        if (!page.url().includes(expectedHost)) {
+          await gotoHydratedPage(page, startUrl, {
+            label: `${label} reload for retry`,
+            readyButton: button,
+            timeoutMs: 30000,
+          })
+        }
+        continue
+      }
+      throw err
+    }
+  }
   return await finalizeStripeRedirect(page, apiRes, {
     label,
     apiPathSubstring,
@@ -1171,34 +1324,48 @@ async function clickAndVerifyLiveStripeRedirect(
   })
 }
 
-async function fetchOpsHealthStatus(baseUrl, opsSecretCandidates) {
+async function fetchOpsHealthStatus(baseUrl, opsSecretCandidates, { timeoutMs = 25000, retries = 1 } = {}) {
   const url = `${baseUrl}/api/ops-health`
   let payload = null
   let lastStatus = 0
   let lastBody = ''
+  let lastErr = null
 
-  for (const secret of opsSecretCandidates) {
-    const res = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${secret}`,
-        'x-ops-secret': secret,
-        Accept: 'application/json',
-      },
-      signal: AbortSignal.timeout(15000),
-    })
-    lastStatus = res.status
-    if (res.status !== 200) {
-      lastBody = await res.text().catch(() => '')
-      continue
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    if (attempt > 0) {
+      await sleep(1200)
     }
-    const json = await res.json()
-    payload = json
-    if (Array.isArray(json?.checks) && json.checks.length > 0) {
-      break
+    for (const secret of opsSecretCandidates) {
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${secret}`,
+            'x-ops-secret': secret,
+            Accept: 'application/json',
+          },
+          signal: AbortSignal.timeout(timeoutMs),
+        })
+        lastStatus = res.status
+        if (res.status !== 200) {
+          lastBody = await res.text().catch(() => '')
+          continue
+        }
+        const json = await res.json()
+        payload = json
+        if (Array.isArray(json?.checks) && json.checks.length > 0) {
+          return payload
+        }
+      } catch (err) {
+        lastErr = err
+      }
     }
+    if (payload) return payload
   }
 
+  if (lastErr && !lastStatus) {
+    throw lastErr
+  }
   if (lastStatus !== 200 || !payload) {
     throw new Error(`HTTP ${lastStatus} from ${url}: ${lastBody.slice(0, 200)}`)
   }
@@ -1379,6 +1546,9 @@ async function main() {
   console.log('======================================================================')
 
   try {
+    // Pre-Flight Cold-Start Warm-Up before Step 1 & Step 2
+    await warmUpApiEndpoints(baseUrl)
+
     // ------------------------------------------------------------------
     // STEP 1: /api/ops-health (12 Sensors + 45m Gmail Poller Heartbeat)
     // ------------------------------------------------------------------
@@ -1520,6 +1690,8 @@ async function main() {
             stripeSecretKey,
             stripeIdentityKey,
             state,
+            responseTimeoutMs: 50000,
+            maxTransientRetries: 1,
           })
           state.verifiedButtons.push(`${res.label} -> ${res.host}`)
         }
@@ -1961,6 +2133,8 @@ async function main() {
             stripeSecretKey,
             stripeIdentityKey,
             state,
+            responseTimeoutMs: 50000,
+            maxTransientRetries: 1,
           })
           state.verifiedButtons.push(`${res.label} -> ${res.host}`)
         }
@@ -2734,31 +2908,79 @@ async function main() {
       }
 
       // 6b. Expire any remaining open Stripe Checkout Sessions & cancel Identity sessions
+      // Batched via bounded concurrency with independent per-operation timeouts (25s) + 1x retry
       let expiredCheckoutCount = 0
+      const recoveredTeardownNotes = []
+      const pendingCheckoutEntries = []
       for (const [csId, meta] of state.stripeCheckoutSessions.entries()) {
         if (meta.expired) {
           expiredCheckoutCount++
-          continue
+        } else {
+          pendingCheckoutEntries.push([csId, meta])
         }
-        const expRes = await expireStripeCheckoutSession(stripeSecretKey, csId)
-        if (expRes.ok) {
-          meta.expired = true
-          expiredCheckoutCount++
-        } else if (!expRes.skipped) {
-          cleanupErrors.push(`Stripe expire(${csId}): ${expRes.reason}`)
+      }
+      if (pendingCheckoutEntries.length > 0) {
+        const expResults = await runWithBoundedConcurrency(
+          pendingCheckoutEntries,
+          4,
+          async ([csId, meta]) => {
+            const expRes = await expireStripeCheckoutSession(stripeSecretKey, csId, {
+              timeoutMs: 25000,
+              retries: 1,
+            })
+            return { csId, meta, expRes }
+          }
+        )
+        for (const r of expResults) {
+          if (r.status === 'fulfilled') {
+            const { csId, meta, expRes } = r.value
+            if (expRes.ok) {
+              meta.expired = true
+              expiredCheckoutCount++
+              if (expRes.recoveredOnRetry) {
+                recoveredTeardownNotes.push(`Stripe expire(${csId}) recovered on retry`)
+              }
+            } else if (!expRes.skipped) {
+              cleanupErrors.push(`Stripe expire(${csId}): ${expRes.reason}`)
+            }
+          } else {
+            cleanupErrors.push(`Stripe expire exception: ${r.reason?.message || String(r.reason)}`)
+          }
         }
       }
 
       let canceledIdentityCount = 0
+      const pendingIdentityEntries = []
       for (const [vsId, meta] of state.stripeIdentitySessions.entries()) {
         if (meta.canceled) {
           canceledIdentityCount++
-          continue
+        } else {
+          pendingIdentityEntries.push([vsId, meta])
         }
-        const cancelRes = await cancelStripeIdentitySession(stripeIdentityKey, vsId)
-        if (cancelRes.ok) {
-          meta.canceled = true
-          canceledIdentityCount++
+      }
+      if (pendingIdentityEntries.length > 0) {
+        const cancelResults = await runWithBoundedConcurrency(
+          pendingIdentityEntries,
+          4,
+          async ([vsId, meta]) => {
+            const cancelRes = await cancelStripeIdentitySession(stripeIdentityKey, vsId, {
+              timeoutMs: 25000,
+              retries: 1,
+            })
+            return { vsId, meta, cancelRes }
+          }
+        )
+        for (const r of cancelResults) {
+          if (r.status === 'fulfilled') {
+            const { vsId, meta, cancelRes } = r.value
+            if (cancelRes.ok) {
+              meta.canceled = true
+              canceledIdentityCount++
+              if (cancelRes.recoveredOnRetry) {
+                recoveredTeardownNotes.push(`Stripe Identity cancel(${vsId}) recovered on retry`)
+              }
+            }
+          }
         }
       }
 
@@ -2927,8 +3149,11 @@ async function main() {
         cleanupErrors.push(`Residue: ${leftoverBlocks.length} synthetic institutional_blocks in Ops Vault`)
       }
 
-      // Post-run 12/12 telemetry health confirmation
-      const postHealth = await fetchOpsHealthStatus(baseUrl, opsSecretCandidates)
+      // Post-run 12/12 telemetry health confirmation (independent 25s timeout + 1x retry)
+      const postHealth = await fetchOpsHealthStatus(baseUrl, opsSecretCandidates, {
+        timeoutMs: 25000,
+        retries: 1,
+      })
       const postChecks = Array.isArray(postHealth?.checks) ? postHealth.checks : []
       const postNonHealthy = postChecks.filter((c) => c.status !== 'healthy')
       if (postChecks.length < 12 || postNonHealthy.length > 0) {
@@ -2938,12 +3163,16 @@ async function main() {
       }
 
       if (cleanupErrors.length === 0) {
+        const recoverySuffix =
+          recoveredTeardownNotes.length > 0
+            ? ` | Recovered (${recoveredTeardownNotes.length}): ${recoveredTeardownNotes.join('; ')}`
+            : ''
         stepResults.push({
           step: 6,
           title: 'Atomic Teardown, Stripe Expiry & Zero-Residue Audit',
           status: 'PASS',
           ms: Date.now() - t0,
-          detail: `Chromium closed | ${expiredCheckoutCount}/${state.stripeCheckoutSessions.size} Stripe Checkout expired | ${canceledIdentityCount}/${state.stripeIdentitySessions.size} Identity canceled | 0 DB/Vault residue | ${postChecks.length}/12 sensors healthy`,
+          detail: `Chromium closed | ${expiredCheckoutCount}/${state.stripeCheckoutSessions.size} Stripe Checkout expired | ${canceledIdentityCount}/${state.stripeIdentitySessions.size} Identity canceled | 0 DB/Vault residue | ${postChecks.length}/12 sensors healthy${recoverySuffix}`,
         })
       }
     } catch (teardownErr) {

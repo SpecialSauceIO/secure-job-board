@@ -105,6 +105,8 @@ export default function OnboardingPlanStep({
   const startStripeCheckout = async (planId: string) => {
     setLoadingPlan(planId)
     setErrorMsg(null)
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 30000)
     try {
       const payload = role === 'employer'
         ? { role: 'employer', tierId: planId, tier: planId, plan: planId, targetId: planId, targetPlan: planId, isTopUp: false, fromOnboarding: true }
@@ -113,26 +115,40 @@ export default function OnboardingPlanStep({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       })
-      const data = await res.json()
-      if (data?.url) {
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && data?.url) {
         window.location.href = data.url
         return
       }
-      setErrorMsg(data?.error || 'Unable to start Stripe Checkout. Please try again.')
+      if (res.status === 502 || res.status === 504 || data?.retryable) {
+        setErrorMsg(data?.error || 'Checkout took longer than expected. Please click your plan button again to retry.')
+      } else {
+        setErrorMsg(data?.error || 'Unable to start Stripe Checkout. Please try again.')
+      }
       setLoadingPlan(null)
     } catch (err: any) {
+      const isTimeout = err?.name === 'AbortError'
       fetch('/api/ops-health', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          error_type: 'CLIENT_CHECKOUT_LAUNCH_ERROR',
-          message: (err as any)?.message || 'Checkout launch failed in browser',
+          error_type: isTimeout ? 'CLIENT_CHECKOUT_TIMEOUT' : 'CLIENT_CHECKOUT_LAUNCH_ERROR',
+          message: isTimeout
+            ? 'Checkout request timed out after 30s in browser'
+            : (err as any)?.message || 'Checkout launch failed in browser',
           url: typeof window !== 'undefined' ? window.location.pathname : '/onboarding',
         }),
       }).catch(() => {})
-      setErrorMsg(err?.message || 'Network error launching Stripe Checkout.')
+      setErrorMsg(
+        isTimeout
+          ? 'Checkout took longer than expected to respond. Please click your plan button again to retry.'
+          : err?.message || 'Network error launching Stripe Checkout. Please try again.'
+      )
       setLoadingPlan(null)
+    } finally {
+      clearTimeout(timeoutId)
     }
   }
 
