@@ -19,6 +19,7 @@
 
 ## Pending Localhost / Staging QA (`staging`)
 - [ ] Checkout Cold-Start Resilience & Daily Verifier Steps 2c/6 Hardening (`staging`) — Hardened `src/app/api/billing/create-checkout-session/route.ts` (`maxDuration = 60`, `OPTIONS` warm-up, parallel reads, 20s/22s bounded Stripe timeouts, HTTP 504 retryable error, Tab 8 `priceCents` intact), added 30s `AbortController` retry handling in `src/components/OnboardingPlanStep.tsx`, and hardened `scripts/verify_daily_workflows.mjs` with pre-flight API warm-up, 50s Step 2c timeout + 1x retry, and Step 6 independent 25s timeouts with bounded-concurrency `Promise.allSettled` Stripe expiry.
+- [ ] INC-369118 Step 4b Institutional Partner Checkout Hydration & Retry Hardening (`staging`) — Added explicit `hydrated` state (`data-hydrated="true"`, `disabled={!hydrated || submitting}`, `role="alert"`) to `src/components/InstitutionalEnrollClient.tsx`; added `maxDuration = 60`, `OPTIONS` warm-up, parallel QA-bypass + DNS MX lookup, and 20s Stripe timeout to `src/app/api/stripe/create-institutional-checkout/route.ts`; upgraded `scripts/verify_daily_workflows.mjs` to warm up institutional checkout, wait for hydrated form readiness in Step 4b, re-fill all required fields via `beforeRetry` after transient reload retries, and emit button `disabled`/`aria-disabled`, inline alert, and HTML5 `:invalid` field diagnostics when `requestFired=false`.
 
 ## Next Feature Queue & Deferred Modules
 - [ ] True Horizon™ (`horizon` — deferred until 2027; `NEXT_PUBLIC_ENABLE_TRUE_HORIZON` stays unset)

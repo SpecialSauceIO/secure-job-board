@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import type {
   InstitutionalEntityIdType,
@@ -100,6 +100,15 @@ export default function InstitutionalEnrollClient({
   inDashboard?: boolean
 }) {
   const [packageKey, setPackageKey] = useState<InstitutionalPackageKey>(initialTier)
+  const [hydrated, setHydrated] = useState(false)
+
+  useEffect(() => {
+    setHydrated(true)
+  }, [])
+
+  useEffect(() => {
+    setPackageKey(initialTier)
+  }, [initialTier])
   const [orgName, setOrgName] = useState('')
   const [orgCategory, setOrgCategory] = useState<InstitutionalOrgCategory>('higher_education')
   const [websiteUrl, setWebsiteUrl] = useState('')
@@ -234,7 +243,12 @@ export default function InstitutionalEnrollClient({
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        data-institutional-enroll-form="true"
+        data-hydrated={hydrated ? 'true' : 'false'}
+        className="space-y-6"
+      >
         {/* Step 1: Package Selection */}
         <section className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 sm:p-7 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -650,7 +664,10 @@ export default function InstitutionalEnrollClient({
           </div>
 
           {errorMsg && (
-            <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-xs text-rose-200">
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-xs text-rose-200"
+            >
               {errorMsg}
             </div>
           )}
@@ -667,7 +684,9 @@ export default function InstitutionalEnrollClient({
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={!hydrated || submitting}
+              aria-disabled={!hydrated || submitting}
+              data-hydrated={hydrated ? 'true' : 'false'}
               className="inline-flex items-center justify-center rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 px-6 py-3 text-sm font-extrabold text-slate-950 transition-colors cursor-pointer"
             >
               {submitting

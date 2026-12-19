@@ -70,6 +70,13 @@ const ALLOWED_PACKAGES = new Set<InstitutionalPackageKey>([
   'workforce_board_pack',
 ])
 
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204 })
+}
+
 export async function POST(req: Request) {
   try {
     const supabase = await createClient()
@@ -191,10 +198,24 @@ export async function POST(req: Request) {
       )
     }
 
-    const qaBypass = await resolveQaBypassForEmail(user.email || contactEmail)
+    const emailDomain = normalizeDomainFromInput(contactEmail)
+    const normalizedWebsite = /^https?:\/\//i.test(websiteUrlRaw)
+      ? websiteUrlRaw
+      : `https://${websiteUrlRaw}`
+    const normalizedVerificationUrl = /^https?:\/\//i.test(verificationUrlRaw)
+      ? verificationUrlRaw
+      : `https://${verificationUrlRaw}`
+    const officialDomain =
+      normalizeDomainFromInput(websiteUrlRaw) || emailDomain
+
+    const [qaBypass, dnsMxValid] = await Promise.all([
+      resolveQaBypassForEmail(user.email || contactEmail),
+      officialDomain && officialDomain.includes('.')
+        ? checkDnsMxWithTimeout(officialDomain)
+        : Promise.resolve(false),
+    ])
     const shouldSkipPayment = Boolean(qaBypass.matched && qaBypass.skipInstitutionalPayment)
 
-    const emailDomain = normalizeDomainFromInput(contactEmail)
     if (!qaBypass.matched && (!emailDomain || FREE_EMAIL_DOMAINS.has(emailDomain))) {
       return NextResponse.json(
         {
@@ -204,15 +225,6 @@ export async function POST(req: Request) {
         { status: 400 }
       )
     }
-
-    const normalizedWebsite = /^https?:\/\//i.test(websiteUrlRaw)
-      ? websiteUrlRaw
-      : `https://${websiteUrlRaw}`
-    const normalizedVerificationUrl = /^https?:\/\//i.test(verificationUrlRaw)
-      ? verificationUrlRaw
-      : `https://${verificationUrlRaw}`
-    const officialDomain =
-      normalizeDomainFromInput(websiteUrlRaw) || emailDomain
 
     if (!officialDomain || !officialDomain.includes('.')) {
       return NextResponse.json(
@@ -229,7 +241,6 @@ export async function POST(req: Request) {
     )
     const publicInstitutionalTld =
       isPublicInstitutionalTld(officialDomain) || isPublicInstitutionalTld(emailDomain)
-    const dnsMxValid = await checkDnsMxWithTimeout(officialDomain)
 
     const stripeKey = (process.env.STRIPE_SECRET_KEY || '').trim()
     if (!shouldSkipPayment && !stripeKey) {
@@ -299,6 +310,7 @@ export async function POST(req: Request) {
     const pkg = INSTITUTIONAL_PACKAGE_CATALOG[packageKey]
     const stripe = new Stripe(stripeKey, {
       apiVersion: '2026-09-30.endive' as any,
+      timeout: 20000,
     })
 
     const session = await stripe.checkout.sessions.create({

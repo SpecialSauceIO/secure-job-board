@@ -868,6 +868,14 @@ async function warmUpBrowserRoutes(baseUrl) {
     })
       .then((res) => `OPTIONS /api/billing/create-checkout-session (${res.status})`)
       .catch((err) => `OPTIONS /api/billing/create-checkout-session (warmup-err: ${err?.name || 'timeout'})`),
+    fetch(`${baseUrl}/api/stripe/create-institutional-checkout`, {
+      method: 'OPTIONS',
+      cache: 'no-store',
+      headers: { 'User-Agent': 'SpecialSauce-Daily-Workflow-Verifier-Warmup/2.0' },
+      signal: AbortSignal.timeout(15000),
+    })
+      .then((res) => `OPTIONS /api/stripe/create-institutional-checkout (${res.status})`)
+      .catch((err) => `OPTIONS /api/stripe/create-institutional-checkout (warmup-err: ${err?.name || 'timeout'})`),
   ])
   console.log(`🔥 Cold-start warm-up (${Date.now() - t0}ms): ${results.join(' | ')}`)
 }
@@ -1142,15 +1150,45 @@ async function clickAndWaitForPostResponse(
       return res
     } catch (err) {
       const uiErr = await page
-        .locator('.text-rose-200')
+        .locator('[role="alert"], .text-rose-200')
         .first()
         .innerText({ timeout: 1500 })
         .catch(() => '')
-      throw createLabeledTimeoutError(
-        label,
-        err,
-        `api=${apiPathSubstring}, requestFired=${requestFired}, url=${page.url()}${uiErr ? `, uiErr="${uiErr.trim().slice(0, 140)}"` : ''}`
-      )
+      const btnDiag = await button
+        .evaluate((el) => ({
+          disabled: Boolean(el?.disabled),
+          ariaDisabled: el?.getAttribute?.('aria-disabled') ?? null,
+          dataHydrated: el?.getAttribute?.('data-hydrated') ?? null,
+        }))
+        .catch(() => null)
+      const formDiag = await page
+        .evaluate(() => {
+          const form = document.querySelector('form[data-institutional-enroll-form="true"]') || document.querySelector('form')
+          const invalidNodes = form ? Array.from(form.querySelectorAll(':invalid')) : []
+          return {
+            formHydrated: form?.getAttribute('data-hydrated') ?? null,
+            invalidFields: invalidNodes.slice(0, 6).map((el) =>
+              el.getAttribute('name') || el.getAttribute('placeholder') || el.tagName.toLowerCase()
+            ),
+          }
+        })
+        .catch(() => null)
+      const diagParts = [
+        `api=${apiPathSubstring}`,
+        `requestFired=${requestFired}`,
+        `url=${page.url()}`,
+        btnDiag
+          ? `btnDisabled=${btnDiag.disabled}, btnAriaDisabled=${btnDiag.ariaDisabled ?? 'null'}${btnDiag.dataHydrated !== null ? `, btnHydrated=${btnDiag.dataHydrated}` : ''}`
+          : null,
+        formDiag?.formHydrated !== null && formDiag?.formHydrated !== undefined
+          ? `formHydrated=${formDiag.formHydrated}`
+          : null,
+        formDiag?.invalidFields?.length
+          ? `invalidFields=[${formDiag.invalidFields.join(', ')}]`
+          : null,
+        uiErr ? `uiErr="${uiErr.trim().slice(0, 160)}"` : null,
+      ].filter(Boolean)
+      throw createLabeledTimeoutError(label, err, diagParts.join(', '))
     }
   } finally {
     page.off('request', onRequest)
@@ -1271,6 +1309,7 @@ async function clickAndVerifyLiveStripeRedirect(
     state,
     responseTimeoutMs = 50000,
     maxTransientRetries = 1,
+    beforeRetry = null,
   }
 ) {
   let apiRes = null
@@ -1293,6 +1332,9 @@ async function clickAndVerifyLiveStripeRedirect(
             readyButton: button,
             timeoutMs: 30000,
           })
+          if (typeof beforeRetry === 'function') {
+            await beforeRetry()
+          }
         }
         continue
       }
@@ -1308,6 +1350,9 @@ async function clickAndVerifyLiveStripeRedirect(
             readyButton: button,
             timeoutMs: 30000,
           })
+          if (typeof beforeRetry === 'function') {
+            await beforeRetry()
+          }
         }
         continue
       }
@@ -2314,25 +2359,37 @@ async function main() {
         ]
 
         for (const pkg of partnerTiers) {
+          const hydratedForm = page
+            .locator('form[data-institutional-enroll-form="true"][data-hydrated="true"]')
+            .first()
           const cardBtn = page.getByRole('button', { name: pkg.name, exact: false }).first()
-          await gotoHydratedPage(page, `${baseUrl}/partners/enroll?tier=${pkg.key}`, {
-            label: `Step 4b: /partners/enroll?tier=${pkg.key} load`,
-            readyButton: cardBtn,
-            timeoutMs: 30000,
-          })
-          await cardBtn.click()
-
-          await fillInstitutionalEnrollForm(page, {
-            orgName: `QA Daily Partner ${pkg.key} (${runId})`,
-            domain: `qa-${randHex}.edu`,
-            contactEmail: state.empEmail,
-            contactName: 'QA Daily Verifier',
-            label: `Step 4b: Partner ${pkg.name} form`,
-          })
-
           const payBtn = page
             .getByRole('button', { name: `Continue to Secure Payment (${pkg.price})`, exact: false })
             .first()
+
+          const prepareTierForm = async () => {
+            await hydratedForm.waitFor({ state: 'visible', timeout: 20000 })
+            await waitForButtonReady(cardBtn, 15000, `Step 4b: ${pkg.name} card button`)
+            await cardBtn.click()
+            await waitForButtonReady(payBtn, 15000, `Step 4b: ${pkg.name} pay button pre-fill`)
+            await fillInstitutionalEnrollForm(page, {
+              orgName: `QA Daily Partner ${pkg.key} (${runId})`,
+              domain: `qa-${randHex}.edu`,
+              contactEmail: state.empEmail,
+              contactName: 'QA Daily Verifier',
+              label: `Step 4b: Partner ${pkg.name} form`,
+            })
+            await waitForButtonReady(payBtn, 15000, `Step 4b: ${pkg.name} pay button ready`)
+          }
+
+          await gotoHydratedPage(page, `${baseUrl}/partners/enroll?tier=${pkg.key}`, {
+            label: `Step 4b: /partners/enroll?tier=${pkg.key} load`,
+            readyLocator: hydratedForm,
+            readyButton: payBtn,
+            timeoutMs: 30000,
+          })
+          await prepareTierForm()
+
           const res = await clickAndVerifyLiveStripeRedirect(page, {
             label: `Step 4b: Partner ${pkg.name} (${pkg.price})`,
             button: payBtn,
@@ -2341,6 +2398,7 @@ async function main() {
             stripeSecretKey,
             stripeIdentityKey,
             state,
+            beforeRetry: prepareTierForm,
           })
           state.verifiedButtons.push(`${res.label} -> ${res.host}`)
         }
