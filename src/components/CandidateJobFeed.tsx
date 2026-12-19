@@ -686,11 +686,18 @@ export function CandidateJobFeed({
           const isApplied = Boolean(appliedRef)
           const isBookmarked = activeSavedIds.includes(jobId)
           const cardFeedback = feedback[jobId]
-          const orgVerified =
-            job.organizations?.verification_status === 'verified'
+          const orgObj: any = Array.isArray(job.organizations)
+            ? job.organizations[0]
+            : job.organizations
+          const orgVerified = orgObj?.verification_status === 'verified'
+          const employerDisplayName =
+            (typeof orgObj?.name === 'string' && orgObj.name.trim()) ||
+            meta.industry ||
+            'Verified Employer'
 
-          const anonymousTeaserParts = [
-            meta.industry || 'Verified Employer',
+          const employerTeaserParts = [
+            employerDisplayName,
+            meta.industry && meta.industry !== employerDisplayName ? meta.industry : null,
             meta.companySize,
           ].filter(Boolean)
 
@@ -712,12 +719,12 @@ export function CandidateJobFeed({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-2 min-w-0 flex-1">
                     <span
-                      title={`Protected Role • ${anonymousTeaserParts.join(' • ')}`}
+                      title={`${orgVerified ? 'Verified Employer' : 'Employer'} • ${employerTeaserParts.join(' • ')}`}
                       className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-slate-900 text-white text-[11px] font-extrabold uppercase tracking-wider min-w-0 shrink overflow-hidden"
                     >
-                      <span className="shrink-0">🔒</span>
+                      <span className="shrink-0 text-emerald-400">{orgVerified ? '✓' : '🛡️'}</span>
                       <span className="truncate">
-                        Protected Role • {anonymousTeaserParts.join(' • ')}
+                        {employerTeaserParts.join(' • ')}
                       </span>
                     </span>
 

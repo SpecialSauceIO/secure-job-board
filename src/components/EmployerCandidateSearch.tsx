@@ -1128,9 +1128,9 @@ export default function EmployerCandidateSearch({
               <strong className="text-slate-900">
                 {filteredAndSortedCandidates.length}
               </strong>{' '}
-              vaulted{' '}
+              ID-verified{' '}
               {filteredAndSortedCandidates.length === 1
-                ? 'professional' : 'professionals'}
+                ? 'Professional' : 'Professionals'}
             </span>
 
             <button
@@ -1450,12 +1450,20 @@ export default function EmployerCandidateSearch({
                 <div className="flex-1 space-y-4">
                   {/* Row 1: Fixed Top Identity Bar & Shortlist + Min Pay Group */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                       <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight truncate">
                         {(candidate.is_sandbox_benchmark || String(candidate.bio || '').includes('(Demo)'))
-                          ? `Anonymous Professional #${displayId} (Demo)`
-                          : `Anonymous Professional #${displayId}`}
+                          ? `Verified Professional #${displayId} (Demo)`
+                          : candidate.mask_name_in_search
+                            ? 'Verified Professional — Stealth Listing'
+                            : candidate.full_name || `Verified Professional #${displayId}`}
                       </h3>
+
+                      {candidate.is_availability_fresh && !candidate.is_sandbox_benchmark && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px] font-bold shrink-0">
+                          ● Active in last 30 days
+                        </span>
+                      )}
 
                       <div className="shrink-0">
                         {candidate.is_sandbox_benchmark ? (
@@ -2081,7 +2089,7 @@ export default function EmployerCandidateSearch({
               <strong className="text-slate-900 font-extrabold">
                 {totalFilteredCandidates}
               </strong>{' '}
-              vaulted {totalFilteredCandidates === 1 ? 'professional' : 'professionals'}
+              ID-verified {totalFilteredCandidates === 1 ? 'Professional' : 'Professionals'}
             </span>
             <span className="hidden sm:inline text-slate-300">|</span>
             <label className="inline-flex items-center gap-2 font-bold text-slate-700">

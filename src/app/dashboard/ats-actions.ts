@@ -825,7 +825,10 @@ export async function exportEnterpriseCandidatesCsv() {
     const job: any = Array.isArray(app.jobs) ? app.jobs[0] : app.jobs
     const cand: any = Array.isArray(app.profiles) ? app.profiles[0] : app.profiles
     const matchData = app.match_data || {}
-    const vaultReleased = Boolean(matchData.candidate_vault_released === true)
+    const vaultReleased = Boolean(
+      matchData.candidate_vault_released === true ||
+        matchData.direct_bridge_release === true
+    )
     const refId =
       matchData.reference_id ||
       'SS-' + String(app.id).replace(/-/g, '').substring(0, 8).toUpperCase()
@@ -841,7 +844,7 @@ export async function exportEnterpriseCandidatesCsv() {
       : 'Anonymous #' + String(cand?.id || 'ANON').split('-')[0].toUpperCase()
 
     const candidateEmail = vaultReleased
-      ? matchData.candidate_email || 'Released in Thread'
+      ? matchData.candidate_contact_email || matchData.candidate_email || 'Released in Thread'
       : 'Locked (Conversation Vault)'
 
     const atsSyncCol = matchData.ats_synced_at

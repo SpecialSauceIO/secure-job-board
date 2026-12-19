@@ -11,6 +11,7 @@ import {
 } from '@/lib/trusted-origin'
 import {
   checkBridgeTrueFitStatus,
+  extractRoleBridgeJobMeta,
   resolveActiveEmployerTalentShieldTarget,
 } from '@/lib/inbound-shield'
 import { getEmployerSponsoredVerificationBalance, getJobSponsoredVerificationStatus } from '@/lib/sponsored-verification'
@@ -18,6 +19,10 @@ import {
   checkAndRecordStripeIdentityCircuitBreaker,
   recordHandshakeTelemetry,
 } from '@/lib/security-telemetry'
+import {
+  evaluateStripeSessionLegalNameMatch,
+  mergeLegalNameMatchIntoStructuredSkills,
+} from '@/lib/legal-name-match'
 import Stripe from 'stripe'
 
 const stripeKey =
@@ -108,38 +113,6 @@ export async function POST(req: Request) {
           { status: 403 }
         )
       }
-      const bridgeTrueFit = await checkBridgeTrueFitStatus({
-        rawToken: bridgeToken,
-        jobId: target.jobId,
-        mode: target.mode,
-        userId: user.id,
-        userEmail: profile?.contact_email || profile?.email || user.email || '',
-        forceFresh: true,
-      })
-      if (bridgeTrueFit.locked || target.lockedBelowThreshold) {
-        return NextResponse.json(
-          {
-            error:
-              'Your alignment check for this Protected Role did not meet the minimum 40% TrueFit™ requirement. Each role allows one alignment check. You can still join SpecialSauce.io with the one-time $5 Explorer Verification ($0/mo forever, 100% credited toward Month 1).',
-          },
-          { status: 403 }
-        )
-      }
-      if (!bridgeTrueFit.passed) {
-        return NextResponse.json(
-          {
-            error:
-              'Please complete your 40%+ TrueFit™ alignment check on this Verified Hiring Bridge page before starting Employer-Sponsored ID Verification.',
-          },
-          { status: 403 }
-        )
-      }
-      if (body?.gateConfirmed !== true) {
-        return NextResponse.json(
-          { error: 'Please confirm the role work model, pay range, and experience requirements before starting Employer-Sponsored ID Verification.' },
-          { status: 403 }
-        )
-      }
       const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
       const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
       const sbAdmin = sbUrl && sbKey ? createSupabaseAdminClient(sbUrl, sbKey) : supabase
@@ -151,6 +124,46 @@ export async function POST(req: Request) {
           .eq('id', target.jobId)
           .maybeSingle()
         gateJobRow = fetchedGateJob
+      }
+      const roleBridgeMeta = extractRoleBridgeJobMeta(gateJobRow?.structured_requirements)
+      const bridgeGateMode = roleBridgeMeta.bridge_gate_mode
+
+      if (bridgeGateMode !== 'identity_fast_pass') {
+        const bridgeTrueFit = await checkBridgeTrueFitStatus({
+          rawToken: bridgeToken,
+          jobId: target.jobId,
+          mode: target.mode,
+          userId: user.id,
+          userEmail: profile?.contact_email || profile?.email || user.email || '',
+          forceFresh: true,
+        })
+        const isLockedByToken = Boolean(target.lockedBelowThreshold && !bridgeTrueFit.waived)
+        if (bridgeTrueFit.locked || isLockedByToken) {
+          return NextResponse.json(
+            {
+              error:
+                'Your resume has been routed to the hiring team for manual review prior to identity verification. You can also join SpecialSauce.io directly with the one-time $5 Explorer Verification ($0/mo forever, 100% credited toward Month 1).',
+            },
+            { status: 403 }
+          )
+        }
+        if (!bridgeTrueFit.passed) {
+          return NextResponse.json(
+            {
+              error:
+                bridgeGateMode === 'advisory_score_verify'
+                  ? 'Please upload your resume for a quick TrueFit™ advisory check on this Verified Hiring Bridge page before starting Employer-Sponsored ID Verification.'
+                  : 'Please complete your 40%+ TrueFit™ alignment check on this Verified Hiring Bridge page before starting Employer-Sponsored ID Verification.',
+            },
+            { status: 403 }
+          )
+        }
+        if (body?.gateConfirmed !== true) {
+          return NextResponse.json(
+            { error: 'Please confirm the role work model, pay range, and experience requirements before starting Employer-Sponsored ID Verification.' },
+            { status: 403 }
+          )
+        }
       }
       const { data: orgObj } = await sbAdmin
         .from('organizations')
@@ -277,47 +290,88 @@ export async function PUT() {
     const supabase = await createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ verified: false, error: "Unauthorized" }, { status: 401 })
-    if (!stripeKey) return NextResponse.json({ verified: false, error: "Stripe Identity is not configured" }, { status: 503 })
+
     const sbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ""
     const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ""
     const sbAdmin = sbUrl && sbKey ? createAdminClient(sbUrl, sbKey) : supabase
-    const matchesCurrentUser = (s: any) =>
-      Boolean(
-        s &&
-          (s.client_reference_id === user.id ||
-            s.metadata?.userId === user.id ||
-            s.metadata?.user_id === user.id)
-      )
-    const cookieStore = await cookies()
-    const vsCookie = cookieStore.get("stripe_vs_id")?.value
-    let matchedSession: any = null
-    if (vsCookie && /^vs_[A-Za-z0-9]+$/.test(vsCookie)) {
-      const s = await stripe.identity.verificationSessions.retrieve(vsCookie).catch(() => null)
-      if (matchesCurrentUser(s) && (s?.status === "verified" || s?.status === "processing")) {
-        matchedSession = s
+
+    const { data: existingProf } = await sbAdmin
+      .from("profiles")
+      .select("role, full_name, identity_verified, is_verified, structured_skills")
+      .eq("id", user.id)
+      .maybeSingle()
+
+    const alreadyVerifiedInDb = Boolean(
+      existingProf?.identity_verified === true ||
+        String(existingProf?.identity_verified) === "true" ||
+        existingProf?.is_verified === true ||
+        String(existingProf?.is_verified) === "true"
+    )
+
+    if (stripeKey) {
+      const matchesCurrentUser = (s: any) =>
+        Boolean(
+          s &&
+            (s.client_reference_id === user.id ||
+              s.metadata?.userId === user.id ||
+              s.metadata?.user_id === user.id)
+        )
+      const cookieStore = await cookies()
+      const vsCookie = cookieStore.get("stripe_vs_id")?.value
+      let matchedSession: any = null
+      if (vsCookie && /^vs_[A-Za-z0-9]+$/.test(vsCookie)) {
+        const s = await stripe.identity.verificationSessions.retrieve(vsCookie).catch(() => null)
+        if (matchesCurrentUser(s) && (s?.status === "verified" || s?.status === "processing")) {
+          matchedSession = s
+        }
       }
+      if (!matchedSession && !alreadyVerifiedInDb) {
+        const list = await stripe.identity.verificationSessions.list({ limit: 15 }).catch(() => ({ data: [] as any[] }))
+        matchedSession = list.data.find((s) => matchesCurrentUser(s) && (s.status === "verified" || s.status === "processing"))
+      }
+      if (matchedSession?.status === "verified") {
+        const isEmployerRole = existingProf?.role === "employer"
+        let nextStructuredSkills: any[] | null = null
+        if (!isEmployerRole) {
+          const submittedFullName =
+            existingProf?.full_name ||
+            (user.user_metadata?.full_name as string | undefined) ||
+            (user.user_metadata?.name as string | undefined) ||
+            null
+          const nameMatch = await evaluateStripeSessionLegalNameMatch(
+            stripe,
+            matchedSession.id,
+            submittedFullName
+          )
+          nextStructuredSkills = mergeLegalNameMatchIntoStructuredSkills(
+            existingProf?.structured_skills,
+            nameMatch.status
+          )
+        }
+        await sbAdmin
+          .from("profiles")
+          .update({
+            identity_verified: true,
+            is_verified: true,
+            ...(isEmployerRole ? {} : { is_discoverable: true }),
+            ...(nextStructuredSkills ? { structured_skills: nextStructuredSkills } : {}),
+          })
+          .eq("id", user.id)
+        return NextResponse.json({ verified: true, status: "verified" })
+      }
+      if (alreadyVerifiedInDb) {
+        return NextResponse.json({ verified: true, status: "verified", alreadyVerified: true })
+      }
+      if (matchedSession?.status === "processing") {
+        return NextResponse.json({ verified: false, status: "processing" })
+      }
+      return NextResponse.json({ verified: false })
     }
-    if (!matchedSession) {
-      const list = await stripe.identity.verificationSessions.list({ limit: 15 })
-      matchedSession = list.data.find((s) => matchesCurrentUser(s) && (s.status === "verified" || s.status === "processing"))
+
+    if (alreadyVerifiedInDb) {
+      return NextResponse.json({ verified: true, status: "verified", alreadyVerified: true })
     }
-    if (matchedSession?.status === "verified") {
-      const { data: profRow } = await sbAdmin.from("profiles").select("role").eq("id", user.id).maybeSingle()
-      const isEmployerRole = profRow?.role === "employer"
-      await sbAdmin
-        .from("profiles")
-        .update({
-          identity_verified: true,
-          is_verified: true,
-          ...(isEmployerRole ? {} : { is_discoverable: true }),
-        })
-        .eq("id", user.id)
-      return NextResponse.json({ verified: true, status: "verified" })
-    }
-    if (matchedSession?.status === "processing") {
-      return NextResponse.json({ verified: false, status: "processing" })
-    }
-    return NextResponse.json({ verified: false })
+    return NextResponse.json({ verified: false, error: "Stripe Identity is not configured" }, { status: 503 })
   } catch (err: any) {
     return NextResponse.json({ verified: false, error: err?.message || "Verification check failed" }, { status: 500 })
   }

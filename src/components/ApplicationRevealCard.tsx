@@ -121,6 +121,7 @@ export function ApplicationRevealCard({
   const [isRevealed, setIsRevealed] = useState<boolean>(
     Boolean(
       app?.is_revealed ||
+        app?.match_data?.direct_bridge_release === true ||
         app?.normalized_status === 'unlocked' ||
         app?.normalized_status === 'shortlisted'
     )
@@ -211,8 +212,17 @@ export function ApplicationRevealCard({
       "Professional profile evaluated against role requirements."
   )
 
+  const directBridgeRelease = Boolean(
+    app?.match_data?.direct_bridge_release === true
+  )
   const vaultReleased = Boolean(
-    app?.match_data?.candidate_vault_released === true
+    app?.match_data?.candidate_vault_released === true || directBridgeRelease
+  )
+  const legalNameMatchStatus = String(
+    app?.match_data?.legal_name_match_status || ''
+  )
+  const legalNameMatchLabel = String(
+    app?.match_data?.legal_name_match_label || ''
   )
   const threadMessages = Array.isArray(app?.match_data?.messages)
     ? app.match_data.messages
@@ -545,6 +555,54 @@ export function ApplicationRevealCard({
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs sm:text-sm text-slate-700">
             <strong className="text-indigo-950 font-bold">🔒 Private Hiring-Team Note (Employer-Only):</strong>{' '}
             {String(app.talent_shield_memo)}
+          </div>
+        )}
+
+        {/* DIRECT BRIDGE / RELEASED VERIFIED DOSSIER BAR */}
+        {isRevealed && vaultReleased && status !== 'rejected' && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                <span className="font-extrabold text-slate-900">
+                  {unlockedName || app?.match_data?.candidate_full_name || 'Verified Professional'}
+                </span>
+                {unlockedEmail && (
+                  <>
+                    <span className="text-slate-400">•</span>
+                    <a
+                      href={`mailto:${unlockedEmail}`}
+                      className="font-semibold text-sky-700 hover:underline"
+                    >
+                      {unlockedEmail}
+                    </a>
+                  </>
+                )}
+              </div>
+              {unlockedResumeUrl && (
+                <a
+                  href={unlockedResumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-50 transition"
+                >
+                  Download Resume ↗
+                </a>
+              )}
+            </div>
+            {legalNameMatchLabel && (
+              <div>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
+                    legalNameMatchStatus === 'different_name_review'
+                      ? 'bg-amber-50 text-amber-800 border-amber-300'
+                      : 'bg-emerald-100/80 text-emerald-800 border-emerald-300'
+                  }`}
+                >
+                  {legalNameMatchStatus === 'different_name_review' ? '⚠️' : '✓'}{' '}
+                  {legalNameMatchLabel}
+                </span>
+              </div>
+            )}
           </div>
         )}
 

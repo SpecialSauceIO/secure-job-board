@@ -2,7 +2,10 @@ import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import Link from 'next/link'
-import { resolveEmployerTierInfo } from '@/app/dashboard/actions'
+import {
+  resolveEmployerTierInfo,
+  releaseSponsorExclusivityForCandidates,
+} from '@/app/dashboard/actions'
 import { checkEmployerSilentUnlockQuota } from '@/app/dashboard/messaging-actions'
 import {
   listEmployerTalentShieldLinks,
@@ -24,6 +27,10 @@ import {
   resolveRoleSeatSummary,
   sumActiveRoleSlots,
 } from '@/constants/availability'
+import {
+  extractRoleBridgeJobMeta,
+  isMirroredRoleFresh,
+} from '@/lib/inbound-shield'
 import EmployerJobsTableClient, {
   EnrichedEmployerJobRow,
 } from '@/components/EmployerJobsTableClient'
@@ -160,6 +167,12 @@ function enrichJobForManagementTable(job: any): EnrichedEmployerJobRow {
     filledCount: seatSummary.filledCount,
     remainingOpenings: seatSummary.remainingOpenings,
     activeSlotsUsed: seatSummary.activeSlotsUsed,
+    mirrorToDirectory: extractRoleBridgeJobMeta(job?.structured_requirements).mirror_to_directory,
+    isMirroredDirectoryFresh: isMirroredRoleFresh(
+      extractRoleBridgeJobMeta(job?.structured_requirements),
+      job?.created_at
+    ),
+    bridgeGateMode: extractRoleBridgeJobMeta(job?.structured_requirements).bridge_gate_mode,
     skillsString: [
       ...visibleReqs.map((r: any) => r.skill || r.name || ''),
       metaItem.required_certifications || job?.required_certifications || '',
@@ -341,6 +354,22 @@ export default async function JobManagementPage() {
         .update({ is_active: false })
         .eq('id', jobId)
         .eq('organization_id', memberRow.organization_id)
+
+      // Early Exclusivity Release: release applicants sponsored under this closed role
+      const adminDb = getOpsServiceClient() || supabaseAction
+      const { data: closedRoleApps } = await adminDb
+        .from('applications')
+        .select('candidate_id')
+        .eq('job_id', jobId)
+      const closedCandidateIds = (closedRoleApps || [])
+        .map((a: any) => String(a?.candidate_id || ''))
+        .filter(Boolean)
+      if (closedCandidateIds.length > 0) {
+        await releaseSponsorExclusivityForCandidates({
+          organizationId: String(memberRow.organization_id),
+          candidateIds: closedCandidateIds,
+        })
+      }
 
       revalidatePath('/dashboard/employer/roles')
       revalidatePath('/dashboard/employer/jobs')

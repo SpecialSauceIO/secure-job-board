@@ -1,5 +1,6 @@
 import crypto from "crypto"
 import { getOpsServiceClient } from "@/lib/ops-bridge"
+import type { LegalNameMatchStatus } from "@/lib/legal-name-match"
 
 const SHIELD_BUCKET = "resumes"
 const SHIELD_VAULT_DIR = "_isolated_inbound_shield"
@@ -629,6 +630,7 @@ async function loadEmployerShieldVaultUncached(): Promise<ShieldVaultFile> {
       .from(SHIELD_BUCKET)
       .list(EMPLOYER_SHIELD_VAULT_DIR, {
         limit: 25,
+        search: EMPLOYER_SHIELD_VAULT_PREFIX,
         sortBy: { column: "name", order: "desc" },
       })
 
@@ -1024,6 +1026,11 @@ export interface BridgeTrueFitLedgerEntry {
   match_score: number
   created_at: string
   updated_at: string
+  advisory_pass?: boolean
+  held_review_notified_at?: string | null
+  employer_waived_floor?: boolean
+  waived_at?: string | null
+  waived_by_user_id?: string | null
 }
 
 interface BridgeTrueFitLedgerFile {
@@ -1054,7 +1061,7 @@ function hashBridgeEmail(email?: string | null): string {
     .digest("hex")
 }
 
-function mergeBridgeLedgerLists(
+export function mergeBridgeLedgerLists(
   lists: BridgeTrueFitLedgerEntry[][]
 ): BridgeTrueFitLedgerEntry[] {
   const byId = new Map<string, BridgeTrueFitLedgerEntry>()
@@ -1065,23 +1072,56 @@ function mergeBridgeLedgerLists(
       if (!existing) {
         byId.set(item.id, item)
       } else {
-        // Hard-lock precedence: locked_below_threshold is strictly irreversible
+        const mergedWaived = Boolean(
+          existing.employer_waived_floor || item.employer_waived_floor
+        )
+        const waiverFields = mergedWaived
+          ? {
+              employer_waived_floor: true as const,
+              waived_at: item.waived_at || existing.waived_at || null,
+              waived_by_user_id:
+                item.waived_by_user_id || existing.waived_by_user_id || null,
+            }
+          : {}
+        const mergedHeldNotifiedAt =
+          existing.held_review_notified_at || item.held_review_notified_at || null
+        const heldFields = mergedHeldNotifiedAt
+          ? { held_review_notified_at: mergedHeldNotifiedAt }
+          : {}
+        const itemTs = new Date(item.updated_at || item.created_at || 0).getTime()
+        const existTs = new Date(existing.updated_at || existing.created_at || 0).getTime()
+        const latestUpdatedAt =
+          itemTs >= existTs
+            ? item.updated_at || existing.updated_at
+            : existing.updated_at || item.updated_at
+
+        // Hard-lock precedence: un-waived locked_below_threshold is strictly irreversible;
+        // explicit employer_waived_floor preserves the unlock across snapshot merges.
         if (existing.outcome === "locked_below_threshold") {
           byId.set(item.id, {
             ...item,
             ...existing,
             outcome: "locked_below_threshold",
+            updated_at: latestUpdatedAt,
+            ...heldFields,
+            ...waiverFields,
           })
         } else if (item.outcome === "locked_below_threshold") {
           byId.set(item.id, {
             ...existing,
             ...item,
             outcome: "locked_below_threshold",
+            updated_at: latestUpdatedAt,
+            ...heldFields,
+            ...waiverFields,
           })
         } else {
-          const itemTs = new Date(item.updated_at || item.created_at || 0).getTime()
-          const existTs = new Date(existing.updated_at || existing.created_at || 0).getTime()
-          byId.set(item.id, itemTs >= existTs ? item : existing)
+          const winner = itemTs >= existTs ? item : existing
+          byId.set(item.id, {
+            ...winner,
+            ...heldFields,
+            ...waiverFields,
+          })
         }
       }
     }
@@ -1103,7 +1143,8 @@ async function loadBridgeTrueFitLedgerUncached(): Promise<BridgeTrueFitLedgerFil
     const { data: fileList } = await client.storage
       .from(SHIELD_BUCKET)
       .list(EMPLOYER_SHIELD_VAULT_DIR, {
-        limit: 40,
+        limit: 25,
+        search: BRIDGE_TRUEFIT_LEDGER_PREFIX,
         sortBy: { column: "name", order: "desc" },
       })
 
@@ -1206,6 +1247,7 @@ async function saveBridgeTrueFitLedger(
       .from(SHIELD_BUCKET)
       .list(EMPLOYER_SHIELD_VAULT_DIR, {
         limit: 100,
+        search: BRIDGE_TRUEFIT_LEDGER_PREFIX,
         sortBy: { column: "name", order: "desc" },
       })
     const stalePaths = (list || [])
@@ -1233,11 +1275,12 @@ export async function checkBridgeTrueFitStatus(params: {
 }): Promise<{
   locked: boolean
   passed: boolean
+  waived?: boolean
   passedMatchScore: number | null
 }> {
   const cleanJobId = String(params.jobId || "").trim()
   if (!cleanJobId) {
-    return { locked: false, passed: false, passedMatchScore: null }
+    return { locked: false, passed: false, waived: false, passedMatchScore: null }
   }
 
   const tokenSha = isWellFormedEmployerTalentShieldToken(params.rawToken)
@@ -1248,7 +1291,10 @@ export async function checkBridgeTrueFitStatus(params: {
 
   const ledger = await loadBridgeTrueFitLedger(Boolean(params.forceFresh))
 
-  // 1. Check hard-lock first (irreversible across job+user, job+email, and single-recipient outbound token)
+  // 1. Evaluate locked_below_threshold entries (explicit employer_waived_floor overrides the lock)
+  let waivedEntry: BridgeTrueFitLedgerEntry | null = null
+  let unwaivedLocked = false
+
   for (const entry of ledger.entries) {
     if (entry.outcome !== "locked_below_threshold") continue
     const sameJob = entry.job_id === cleanJobId
@@ -1259,8 +1305,25 @@ export async function checkBridgeTrueFitStatus(params: {
       Boolean(tokenSha) &&
       entry.token_sha256 === tokenSha
     if (matchesUser || matchesEmail || matchesSingleRecipientToken) {
-      return { locked: true, passed: false, passedMatchScore: null }
+      if (entry.employer_waived_floor === true) {
+        waivedEntry = entry
+      } else {
+        unwaivedLocked = true
+      }
     }
+  }
+
+  if (waivedEntry) {
+    return {
+      locked: false,
+      passed: true,
+      waived: true,
+      passedMatchScore: Math.round(Number(waivedEntry.match_score || 0)),
+    }
+  }
+
+  if (unwaivedLocked) {
+    return { locked: true, passed: false, waived: false, passedMatchScore: null }
   }
 
   // Also honor token-level lock flag on single-recipient outbound_sourcing records
@@ -1268,11 +1331,11 @@ export async function checkBridgeTrueFitStatus(params: {
     const empVault = await loadEmployerShieldVault(Boolean(params.forceFresh))
     const rec = empVault.records.find((r) => r.token_sha256 === tokenSha)
     if (rec?.locked_below_threshold) {
-      return { locked: true, passed: false, passedMatchScore: null }
+      return { locked: true, passed: false, waived: false, passedMatchScore: null }
     }
   }
 
-  // 2. Check for a verified >= 40% pre-Stripe pass bound to (user_id, job_id, token)
+  // 2. Check for a verified >= 40% (or Mode 2 advisory) pre-Stripe pass bound to (user_id, job_id, token)
   if (uidHash && tokenSha) {
     const passEntry = ledger.entries.find(
       (entry) =>
@@ -1280,18 +1343,121 @@ export async function checkBridgeTrueFitStatus(params: {
         entry.job_id === cleanJobId &&
         entry.user_id_hash === uidHash &&
         entry.token_sha256 === tokenSha &&
-        Number(entry.match_score || 0) >= 40
+        (Number(entry.match_score || 0) >= 40 || entry.advisory_pass === true)
     )
     if (passEntry) {
       return {
         locked: false,
         passed: true,
+        waived: false,
         passedMatchScore: Math.round(Number(passEntry.match_score)),
       }
     }
   }
 
-  return { locked: false, passed: false, passedMatchScore: null }
+  return { locked: false, passed: false, waived: false, passedMatchScore: null }
+}
+
+export async function waiveBridgeTrueFitFloorForApplicant(params: {
+  jobId: string
+  organizationId: string
+  waivedByUserId: string
+  userId?: string | null
+  userEmail?: string | null
+  rawToken?: string | null
+  entryId?: string | null
+}): Promise<{ ok: boolean; waivedCount: number; error?: string }> {
+  const cleanJobId = String(params.jobId || "").trim()
+  const cleanOrgId = String(params.organizationId || "").trim()
+  const cleanWaivedBy = String(params.waivedByUserId || "").trim()
+  if (!cleanJobId || !cleanOrgId || !cleanWaivedBy) {
+    return { ok: false, waivedCount: 0, error: "Missing required waiver parameters." }
+  }
+
+  const uidHash = params.userId ? hashBridgeActorId(params.userId) : ""
+  const emailHash = params.userEmail ? hashBridgeEmail(params.userEmail) : ""
+  const tokenSha =
+    params.rawToken && isWellFormedEmployerTalentShieldToken(params.rawToken)
+      ? hashEmployerToken(params.rawToken)
+      : ""
+  const cleanEntryId = String(params.entryId || "").trim()
+
+  if (!uidHash && !emailHash && !tokenSha && !cleanEntryId) {
+    return { ok: false, waivedCount: 0, error: "Provide an applicant or entry identifier to waive." }
+  }
+
+  const ledger = await loadBridgeTrueFitLedger(true)
+  const nowIso = new Date().toISOString()
+  const updatedEntries: BridgeTrueFitLedgerEntry[] = []
+
+  for (const entry of ledger.entries) {
+    if (entry.job_id !== cleanJobId || entry.organization_id !== cleanOrgId) continue
+    if (entry.outcome !== "locked_below_threshold") continue
+    const matches =
+      (Boolean(cleanEntryId) && entry.id === cleanEntryId) ||
+      (Boolean(uidHash) && entry.user_id_hash === uidHash) ||
+      (Boolean(emailHash) && entry.email_hash === emailHash) ||
+      (Boolean(tokenSha) && entry.token_sha256 === tokenSha)
+
+    if (matches) {
+      updatedEntries.push({
+        ...entry,
+        employer_waived_floor: true,
+        waived_at: nowIso,
+        waived_by_user_id: cleanWaivedBy,
+        updated_at: nowIso,
+      })
+    }
+  }
+
+  if (updatedEntries.length === 0) {
+    return { ok: false, waivedCount: 0, error: "No matching locked entry found for this role." }
+  }
+
+  const saved = await saveBridgeTrueFitLedger(updatedEntries)
+  if (!saved) {
+    return { ok: false, waivedCount: 0, error: "Unable to persist waiver right now." }
+  }
+
+  return { ok: true, waivedCount: updatedEntries.length }
+}
+
+export function computeBridgeLedgerEntryId(params: {
+  jobId: string
+  userId: string
+  rawToken: string
+}): string {
+  const cleanJobId = String(params.jobId || "").trim()
+  const uidHash = hashBridgeActorId(params.userId)
+  const tokenSha = hashEmployerToken(params.rawToken)
+  return (
+    "btf_" +
+    crypto
+      .createHash("sha256")
+      .update(`${cleanJobId}:${uidHash}:${tokenSha}`)
+      .digest("hex")
+      .slice(0, 20)
+  )
+}
+
+export async function claimBridgeHeldReviewNotification(
+  entryId: string
+): Promise<boolean> {
+  const cleanId = String(entryId || "").trim()
+  if (!cleanId) return false
+  const ledger = await loadBridgeTrueFitLedger(true)
+  const entry = ledger.entries.find((e) => e.id === cleanId)
+  if (!entry) return false
+  if (entry.held_review_notified_at) return false
+  const nowIso = new Date().toISOString()
+  await saveBridgeTrueFitLedger([
+    {
+      ...entry,
+      held_review_notified_at: nowIso,
+      updated_at: nowIso,
+    },
+  ])
+  return true
 }
 
 export async function recordBridgeTrueFitOutcome(params: {
@@ -1303,6 +1469,7 @@ export async function recordBridgeTrueFitOutcome(params: {
   userEmail?: string | null
   outcome: "passed" | "locked_below_threshold"
   matchScore: number
+  advisoryPass?: boolean
 }): Promise<boolean> {
   if (!isWellFormedEmployerTalentShieldToken(params.rawToken)) return false
   const cleanJobId = String(params.jobId || "").trim()
@@ -1316,13 +1483,11 @@ export async function recordBridgeTrueFitOutcome(params: {
   const cleanScore = Math.max(0, Math.min(100, Math.round(Number(params.matchScore || 0))))
 
   // Deterministic entry ID per (job, user, token) so concurrent saves collapse cleanly
-  const entryId =
-    "btf_" +
-    crypto
-      .createHash("sha256")
-      .update(`${cleanJobId}:${uidHash}:${tokenSha}`)
-      .digest("hex")
-      .slice(0, 20)
+  const entryId = computeBridgeLedgerEntryId({
+    jobId: cleanJobId,
+    userId: params.userId,
+    rawToken: params.rawToken,
+  })
 
   const entry: BridgeTrueFitLedgerEntry = {
     id: entryId,
@@ -1336,6 +1501,7 @@ export async function recordBridgeTrueFitOutcome(params: {
     match_score: cleanScore,
     created_at: nowIso,
     updated_at: nowIso,
+    ...(params.advisoryPass ? { advisory_pass: true } : {}),
   }
 
   const saved = await saveBridgeTrueFitLedger([entry])
@@ -1349,4 +1515,583 @@ export async function recordBridgeTrueFitOutcome(params: {
   }
 
   return saved
+}
+
+// ============================================================================
+// UNIFIED 30-DAY CYCLE, ROLE BRIDGE METADATA & PROFESSIONAL DIRECTORY HELPERS
+// ============================================================================
+
+export const BRIDGE_PIPELINE_EXCLUSIVITY_DAYS = 30
+export const BRIDGE_ROLE_FRESHNESS_DAYS = 30
+export const PRO_AVAILABILITY_HEARTBEAT_DAYS = 30
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000
+
+export type BridgeGateMode =
+  | "credit_shield"
+  | "advisory_score_verify"
+  | "identity_fast_pass"
+
+export interface RoleBridgeJobMeta {
+  bridge_gate_mode: BridgeGateMode
+  post_verify_redirect_url: string | null
+  dossier_notify_email: string | null
+  dossier_webhook_url: string | null
+  mirror_to_directory: boolean
+  last_bridge_activity_at: string | null
+}
+
+export interface ProfessionalBridgeMeta {
+  exclusivity_org_id: string | null
+  discoverable_after: string | null
+  mask_name_in_search: boolean
+  availability_confirmed_at: string | null
+  legal_name_match_status: LegalNameMatchStatus | null
+  legal_name_match_checked_at: string | null
+}
+
+export function normalizeBridgeGateMode(input: unknown): BridgeGateMode {
+  if (input === "advisory_score_verify" || input === "identity_fast_pass") {
+    return input
+  }
+  return "credit_shield"
+}
+
+function isPrivateOrLocalIpv4(host: string): boolean {
+  // Reject integer/hex/octal single-token IPv4 forms (e.g., 2130706433, 0x7f000001)
+  if (/^(0x[0-9a-f]+|\d+)$/i.test(host)) return true
+
+  const parts = host.split(".")
+  if (parts.length !== 4) return false
+  const octets: number[] = []
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return false
+    // Reject leading-zero octal ambiguity (e.g. 0177.0.0.1)
+    if (part.length > 1 && part.startsWith("0")) return true
+    const num = Number(part)
+    if (!Number.isInteger(num) || num < 0 || num > 255) return false
+    octets.push(num)
+  }
+
+  const [a, b] = octets
+  if (a === 0) return true // 0.0.0.0/8
+  if (a === 10) return true // 10.0.0.0/8 (RFC1918)
+  if (a === 127) return true // 127.0.0.0/8 (Loopback)
+  if (a === 169 && b === 254) return true // 169.254.0.0/16 (Link-local / AWS/GCP metadata)
+  if (a === 172 && b >= 16 && b <= 31) return true // 172.16.0.0/12 (RFC1918)
+  if (a === 192 && b === 168) return true // 192.168.0.0/16 (RFC1918)
+  if (a === 100 && b >= 64 && b <= 127) return true // 100.64.0.0/10 (CGNAT)
+  if (a === 198 && (b === 18 || b === 19)) return true // 198.18.0.0/15 (Benchmarking)
+  if (a >= 224) return true // Multicast & reserved
+  return false
+}
+
+function isPrivateOrLocalIpv6(host: string): boolean {
+  const bare = host.replace(/^\[|\]$/g, "").toLowerCase()
+  if (!bare.includes(":")) return false
+  if (bare === "::" || bare === "::1") return true
+  if (bare.startsWith("fe80:") || bare.startsWith("fe80")) return true // Link-local
+  if (bare.startsWith("fc") || bare.startsWith("fd")) return true // Unique local (ULA)
+  if (bare.startsWith("::ffff:")) {
+    const mapped = bare.slice("::ffff:".length)
+    if (isPrivateOrLocalIpv4(mapped)) return true
+  }
+  return false
+}
+
+/**
+ * Validates and normalizes an external HTTPS URL with strict SSRF & XSS protections.
+ * Allows ONLY valid `https://` URLs (max 2048 chars), rejecting `javascript:`, `data:`,
+ * `http://`, localhost, RFC1918 private IPs, link-local/cloud metadata IPs, and `.local`/internal hosts.
+ */
+export function sanitizeExternalHttpsUrl(input: unknown): string | null {
+  if (typeof input !== "string") return null
+  const trimmed = input.trim()
+  if (!trimmed || trimmed.length > 2048) return null
+  if (/[\r\n\t\0]/.test(trimmed)) return null
+
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    return null
+  }
+
+  if (parsed.protocol !== "https:") return null
+  if (parsed.username || parsed.password) return null
+
+  const rawHost = parsed.hostname.toLowerCase().replace(/\.+$/, "")
+  if (!rawHost) return null
+
+  if (
+    rawHost === "localhost" ||
+    rawHost.endsWith(".localhost") ||
+    rawHost.endsWith(".local") ||
+    rawHost.endsWith(".internal") ||
+    rawHost.endsWith(".lan") ||
+    rawHost.endsWith(".home.arpa") ||
+    rawHost === "metadata" ||
+    rawHost === "metadata.google.internal"
+  ) {
+    return null
+  }
+
+  if (isPrivateOrLocalIpv6(rawHost)) return null
+  if (isPrivateOrLocalIpv4(rawHost)) return null
+
+  // Require a public multi-label hostname (reject single-label intranet hosts like https://intranet)
+  if (!rawHost.includes(".") && !rawHost.includes(":")) return null
+
+  const normalized = parsed.toString()
+  if (normalized.length > 2048) return null
+  return normalized
+}
+
+export function sanitizeBasicEmail(input: unknown): string | null {
+  if (typeof input !== "string") return null
+  const trimmed = input.trim().toLowerCase()
+  if (!trimmed || trimmed.length > 254) return null
+  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(trimmed)) return null
+  return trimmed
+}
+
+export function computeExclusivityUntilIso(fromDate: Date = new Date()): string {
+  const baseMs = Number.isNaN(fromDate.getTime()) ? Date.now() : fromDate.getTime()
+  return new Date(baseMs + BRIDGE_PIPELINE_EXCLUSIVITY_DAYS * MS_PER_DAY).toISOString()
+}
+
+export function isProfessionalInSponsorExclusivity(
+  ssMeta: Partial<ProfessionalBridgeMeta> | Record<string, any> | null | undefined,
+  viewerOrgId?: string | null,
+  now: Date = new Date()
+): boolean {
+  if (!ssMeta || typeof ssMeta !== "object") return false
+  const discoverableAfter =
+    typeof ssMeta.discoverable_after === "string" ? ssMeta.discoverable_after.trim() : ""
+  if (!discoverableAfter) return false
+
+  const discoverableMs = new Date(discoverableAfter).getTime()
+  const nowMs = Number.isNaN(now.getTime()) ? Date.now() : now.getTime()
+  if (Number.isNaN(discoverableMs) || discoverableMs <= nowMs) {
+    return false
+  }
+
+  const exclusivityOrgId =
+    typeof ssMeta.exclusivity_org_id === "string" ? ssMeta.exclusivity_org_id.trim() : ""
+  const cleanViewerOrgId = typeof viewerOrgId === "string" ? viewerOrgId.trim() : ""
+  if (exclusivityOrgId && cleanViewerOrgId && exclusivityOrgId === cleanViewerOrgId) {
+    return false
+  }
+
+  return true
+}
+
+export function isMirroredRoleFresh(
+  ssJobMeta: Partial<RoleBridgeJobMeta> | Record<string, any> | null | undefined,
+  jobCreatedAt?: string | null,
+  now: Date = new Date()
+): boolean {
+  if (ssJobMeta && ssJobMeta.mirror_to_directory === false) {
+    return false
+  }
+  const timestamp =
+    (typeof ssJobMeta?.last_bridge_activity_at === "string" &&
+      ssJobMeta.last_bridge_activity_at.trim()) ||
+    (typeof jobCreatedAt === "string" && jobCreatedAt.trim()) ||
+    ""
+  if (!timestamp) return false
+
+  const tsMs = new Date(timestamp).getTime()
+  const nowMs = Number.isNaN(now.getTime()) ? Date.now() : now.getTime()
+  if (Number.isNaN(tsMs)) return false
+
+  return nowMs - tsMs <= BRIDGE_ROLE_FRESHNESS_DAYS * MS_PER_DAY
+}
+
+export function isProfessionalAvailabilityFresh(
+  ssMeta: Partial<ProfessionalBridgeMeta> | Record<string, any> | null | undefined,
+  profileUpdatedAt?: string | null,
+  now: Date = new Date()
+): boolean {
+  const timestamp =
+    (typeof ssMeta?.availability_confirmed_at === "string" &&
+      ssMeta.availability_confirmed_at.trim()) ||
+    (typeof profileUpdatedAt === "string" && profileUpdatedAt.trim()) ||
+    ""
+  if (!timestamp) return false
+
+  const tsMs = new Date(timestamp).getTime()
+  const nowMs = Number.isNaN(now.getTime()) ? Date.now() : now.getTime()
+  if (Number.isNaN(tsMs)) return false
+
+  return nowMs - tsMs <= PRO_AVAILABILITY_HEARTBEAT_DAYS * MS_PER_DAY
+}
+
+export function parseRoleBridgeJobMeta(
+  rawMeta?: Record<string, any> | null
+): RoleBridgeJobMeta {
+  const meta = rawMeta && typeof rawMeta === "object" ? rawMeta : {}
+  return {
+    bridge_gate_mode: normalizeBridgeGateMode(meta.bridge_gate_mode),
+    post_verify_redirect_url: sanitizeExternalHttpsUrl(meta.post_verify_redirect_url),
+    dossier_notify_email: sanitizeBasicEmail(meta.dossier_notify_email),
+    dossier_webhook_url: sanitizeExternalHttpsUrl(meta.dossier_webhook_url),
+    mirror_to_directory: meta.mirror_to_directory !== false,
+    last_bridge_activity_at:
+      typeof meta.last_bridge_activity_at === "string" && meta.last_bridge_activity_at.trim()
+        ? meta.last_bridge_activity_at.trim()
+        : null,
+  }
+}
+
+export function extractRoleBridgeJobMeta(structuredRequirements: unknown): RoleBridgeJobMeta {
+  const list = Array.isArray(structuredRequirements) ? structuredRequirements : []
+  const rawMeta =
+    list.find((item: any) => item && typeof item === "object" && item._ss_job_meta) || null
+  return parseRoleBridgeJobMeta(rawMeta)
+}
+
+export function mergeRoleBridgeJobMeta(
+  existingStructuredRequirements: unknown,
+  patch: Partial<RoleBridgeJobMeta>
+): any[] {
+  const list = Array.isArray(existingStructuredRequirements)
+    ? existingStructuredRequirements
+    : []
+  const existingMeta =
+    list.find((item: any) => item && typeof item === "object" && item._ss_job_meta) || {}
+  const filtered = list.filter(
+    (item: any) => !(item && typeof item === "object" && item._ss_job_meta)
+  )
+
+  const sanitizedPatch: Partial<RoleBridgeJobMeta> = {}
+  if (patch.bridge_gate_mode !== undefined) {
+    sanitizedPatch.bridge_gate_mode = normalizeBridgeGateMode(patch.bridge_gate_mode)
+  }
+  if (patch.post_verify_redirect_url !== undefined) {
+    sanitizedPatch.post_verify_redirect_url = sanitizeExternalHttpsUrl(
+      patch.post_verify_redirect_url
+    )
+  }
+  if (patch.dossier_notify_email !== undefined) {
+    sanitizedPatch.dossier_notify_email = sanitizeBasicEmail(patch.dossier_notify_email)
+  }
+  if (patch.dossier_webhook_url !== undefined) {
+    sanitizedPatch.dossier_webhook_url = sanitizeExternalHttpsUrl(patch.dossier_webhook_url)
+  }
+  if (patch.mirror_to_directory !== undefined) {
+    sanitizedPatch.mirror_to_directory = patch.mirror_to_directory !== false
+  }
+  if (patch.last_bridge_activity_at !== undefined) {
+    sanitizedPatch.last_bridge_activity_at =
+      typeof patch.last_bridge_activity_at === "string" && patch.last_bridge_activity_at.trim()
+        ? patch.last_bridge_activity_at.trim()
+        : null
+  }
+
+  return [
+    ...filtered,
+    {
+      ...existingMeta,
+      _ss_job_meta: true,
+      ...sanitizedPatch,
+    },
+  ]
+}
+
+export function extractProfessionalBridgeMeta(
+  structuredSkills: unknown
+): ProfessionalBridgeMeta {
+  const list = Array.isArray(structuredSkills) ? structuredSkills : []
+  const rawMeta =
+    list.find((item: any) => item && typeof item === "object" && item._ss_meta) || {}
+
+  const rawLegalStatus = rawMeta.legal_name_match_status
+  const legalStatus: LegalNameMatchStatus | null =
+    rawLegalStatus === "exact_match" ||
+    rawLegalStatus === "variant_or_last_name_match" ||
+    rawLegalStatus === "different_name_review" ||
+    rawLegalStatus === "unavailable"
+      ? rawLegalStatus
+      : null
+
+  return {
+    exclusivity_org_id:
+      typeof rawMeta.exclusivity_org_id === "string" && rawMeta.exclusivity_org_id.trim()
+        ? rawMeta.exclusivity_org_id.trim()
+        : null,
+    discoverable_after:
+      typeof rawMeta.discoverable_after === "string" && rawMeta.discoverable_after.trim()
+        ? rawMeta.discoverable_after.trim()
+        : null,
+    mask_name_in_search: Boolean(rawMeta.mask_name_in_search === true),
+    availability_confirmed_at:
+      typeof rawMeta.availability_confirmed_at === "string" &&
+      rawMeta.availability_confirmed_at.trim()
+        ? rawMeta.availability_confirmed_at.trim()
+        : null,
+    legal_name_match_status: legalStatus,
+    legal_name_match_checked_at:
+      typeof rawMeta.legal_name_match_checked_at === "string" &&
+      rawMeta.legal_name_match_checked_at.trim()
+        ? rawMeta.legal_name_match_checked_at.trim()
+        : null,
+  }
+}
+
+export function mergeProfessionalBridgeMeta(
+  existingStructuredSkills: unknown,
+  patch: Partial<ProfessionalBridgeMeta>
+): any[] {
+  const list = Array.isArray(existingStructuredSkills) ? existingStructuredSkills : []
+  const existingMeta =
+    list.find((item: any) => item && typeof item === "object" && item._ss_meta) || {}
+  const filtered = list.filter(
+    (item: any) => !(item && typeof item === "object" && item._ss_meta)
+  )
+
+  const nextMeta: Record<string, any> = {
+    ...existingMeta,
+    _ss_meta: true,
+  }
+
+  if (patch.exclusivity_org_id !== undefined) {
+    nextMeta.exclusivity_org_id =
+      typeof patch.exclusivity_org_id === "string" && patch.exclusivity_org_id.trim()
+        ? patch.exclusivity_org_id.trim()
+        : null
+  }
+  if (patch.discoverable_after !== undefined) {
+    nextMeta.discoverable_after =
+      typeof patch.discoverable_after === "string" && patch.discoverable_after.trim()
+        ? patch.discoverable_after.trim()
+        : null
+  }
+  if (patch.mask_name_in_search !== undefined) {
+    nextMeta.mask_name_in_search = Boolean(patch.mask_name_in_search)
+  }
+  if (patch.availability_confirmed_at !== undefined) {
+    nextMeta.availability_confirmed_at =
+      typeof patch.availability_confirmed_at === "string" &&
+      patch.availability_confirmed_at.trim()
+        ? patch.availability_confirmed_at.trim()
+        : null
+  }
+  if (patch.legal_name_match_status !== undefined) {
+    nextMeta.legal_name_match_status = patch.legal_name_match_status ?? null
+  }
+  if (patch.legal_name_match_checked_at !== undefined) {
+    nextMeta.legal_name_match_checked_at =
+      typeof patch.legal_name_match_checked_at === "string" &&
+      patch.legal_name_match_checked_at.trim()
+        ? patch.legal_name_match_checked_at.trim()
+        : null
+  }
+
+  return [...filtered, nextMeta]
+}
+
+// ============================================================================
+// SIGNED 1-CLICK FLOOR WAIVER & EXTERNAL REDIRECT URL HELPERS
+// ============================================================================
+
+export const WAIVE_FLOOR_LINK_TTL_DAYS = 30
+
+function getWaiveFloorHmacSecret(): Buffer {
+  const raw =
+    cleanSecret(process.env.SHIELD_HMAC_SECRET) ||
+    cleanSecret(process.env.SUPABASE_SERVICE_ROLE_KEY) ||
+    cleanSecret(process.env.STRIPE_SECRET_KEY)
+  if (!raw) {
+    throw new Error("Missing HMAC secret for Verified Hiring Bridge waiver links.")
+  }
+  return crypto
+    .createHash("sha256")
+    .update("ss_bridge_waive_floor_v1:" + raw)
+    .digest()
+}
+
+function buildWaiveFloorCanonicalPayload(fields: {
+  jobId: string
+  organizationId: string
+  ledgerEntryId: string
+  bridgeToken: string
+  userId: string
+  exp: number
+}): string {
+  return [
+    "v1",
+    fields.jobId,
+    fields.organizationId,
+    fields.ledgerEntryId,
+    fields.bridgeToken,
+    fields.userId,
+    String(fields.exp),
+  ].join("|")
+}
+
+export function signBridgeWaiveFloorParams(params: {
+  jobId: string
+  organizationId: string
+  ledgerEntryId: string
+  bridgeToken: string
+  userId: string
+  exp?: number
+}): {
+  jobId: string
+  orgId: string
+  entryId: string
+  token: string
+  uid: string
+  exp: string
+  sig: string
+  queryString: string
+} {
+  const jobId = String(params.jobId || "").trim()
+  const organizationId = String(params.organizationId || "").trim()
+  const ledgerEntryId = String(params.ledgerEntryId || "").trim()
+  const bridgeToken = String(params.bridgeToken || "").trim()
+  const userId = String(params.userId || "").trim()
+  const exp =
+    typeof params.exp === "number" && Number.isFinite(params.exp)
+      ? Math.floor(params.exp)
+      : Math.floor(Date.now() / 1000) + WAIVE_FLOOR_LINK_TTL_DAYS * 24 * 60 * 60
+
+  const canonical = buildWaiveFloorCanonicalPayload({
+    jobId,
+    organizationId,
+    ledgerEntryId,
+    bridgeToken,
+    userId,
+    exp,
+  })
+  const sig = crypto
+    .createHmac("sha256", getWaiveFloorHmacSecret())
+    .update(canonical)
+    .digest("base64url")
+
+  const qs = new URLSearchParams({
+    jobId,
+    orgId: organizationId,
+    entryId: ledgerEntryId,
+    token: bridgeToken,
+    uid: userId,
+    exp: String(exp),
+    sig,
+  })
+
+  return {
+    jobId,
+    orgId: organizationId,
+    entryId: ledgerEntryId,
+    token: bridgeToken,
+    uid: userId,
+    exp: String(exp),
+    sig,
+    queryString: qs.toString(),
+  }
+}
+
+export function verifyBridgeWaiveFloorParams(
+  params: {
+    jobId?: string | null
+    orgId?: string | null
+    entryId?: string | null
+    token?: string | null
+    uid?: string | null
+    exp?: string | number | null
+    sig?: string | null
+  },
+  nowMs: number = Date.now()
+): {
+  valid: boolean
+  reason?: string
+  data?: {
+    jobId: string
+    organizationId: string
+    ledgerEntryId: string
+    bridgeToken: string
+    userId: string
+    exp: number
+  }
+} {
+  const jobId = String(params.jobId || "").trim()
+  const organizationId = String(params.orgId || "").trim()
+  const ledgerEntryId = String(params.entryId || "").trim()
+  const bridgeToken = String(params.token || "").trim()
+  const userId = String(params.uid || "").trim()
+  const expNum = Number(params.exp)
+  const sig = String(params.sig || "").trim()
+
+  if (!jobId || !organizationId || !ledgerEntryId || !bridgeToken || !userId || !sig) {
+    return { valid: false, reason: "Missing required waiver link parameters." }
+  }
+  if (!Number.isFinite(expNum) || expNum <= 0) {
+    return { valid: false, reason: "Invalid expiration timestamp." }
+  }
+  if (expNum * 1000 <= nowMs) {
+    return { valid: false, reason: "This waiver link has expired." }
+  }
+
+  let expectedSig: string
+  try {
+    const canonical = buildWaiveFloorCanonicalPayload({
+      jobId,
+      organizationId,
+      ledgerEntryId,
+      bridgeToken,
+      userId,
+      exp: Math.floor(expNum),
+    })
+    expectedSig = crypto
+      .createHmac("sha256", getWaiveFloorHmacSecret())
+      .update(canonical)
+      .digest("base64url")
+  } catch {
+    return { valid: false, reason: "Unable to verify signature." }
+  }
+
+  const providedBuf = Buffer.from(sig, "utf8")
+  const expectedBuf = Buffer.from(expectedSig, "utf8")
+  if (
+    providedBuf.length !== expectedBuf.length ||
+    !crypto.timingSafeEqual(providedBuf, expectedBuf)
+  ) {
+    return { valid: false, reason: "Invalid or tampered waiver signature." }
+  }
+
+  return {
+    valid: true,
+    data: {
+      jobId,
+      organizationId,
+      ledgerEntryId,
+      bridgeToken,
+      userId,
+      exp: Math.floor(expNum),
+    },
+  }
+}
+
+/**
+ * Safely appends `ss_verified=1` and `ss_ref=<referenceId>` to a validated external HTTPS URL
+ * while preserving any existing query parameters (e.g. `?month=2026-12`).
+ */
+export function appendBridgeRedirectParams(
+  rawUrl: string | null | undefined,
+  referenceId: string
+): string | null {
+  const safe = sanitizeExternalHttpsUrl(rawUrl)
+  if (!safe) return null
+  try {
+    const parsed = new URL(safe)
+    parsed.searchParams.set("ss_verified", "1")
+    if (referenceId && referenceId.trim()) {
+      parsed.searchParams.set("ss_ref", referenceId.trim())
+    }
+    const finalUrl = parsed.toString()
+    return finalUrl.length <= 2048 ? finalUrl : null
+  } catch {
+    return null
+  }
 }

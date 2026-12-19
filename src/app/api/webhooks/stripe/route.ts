@@ -8,6 +8,10 @@ import {
   markInstitutionalProIdentityVerified,
 } from '@/lib/institutional-blocks'
 import {
+  evaluateStripeSessionLegalNameMatch,
+  mergeLegalNameMatchIntoStructuredSkills,
+} from '@/lib/legal-name-match'
+import {
   INITIAL_INCLUDED_ROLE_PASS_BY_TIER,
   PROTECTED_ROLE_PASSES,
   ProtectedRolePassId,
@@ -704,12 +708,14 @@ export async function POST(req: Request) {
     if (userId) {
       const { data: existingProfile } = await supabaseAdmin
         .from('profiles')
-        .select('role, structured_skills')
+        .select('role, full_name, structured_skills')
         .eq('id', userId)
         .maybeSingle()
       const isEmployerRole = existingProfile?.role === 'employer'
       const sponsoredByOrgId = String(session.metadata?.sponsoredByOrgId || '').trim()
       const sponsoredJobId = String(session.metadata?.sponsoredJobId || '').trim()
+      let nextStructuredSkills: any[] | null = null
+
       if (!isEmployerRole && sponsoredByOrgId) {
         if (sponsoredJobId) {
           await consumeJobSponsoredVerification(supabaseAdmin, sponsoredJobId)
@@ -726,23 +732,44 @@ export async function POST(req: Request) {
           verifiedExplorerPaid: true,
           sponsoredByOrgId,
         }
-        await supabaseAdmin
-          .from('profiles')
-          .update({ structured_skills: [...filtered, sponsoredMeta] })
-          .eq('id', userId)
+        nextStructuredSkills = [...filtered, sponsoredMeta]
       }
-        if (isEmployerRole) {
-          const { data: memRow } = await supabaseAdmin.from('organization_members').select('organization_id').eq('user_id', userId).limit(1).maybeSingle()
-          if (memRow?.organization_id) {
-            await supabaseAdmin.from('organizations').update({ verification_status: 'verified' }).eq('id', memRow.organization_id)
-          }
+
+      if (!isEmployerRole) {
+        let submittedFullName: string | null = existingProfile?.full_name || null
+        if (!submittedFullName) {
+          try {
+            const { data: authData } = await supabaseAdmin.auth.admin.getUserById(userId)
+            submittedFullName =
+              (authData?.user?.user_metadata?.full_name as string | undefined) ||
+              (authData?.user?.user_metadata?.name as string | undefined) ||
+              null
+          } catch {}
         }
+        const nameMatch = await evaluateStripeSessionLegalNameMatch(
+          stripe,
+          session.id,
+          submittedFullName
+        )
+        nextStructuredSkills = mergeLegalNameMatchIntoStructuredSkills(
+          nextStructuredSkills ?? (existingProfile as any)?.structured_skills,
+          nameMatch.status
+        )
+      }
+
+      if (isEmployerRole) {
+        const { data: memRow } = await supabaseAdmin.from('organization_members').select('organization_id').eq('user_id', userId).limit(1).maybeSingle()
+        if (memRow?.organization_id) {
+          await supabaseAdmin.from('organizations').update({ verification_status: 'verified' }).eq('id', memRow.organization_id)
+        }
+      }
       const { error } = await supabaseAdmin
         .from('profiles')
         .update({
           identity_verified: true,
           is_verified: true,
           ...(isEmployerRole ? {} : { is_discoverable: true }),
+          ...(nextStructuredSkills ? { structured_skills: nextStructuredSkills } : {}),
         })
         .eq('id', userId)
 

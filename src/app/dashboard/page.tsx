@@ -22,7 +22,18 @@ import {
 } from '@/app/dashboard/actions'
 import VerifyButton from './VerifyButton'
 import EmployerBrandLogoUploader from '@/components/EmployerBrandLogoUploader'
+import ProfessionalDirectoryControlsCard from '@/components/ProfessionalDirectoryControlsCard'
+import {
+  extractRoleBridgeJobMeta,
+  isMirroredRoleFresh,
+  extractProfessionalBridgeMeta,
+  isProfessionalAvailabilityFresh,
+} from '@/lib/inbound-shield'
 import { getInstitutionalBlocksForUser } from '@/lib/institutional-blocks'
+import {
+  evaluateStripeSessionLegalNameMatch,
+  mergeLegalNameMatchIntoStructuredSkills,
+} from '@/lib/legal-name-match'
 
 export const dynamic = 'force-dynamic'
 
@@ -166,12 +177,34 @@ export default async function DashboardPage({
 
       if (matchedSession) {
         stripeIdentityReturnState = 'verified'
+        let nextStructuredSkills: any[] | null = null
+        if (profile?.role !== 'employer' && matchedSession.status === 'verified') {
+          const submittedFullName =
+            profile?.full_name ||
+            (user.user_metadata?.full_name as string | undefined) ||
+            (user.user_metadata?.name as string | undefined) ||
+            null
+          const nameMatch = await evaluateStripeSessionLegalNameMatch(
+            stripe,
+            matchedSession.id,
+            submittedFullName
+          )
+          nextStructuredSkills = mergeLegalNameMatchIntoStructuredSkills(
+            profile?.structured_skills,
+            nameMatch.status
+          )
+        }
         await supabase
           .from('profiles')
           .update(
             profile?.role === 'employer'
               ? { identity_verified: true, is_verified: true }
-              : { identity_verified: true, is_verified: true, is_discoverable: true }
+              : {
+                  identity_verified: true,
+                  is_verified: true,
+                  is_discoverable: true,
+                  ...(nextStructuredSkills ? { structured_skills: nextStructuredSkills } : {}),
+                }
           )
           .eq('id', user.id)
 
@@ -180,6 +213,7 @@ export default async function DashboardPage({
           identity_verified: true,
           is_verified: true,
           is_discoverable: true,
+          ...(nextStructuredSkills ? { structured_skills: nextStructuredSkills } : {}),
         }
       } else {
         stripeIdentityReturnState = 'processing'
@@ -1028,6 +1062,9 @@ export default async function DashboardPage({
           rawReqs.some((r: any) => r?.is_sandbox_benchmark)
       )
       if (isBench) return false
+      const roleBridgeMeta = extractRoleBridgeJobMeta(rawReqs)
+      if (roleBridgeMeta.mirror_to_directory === false) return false
+      if (!isMirroredRoleFresh(roleBridgeMeta, job.created_at)) return false
       const baseDateIso =
         job.renewed_at || metaItem?.renewed_at || job.created_at || new Date().toISOString()
       const expiresMs = new Date(baseDateIso).getTime() + 30 * 24 * 60 * 60 * 1000
@@ -1535,6 +1572,22 @@ export default async function DashboardPage({
           </p>
         </Link>
       </section>
+
+      {isVerified && (
+        <ProfessionalDirectoryControlsCard
+          initialDiscoverable={profile?.is_discoverable !== false}
+          initialMaskNameInSearch={
+            extractProfessionalBridgeMeta(profile?.structured_skills).mask_name_in_search
+          }
+          initialAvailabilityFresh={isProfessionalAvailabilityFresh(
+            extractProfessionalBridgeMeta(profile?.structured_skills),
+            profile?.updated_at || profile?.created_at || null
+          )}
+          initialAvailabilityConfirmedAt={
+            extractProfessionalBridgeMeta(profile?.structured_skills).availability_confirmed_at
+          }
+        />
+      )}
 
       <ReputationBadgeCase summary={candidateGamification} />
       <DashboardAnalyticsReport

@@ -65,8 +65,28 @@ import {
   recordEmployerTalentShieldBelowThresholdCheck,
   checkBridgeTrueFitStatus,
   recordBridgeTrueFitOutcome,
+  computeBridgeLedgerEntryId,
+  claimBridgeHeldReviewNotification,
+  signBridgeWaiveFloorParams,
+  extractRoleBridgeJobMeta,
+  mergeRoleBridgeJobMeta,
+  extractProfessionalBridgeMeta,
+  mergeProfessionalBridgeMeta,
+  computeExclusivityUntilIso,
+  normalizeBridgeGateMode,
+  sanitizeExternalHttpsUrl,
+  sanitizeBasicEmail,
+  isMirroredRoleFresh,
+  isProfessionalInSponsorExclusivity,
+  isProfessionalAvailabilityFresh,
+  appendBridgeRedirectParams,
   type EmployerTalentShieldMode,
+  type BridgeGateMode,
 } from '@/lib/inbound-shield'
+import {
+  getLegalNameMatchBadgeLabel,
+  type LegalNameMatchStatus,
+} from '@/lib/legal-name-match'
 import { inspectResumeAndTextForBadActorPayloads, inspectStage1TextForContactLeakOrInjection, checkActionVelocityAndSpray, raiseSecurityAlertAndFlag, recordHandshakeTelemetry } from '@/lib/security-telemetry'
 import {
   EXTRA_PROTECTED_ROLE_SLOT,
@@ -2639,13 +2659,29 @@ export async function applyBlind(formData: FormData) {
     : jobInfo?.organizations
   const candidateLiveEmail =
     user.email || profile?.contact_email || profile?.email || null
+  const candidateFullName =
+    profile?.full_name ||
+    profile?.name ||
+    (user.user_metadata?.full_name as string | undefined) ||
+    (user.user_metadata?.name as string | undefined) ||
+    null
+  const roleBridgeMeta = extractRoleBridgeJobMeta(jobInfo?.structured_requirements)
+  const proBridgeMeta = extractProfessionalBridgeMeta(profile?.structured_skills)
+  const legalNameMatchStatus: LegalNameMatchStatus =
+    proBridgeMeta.legal_name_match_status || 'unavailable'
+  const legalNameMatchLabel = getLegalNameMatchBadgeLabel(legalNameMatchStatus)
 
   match_data = {
     ...match_data,
     employer_org_name: orgObj?.name || null,
     employer_org_domain: orgObj?.domain || null,
     candidate_contact_email: candidateLiveEmail,
-    candidate_full_name: profile?.full_name || profile?.name || null,
+    candidate_full_name: candidateFullName,
+    candidate_vault_released: true,
+    direct_bridge_release: true,
+    bridge_gate_mode: roleBridgeMeta.bridge_gate_mode,
+    legal_name_match_status: legalNameMatchStatus,
+    legal_name_match_label: legalNameMatchLabel,
   }
 
   const { data: existingApp } = await supabase
@@ -2678,7 +2714,7 @@ export async function applyBlind(formData: FormData) {
         match_score: parsedMatchScore,
         employer_pitch: employerPitch || null,
         match_data: match_data,
-        is_revealed: false,
+        is_revealed: true,
       })
       .select('id')
       .single()
@@ -2707,19 +2743,32 @@ export async function applyBlind(formData: FormData) {
 
   const refId = formatReferenceId(finalApplicationId)
   const roleTitle = jobInfo?.title || 'Open Role'
+  const orgDisplayName = orgObj?.name || 'this Verified Employer'
   const employerTargetEmail =
+    roleBridgeMeta.dossier_notify_email ||
     existingApp?.match_data?.employer_contact_email ||
     (orgObj?.domain ? `hiring@${orgObj.domain}` : null)
+  const signedResumeUrl = profile?.resume_url
+    ? await resolveSignedResumeUrl(profile.resume_url)
+    : null
+  const evalSummary =
+    typeof match_data?.brief_analysis === 'string' && match_data.brief_analysis.trim()
+      ? `${parsedMatchScore}% TrueFit™ — ${match_data.brief_analysis.trim().slice(0, 280)}`
+      : `${parsedMatchScore}% TrueFit™ Alignment Verified`
+  const nameReviewLine =
+    legalNameMatchStatus === 'different_name_review'
+      ? `⚠️ Legal Name Match Notice: ${legalNameMatchLabel}`
+      : `Legal Name Verification: ${legalNameMatchLabel}`
 
   await sendPlatformNotification({
     to: candidateLiveEmail,
-    subject: `Protected Application Submitted: ${roleTitle} (${parsedMatchScore}% Match)`,
+    subject: `Verified Dossier Delivered: ${roleTitle} at ${orgDisplayName} (${parsedMatchScore}% TrueFit)`,
     referenceId: refId,
-    heading: 'Your Protected Application Has Been Submitted!',
+    heading: `Your Verified Dossier Was Delivered to ${orgDisplayName}`,
     bodyLines: [
-      `Your anonymous profile was submitted for "${roleTitle}" with a ${parsedMatchScore}% TrueFit Score™.`,
+      `Your Real-Person Verified Dossier was delivered directly to ${orgDisplayName} for "${roleTitle}" with a ${parsedMatchScore}% TrueFit Score™.`,
       `Connection Reference ID: ${refId}`,
-      `Your identity and contact details remain hidden until the employer unlocks your application. Even after The Introduction unlock, your PDF resume and raw email stay vaulted until you choose to share it.`,
+      `Track status or message ${orgDisplayName} anytime in My Applications.`,
     ],
     ctaUrl: '/dashboard/applications',
     ctaLabel: 'Track Application Status →',
@@ -2727,18 +2776,65 @@ export async function applyBlind(formData: FormData) {
 
   await sendPlatformNotification({
     to: employerTargetEmail,
-    subject: `New ${parsedMatchScore}% Match Protected Application for ${roleTitle}`,
+    subject: `Verified Dossier Application: ${candidateFullName || 'Verified Professional'} — ${roleTitle} (${parsedMatchScore}% TrueFit)`,
     referenceId: refId,
-    heading: `New Verified Professional Application (${parsedMatchScore}% TrueFit)`,
+    heading: `New Verified Professional Dossier (${parsedMatchScore}% TrueFit)`,
     bodyLines: [
-      `An Identity-Verified professional just submitted a protected application for "${roleTitle}".`,
-      `TrueFit Score™: ${parsedMatchScore}%`,
+      `Professional: ${candidateFullName || 'Verified Professional'} (${candidateLiveEmail || 'Contact on dashboard'})`,
+      nameReviewLine,
+      `Evaluation: ${evalSummary}`,
+      signedResumeUrl ? `Direct Resume Download: ${signedResumeUrl}` : 'Resume: Available on dashboard',
       `Transaction Reference ID: ${refId}`,
-      `Open your Inbound Applications pipeline to review their anonymous skill matrix and open a private chat thread.`,
     ],
     ctaUrl: '/dashboard/employer/applications',
-    ctaLabel: 'Review Application in Pipeline →',
+    ctaLabel: 'Review Verified Dossier →',
   })
+
+  // Optional non-blocking HTTPS webhook push (5s timeout, zero DOB/photos/selfies/ID numbers)
+  const safeWebhookUrl = sanitizeExternalHttpsUrl(roleBridgeMeta.dossier_webhook_url)
+  if (safeWebhookUrl) {
+    try {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 5000)
+      try {
+        await fetch(safeWebhookUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'SpecialSauce-Verified-Hiring-Bridge/1.0',
+          },
+          signal: controller.signal,
+          body: JSON.stringify({
+            event: 'hiring_bridge.verified_dossier',
+            timestamp: new Date().toISOString(),
+            reference_id: refId,
+            organization_id: jobInfo?.organization_id || null,
+            job: {
+              id: jobId,
+              title: roleTitle,
+            },
+            professional: {
+              full_name: candidateFullName,
+              email: candidateLiveEmail,
+              resume_url: signedResumeUrl,
+              identity_verified: true,
+              legal_name_match_status: legalNameMatchStatus,
+              legal_name_match_label: legalNameMatchLabel,
+            },
+            evaluation: {
+              gate_mode: roleBridgeMeta.bridge_gate_mode,
+              truefit_score: parsedMatchScore,
+              summary: evalSummary,
+            },
+          }),
+        })
+      } finally {
+        clearTimeout(timer)
+      }
+    } catch (webhookErr: any) {
+      console.warn('Internal apply dossier webhook warning:', webhookErr?.message || webhookErr)
+    }
+  }
 
   revalidatePath('/dashboard')
   revalidatePath('/dashboard/roles')
@@ -2798,7 +2894,18 @@ export async function searchJobs(
     await supabase.from('jobs').update({ is_active: false }).in('id', expiredIds)
   }
 
-  let filteredJobs = enrichedJobs.filter((j: any) => !j.is_expired)
+  let filteredJobs = enrichedJobs.filter((j: any) => {
+    if (j.is_expired) return false
+    const isDemoSample = Boolean(
+      j.is_sandbox_benchmark ||
+        j.job_meta?.is_sandbox_benchmark ||
+        String(j.title || '').includes('(Demo)')
+    )
+    if (isDemoSample) return true
+    const roleBridgeMeta = extractRoleBridgeJobMeta(j.structured_requirements)
+    if (roleBridgeMeta.mirror_to_directory === false) return false
+    return isMirroredRoleFresh(roleBridgeMeta, j.created_at)
+  })
 
   if (query && query.trim() !== '') {
     const q = query.toLowerCase().trim()
@@ -3666,10 +3773,13 @@ export async function respondToConnectionRequest(applicationId: string, decision
     .select(
       `
       id,
+      job_id,
+      match_score,
       match_data,
       jobs (
         title,
         organization_id,
+        structured_requirements,
         organizations:organization_id (name, domain)
       ),
       profiles (*)
@@ -3844,6 +3954,12 @@ export async function respondToConnectionRequest(applicationId: string, decision
     (existingApp?.profiles as any)?.name ||
     existingApp?.match_data?.candidate_full_name ||
     'Verified Professional'
+  const candidateLiveEmail =
+    user.email ||
+    candidateProfileObj?.contact_email ||
+    candidateProfileObj?.email ||
+    existingApp?.match_data?.candidate_contact_email ||
+    null
 
   const jobObj: any = Array.isArray(existingApp?.jobs)
     ? existingApp?.jobs[0]
@@ -3868,13 +3984,22 @@ export async function respondToConnectionRequest(applicationId: string, decision
     emailDomain ||
     ''
 
+  const proBridgeMeta = extractProfessionalBridgeMeta(candidateProfileObj?.structured_skills)
+  const legalNameMatchStatus: LegalNameMatchStatus =
+    proBridgeMeta.legal_name_match_status || 'unavailable'
+  const legalNameMatchLabel = getLegalNameMatchBadgeLabel(legalNameMatchStatus)
+  const roleBridgeMeta = extractRoleBridgeJobMeta(jobObj?.structured_requirements)
+
   const updatedMatchData = {
     ...(existingApp?.match_data || {}),
     employer_org_name: resolvedOrgName,
     employer_org_domain: resolvedOrgDomain,
-    candidate_contact_email:
-      user.email || existingApp?.match_data?.candidate_contact_email || null,
+    candidate_contact_email: candidateLiveEmail,
     candidate_full_name: candidateName,
+    candidate_vault_released: true,
+    direct_bridge_release: true,
+    legal_name_match_status: legalNameMatchStatus,
+    legal_name_match_label: legalNameMatchLabel,
     reference_id: referenceId,
     unlocked_at: new Date().toISOString(),
   }
@@ -3911,34 +4036,86 @@ export async function respondToConnectionRequest(applicationId: string, decision
   }
 
   const employerEmail =
+    roleBridgeMeta.dossier_notify_email ||
     updatedMatchData.employer_contact_email ||
     (resolvedOrgDomain ? `hiring@${resolvedOrgDomain}` : null)
-
-  const maskedCandidateName = maskCandidateFirstInitial(candidateName)
+  const signedResumeUrl = candidateProfileObj?.resume_url
+    ? await resolveSignedResumeUrl(candidateProfileObj.resume_url)
+    : null
+  const nameReviewLine =
+    legalNameMatchStatus === 'different_name_review'
+      ? `⚠️ Legal Name Match Notice: ${legalNameMatchLabel}`
+      : `Legal Name Verification: ${legalNameMatchLabel}`
 
   await sendPlatformNotification({
     to: employerEmail,
-    subject: `${maskedCandidateName} Accepted Your Professional Invitation for ${jobObj?.title || 'Open Role'}!`,
+    subject: `Verified Dossier Unlocked: ${candidateName} Accepted Your Invitation for ${jobObj?.title || 'Open Role'}`,
     referenceId,
-    heading: 'Invitation Accepted — Private Chat Open!',
+    heading: `Invitation Accepted — Verified Dossier Delivered`,
     bodyLines: [
-      `${maskedCandidateName} accepted your connection request for "${jobObj?.title || 'Open Role'}".`,
+      `${candidateName} (${candidateLiveEmail || 'Contact on dashboard'}) accepted your outreach invitation for "${jobObj?.title || 'Open Role'}".`,
+      nameReviewLine,
+      signedResumeUrl ? `Direct Resume Download: ${signedResumeUrl}` : 'Resume: Available on dashboard',
       `Connection Reference ID: ${referenceId}`,
-      `Open your Sent Invitations tracker to message ${maskedCandidateName} in your encrypted thread. Once you introduce your team, the professional can release their Conversation Resume & Contact Vault.`,
     ],
     ctaUrl: '/dashboard/employer/invitations',
-    ctaLabel: 'Open Encrypted Thread →',
+    ctaLabel: 'View Verified Dossier →',
   })
+
+  const safeWebhookUrl = sanitizeExternalHttpsUrl(roleBridgeMeta.dossier_webhook_url)
+  if (safeWebhookUrl) {
+    try {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 5000)
+      try {
+        await fetch(safeWebhookUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'SpecialSauce-Verified-Hiring-Bridge/1.0',
+          },
+          signal: controller.signal,
+          body: JSON.stringify({
+            event: 'hiring_bridge.verified_dossier',
+            timestamp: new Date().toISOString(),
+            reference_id: referenceId,
+            organization_id: jobObj?.organization_id || null,
+            job: {
+              id: existingApp?.job_id || null,
+              title: jobObj?.title || 'Open Role',
+            },
+            professional: {
+              full_name: candidateName,
+              email: candidateLiveEmail,
+              resume_url: signedResumeUrl,
+              identity_verified: true,
+              legal_name_match_status: legalNameMatchStatus,
+              legal_name_match_label: legalNameMatchLabel,
+            },
+            evaluation: {
+              gate_mode: roleBridgeMeta.bridge_gate_mode,
+              truefit_score: existingApp?.match_score ?? updatedMatchData.overall_score ?? null,
+              summary: 'Ecosystem Outreach Invitation Accepted — Full Verified Dossier Released',
+            },
+          }),
+        })
+      } finally {
+        clearTimeout(timer)
+      }
+    } catch (webhookErr: any) {
+      console.warn('Outreach accept webhook warning:', webhookErr?.message || webhookErr)
+    }
+  }
 
   await sendPlatformNotification({
     to: user.email,
-    subject: `You Opened an Encrypted Thread with ${resolvedOrgName} for ${jobObj?.title || 'Open Role'}`,
+    subject: `Verified Dossier Shared with ${resolvedOrgName} for ${jobObj?.title || 'Open Role'}`,
     referenceId,
-    heading: 'Connected — Private Chat Active!',
+    heading: `Connected with ${resolvedOrgName}!`,
     bodyLines: [
       `You accepted the Professional Invitation from ${resolvedOrgName} for "${jobObj?.title || 'Open Role'}".`,
       `Connection Reference ID: ${referenceId}`,
-      `🔒 Your raw email and PDF resume remain safely vaulted until you choose to click "Release Resume & Contact Vault" inside the message thread.`,
+      `Your Verified Dossier (name, contact email, and resume) has been delivered to ${resolvedOrgName} and your message thread is open.`,
     ],
     ctaUrl: '/dashboard/invitations',
     ctaLabel: 'Open Message Thread →',
@@ -5127,6 +5304,31 @@ function buildJobRequirementsWithMeta(
     ? String(formData.get('bridge_min_years_field') || '').trim().slice(0, 80)
     : String(prevMeta.bridge_min_years_field || '').trim().slice(0, 80)
 
+  const bridge_gate_mode = formData.has('bridge_gate_mode')
+    ? normalizeBridgeGateMode(formData.get('bridge_gate_mode'))
+    : normalizeBridgeGateMode(prevMeta.bridge_gate_mode)
+
+  const post_verify_redirect_url = formData.has('post_verify_redirect_url')
+    ? sanitizeExternalHttpsUrl(formData.get('post_verify_redirect_url'))
+    : sanitizeExternalHttpsUrl(prevMeta.post_verify_redirect_url)
+
+  const dossier_notify_email = formData.has('dossier_notify_email')
+    ? sanitizeBasicEmail(formData.get('dossier_notify_email'))
+    : sanitizeBasicEmail(prevMeta.dossier_notify_email)
+
+  const dossier_webhook_url = formData.has('dossier_webhook_url')
+    ? sanitizeExternalHttpsUrl(formData.get('dossier_webhook_url'))
+    : sanitizeExternalHttpsUrl(prevMeta.dossier_webhook_url)
+
+  const mirror_to_directory = formData.has('mirror_to_directory')
+    ? String(formData.get('mirror_to_directory') || '').toLowerCase() !== 'false'
+    : prevMeta.mirror_to_directory !== false
+
+  const last_bridge_activity_at =
+    typeof prevMeta.last_bridge_activity_at === 'string' && prevMeta.last_bridge_activity_at.trim()
+      ? prevMeta.last_bridge_activity_at.trim()
+      : new Date().toISOString()
+
   const metaObject = {
     ...prevMeta,
     _ss_job_meta: true,
@@ -5145,6 +5347,12 @@ function buildJobRequirementsWithMeta(
     hiring_timeline,
     bridge_min_years,
     bridge_min_years_field,
+    bridge_gate_mode,
+    post_verify_redirect_url,
+    dossier_notify_email,
+    dossier_webhook_url,
+    mirror_to_directory,
+    last_bridge_activity_at,
   }
 
   return [...visibleReqs, metaObject]
@@ -5689,6 +5897,55 @@ export async function updateStructuredJob(formData: FormData) {
   return { success: true }
 }
 
+export async function refreshRoleDirectoryListingAction(jobId: string) {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { error: 'Unauthorized' }
+
+  const cleanJobId = String(jobId || '').trim()
+  if (!cleanJobId) return { error: 'Missing role ID.' }
+
+  const db = getAdminSupabaseClient() || supabase
+  const { data: member } = await db
+    .from('organization_members')
+    .select('organization_id')
+    .eq('user_id', user.id)
+    .limit(1)
+    .maybeSingle()
+
+  if (!member?.organization_id) return { error: 'Organization profile required.' }
+
+  const { data: jobRow } = await db
+    .from('jobs')
+    .select('id, structured_requirements')
+    .eq('id', cleanJobId)
+    .eq('organization_id', member.organization_id)
+    .maybeSingle()
+
+  if (!jobRow) return { error: 'Protected Role not found.' }
+
+  const nowIso = new Date().toISOString()
+  const nextReqs = mergeRoleBridgeJobMeta(jobRow.structured_requirements, {
+    last_bridge_activity_at: nowIso,
+  })
+
+  const { error } = await db
+    .from('jobs')
+    .update({ structured_requirements: nextReqs })
+    .eq('id', cleanJobId)
+    .eq('organization_id', member.organization_id)
+
+  if (error) return { error: error.message || 'Unable to refresh directory listing.' }
+
+  revalidatePath('/dashboard/employer/roles')
+  revalidatePath('/dashboard/employer/jobs')
+  revalidatePath('/dashboard/roles')
+  revalidatePath('/dashboard/jobs')
+  return { success: true, refreshedAt: nowIso }
+}
+
 // ------------------------------------------------------------------
 // EMPLOYER: PROFESSIONAL SEARCH & CONNECTIONS
 // ------------------------------------------------------------------
@@ -5765,7 +6022,7 @@ export async function searchCandidates(
   let dbQuery = supabase
     .from('profiles')
     .select(
-      'id, created_at, experience_years, skills, structured_skills, bio, min_salary_expectation, preferred_work_model, location, identity_verified, is_verified'
+      'id, created_at, full_name, experience_years, skills, structured_skills, bio, min_salary_expectation, preferred_work_model, location, identity_verified, is_verified'
     )
     .eq('role', 'candidate')
     .eq('is_discoverable', true)
@@ -5812,9 +6069,19 @@ export async function searchCandidates(
   }
 
   const allMappedCandidates = (data || [])
+    .filter((candidate) => {
+      const proBridgeMeta = extractProfessionalBridgeMeta(candidate.structured_skills)
+      return !isProfessionalInSponsorExclusivity(proBridgeMeta, member.organization_id)
+    })
     .map((candidate) => {
       const prefMeta: any = extractCandidatePrefMeta(candidate.structured_skills)
       const rawMeta: any = extractCandidateMeta(candidate.structured_skills)
+      const proBridgeMeta = extractProfessionalBridgeMeta(candidate.structured_skills)
+      const isMaskedInSearch = Boolean(proBridgeMeta.mask_name_in_search === true)
+      const isAvailabilityFresh = isProfessionalAvailabilityFresh(
+        proBridgeMeta,
+        candidate.created_at
+      )
       const isSandboxBenchmark = Boolean(
         prefMeta?.is_sandbox_benchmark ||
         rawMeta?.is_sandbox_benchmark ||
@@ -5837,7 +6104,20 @@ export async function searchCandidates(
           : 'explorer'
       const canonicalCerts = parseAndNormalizeCertifications(prefMeta?.certifications || '')
       return {
-        ...candidate,
+        id: candidate.id,
+        created_at: candidate.created_at,
+        experience_years: candidate.experience_years,
+        skills: candidate.skills,
+        bio: candidate.bio,
+        min_salary_expectation: candidate.min_salary_expectation,
+        preferred_work_model: candidate.preferred_work_model,
+        location: candidate.location,
+        identity_verified: candidate.identity_verified,
+        is_verified: candidate.is_verified,
+        full_name: isMaskedInSearch ? null : (candidate.full_name || null),
+        mask_name_in_search: isMaskedInSearch,
+        is_availability_fresh: isAvailabilityFresh,
+        legal_name_match_status: proBridgeMeta.legal_name_match_status || null,
         subscription_tier: resolvedSubTier,
         is_sandbox_benchmark: isSandboxBenchmark,
         existing_role_connections: roleConnectionsByCandidate[String(candidate.id)] || {},
@@ -5868,6 +6148,9 @@ export async function searchCandidates(
     const verA = Boolean(a.identity_verified === true || String(a.identity_verified) === 'true' || (a as any).is_verified === true) ? 1 : 0
     const verB = Boolean(b.identity_verified === true || String(b.identity_verified) === 'true' || (b as any).is_verified === true) ? 1 : 0
     if (verB !== verA) return verB - verA
+    const freshA = a.is_availability_fresh ? 1 : 0
+    const freshB = b.is_availability_fresh ? 1 : 0
+    if (freshB !== freshA) return freshB - freshA
     const tierDiff = tierPriority((b as any).subscription_tier) - tierPriority((a as any).subscription_tier)
     if (tierDiff !== 0) return tierDiff
     return (Number(b.experience_years) || 0) - (Number(a.experience_years) || 0)
@@ -6388,6 +6671,9 @@ export async function getEmployerPitches(
   const { data: rawApps, error } = await dbQuery
   if (error) return { data: [], error: error.message }
 
+  const EMPLOYER_APP_PROFILE_COLUMNS =
+    'id, created_at, role, full_name, resume_url, experience_years, skills, structured_skills, bio, min_salary_expectation, preferred_work_model, location, identity_verified, is_verified, is_discoverable'
+
   const candidateIds = Array.from(
     new Set((rawApps || []).map((a: any) => a.candidate_id).filter(Boolean))
   )
@@ -6395,7 +6681,7 @@ export async function getEmployerPitches(
   if (candidateIds.length > 0) {
     const { data: profRows } = await db
       .from('profiles')
-      .select('*')
+      .select(EMPLOYER_APP_PROFILE_COLUMNS)
       .in('id', candidateIds)
     for (const p of profRows || []) profilesById[p.id] = p
   }
@@ -6419,29 +6705,62 @@ export async function getEmployerPitches(
       const vaultReleased = Boolean(
         app.match_data?.candidate_vault_released === true
       )
+      const directBridgeReleased = Boolean(
+        app.match_data?.direct_bridge_release === true
+      )
+      const fullIdentityReleased = Boolean(
+        (isUnlocked && vaultReleased) || directBridgeReleased
+      )
       const rawProfile = app.profiles || {}
       const resolvedFullName =
         rawProfile.full_name ||
-        rawProfile.name ||
         app.match_data?.candidate_full_name ||
         null
 
-      const stageAwareName = isUnlocked
-        ? vaultReleased
-          ? resolvedFullName
-          : maskCandidateFirstInitial(resolvedFullName)
+      const stageAwareName = fullIdentityReleased
+        ? resolvedFullName
+        : isUnlocked
+        ? maskCandidateFirstInitial(resolvedFullName)
         : null
 
       const signedResumeUrl =
-        isUnlocked && vaultReleased && rawProfile.resume_url
+        fullIdentityReleased && rawProfile.resume_url
           ? await resolveSignedResumeUrl(rawProfile.resume_url)
           : null
 
       const prefMeta = extractCandidatePrefMeta(rawProfile.structured_skills)
 
+      const safeMatchData =
+        app.match_data && typeof app.match_data === 'object'
+          ? fullIdentityReleased
+            ? app.match_data
+            : {
+                ...app.match_data,
+                email: null,
+                contact_email: null,
+                phone: null,
+                resume_url: null,
+                candidate_resume_url: null,
+                candidate_full_name: null,
+                candidate_contact_email: null,
+                candidate_email: null,
+              }
+          : app.match_data ?? null
+
       const safeProfile = app.profiles
         ? {
-            ...rawProfile,
+            id: rawProfile.id,
+            created_at: rawProfile.created_at ?? null,
+            role: rawProfile.role ?? null,
+            experience_years: rawProfile.experience_years ?? null,
+            skills: rawProfile.skills ?? null,
+            bio: rawProfile.bio ?? null,
+            min_salary_expectation: rawProfile.min_salary_expectation ?? null,
+            preferred_work_model: rawProfile.preferred_work_model ?? null,
+            location: rawProfile.location ?? null,
+            identity_verified: Boolean(rawProfile.identity_verified),
+            is_verified: Boolean(rawProfile.is_verified),
+            is_discoverable: Boolean(rawProfile.is_discoverable),
             industry_vertical: prefMeta?.industry_vertical || '',
             education_level: prefMeta?.education_level || '',
             certifications: prefMeta?.certifications || '',
@@ -6449,17 +6768,21 @@ export async function getEmployerPitches(
             structured_skills: filterVisibleSkills(rawProfile.structured_skills),
             full_name: stageAwareName,
             resume_url: signedResumeUrl,
+            email: fullIdentityReleased ? (rawProfile.email ?? null) : null,
+            contact_email: fullIdentityReleased ? (rawProfile.contact_email ?? null) : null,
+            phone: null,
           }
         : null
 
       return {
         ...app,
+        match_data: safeMatchData,
         jobs: app.jobs ? enrichJobRecord(app.jobs) : null,
         normalized_status: normalizedStatus,
         reference_id: formatReferenceId(app.id),
         unlocked_candidate_name: stageAwareName,
         unlocked_candidate_email:
-          isUnlocked && vaultReleased
+          fullIdentityReleased
             ? app.match_data?.candidate_contact_email ||
               rawProfile.contact_email ||
               rawProfile.email ||
@@ -6592,6 +6915,9 @@ export async function getEmployerInboundApplications(
       (a: any) => a.initiated_by !== "employer"
     )
 
+    const EMPLOYER_INBOUND_PROFILE_COLUMNS =
+      'id, created_at, role, full_name, resume_url, experience_years, skills, structured_skills, bio, min_salary_expectation, preferred_work_model, location, identity_verified, is_verified, is_discoverable'
+
     const candidateIds = Array.from(
       new Set(filteredRaw.map((a: any) => a.candidate_id).filter(Boolean))
     )
@@ -6599,7 +6925,7 @@ export async function getEmployerInboundApplications(
     if (candidateIds.length > 0) {
       const { data: profRows } = await db
         .from("profiles")
-        .select("*")
+        .select(EMPLOYER_INBOUND_PROFILE_COLUMNS)
         .in("id", candidateIds)
       for (const p of profRows || []) profilesById[p.id] = p
     }
@@ -6641,34 +6967,57 @@ export async function getEmployerInboundApplications(
       const vaultReleased = Boolean(
         app.match_data?.candidate_vault_released === true
       )
+      const directBridgeReleased = Boolean(
+        app.match_data?.direct_bridge_release === true
+      )
+      const fullIdentityReleased = Boolean(
+        (isUnlocked && vaultReleased) || directBridgeReleased
+      )
       const rawProfile = app.profiles || {}
       const resolvedFullName =
         rawProfile.full_name ||
-        rawProfile.name ||
         app.match_data?.candidate_full_name ||
         null
 
-      const stageAwareName = isUnlocked
-        ? vaultReleased
-          ? resolvedFullName
-          : maskCandidateFirstInitial(resolvedFullName)
+      const stageAwareName = fullIdentityReleased
+        ? resolvedFullName
+        : isUnlocked
+        ? maskCandidateFirstInitial(resolvedFullName)
         : null
 
       const signedResumeUrl =
-        isUnlocked && vaultReleased && rawProfile.resume_url
+        fullIdentityReleased && rawProfile.resume_url
           ? await resolveSignedResumeUrl(rawProfile.resume_url)
           : null
 
       const prefMeta = extractCandidatePrefMeta(rawProfile.structured_skills)
 
+      const safeMatchData =
+        app.match_data && typeof app.match_data === 'object'
+          ? fullIdentityReleased
+            ? app.match_data
+            : {
+                ...app.match_data,
+                email: null,
+                contact_email: null,
+                phone: null,
+                resume_url: null,
+                candidate_resume_url: null,
+                candidate_full_name: null,
+                candidate_contact_email: null,
+                candidate_email: null,
+              }
+          : app.match_data ?? null
+
       return {
         ...app,
+        match_data: safeMatchData,
         jobs: app.jobs ? enrichJobRecord(app.jobs) : null,
         normalized_status: normalizedStatus,
         reference_id: formatReferenceId(app.id),
         unlocked_candidate_name: stageAwareName,
         unlocked_candidate_email:
-          isUnlocked && vaultReleased
+          fullIdentityReleased
             ? app.match_data?.candidate_contact_email ||
               rawProfile.contact_email ||
               rawProfile.email ||
@@ -6679,7 +7028,18 @@ export async function getEmployerInboundApplications(
           : null,
         profiles: app.profiles
           ? {
-              ...rawProfile,
+              id: rawProfile.id,
+              created_at: rawProfile.created_at ?? null,
+              role: rawProfile.role ?? null,
+              experience_years: rawProfile.experience_years ?? null,
+              skills: rawProfile.skills ?? null,
+              bio: rawProfile.bio ?? null,
+              min_salary_expectation: rawProfile.min_salary_expectation ?? null,
+              preferred_work_model: rawProfile.preferred_work_model ?? null,
+              location: rawProfile.location ?? null,
+              identity_verified: Boolean(rawProfile.identity_verified),
+              is_verified: Boolean(rawProfile.is_verified),
+              is_discoverable: Boolean(rawProfile.is_discoverable),
               industry_vertical: prefMeta?.industry_vertical || '',
               education_level: prefMeta?.education_level || '',
               availability_window: prefMeta?.availability_window || 'Standard (2 Weeks Notice)',
@@ -6690,6 +7050,9 @@ export async function getEmployerInboundApplications(
               ),
               full_name: stageAwareName,
               resume_url: signedResumeUrl,
+              email: fullIdentityReleased ? (rawProfile.email ?? null) : null,
+              contact_email: fullIdentityReleased ? (rawProfile.contact_email ?? null) : null,
+              phone: null,
             }
           : null,
       }
@@ -6809,6 +7172,7 @@ export async function updateInboundApplicationDecision(applicationId: string, de
     .select(
       `
       id,
+      candidate_id,
       match_data,
       jobs (
         title,
@@ -6881,6 +7245,14 @@ export async function updateInboundApplicationDecision(applicationId: string, de
         })
         .eq('id', applicationId)
       error = retry.error
+    }
+
+    // Early Exclusivity Release: allow runners-up to enter broader directory immediately
+    if (!error && existingApp?.candidate_id && jobObj?.organization_id) {
+      await releaseSponsorExclusivityForCandidates({
+        organizationId: String(jobObj.organization_id),
+        candidateIds: [String(existingApp.candidate_id)],
+      })
     }
 
     if (error) return { error: error.message }
@@ -9881,7 +10253,7 @@ export async function getTalentShieldProfessionalContextAction(rawToken: string,
   const db = getAdminSupabaseClient() || supabase
   const { data: profile } = await db
     .from('profiles')
-    .select('role, identity_verified, is_verified, structured_skills, experience_years, min_salary_expectation, preferred_work_model, bio, contact_email, email')
+    .select('role, identity_verified, is_verified, is_discoverable, structured_skills, experience_years, min_salary_expectation, preferred_work_model, bio')
     .eq('id', user.id)
     .maybeSingle()
 
@@ -9906,6 +10278,11 @@ export async function getTalentShieldProfessionalContextAction(rawToken: string,
     ? filterVisibleSkills(profile.structured_skills)
     : []
   const hasStructuredSkills = visibleProfileSkills.length > 0
+  const proBridgeMeta = extractProfessionalBridgeMeta(profile?.structured_skills)
+  const directoryPreferences = {
+    isDiscoverable: profile?.is_discoverable !== false,
+    maskNameInSearch: Boolean(proBridgeMeta.mask_name_in_search),
+  }
 
   const resolved = await resolveActiveEmployerTalentShieldTarget(rawToken)
   if (!resolved.active || !resolved.organizationId || !resolved.jobId) {
@@ -9923,14 +10300,53 @@ export async function getTalentShieldProfessionalContextAction(rawToken: string,
     forceFresh: true,
   })
 
-  if (trueFitStatus.locked || resolved.lockedBelowThreshold || pub.lockedBelowThreshold) {
+  const [{ data: sponsorOrg }, { data: gateRawJob }] = await Promise.all([
+    db
+      .from('organizations')
+      .select('id, name, domain, verification_status, subscription_tier, subscription_status, description, sponsored_verifications_monthly_allowance, sponsored_verifications_monthly_remaining, sponsored_verifications_rollover_balance')
+      .eq('id', resolved.organizationId)
+      .maybeSingle(),
+    db
+      .from('jobs')
+      .select('id, is_active, title, created_at, description, salary_min, salary_max, work_model, structured_requirements')
+      .eq('id', resolved.jobId)
+      .eq('organization_id', resolved.organizationId)
+      .maybeSingle(),
+  ])
+
+  const roleBridgeMeta = extractRoleBridgeJobMeta(gateRawJob?.structured_requirements)
+  const bridgeGateMode: BridgeGateMode = roleBridgeMeta.bridge_gate_mode
+  const organizationName = String(sponsorOrg?.name || 'the sponsoring Employer')
+  const hasPostVerifyRedirect = Boolean(roleBridgeMeta.post_verify_redirect_url)
+  const postVerifyRedirectHost = (() => {
+    if (!roleBridgeMeta.post_verify_redirect_url) return null
+    try {
+      return new URL(roleBridgeMeta.post_verify_redirect_url).hostname
+    } catch {
+      return null
+    }
+  })()
+
+  const isTokenLocked = Boolean(
+    (resolved.lockedBelowThreshold || pub.lockedBelowThreshold) && !trueFitStatus.waived
+  )
+  const isHeldForReview =
+    bridgeGateMode === 'credit_shield' && (trueFitStatus.locked || isTokenLocked)
+
+  if (isHeldForReview) {
     return {
       active: true,
       mode: resolvedMode,
+      bridgeGateMode,
+      organizationName,
+      hasPostVerifyRedirect,
+      postVerifyRedirectHost,
+      directoryPreferences,
       authenticated: true,
       viewerRole: 'professional',
       isIdVerified,
       lockedBelowThreshold: true,
+      heldForReview: true,
       hasStructuredSkills,
       canApplyOutbound: candidateTier.canApply,
       tierLabel: candidateTier.tier,
@@ -9958,17 +10374,6 @@ export async function getTalentShieldProfessionalContextAction(rawToken: string,
     } | undefined = undefined
 
     try {
-      const { data: sponsorOrg } = await db
-        .from('organizations')
-        .select('subscription_tier, subscription_status, description, sponsored_verifications_monthly_allowance, sponsored_verifications_monthly_remaining, sponsored_verifications_rollover_balance')
-        .eq('id', resolved.organizationId)
-        .maybeSingle()
-      const { data: gateRawJob } = await db
-        .from('jobs')
-        .select('id, is_active, title, created_at, description, salary_min, salary_max, work_model, structured_requirements')
-        .eq('id', resolved.jobId)
-        .eq('organization_id', resolved.organizationId)
-        .maybeSingle()
       if (gateRawJob) {
         const gateJob = enrichJobRecord(gateRawJob)
         const isFoundingLaunchRole =
@@ -10052,13 +10457,20 @@ export async function getTalentShieldProfessionalContextAction(rawToken: string,
     return {
       active: true,
       mode: resolvedMode,
+      bridgeGateMode,
+      organizationName,
+      hasPostVerifyRedirect,
+      postVerifyRedirectHost,
+      directoryPreferences,
       authenticated: true,
       viewerRole: 'professional',
       isIdVerified: false,
       lockedBelowThreshold: false,
+      heldForReview: false,
       employerSponsoredAvailable,
       sponsorshipGate,
       preStripeTrueFitPassed: trueFitStatus.passed,
+      preStripeTrueFitWaived: Boolean(trueFitStatus.waived),
       preStripeMatchScore: trueFitStatus.passed ? trueFitStatus.passedMatchScore : null,
       initialStructuredSkills,
       initialExperienceYears:
@@ -10073,12 +10485,7 @@ export async function getTalentShieldProfessionalContextAction(rawToken: string,
     }
   }
 
-  const { data: orgObj } = await db
-    .from('organizations')
-    .select('*')
-    .eq('id', resolved.organizationId)
-    .maybeSingle()
-
+  const orgObj = sponsorOrg
   const entityTrust = parseOrgEntityTrustMeta(orgObj?.description)
   const empTierInfo = await resolveEmployerTierInfo(orgObj)
   if (
@@ -10089,28 +10496,52 @@ export async function getTalentShieldProfessionalContextAction(rawToken: string,
     return { active: false }
   }
 
-  const { data: rawJob } = await db
-    .from('jobs')
-    .select('id, title, created_at, is_active, description, salary_min, salary_max, work_model, structured_requirements')
-    .eq('id', resolved.jobId)
-    .eq('organization_id', resolved.organizationId)
-    .maybeSingle()
-
+  const rawJob = gateRawJob
   if (!rawJob) return { active: false }
   const job = enrichJobRecord(rawJob)
   if (job.is_expired || !rawJob.is_active || job.job_meta?.practice_draft === true) {
     return { active: false }
   }
 
+  const { data: existingApp } = await db
+    .from('applications')
+    .select('id, match_score')
+    .eq('job_id', resolved.jobId)
+    .eq('candidate_id', user.id)
+    .maybeSingle()
+
+  const existingRefId = existingApp?.id ? formatReferenceId(existingApp.id) : null
+  const existingRedirectUrl = existingRefId
+    ? appendBridgeRedirectParams(roleBridgeMeta.post_verify_redirect_url, existingRefId)
+    : null
+
   return {
     active: true,
     mode: resolvedMode,
+    bridgeGateMode,
+    organizationName,
+    hasPostVerifyRedirect,
+    postVerifyRedirectHost,
+    directoryPreferences,
     authenticated: true,
     viewerRole: 'professional',
     isIdVerified: true,
+    alreadyRedeemed: Boolean(existingApp?.id),
+    existingReferenceId: existingRefId,
+    existingMatchScore:
+      typeof existingApp?.match_score === 'number' ? existingApp.match_score : null,
+    existingPostVerifyRedirectUrl: existingRedirectUrl,
+    existingDestinationUrl:
+      resolvedMode === 'outbound_sourcing'
+        ? '/dashboard/invitations'
+        : '/dashboard/applications',
     lockedBelowThreshold: false,
+    heldForReview: false,
+    preStripeTrueFitPassed: trueFitStatus.passed,
+    preStripeTrueFitWaived: Boolean(trueFitStatus.waived),
+    preStripeMatchScore: trueFitStatus.passed ? trueFitStatus.passedMatchScore : null,
     hasStructuredSkills,
-    canApplyOutbound: candidateTier.canApply || trueFitStatus.passed,
+    canApplyOutbound: true,
     tierLabel: candidateTier.tier,
     protectedRolePreview: {
       title: String(job.title || 'Protected Role'),
@@ -10321,7 +10752,22 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
     .trim()
     .toLowerCase()
 
-  // Hard-lock check BEFORE any resume parsing or scoring
+  const [{ data: orgObj }, { data: rawJob }] = await Promise.all([
+    db.from('organizations').select('*').eq('id', target.organizationId).maybeSingle(),
+    db
+      .from('jobs')
+      .select('id, title, created_at, is_active, description, salary_min, salary_max, work_model, structured_requirements')
+      .eq('id', target.jobId)
+      .eq('organization_id', target.organizationId)
+      .maybeSingle(),
+  ])
+  if (!rawJob) return { error: 'This Protected Role is no longer available.' }
+
+  const roleBridgeMeta = extractRoleBridgeJobMeta(rawJob.structured_requirements)
+  const bridgeGateMode = roleBridgeMeta.bridge_gate_mode
+  const orgName = String(orgObj?.name || 'the hiring team')
+
+  // Hard-lock check BEFORE any resume parsing or scoring (Mode 1 credit_shield only unless waived)
   const existingStatus = await checkBridgeTrueFitStatus({
     rawToken,
     jobId: target.jobId,
@@ -10330,22 +10776,38 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
     userEmail: actorEmail,
     forceFresh: true,
   })
-  if (existingStatus.locked || target.lockedBelowThreshold) {
+  const isTokenLocked = Boolean(target.lockedBelowThreshold && !existingStatus.waived)
+  if (bridgeGateMode === 'credit_shield' && (existingStatus.locked || isTokenLocked)) {
     return {
       belowThreshold: true,
       locked: true,
+      heldForReview: true,
+      organizationName: orgName,
+      bridgeGateMode,
       minThreshold: MIN_MATCH_THRESHOLD,
     }
   }
   if (existingStatus.passed) {
     return {
       passed: true,
+      bridgeGateMode,
       matchScore: existingStatus.passedMatchScore ?? MIN_MATCH_THRESHOLD,
       minThreshold: MIN_MATCH_THRESHOLD,
     }
   }
 
-  if (!workModelConfirmed || !payRangeConfirmed) {
+  // Mode 3 (identity_fast_pass): resume upload is optional; proceed directly if omitted
+  if (bridgeGateMode === 'identity_fast_pass' && (!file || typeof file.size !== 'number' || file.size === 0)) {
+    return {
+      passed: true,
+      fastPass: true,
+      bridgeGateMode,
+      matchScore: null,
+      minThreshold: MIN_MATCH_THRESHOLD,
+    }
+  }
+
+  if (bridgeGateMode !== 'identity_fast_pass' && (!workModelConfirmed || !payRangeConfirmed)) {
     return {
       error: 'Please confirm that you are comfortable with this role’s work model and pay range before uploading your resume.',
     }
@@ -10369,19 +10831,6 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
       error: 'Unsupported file format. Please upload a PDF, DOCX, or TXT resume file (no attempt was used).',
     }
   }
-
-  const { data: orgObj } = await db
-    .from('organizations')
-    .select('*')
-    .eq('id', target.organizationId)
-    .maybeSingle()
-  const { data: rawJob } = await db
-    .from('jobs')
-    .select('id, title, created_at, is_active, description, salary_min, salary_max, work_model, structured_requirements')
-    .eq('id', target.jobId)
-    .eq('organization_id', target.organizationId)
-    .maybeSingle()
-  if (!rawJob) return { error: 'This Protected Role is no longer available.' }
 
   const job = enrichJobRecord(rawJob)
   const isFoundingLaunchSponsor =
@@ -10880,7 +11329,54 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
   const meetsExplicitMinYears =
     explicitMinYears === 0 || roundedExperienceYears >= explicitMinYears
 
+  if (bridgeGateMode === 'identity_fast_pass') {
+    await recordBridgeTrueFitOutcome({
+      rawToken,
+      jobId: target.jobId,
+      organizationId: target.organizationId,
+      mode: target.mode,
+      userId: user.id,
+      userEmail: actorEmail,
+      outcome: 'passed',
+      matchScore: matchScore ?? 0,
+      advisoryPass: true,
+    })
+    return {
+      passed: true,
+      fastPass: true,
+      bridgeGateMode,
+      matchScore: matchScore ?? 0,
+      minThreshold: MIN_MATCH_THRESHOLD,
+      extractedSkillsCount: visibleSkillsForBio.length,
+      vaultSaved: Boolean(resumeStorageRef),
+    }
+  }
+
+  if (bridgeGateMode === 'advisory_score_verify') {
+    await recordBridgeTrueFitOutcome({
+      rawToken,
+      jobId: target.jobId,
+      organizationId: target.organizationId,
+      mode: target.mode,
+      userId: user.id,
+      userEmail: actorEmail,
+      outcome: 'passed',
+      matchScore: matchScore ?? 0,
+      advisoryPass: true,
+    })
+    return {
+      passed: true,
+      advisory: true,
+      bridgeGateMode,
+      matchScore: matchScore ?? 0,
+      minThreshold: MIN_MATCH_THRESHOLD,
+      extractedSkillsCount: visibleSkillsForBio.length,
+      vaultSaved: Boolean(resumeStorageRef),
+    }
+  }
+
   if (matchScore === null || matchScore < MIN_MATCH_THRESHOLD || !meetsExplicitMinYears) {
+    const cleanScore = matchScore ?? 0
     await recordBridgeTrueFitOutcome({
       rawToken,
       jobId: target.jobId,
@@ -10889,11 +11385,69 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
       userId: user.id,
       userEmail: actorEmail,
       outcome: 'locked_below_threshold',
-      matchScore: matchScore ?? 0,
+      matchScore: cleanScore,
     })
+
+    // Idempotent Held-for-Manual-Review email with signed 1-click floor waiver link
+    const ledgerEntryId = computeBridgeLedgerEntryId({
+      jobId: target.jobId,
+      userId: user.id,
+      rawToken,
+    })
+    const shouldSendHeldEmail = await claimBridgeHeldReviewNotification(ledgerEntryId)
+    if (shouldSendHeldEmail) {
+      let employerContactEmail: string | null = orgObj?.domain ? `hiring@${orgObj.domain}` : null
+      if (target.createdByUserId) {
+        try {
+          const { data: empAuth } = await db.auth.admin.getUserById(target.createdByUserId)
+          if (empAuth?.user?.email) employerContactEmail = empAuth.user.email
+        } catch {}
+      }
+      const reviewRecipient = roleBridgeMeta.dossier_notify_email || employerContactEmail
+      if (reviewRecipient) {
+        const signed = signBridgeWaiveFloorParams({
+          jobId: target.jobId,
+          organizationId: target.organizationId,
+          ledgerEntryId,
+          bridgeToken: rawToken,
+          userId: user.id,
+        })
+        const waiverPath = `/api/hiring-bridge/waive-floor?${signed.queryString}`
+        const applicantName =
+          (typeof extractedData?.full_name === 'string' && extractedData.full_name.trim()) ||
+          memberProfile?.full_name ||
+          'Verified Hiring Bridge Applicant'
+        const gapSummary =
+          typeof matchResult?.summary === 'string' && matchResult.summary.trim()
+            ? matchResult.summary.trim().slice(0, 320)
+            : !meetsExplicitMinYears
+              ? `Profile showed ${roundedExperienceYears} yrs experience vs. ${explicitMinYears}+ yrs configured for this role.`
+              : `TrueFit™ scored ${cleanScore}% against the ${MIN_MATCH_THRESHOLD}% Credit Shield threshold.`
+
+        await sendPlatformNotification({
+          to: reviewRecipient,
+          subject: `Held for Manual Review — 1-Click Floor Waiver: ${job.title} (${cleanScore}% TrueFit)`,
+          referenceId: ledgerEntryId.toUpperCase(),
+          heading: `Held for Manual Review (${cleanScore}% TrueFit™)`,
+          bodyLines: [
+            `A Professional uploaded their resume through your Verified Hiring Bridge link for "${job.title}" and scored ${cleanScore}% TrueFit™ (held prior to consuming a sponsored identity credit).`,
+            `Professional Name: ${applicantName}`,
+            `Direct Email: ${actorEmail || 'Provided on profile'}`,
+            `Gap Summary: ${gapSummary}`,
+            `Want to move them forward anyway? Click below to waive the 40% floor and invite them to complete $0 employer-sponsored identity verification (link valid 30 days).`,
+          ],
+          ctaUrl: waiverPath,
+          ctaLabel: 'Approve 1-Click Floor Waiver →',
+        })
+      }
+    }
+
     return {
       belowThreshold: true,
       locked: true,
+      heldForReview: true,
+      organizationName: orgName,
+      bridgeGateMode,
       minThreshold: MIN_MATCH_THRESHOLD,
     }
   }
@@ -10911,6 +11465,7 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
 
   return {
     passed: true,
+    bridgeGateMode,
     matchScore,
     minThreshold: MIN_MATCH_THRESHOLD,
     extractedSkillsCount: visibleSkillsForBio.length,
@@ -10921,6 +11476,8 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
 export async function redeemEmployerTalentShieldLinkAction(params: {
   rawToken: string
   candidateNote?: string
+  allowDirectoryDiscoverable?: boolean
+  maskNameInSearch?: boolean
 }) {
   const rawToken = String(params.rawToken || '').trim()
   const target = await resolveActiveEmployerTalentShieldTarget(rawToken)
@@ -10949,6 +11506,62 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
     .trim()
     .toLowerCase()
 
+  const [{ data: orgObj }, { data: rawJob }] = await Promise.all([
+    db.from('organizations').select('*').eq('id', target.organizationId).maybeSingle(),
+    db
+      .from('jobs')
+      .select('id, title, created_at, is_active, description, salary_min, salary_max, work_model, structured_requirements')
+      .eq('id', target.jobId)
+      .eq('organization_id', target.organizationId)
+      .maybeSingle(),
+  ])
+
+  if (!orgObj || orgObj.verification_status !== 'verified') {
+    return { error: 'This Employer organization is not currently verified for Protected Role handshakes.' }
+  }
+  const entityTrust = parseOrgEntityTrustMeta(orgObj.description)
+  if (!entityTrust.hasValidEntityMeta) {
+    return { error: 'This Employer organization has not completed 3/3 entity verification.' }
+  }
+  if (!rawJob) return { error: 'This Protected Role is no longer available.' }
+
+  const job = enrichJobRecord(rawJob)
+  if (job.is_expired || !rawJob.is_active || job.job_meta?.practice_draft === true) {
+    return { error: 'This Protected Role is no longer active.' }
+  }
+
+  const roleBridgeMeta = extractRoleBridgeJobMeta(rawJob.structured_requirements)
+  const bridgeGateMode = roleBridgeMeta.bridge_gate_mode
+  const orgName = String(orgObj?.name || 'the sponsoring Employer')
+
+  // Idempotent redemption: if this Professional already redeemed for this role, return success + redirect cleanly
+  const { data: existingApp } = await db
+    .from('applications')
+    .select('id, initiated_by, match_score')
+    .eq('job_id', target.jobId)
+    .eq('candidate_id', user.id)
+    .maybeSingle()
+  if (existingApp?.id) {
+    const existingRefId = formatReferenceId(existingApp.id)
+    const postVerifyRedirectUrl = appendBridgeRedirectParams(
+      roleBridgeMeta.post_verify_redirect_url,
+      existingRefId
+    )
+    return {
+      success: true,
+      alreadyRedeemed: true,
+      mode: target.mode,
+      referenceId: existingRefId,
+      matchScore: existingApp.match_score ?? null,
+      organizationName: orgName,
+      postVerifyRedirectUrl,
+      destinationUrl:
+        target.mode === 'outbound_sourcing'
+          ? '/dashboard/invitations'
+          : '/dashboard/applications',
+    }
+  }
+
   const priorBridgeStatus = await checkBridgeTrueFitStatus({
     rawToken,
     jobId: target.jobId,
@@ -10957,10 +11570,13 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
     userEmail: actorEmail,
     forceFresh: true,
   })
-  if (priorBridgeStatus.locked || target.lockedBelowThreshold) {
+  const isTokenLocked = Boolean(target.lockedBelowThreshold && !priorBridgeStatus.waived)
+  if (bridgeGateMode === 'credit_shield' && (priorBridgeStatus.locked || isTokenLocked)) {
     return {
       belowThreshold: true,
       locked: true,
+      heldForReview: true,
+      organizationName: orgName,
       minThreshold: MIN_MATCH_THRESHOLD,
     }
   }
@@ -10979,24 +11595,16 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
   }
 
   const visibleSkills = filterVisibleSkills(memberProfile.structured_skills)
-  if (!Array.isArray(visibleSkills) || visibleSkills.length === 0) {
+  const hasVisibleSkills = Array.isArray(visibleSkills) && visibleSkills.length > 0
+  if (!hasVisibleSkills && bridgeGateMode !== 'identity_fast_pass') {
     return {
       error:
         'Complete your anonymous Structured Skills profile on Dashboard -> Profile first so Special Sauce can verify your 40%+ TrueFit™ alignment.',
     }
   }
 
-  if (target.mode === 'inbound_dm_gate' && !priorBridgeStatus.passed) {
-    const candidateTier = await resolveCandidateTierInfo(user.id)
-    if (!candidateTier.canApply) {
-      const isExplorer = candidateTier.tier === 'explorer' || candidateTier.tier === 'free'
-      return {
-        error: isExplorer
-          ? 'Active Outbound Plan Required: Upgrade to Professional ($12/mo — 15 Outbound Protected Applications/mo, with your $5 verification fee 100% credited toward Month 1) or Prestige ($19/mo — Unlimited) on Membership & Plan Settings to submit an Outbound Protected Application through this Hiring-Manager DM Gate.'
-          : `Monthly Outbound Protected Application Quota Reached (${CANDIDATE_TRIAL_MAX_APPS}/${CANDIDATE_TRIAL_MAX_APPS} Used): Upgrade to Prestige ($19/mo) on Membership & Plan Settings for Unlimited Outbound Protected Applications.`,
-      }
-    }
-  }
+  // Verified Hiring Bridge links allow any ID-verified Professional to submit directly
+  // using their reusable SpecialSauce Verified Shield at $0 cost (no Explorer outbound block).
 
   const memberActorRole = memberProfile?.role === 'candidate' ? memberProfile.role : ('employer' as const)
   const cleanNote = String(params.candidateNote || '').trim().slice(0, 600)
@@ -11007,29 +11615,16 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       actorRole: memberActorRole,
       text: cleanNote,
       platformArea: 'Intro/Convo Resume & Contact Vault',
-      contextLabel: 'Talent Shield Protected Application Note',
-      isStage2Unlocked: false,
+      contextLabel: 'Verified Hiring Bridge Protected Application Note',
+      isStage2Unlocked: true,
     })
     if (stage1Check.blocked) {
       return {
         error:
           stage1Check.reason ||
-          'Stage 1 Privacy Guard: Keep personal emails, phone numbers, and external links out of your Stage 1 note until mutual Stage 2 unlock.',
+          'Please remove suspicious scripts or disallowed content from your note before continuing.',
       }
     }
-  }
-
-  const { data: orgObj } = await db
-    .from('organizations')
-    .select('*')
-    .eq('id', target.organizationId)
-    .maybeSingle()
-  if (!orgObj || orgObj.verification_status !== 'verified') {
-    return { error: 'This Employer organization is not currently verified for Protected Role handshakes.' }
-  }
-  const entityTrust = parseOrgEntityTrustMeta(orgObj.description)
-  if (!entityTrust.hasValidEntityMeta) {
-    return { error: 'This Employer organization has not completed 3/3 entity verification.' }
   }
 
   if (target.createdByUserId) {
@@ -11062,63 +11657,51 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
     }
   }
 
-  const { data: rawJob } = await db
-    .from('jobs')
-    .select('id, title, created_at, is_active, description, salary_min, salary_max, work_model, structured_requirements')
-    .eq('id', target.jobId)
-    .eq('organization_id', target.organizationId)
-    .maybeSingle()
-  if (!rawJob) return { error: 'This Protected Role is no longer available.' }
+  // Compute TrueFit™ score when skills/resume exist; Mode 3 allows identity-only fast pass
+  const identityFastPassOnly = bridgeGateMode === 'identity_fast_pass' && !hasVisibleSkills
+  let matchResult: any = null
+  let matchScore: number | null = null
 
-  const job = enrichJobRecord(rawJob)
-  if (job.is_expired || !rawJob.is_active || job.job_meta?.practice_draft === true) {
-    return { error: 'This Protected Role is no longer active.' }
-  }
-
-  const { data: existingApp } = await db
-    .from('applications')
-    .select('id, initiated_by')
-    .eq('job_id', target.jobId)
-    .eq('candidate_id', user.id)
-    .maybeSingle()
-  if (existingApp?.id) {
-    return {
-      error:
-        'You already have an active Protected Role connection or application on file for this role. No duplicate entry was created.',
+  if (!identityFastPassOnly) {
+    const prefMeta: any = extractCandidatePrefMeta(memberProfile.structured_skills)
+    const scoringPayload = {
+      ...memberProfile,
+      industry_vertical: prefMeta?.industry_vertical || '',
+      education_level: prefMeta?.education_level || '',
+      certifications: prefMeta?.certifications || '',
+      languages: normalizeLanguageList(prefMeta?.languages, true),
+      structured_skills: visibleSkills,
     }
-  }
+    const { data: computedMatch, error: matchErr } =
+      target.mode === 'outbound_sourcing'
+        ? await analyzeMatchRouter(scoringPayload, job, 'employer')
+        : await analyzeMatchRouter(scoringPayload, job)
+    if (matchErr) return { error: matchErr }
+    matchResult = computedMatch
+    matchScore = computedMatch?.overall_score ?? null
 
-  const prefMeta: any = extractCandidatePrefMeta(memberProfile.structured_skills)
-  const scoringPayload = {
-    ...memberProfile,
-    industry_vertical: prefMeta?.industry_vertical || '',
-    education_level: prefMeta?.education_level || '',
-    certifications: prefMeta?.certifications || '',
-    languages: normalizeLanguageList(prefMeta?.languages, true),
-    structured_skills: visibleSkills,
-  }
-  const { data: matchResult, error: matchErr } =
-    target.mode === 'outbound_sourcing'
-      ? await analyzeMatchRouter(scoringPayload, job, 'employer')
-      : await analyzeMatchRouter(scoringPayload, job)
-  if (matchErr) return { error: matchErr }
-
-  const matchScore = matchResult?.overall_score ?? null
-  if (matchScore === null || matchScore < MIN_MATCH_THRESHOLD) {
-    await recordBridgeTrueFitOutcome({
-      rawToken,
-      jobId: target.jobId,
-      organizationId: target.organizationId,
-      mode: target.mode,
-      userId: user.id,
-      userEmail: actorEmail,
-      outcome: 'locked_below_threshold',
-      matchScore: matchScore ?? 0,
-    })
-    return {
-      belowThreshold: true,
-      locked: true,
-      minThreshold: MIN_MATCH_THRESHOLD,
+    if (
+      bridgeGateMode === 'credit_shield' &&
+      !priorBridgeStatus.waived &&
+      (matchScore === null || matchScore < MIN_MATCH_THRESHOLD)
+    ) {
+      await recordBridgeTrueFitOutcome({
+        rawToken,
+        jobId: target.jobId,
+        organizationId: target.organizationId,
+        mode: target.mode,
+        userId: user.id,
+        userEmail: actorEmail,
+        outcome: 'locked_below_threshold',
+        matchScore: matchScore ?? 0,
+      })
+      return {
+        belowThreshold: true,
+        locked: true,
+        heldForReview: true,
+        organizationName: orgName,
+        minThreshold: MIN_MATCH_THRESHOLD,
+      }
     }
   }
 
@@ -11129,9 +11712,172 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       if (empAuth?.user?.email) employerContactEmail = empAuth.user.email
     } catch {}
   }
+  const dossierRecipientEmail = roleBridgeMeta.dossier_notify_email || employerContactEmail
   const candidateLiveEmail =
     user.email || memberProfile?.contact_email || memberProfile?.email || null
-  const candidateFullName = memberProfile?.full_name || memberProfile?.name || null
+  const candidateFullName =
+    memberProfile?.full_name ||
+    memberProfile?.name ||
+    (user.user_metadata?.full_name as string | undefined) ||
+    (user.user_metadata?.name as string | undefined) ||
+    null
+
+  const proBridgeMeta = extractProfessionalBridgeMeta(memberProfile.structured_skills)
+  const legalNameMatchStatus: LegalNameMatchStatus =
+    proBridgeMeta.legal_name_match_status || 'unavailable'
+  const legalNameMatchLabel = getLegalNameMatchBadgeLabel(legalNameMatchStatus)
+  const signedResumeUrl = memberProfile?.resume_url
+    ? await resolveSignedResumeUrl(memberProfile.resume_url)
+    : null
+
+  const nowIso = new Date().toISOString()
+
+  // Helper to stamp unified 30-day cycle + directory preferences + push outbound dossier & webhook + passport email
+  const finalizeBridgeDelivery = async (args: {
+    applicationId: string
+    refId: string
+    dashboardCtaUrl: string
+    dashboardCtaLabel: string
+  }) => {
+    // 1. Stamp role _ss_job_meta.last_bridge_activity_at
+    try {
+      const updatedJobReqs = mergeRoleBridgeJobMeta(rawJob.structured_requirements, {
+        last_bridge_activity_at: nowIso,
+      })
+      await db
+        .from('jobs')
+        .update({ structured_requirements: updatedJobReqs })
+        .eq('id', target.jobId)
+    } catch (jobStampErr) {
+      console.warn('Bridge role activity stamp warning:', jobStampErr)
+    }
+
+    // 2. Stamp Professional 30-day exclusivity (if no active future window) + availability + directory preferences
+    try {
+      const existingDiscoverableMs = proBridgeMeta.discoverable_after
+        ? new Date(proBridgeMeta.discoverable_after).getTime()
+        : 0
+      const hasActiveFutureExclusivity =
+        Number.isFinite(existingDiscoverableMs) && existingDiscoverableMs > Date.now()
+      const nextStructuredSkills = mergeProfessionalBridgeMeta(
+        memberProfile.structured_skills,
+        {
+          availability_confirmed_at: nowIso,
+          mask_name_in_search: Boolean(params.maskNameInSearch === true),
+          ...(hasActiveFutureExclusivity
+            ? {}
+            : {
+                exclusivity_org_id: target.organizationId,
+                discoverable_after: computeExclusivityUntilIso(),
+              }),
+        }
+      )
+      await db
+        .from('profiles')
+        .update({
+          is_discoverable: params.allowDirectoryDiscoverable !== false,
+          structured_skills: nextStructuredSkills,
+        })
+        .eq('id', user.id)
+    } catch (profStampErr) {
+      console.warn('Bridge professional 30-day stamp warning:', profStampErr)
+    }
+
+    // 3. Outbound Verified Dossier Email to Employer
+    const evalSummary = identityFastPassOnly
+      ? 'Identity-Only Fast Pass — Screened in Employer ATS'
+      : typeof matchResult?.summary === 'string' && matchResult.summary.trim()
+        ? `${matchScore ?? 0}% TrueFit™ — ${matchResult.summary.trim().slice(0, 280)}`
+        : `${matchScore ?? 0}% TrueFit™ Alignment Verified`
+
+    const nameReviewHighlight =
+      legalNameMatchStatus === 'different_name_review'
+        ? `⚠️ Legal Name Match Notice: ${legalNameMatchLabel}`
+        : `Legal Name Verification: ${legalNameMatchLabel}`
+
+    if (dossierRecipientEmail) {
+      await sendPlatformNotification({
+        to: dossierRecipientEmail,
+        subject: `Verified Hiring Bridge Dossier: ${candidateFullName || 'Verified Professional'} — ${job.title}${
+          matchScore !== null ? ` (${matchScore}% TrueFit)` : ' (ID Verified)'
+        }`,
+        referenceId: args.refId,
+        heading: `Verified Hiring Bridge Dossier Delivered — ${job.title}`,
+        bodyLines: [
+          `Professional: ${candidateFullName || 'Verified Professional'} (${candidateLiveEmail || 'Contact on dashboard'})`,
+          nameReviewHighlight,
+          `Evaluation: ${evalSummary}`,
+          signedResumeUrl ? `Direct Resume Download: ${signedResumeUrl}` : 'Resume: Not attached (Identity-Only Fast Pass)',
+          target.privateMemo ? `Your Private Link Note: ${target.privateMemo}` : 'Direct Bridge Release: Full contact details unlocked automatically.',
+        ],
+        ctaUrl: args.dashboardCtaUrl,
+        ctaLabel: args.dashboardCtaLabel,
+      })
+    }
+
+    // 4. Optional non-blocking HTTPS Webhook Push (5s timeout, zero DOB/photos/selfies/ID numbers)
+    const safeWebhookUrl = sanitizeExternalHttpsUrl(roleBridgeMeta.dossier_webhook_url)
+    if (safeWebhookUrl) {
+      try {
+        const controller = new AbortController()
+        const timer = setTimeout(() => controller.abort(), 5000)
+        try {
+          await fetch(safeWebhookUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'User-Agent': 'SpecialSauce-Verified-Hiring-Bridge/1.0',
+            },
+            signal: controller.signal,
+            body: JSON.stringify({
+              event: 'hiring_bridge.verified_dossier',
+              timestamp: nowIso,
+              reference_id: args.refId,
+              organization_id: target.organizationId,
+              job: {
+                id: target.jobId,
+                title: job.title || 'Protected Role',
+              },
+              professional: {
+                full_name: candidateFullName,
+                email: candidateLiveEmail,
+                resume_url: signedResumeUrl,
+                identity_verified: true,
+                legal_name_match_status: legalNameMatchStatus,
+                legal_name_match_label: legalNameMatchLabel,
+              },
+              evaluation: {
+                gate_mode: bridgeGateMode,
+                truefit_score: matchScore,
+                summary: evalSummary,
+              },
+            }),
+          })
+        } finally {
+          clearTimeout(timer)
+        }
+      } catch (webhookErr: any) {
+        console.warn('Bridge dossier webhook warning:', webhookErr?.message || webhookErr)
+      }
+    }
+
+    // 5. Reusable Passport Confirmation Email to Professional
+    if (candidateLiveEmail) {
+      await sendPlatformNotification({
+        to: candidateLiveEmail,
+        subject: `SpecialSauce Verified Shield: Your Verified Dossier was delivered to ${orgName}`,
+        referenceId: args.refId,
+        heading: `Verified Dossier Delivered to ${orgName}`,
+        bodyLines: [
+          `Your Real-Person Verified Dossier for "${job.title}" has been delivered directly to ${orgName}.`,
+          `Your reusable SpecialSauce Verified Shield is now active — use it for $0 1-click fast-pass verification on future roles.`,
+          `Visit your Dashboard anytime to manage your profile, adjust directory visibility, or explore other verified roles at ${orgName} and across The World's First Secured Workforce Ecosystem™.`,
+        ],
+        ctaUrl: '/dashboard',
+        ctaLabel: 'Open My Verified Dashboard →',
+      })
+    }
+  }
 
   if (target.mode === 'outbound_sourcing') {
     const preCheckRollover = Math.min(credits, parseRolloverCreditsTag(orgObj?.description))
@@ -11152,6 +11898,12 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       via_talent_shield: true,
       talent_shield_mode: 'outbound_sourcing',
       talent_shield_link_id: target.linkId || null,
+      direct_bridge_release: true,
+      candidate_vault_released: true,
+      bridge_gate_mode: bridgeGateMode,
+      legal_name_match_status: legalNameMatchStatus,
+      legal_name_match_label: legalNameMatchLabel,
+      ...(identityFastPassOnly ? { identity_fast_pass_only: true } : {}),
       ...(cleanPitch ? { employer_pitch: cleanPitch } : {}),
     }
 
@@ -11160,9 +11912,9 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       .insert({
         job_id: target.jobId,
         candidate_id: user.id,
-        status: 'pending',
+        status: 'accepted',
         initiated_by: 'employer',
-        is_revealed: false,
+        is_revealed: true,
         match_score: matchScore,
         match_data: enrichedMatchData,
       })
@@ -11203,21 +11955,17 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       .eq('id', target.organizationId)
 
     const refId = formatReferenceId(insertedPitch.id)
-    if (employerContactEmail) {
-      await sendPlatformNotification({
-        to: employerContactEmail,
-        subject: `Talent Shield Invitation Redeemed: ${job.title} (${matchScore}% TrueFit)`,
-        referenceId: refId,
-        heading: `Talent Shield Invitation Delivered (${matchScore}% TrueFit)`,
-        bodyLines: [
-          `A verified Professional redeemed your one-time Talent Shield Outbound Sourcing link and cleared ${matchScore}% TrueFit™ alignment for "${job.title}".`,
-          target.privateMemo ? `Your Private Link Note: ${target.privateMemo}` : `One-Time Link Status: Redeemed & Burned`,
-          `1 Outbound Credit was applied (Accepted-Only Guarantee protected). Their identity stays private until they accept and unlock Stage 2.`,
-        ],
-        ctaUrl: '/dashboard/employer/invitations',
-        ctaLabel: 'View Sent Invitations →',
-      })
-    }
+    await finalizeBridgeDelivery({
+      applicationId: String(insertedPitch.id),
+      refId,
+      dashboardCtaUrl: '/dashboard/employer/invitations',
+      dashboardCtaLabel: 'View Verified Dossier →',
+    })
+
+    const postVerifyRedirectUrl = appendBridgeRedirectParams(
+      roleBridgeMeta.post_verify_redirect_url,
+      refId
+    )
 
     revalidatePath('/dashboard')
     revalidatePath('/dashboard/invitations')
@@ -11234,6 +11982,8 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       mode: 'outbound_sourcing' as const,
       referenceId: refId,
       matchScore,
+      organizationName: orgName,
+      postVerifyRedirectUrl,
       destinationUrl: '/dashboard/invitations',
     }
   }
@@ -11249,6 +11999,12 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
     via_talent_shield: true,
     talent_shield_mode: 'inbound_dm_gate',
     talent_shield_link_id: target.linkId || null,
+    direct_bridge_release: true,
+    candidate_vault_released: true,
+    bridge_gate_mode: bridgeGateMode,
+    legal_name_match_status: legalNameMatchStatus,
+    legal_name_match_label: legalNameMatchLabel,
+    ...(identityFastPassOnly ? { identity_fast_pass_only: true } : {}),
     ...(cleanNote ? { candidate_note: cleanNote } : {}),
   }
 
@@ -11260,7 +12016,7 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       candidate_id: user.id,
       status: 'pending',
       initiated_by: memberInitiatedRole,
-      is_revealed: false,
+      is_revealed: true,
       match_score: matchScore,
       employer_pitch: cleanNote || null,
       match_data: enrichedInboundMatchData,
@@ -11282,21 +12038,17 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
   }
 
   const refId = formatReferenceId(insertedApp.id)
-  if (employerContactEmail) {
-    await sendPlatformNotification({
-      to: employerContactEmail,
-      subject: `Talent Shield Verified Applicant: ${job.title} (${matchScore}% TrueFit)`,
-      referenceId: refId,
-      heading: `Verified Inbound Application via Talent Shield (${matchScore}% TrueFit)`,
-      bodyLines: [
-        `A Real-Person ID-verified Professional redeemed your one-time Hiring-Manager DM Gate link and submitted an Outbound Protected Application for "${job.title}".`,
-        target.privateMemo ? `Your Private Link Note: ${target.privateMemo}` : `One-Time Link Status: Redeemed & Burned`,
-        `0 Employer credits were used. Review their anonymous Stage 1 TrueFit™ scorecard in Inbound Applications.`,
-      ],
-      ctaUrl: '/dashboard/employer/applications',
-      ctaLabel: 'Review Verified Application →',
-    })
-  }
+  await finalizeBridgeDelivery({
+    applicationId: String(insertedApp.id),
+    refId,
+    dashboardCtaUrl: '/dashboard/employer/applications',
+    dashboardCtaLabel: 'Review Verified Dossier →',
+  })
+
+  const postVerifyRedirectUrl = appendBridgeRedirectParams(
+    roleBridgeMeta.post_verify_redirect_url,
+    refId
+  )
 
   revalidatePath('/dashboard')
   revalidatePath('/dashboard/applications')
@@ -11309,6 +12061,116 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
     mode: 'inbound_dm_gate' as const,
     referenceId: refId,
     matchScore,
+    organizationName: orgName,
+    postVerifyRedirectUrl,
     destinationUrl: '/dashboard/applications',
+  }
+}
+
+export async function releaseSponsorExclusivityForCandidates(params: {
+  organizationId: string
+  candidateIds: string[]
+}): Promise<{ releasedCount: number }> {
+  const cleanOrgId = String(params.organizationId || '').trim()
+  const uniqueIds = Array.from(
+    new Set((params.candidateIds || []).map((id) => String(id || '').trim()).filter(Boolean))
+  )
+  if (!cleanOrgId || uniqueIds.length === 0) return { releasedCount: 0 }
+
+  const db = getAdminSupabaseClient()
+  if (!db) return { releasedCount: 0 }
+
+  let releasedCount = 0
+  try {
+    const { data: rows } = await db
+      .from('profiles')
+      .select('id, structured_skills')
+      .in('id', uniqueIds)
+
+    for (const row of rows || []) {
+      const proMeta = extractProfessionalBridgeMeta(row.structured_skills)
+      if (proMeta.exclusivity_org_id !== cleanOrgId) continue
+      const discMs = proMeta.discoverable_after
+        ? new Date(proMeta.discoverable_after).getTime()
+        : 0
+      if (!Number.isFinite(discMs) || discMs <= Date.now()) continue
+
+      const nextSkills = mergeProfessionalBridgeMeta(row.structured_skills, {
+        exclusivity_org_id: null,
+        discoverable_after: null,
+      })
+      const { error } = await db
+        .from('profiles')
+        .update({ structured_skills: nextSkills })
+        .eq('id', row.id)
+      if (!error) releasedCount++
+    }
+  } catch (err) {
+    console.warn('Early exclusivity release warning:', err)
+  }
+
+  return { releasedCount }
+}
+
+export async function updateProfessionalDirectorySettingsAction(params: {
+  isDiscoverable?: boolean
+  maskNameInSearch?: boolean
+  confirmAvailability?: boolean
+}) {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { error: 'Unauthorized' }
+
+  const db = getAdminSupabaseClient() || supabase
+  const { data: profile } = await db
+    .from('profiles')
+    .select('id, role, is_discoverable, structured_skills')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  if (!profile || profile.role === 'employer') {
+    return { error: 'Directory visibility settings are for Professional accounts.' }
+  }
+
+  const nowIso = new Date().toISOString()
+  const nextStructuredSkills = mergeProfessionalBridgeMeta(profile.structured_skills, {
+    ...(params.maskNameInSearch !== undefined
+      ? { mask_name_in_search: Boolean(params.maskNameInSearch) }
+      : {}),
+    ...(params.confirmAvailability ? { availability_confirmed_at: nowIso } : {}),
+  })
+
+  const updatePayload: Record<string, any> = {
+    structured_skills: nextStructuredSkills,
+  }
+  if (params.isDiscoverable !== undefined) {
+    updatePayload.is_discoverable = Boolean(params.isDiscoverable)
+  }
+
+  const { error } = await db
+    .from('profiles')
+    .update(updatePayload)
+    .eq('id', user.id)
+
+  if (error) {
+    return { error: error.message || 'Unable to update directory settings.' }
+  }
+
+  revalidatePath('/dashboard')
+  revalidatePath('/dashboard/profile')
+  revalidatePath('/dashboard/employer/search')
+  return {
+    success: true,
+    isDiscoverable:
+      params.isDiscoverable !== undefined
+        ? Boolean(params.isDiscoverable)
+        : Boolean(profile.is_discoverable !== false),
+    maskNameInSearch:
+      params.maskNameInSearch !== undefined
+        ? Boolean(params.maskNameInSearch)
+        : extractProfessionalBridgeMeta(profile.structured_skills).mask_name_in_search,
+    availabilityConfirmedAt: params.confirmAvailability ? nowIso : undefined,
   }
 }

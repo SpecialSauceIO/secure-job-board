@@ -54,6 +54,11 @@ export default function EditJobPage() {
     hiring_timeline: 'Active Hiring (2–4 Weeks)',
     bridge_min_years: '',
     bridge_min_years_field: '',
+    bridge_gate_mode: 'credit_shield' as 'credit_shield' | 'advisory_score_verify' | 'identity_fast_pass',
+    post_verify_redirect_url: '',
+    dossier_notify_email: '',
+    dossier_webhook_url: '',
+    mirror_to_directory: true,
     description: '',
     structured_requirements: [] as any[],
   })
@@ -182,6 +187,15 @@ export default function EditJobPage() {
         hiring_timeline: metaItem.hiring_timeline || 'Active Hiring (2–4 Weeks)',
         bridge_min_years: metaItem.bridge_min_years ? String(metaItem.bridge_min_years) : '',
         bridge_min_years_field: metaItem.bridge_min_years_field || '',
+        bridge_gate_mode:
+          metaItem.bridge_gate_mode === 'advisory_score_verify' ||
+          metaItem.bridge_gate_mode === 'identity_fast_pass'
+            ? metaItem.bridge_gate_mode
+            : 'credit_shield',
+        post_verify_redirect_url: metaItem.post_verify_redirect_url || '',
+        dossier_notify_email: metaItem.dossier_notify_email || '',
+        dossier_webhook_url: metaItem.dossier_webhook_url || '',
+        mirror_to_directory: metaItem.mirror_to_directory !== false,
         description: job.description || '',
         structured_requirements: visibleReqs,
       })
@@ -848,6 +862,126 @@ export default function EditJobPage() {
                   Your top core skills from the matrix above are automatically displayed on the applicant gate.
                 </p>
               </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 space-y-4 text-white">
+            <div className="space-y-1">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+                Verified Hiring Bridge Workflow Settings
+              </p>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Configure how external applicants arriving via your Verified Hiring Bridge link are verified and delivered to your team.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-200">
+                Bridge Gate Mode
+              </label>
+              <select
+                name="bridge_gate_mode"
+                value={jobData.bridge_gate_mode}
+                onChange={(e) =>
+                  setJobData({
+                    ...jobData,
+                    bridge_gate_mode: e.target.value as
+                      | 'credit_shield'
+                      | 'advisory_score_verify'
+                      | 'identity_fast_pass',
+                  })
+                }
+                className="block w-full rounded-lg border border-slate-700 bg-[#020617] text-white py-2.5 px-3 text-sm focus:border-emerald-500 focus:outline-none"
+              >
+                <option value="credit_shield">
+                  Credit-Shield Floor (40%+ TrueFit check before $0 ID verification; sub-40% held for 1-click review)
+                </option>
+                <option value="advisory_score_verify">
+                  Advisory Score &amp; Verify (Scores resume for context without holding back ID verification)
+                </option>
+                <option value="identity_fast_pass">
+                  Identity-Only Fast Pass (For Professionals already screened in your ATS)
+                </option>
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-bold text-slate-200 mb-1">
+                  Post-Verification Redirect URL (Optional)
+                </label>
+                <input
+                  type="url"
+                  name="post_verify_redirect_url"
+                  value={jobData.post_verify_redirect_url}
+                  onChange={(e) =>
+                    setJobData({ ...jobData, post_verify_redirect_url: e.target.value })
+                  }
+                  placeholder="https://calendly.com/your-team/intro"
+                  className="block w-full rounded-lg border border-slate-700 bg-[#020617] text-white placeholder:text-slate-500 py-2 px-3 text-sm focus:border-emerald-500 focus:outline-none"
+                />
+                <p className="mt-1 text-[11px] text-slate-400">
+                  HTTPS scheduling or next-step link opened after Verified Dossier delivery.
+                </p>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-200 mb-1">
+                  Dossier Delivery Email Override (Optional)
+                </label>
+                <input
+                  type="email"
+                  name="dossier_notify_email"
+                  value={jobData.dossier_notify_email}
+                  onChange={(e) =>
+                    setJobData({ ...jobData, dossier_notify_email: e.target.value })
+                  }
+                  placeholder="recruiting@yourcompany.com"
+                  className="block w-full rounded-lg border border-slate-700 bg-[#020617] text-white placeholder:text-slate-500 py-2 px-3 text-sm focus:border-emerald-500 focus:outline-none"
+                />
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Defaults to role creator / organization hiring email when blank.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-200 mb-1">
+                Outbound Dossier Webhook URL (Optional)
+              </label>
+              <input
+                type="url"
+                name="dossier_webhook_url"
+                value={jobData.dossier_webhook_url}
+                onChange={(e) =>
+                  setJobData({ ...jobData, dossier_webhook_url: e.target.value })
+                }
+                placeholder="https://hooks.yourcompany.com/specialsauce-dossier"
+                className="block w-full rounded-lg border border-slate-700 bg-[#020617] text-white placeholder:text-slate-500 py-2 px-3 text-sm focus:border-emerald-500 focus:outline-none"
+              />
+              <p className="mt-1 text-[11px] text-slate-400">
+                Receives a non-blocking HTTPS JSON push when a Verified Dossier is delivered.
+              </p>
+            </div>
+
+            <div className="pt-2 border-t border-slate-800">
+              <input
+                type="hidden"
+                name="mirror_to_directory"
+                value={jobData.mirror_to_directory ? 'true' : 'false'}
+              />
+              <label className="flex items-start gap-2.5 cursor-pointer text-xs sm:text-sm text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={jobData.mirror_to_directory}
+                  onChange={(e) =>
+                    setJobData({ ...jobData, mirror_to_directory: e.target.checked })
+                  }
+                  className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-[#020617] text-emerald-500 focus:ring-emerald-500/40"
+                />
+                <span>
+                  Include this role on our Verified Employer profile in the Secured Workforce Ecosystem directory (uncheck for confidential searches)
+                </span>
+              </label>
             </div>
           </div>
 

@@ -4,7 +4,10 @@ import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { SubmitButton } from '@/components/SubmitButton'
-import { purchaseEmployerRolePass } from '@/app/dashboard/actions'
+import {
+  purchaseEmployerRolePass,
+  refreshRoleDirectoryListingAction,
+} from '@/app/dashboard/actions'
 import {
   EXTRA_PROTECTED_ROLE_SLOT,
   ProtectedRolePassId,
@@ -66,6 +69,9 @@ export interface EnrichedEmployerJobRow {
   sponsoredCap?: number
   sponsoredUsed?: number
   rolePassTier?: string
+  mirrorToDirectory?: boolean
+  isMirroredDirectoryFresh?: boolean
+  bridgeGateMode?: string
 }
 
 export default function EmployerJobsTableClient({
@@ -100,6 +106,7 @@ export default function EmployerJobsTableClient({
   const [confirmFoundingCloseChecked, setConfirmFoundingCloseChecked] = useState(false)
   const [pendingDraftPublish, setPendingDraftPublish] = useState<EnrichedEmployerJobRow | null>(null)
   const [buyingPassId, setBuyingPassId] = useState<string | null>(null)
+  const [refreshingDirectoryJobId, setRefreshingDirectoryJobId] = useState<string | null>(null)
   const [passNotice, setPassNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   const effectivePasses: RolePassInventory = rolePasses || {
@@ -653,6 +660,35 @@ export default function EmployerJobsTableClient({
                     >
                       Edit Role
                     </Link>
+
+                    {job.is_active &&
+                      job.mirrorToDirectory !== false &&
+                      job.isMirroredDirectoryFresh === false && (
+                        <button
+                          type="button"
+                          disabled={refreshingDirectoryJobId === job.id}
+                          onClick={async () => {
+                            setRefreshingDirectoryJobId(job.id)
+                            setPassNotice(null)
+                            const res = await refreshRoleDirectoryListingAction(job.id)
+                            setRefreshingDirectoryJobId(null)
+                            if (res?.error) {
+                              setPassNotice({ type: 'error', text: res.error })
+                            } else {
+                              setPassNotice({
+                                type: 'success',
+                                text: '✓ Refreshed 30-day Secured Workforce Ecosystem directory listing.',
+                              })
+                              router.refresh()
+                            }
+                          }}
+                          className="px-3 py-2 text-xs font-bold text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-500/40 rounded-xl hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition cursor-pointer disabled:opacity-50 text-center"
+                        >
+                          {refreshingDirectoryJobId === job.id
+                            ? 'Refreshing...'
+                            : '↻ Refresh 30-Day Directory Listing'}
+                        </button>
+                      )}
 
                     {job.is_active && (
                       job.renewalCount >= job.maxRenewals ? (

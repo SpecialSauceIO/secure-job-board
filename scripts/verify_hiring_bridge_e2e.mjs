@@ -1,0 +1,808 @@
+#!/usr/bin/env node
+/**
+ * SpecialSauce.io — Permanent Automated Playwright E2E Verifier for Verified Hiring Bridge
+ *
+ * Executes all 6 real browser & API workflows against http://localhost:3000 with zero synthetic UI hooks:
+ *   1. Employer Bridge Settings Persistence (Real Browser UI)
+ *   2. Mode 1 Sub-40% Held-for-Review + Signed 1-Click Employer Waiver (Real Browser UI)
+ *   3. Real Stripe Identity Session Mint + Signed Webhook + ?identity=complete Auto-Redemption + External Redirect
+ *   4. Already-Verified 1-Click Fast Pass (Mode 3)
+ *   5. Employer Unlocked Dossier Cards & Legal Name Match Badges (Real Browser UI)
+ *   6. Employer Search 30-Day Exclusivity & Visible-by-Default / Stealth Toggle (Real Browser UI)
+ *
+ * Guaranteed `finally` teardown cleans up all ephemeral rows, storage tokens, and Stripe sessions.
+ *
+ * Usage:
+ *   node scripts/verify_hiring_bridge_e2e.mjs
+ *   node scripts/verify_hiring_bridge_e2e.mjs --base-url=http://localhost:3000 --headed
+ */
+
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import { createClient } from '@supabase/supabase-js'
+import { createServerClient } from '@supabase/ssr'
+import Stripe from 'stripe'
+import { chromium } from 'playwright'
+
+const require = createRequire(import.meta.url)
+const ts = require('typescript')
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+const REPO_ROOT = path.resolve(__dirname, '..')
+
+function cleanEnvValue(val) {
+  if (!val) return ''
+  return String(val).trim().replace(/^["']+|["']+$/g, '').trim()
+}
+
+function loadEnvLocalIfUnset() {
+  const envPath = path.join(REPO_ROOT, '.env.local')
+  if (!fs.existsSync(envPath)) return
+  for (const rawLine of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const line = rawLine.trim()
+    if (!line || line.startsWith('#')) continue
+    const eqIdx = line.indexOf('=')
+    if (eqIdx <= 0) continue
+    const key = line.slice(0, eqIdx).trim()
+    const val = cleanEnvValue(line.slice(eqIdx + 1))
+    if (key && !process.env[key]) {
+      process.env[key] = val
+    }
+  }
+}
+
+function parseArgs(argv) {
+  let baseUrl = 'http://localhost:3000'
+  let headed = false
+  for (const arg of argv) {
+    if (arg.startsWith('--base-url=')) {
+      baseUrl = arg.slice('--base-url='.length).trim().replace(/\/+$/, '')
+    } else if (arg === '--headed') {
+      headed = true
+    }
+  }
+  return { baseUrl, headed }
+}
+
+function createTsLoader(sbAdmin) {
+  const cache = new Map()
+  function loadTs(relPath) {
+    const full = path.resolve(REPO_ROOT, relPath)
+    if (cache.has(full)) return cache.get(full).exports
+    const src = fs.readFileSync(full, 'utf8')
+    const { outputText } = ts.transpileModule(src, {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2020,
+        esModuleInterop: true,
+      },
+    })
+    const mod = { exports: {} }
+    cache.set(full, mod)
+    const localRequire = (req) => {
+      if (req === '@/lib/ops-bridge') return { getOpsServiceClient: () => sbAdmin }
+      if (req.startsWith('@/')) {
+        const target = path.resolve(REPO_ROOT, 'src', req.slice(2) + '.ts')
+        if (fs.existsSync(target)) return loadTs(target)
+      }
+      return require(req)
+    }
+    const fn = new Function('require', 'module', 'exports', '__filename', '__dirname', outputText)
+    fn(localRequire, mod, mod.exports, full, path.dirname(full))
+    return mod.exports
+  }
+  return loadTs
+}
+
+async function createAuthenticatedContext(browser, { baseUrl, sbAdmin, sbUrl, sbAnonKey, email }) {
+  const { data: linkData, error: linkErr } = await sbAdmin.auth.admin.generateLink({
+    type: 'magiclink',
+    email,
+  })
+  const tokenHash = linkData?.properties?.hashed_token
+  if (linkErr || !tokenHash) {
+    throw new Error(`Failed to generate session link for ${email}: ${linkErr?.message || 'missing token'}`)
+  }
+
+  const capturedCookies = []
+  const ssrClient = createServerClient(sbUrl, sbAnonKey, {
+    cookies: {
+      getAll() {
+        return []
+      },
+      setAll(cookiesToSet) {
+        for (const c of cookiesToSet) capturedCookies.push(c)
+      },
+    },
+  })
+
+  const { error: verifyErr } = await ssrClient.auth.verifyOtp({
+    token_hash: tokenHash,
+    type: 'magiclink',
+  })
+  if (verifyErr) {
+    throw new Error(`verifyOtp failed for ${email}: ${verifyErr.message}`)
+  }
+
+  const parsedUrl = new URL(baseUrl)
+  const context = await browser.newContext({
+    viewport: { width: 1366, height: 900 },
+  })
+
+  const maxAge = 12 * 60 * 60
+  const pwCookies = [
+    ...capturedCookies.map((c) => ({
+      name: c.name,
+      value: c.value,
+      domain: parsedUrl.hostname,
+      path: c.options?.path || '/',
+      httpOnly: Boolean(c.options?.httpOnly),
+      secure: parsedUrl.protocol === 'https:',
+      sameSite: 'Lax',
+    })),
+    {
+      name: 'ss_session_policy',
+      value: JSON.stringify({ remember: false, exp: Date.now() + maxAge * 1000 }),
+      domain: parsedUrl.hostname,
+      path: '/',
+      httpOnly: true,
+      secure: parsedUrl.protocol === 'https:',
+      sameSite: 'Lax',
+    },
+  ]
+  await context.addCookies(pwCookies)
+  return context
+}
+
+async function main() {
+  loadEnvLocalIfUnset()
+  const { baseUrl, headed } = parseArgs(process.argv.slice(2))
+
+  const sbUrl = cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_URL)
+  const sbAnonKey = cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+  const sbServiceKey = cleanEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY)
+  const stripeSecret = cleanEnvValue(process.env.STRIPE_IDENTITY_SECRET_KEY || process.env.STRIPE_SECRET_KEY)
+  const webhookSecret = cleanEnvValue(process.env.STRIPE_WEBHOOK_SECRET)
+
+  assert.ok(sbUrl && sbAnonKey && sbServiceKey, 'Missing Supabase env vars in .env.local')
+  assert.ok(stripeSecret, 'Missing STRIPE_SECRET_KEY in .env.local')
+  assert.ok(webhookSecret, 'Missing STRIPE_WEBHOOK_SECRET in .env.local')
+
+  const sbAdmin = createClient(sbUrl, sbServiceKey)
+  const stripe = new Stripe(stripeSecret, { apiVersion: '2026-09-30.endive' })
+  const loadTs = createTsLoader(sbAdmin)
+  const shield = loadTs('src/lib/inbound-shield.ts')
+
+  const runId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
+  const createdJobIds = []
+  const createdLinkIds = []
+  const createdVerificationSessionIds = []
+  let ephemeralProUserId = null
+  let ephemeralOrgId = null
+  let browser = null
+
+  const results = []
+  const record = (num, name, status, detail = '') => {
+    results.push({ num, name, status, detail })
+    console.log(`[${status}] Check ${num}: ${name}${detail ? ` — ${detail}` : ''}`)
+  }
+
+  try {
+    // Locate verified Employer account (apex.hiring.demo@specialsauce.io)
+    const { data: usersPage, error: listErr } = await sbAdmin.auth.admin.listUsers({ page: 1, perPage: 200 })
+    if (listErr) throw listErr
+    const apexUser = (usersPage.users || []).find(
+      (u) => (u.email || '').toLowerCase() === 'apex.hiring.demo@specialsauce.io'
+    )
+    assert.ok(apexUser, 'apex.hiring.demo@specialsauce.io not found')
+
+    const { data: memRow } = await sbAdmin
+      .from('organization_members')
+      .select('organization_id, organizations(*)')
+      .eq('user_id', apexUser.id)
+      .limit(1)
+      .maybeSingle()
+    assert.ok(memRow?.organization_id, 'Apex organization_members row not found')
+    ephemeralOrgId = memRow.organization_id
+    const orgObj = Array.isArray(memRow.organizations) ? memRow.organizations[0] : memRow.organizations
+
+    // Create ephemeral unverified Professional
+    const proEmail = `e2e.bridge.pro.${runId}@example.com`
+    const proFullName = 'Morgan Vance'
+    const { data: createdPro, error: proCreateErr } = await sbAdmin.auth.admin.createUser({
+      email: proEmail,
+      password: `E2eBridge!${runId}`,
+      email_confirm: true,
+      user_metadata: { full_name: proFullName, role: 'candidate' },
+    })
+    if (proCreateErr || !createdPro?.user?.id) {
+      throw new Error(`Failed creating ephemeral pro: ${proCreateErr?.message}`)
+    }
+    ephemeralProUserId = createdPro.user.id
+
+    const { error: upsertProErr } = await sbAdmin.from('profiles').upsert({
+      id: ephemeralProUserId,
+      role: 'candidate',
+      full_name: proFullName,
+      experience_years: 7,
+      location: 'Austin, TX',
+      preferred_work_model: 'remote',
+      min_salary_expectation: 160000,
+      skills: 'Kubernetes, AWS, Terraform, Cloud Security',
+      bio: 'E2E automated verification profile for Hiring Bridge testing.',
+      structured_skills: [
+        { skill: 'Kubernetes', years: 5 },
+        { skill: 'AWS', years: 6 },
+        { skill: 'Terraform', years: 4 },
+        {
+          _ss_pref_meta: true,
+          industry_vertical: 'Technology, SaaS & Cloud Infrastructure',
+          education_level: "Bachelor's Degree",
+          availability_window: 'Actively Looking (Immediate)',
+          certifications: '',
+          languages: [{ language: 'English', modality: 'Both (Written & Verbal)', proficiency: 'Fluent / Native' }],
+        },
+        { _ss_meta: true, plan: 'explorer', verifiedExplorerPaid: false, mask_name_in_search: false },
+      ],
+      identity_verified: false,
+      is_verified: false,
+      is_discoverable: false,
+    })
+    if (upsertProErr) throw new Error(`Failed upserting ephemeral pro profile: ${upsertProErr.message}`)
+
+    // Seed ephemeral Mode 1 role (to be edited via UI in Check 1) & Mode 3 role (for Check 4)
+    const nowIso = new Date().toISOString()
+    const { data: mode1Job, error: j1Err } = await sbAdmin
+      .from('jobs')
+      .insert({
+        organization_id: ephemeralOrgId,
+        employer_id: apexUser.id,
+        title: `E2E Cloud Security Architect ${runId}`,
+        work_model: 'remote',
+        salary_min: 175000,
+        salary_max: 215000,
+        description:
+          'Lead zero-trust Kubernetes security, Terraform IaC automation, AWS IAM governance, and SOC2 incident response across multi-region clusters.',
+        structured_requirements: [
+          { skill: 'Kubernetes Security', years: 5 },
+          { skill: 'AWS IAM & Zero Trust', years: 5 },
+          { skill: 'Terraform', years: 4 },
+          { skill: 'SOC2 Incident Response', years: 4 },
+          {
+            _ss_job_meta: true,
+            openings_count: 1,
+            pay_type: 'annual',
+            comp_perks: 'Base Salary + Equity',
+            location: 'Remote (US)',
+            employment_type: 'Full-Time (W-2)',
+            experience_level: 'Senior (5–8 yrs)',
+            industry: 'Technology, SaaS & Cloud Infrastructure',
+            education_req: "Bachelor's Degree OR Equivalent Practical Experience",
+            work_auth: 'US Authorized Only',
+            hiring_timeline: 'Immediate Hire (1–2 Weeks)',
+            sponsored_cap: 25,
+            sponsored_used: 0,
+            role_pass_tier: 'included_tier_slot',
+            practice_draft: false,
+            bridge_gate_mode: 'credit_shield',
+            mirror_to_directory: true,
+            last_bridge_activity_at: nowIso,
+          },
+        ],
+        is_active: true,
+      })
+      .select('id')
+      .single()
+    if (j1Err || !mode1Job?.id) throw new Error(`Failed creating Mode 1 E2E job: ${j1Err?.message}`)
+    createdJobIds.push(mode1Job.id)
+
+    const { data: mode3Job, error: j3Err } = await sbAdmin
+      .from('jobs')
+      .insert({
+        organization_id: ephemeralOrgId,
+        employer_id: apexUser.id,
+        title: `E2E Fast Pass Platform Lead ${runId}`,
+        work_model: 'remote',
+        salary_min: 180000,
+        salary_max: 220000,
+        description: 'Lead platform reliability, distributed systems, and cloud automation.',
+        structured_requirements: [
+          { skill: 'AWS', years: 5 },
+          { skill: 'Kubernetes', years: 4 },
+          { skill: 'Terraform', years: 4 },
+          {
+            _ss_job_meta: true,
+            openings_count: 1,
+            pay_type: 'annual',
+            comp_perks: 'Base Salary + Equity',
+            location: 'Remote (US)',
+            employment_type: 'Full-Time (W-2)',
+            experience_level: 'Senior (5–8 yrs)',
+            industry: 'Technology, SaaS & Cloud Infrastructure',
+            education_req: "Bachelor's Degree OR Equivalent Practical Experience",
+            work_auth: 'US Authorized Only',
+            hiring_timeline: 'Immediate Hire (1–2 Weeks)',
+            sponsored_cap: 25,
+            sponsored_used: 0,
+            role_pass_tier: 'included_tier_slot',
+            practice_draft: false,
+            bridge_gate_mode: 'identity_fast_pass',
+            mirror_to_directory: true,
+            last_bridge_activity_at: nowIso,
+          },
+        ],
+        is_active: true,
+      })
+      .select('id')
+      .single()
+    if (j3Err || !mode3Job?.id) throw new Error(`Failed creating Mode 3 E2E job: ${j3Err?.message}`)
+    createdJobIds.push(mode3Job.id)
+
+    browser = await chromium.launch({ headless: !headed })
+
+    const empCtx = await createAuthenticatedContext(browser, {
+      baseUrl,
+      sbAdmin,
+      sbUrl,
+      sbAnonKey,
+      email: 'apex.hiring.demo@specialsauce.io',
+    })
+    const proCtx = await createAuthenticatedContext(browser, {
+      baseUrl,
+      sbAdmin,
+      sbUrl,
+      sbAnonKey,
+      email: proEmail,
+    })
+
+    const empPage = await empCtx.newPage()
+    const proPage = await proCtx.newPage()
+
+    // =========================================================================
+    // CHECK 1: Employer Bridge Settings Persistence (Real Browser UI)
+    // =========================================================================
+    await empPage.goto(`${baseUrl}/dashboard/employer/roles/${mode1Job.id}/edit`, {
+      waitUntil: 'networkidle',
+      timeout: 30000,
+    })
+    const gateSelect = empPage.locator('select[name="bridge_gate_mode"]')
+    await gateSelect.waitFor({ state: 'visible', timeout: 15000 })
+    const optionValues = await gateSelect.locator('option').evaluateAll((els) => els.map((e) => e.value))
+    assert.deepEqual(
+      optionValues,
+      ['credit_shield', 'advisory_score_verify', 'identity_fast_pass'],
+      'All 3 bridge_gate_mode options must render'
+    )
+
+    const targetRedirect = 'https://example.com/?e2e_bridge_next=1'
+    await gateSelect.selectOption('credit_shield')
+    await empPage.locator('input[name="post_verify_redirect_url"]').fill(targetRedirect)
+    await empPage.locator('input[name="dossier_notify_email"]').fill('e2e.recruiting@example.com')
+    await empPage.locator('input[name="dossier_webhook_url"]').fill('https://example.com/e2e-webhook')
+
+    // Submit the edit form (Next.js App Router client navigation)
+    await empPage.locator('button', { hasText: /Save Role Updates|Save Draft Updates/i }).click()
+    await empPage.waitForFunction(
+      () =>
+        window.location.pathname.includes('/dashboard/employer/roles') &&
+        !window.location.pathname.endsWith('/edit'),
+      { timeout: 25000 }
+    )
+
+    const { data: updatedJob1 } = await sbAdmin
+      .from('jobs')
+      .select('structured_requirements')
+      .eq('id', mode1Job.id)
+      .single()
+    const persistedMeta = shield.extractRoleBridgeJobMeta(updatedJob1?.structured_requirements)
+    assert.equal(persistedMeta.bridge_gate_mode, 'credit_shield')
+    assert.equal(persistedMeta.post_verify_redirect_url, targetRedirect)
+    assert.equal(persistedMeta.dossier_notify_email, 'e2e.recruiting@example.com')
+    assert.equal(persistedMeta.dossier_webhook_url, 'https://example.com/e2e-webhook')
+    assert.equal(persistedMeta.mirror_to_directory, true)
+    record(1, 'Employer Bridge Settings Persistence', 'PASS', 'all 3 modes + redirect/email/webhook/mirror persisted')
+
+    // Mint real ss_inv_ tokens for Mode 1 and Mode 3 roles
+    const mint1 = await shield.mintEmployerTalentShieldLink({
+      organizationId: ephemeralOrgId,
+      createdByUserId: apexUser.id,
+      jobId: mode1Job.id,
+      mode: 'inbound_dm_gate',
+      privateMemo: `E2E Mode 1 ${runId}`,
+      ttlDays: 7,
+    })
+    assert.ok(mint1.token && mint1.record?.id, `Mode 1 token mint failed: ${mint1.error}`)
+    createdLinkIds.push(mint1.record.id)
+
+    const mint3 = await shield.mintEmployerTalentShieldLink({
+      organizationId: ephemeralOrgId,
+      createdByUserId: apexUser.id,
+      jobId: mode3Job.id,
+      mode: 'inbound_dm_gate',
+      privateMemo: `E2E Mode 3 ${runId}`,
+      ttlDays: 7,
+    })
+    assert.ok(mint3.token && mint3.record?.id, `Mode 3 token mint failed: ${mint3.error}`)
+    createdLinkIds.push(mint3.record.id)
+
+    // =========================================================================
+    // CHECK 2: Mode 1 Sub-40% Held-for-Review + Signed 1-Click Employer Waiver
+    // =========================================================================
+    await proPage.goto(`${baseUrl}/hiring-bridge/${encodeURIComponent(mint1.token)}`, {
+      waitUntil: 'networkidle',
+      timeout: 30000,
+    })
+
+    // Confirm Work Model = Yes and Pay Range = Yes
+    const yesButtons = proPage.locator('button', { hasText: /^Yes$/ })
+    await yesButtons.nth(0).waitFor({ state: 'visible', timeout: 15000 })
+    await yesButtons.nth(0).click()
+    await yesButtons.nth(1).click()
+
+    // Upload a low-match culinary/pastry TXT resume so TrueFit scores < 40% against Cloud Security Architect
+    const lowMatchResume = [
+      `${proFullName}`,
+      `Artisan Pastry Chef & Bakery Operations Supervisor`,
+      `Summary: 6 years of hands-on bakery production, sourdough fermentation, French pastry lamination, cake decorating, wedding catering logistics, oven temperature calibration, food safety ServSafe compliance, and retail storefront scheduling.`,
+      `Experience:`,
+      `- Head Pastry Baker, Sunrise Artisan Bakery (2021-2026): Managed daily croissant lamination, sourdough starter schedules, flour inventory ordering, espresso bar training, and weekend farmers market sales.`,
+      `- Line Baker, Golden Crust Patisserie (2019-2021): Prepared brioche, macarons, tart shells, ganache glazes, and seasonal holiday pastry boxes while maintaining kitchen sanitation logs.`,
+      `Skills: Sourdough Fermentation (6 yrs), Croissant Lamination (5 yrs), Cake Decorating (5 yrs), Bakery Inventory (4 yrs), Espresso Bar Operations (3 yrs).`,
+      `Education: Culinary Arts Certificate.`,
+    ].join('\n')
+
+    await proPage.locator('input[type="file"]').setInputFiles({
+      name: 'low_match_resume.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from(lowMatchResume, 'utf8'),
+    })
+    await proPage.locator('button[type="submit"]').click()
+
+    // Wait for calm Held for Manual Review card
+    await proPage.getByText('Your Resume Has Been Routed for Manual Review', { exact: false }).waitFor({
+      state: 'visible',
+      timeout: 45000,
+    })
+
+    // Assert POST /api/identity/create-session is blocked with 403 while held
+    const blockedStatus = await proPage.evaluate(async (tok) => {
+      const r = await fetch('/api/identity/create-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bridgeToken: tok, gateConfirmed: true }),
+      })
+      return r.status
+    }, mint1.token)
+    assert.equal(blockedStatus, 403, 'Un-waived sub-40% applicant must be blocked (403) from Stripe Identity')
+
+    // Compute real HMAC-signed 1-click waiver link and test GET (no mutation) -> POST (unlocks)
+    const ledgerEntryId = shield.computeBridgeLedgerEntryId({
+      jobId: mode1Job.id,
+      userId: ephemeralProUserId,
+      rawToken: mint1.token,
+    })
+    const signedWaiver = shield.signBridgeWaiveFloorParams({
+      jobId: mode1Job.id,
+      organizationId: ephemeralOrgId,
+      ledgerEntryId,
+      bridgeToken: mint1.token,
+      userId: ephemeralProUserId,
+    })
+    const waiverUrl = `${baseUrl}/api/hiring-bridge/waive-floor?${signedWaiver.queryString}`
+
+    await empPage.goto(waiverUrl, { waitUntil: 'networkidle', timeout: 20000 })
+    await empPage.getByText('Approve TrueFit™ Floor Waiver?', { exact: false }).waitFor({
+      state: 'visible',
+      timeout: 10000,
+    })
+
+    // Confirm GET did NOT mutate the lock on the live server (POST /api/identity/create-session still returns 403)
+    const stillBlockedAfterGet = await proPage.evaluate(async (tok) => {
+      const r = await fetch('/api/identity/create-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bridgeToken: tok, gateConfirmed: true }),
+      })
+      return r.status
+    }, mint1.token)
+    assert.equal(stillBlockedAfterGet, 403, 'GET waiver preview must not unlock Stripe Identity')
+
+    // Submit POST waiver confirmation button
+    await Promise.all([
+      empPage.waitForLoadState('networkidle'),
+      empPage.locator('button[type="submit"]').click(),
+    ])
+    await empPage.getByText('Professional Invited to Complete $0 Identity Verification', { exact: false }).waitFor({
+      state: 'visible',
+      timeout: 15000,
+    })
+
+    const postWaiverStatus = await shield.checkBridgeTrueFitStatus({
+      rawToken: mint1.token,
+      jobId: mode1Job.id,
+      mode: 'inbound_dm_gate',
+      userId: ephemeralProUserId,
+      userEmail: proEmail,
+      forceFresh: true,
+    })
+    assert.equal(postWaiverStatus.locked, false)
+    assert.equal(postWaiverStatus.waived, true)
+
+    // Reload Professional's Bridge page and assert Step 2 $0 ID verification is unlocked
+    await proPage.goto(`${baseUrl}/hiring-bridge/${encodeURIComponent(mint1.token)}`, {
+      waitUntil: 'networkidle',
+      timeout: 25000,
+    })
+    await proPage.getByText('Employer Floor Waiver Approved', { exact: false }).waitFor({
+      state: 'visible',
+      timeout: 15000,
+    })
+    record(2, 'Mode 1 Sub-40% Held-for-Review + 1-Click Floor Waiver', 'PASS', '403 gate + GET preview + POST unlock verified')
+
+    // =========================================================================
+    // CHECK 3: Real Stripe Identity Mint + Signed Webhook + ?identity=complete + Redirect
+    // =========================================================================
+    let capturedStripeUrl = null
+    await proPage.route('https://verify.stripe.com/**', async (route) => {
+      capturedStripeUrl = route.request().url()
+      await route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>Intercepted Stripe Identity</body></html>' })
+    })
+
+    const createSessionPromise = proPage.waitForResponse(
+      (res) => res.url().includes('/api/identity/create-session') && res.request().method() === 'POST',
+      { timeout: 25000 }
+    )
+    await proPage.locator('button', { hasText: /Verify Real-Person ID for \$0/i }).click()
+    const createSessionRes = await createSessionPromise
+    assert.equal(createSessionRes.status(), 200, `POST /api/identity/create-session failed with ${createSessionRes.status()}`)
+
+    const stripeNavDeadline = Date.now() + 8000
+    while (!capturedStripeUrl && Date.now() < stripeNavDeadline) {
+      await new Promise((r) => setTimeout(r, 100))
+    }
+    assert.ok(
+      typeof capturedStripeUrl === 'string' && capturedStripeUrl.startsWith('https://verify.stripe.com/'),
+      `Expected verify.stripe.com URL, got: ${capturedStripeUrl}`
+    )
+
+    // Verify stripe_vs_id HttpOnly cookie was set and immediately cancel the live Stripe session ($0 cost!)
+    const proCookies = await proCtx.cookies()
+    const vsCookie = proCookies.find((c) => c.name === 'stripe_vs_id')
+    assert.ok(vsCookie?.value && vsCookie.value.startsWith('vs_'), 'stripe_vs_id HttpOnly cookie must be set')
+    createdVerificationSessionIds.push(vsCookie.value)
+    await stripe.identity.verificationSessions.cancel(vsCookie.value).catch(() => {})
+
+    // Send real signed Stripe identity.verification_session.verified webhook to localhost
+    const webhookPayload = JSON.stringify({
+      id: `evt_e2e_${runId}`,
+      object: 'event',
+      type: 'identity.verification_session.verified',
+      data: {
+        object: {
+          id: vsCookie.value,
+          object: 'identity.verification_session',
+          status: 'verified',
+          client_reference_id: ephemeralProUserId,
+          metadata: {
+            userId: ephemeralProUserId,
+            user_id: ephemeralProUserId,
+            tier: 'bridge_sponsored',
+            sponsoredByOrgId: ephemeralOrgId,
+            sponsoredJobId: mode1Job.id,
+          },
+          provided_details: { email: proEmail },
+        },
+      },
+    })
+    const stripeSig = stripe.webhooks.generateTestHeaderString({
+      payload: webhookPayload,
+      secret: webhookSecret,
+    })
+    const webhookRes = await fetch(`${baseUrl}/api/webhooks/stripe`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'stripe-signature': stripeSig,
+      },
+      body: webhookPayload,
+    })
+    assert.equal(webhookRes.status, 200, `Signed Stripe webhook returned ${webhookRes.status}`)
+
+    const { data: verifiedProRow } = await sbAdmin
+      .from('profiles')
+      .select('identity_verified, is_verified')
+      .eq('id', ephemeralProUserId)
+      .single()
+    assert.equal(verifiedProRow?.identity_verified, true, 'Webhook must set profiles.identity_verified = true')
+
+    // Intercept external redirect to https://example.com/?e2e_bridge_next=1...
+    let capturedRedirectUrl = null
+    await proPage.route('https://example.com/**', async (route) => {
+      capturedRedirectUrl = route.request().url()
+      await route.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>External Scheduler Reached</body></html>' })
+    })
+
+    // Simulate Stripe redirecting browser back to /hiring-bridge/<token1>?identity=complete
+    await proPage.goto(`${baseUrl}/hiring-bridge/${encodeURIComponent(mint1.token)}?identity=complete`, {
+      waitUntil: 'domcontentloaded',
+      timeout: 30000,
+    })
+
+    // Wait for either the delivered heading or the 1.8s external redirect
+    try {
+      await proPage.waitForFunction(
+        () =>
+          document.body.innerText.includes('Verified Dossier delivered to') ||
+          document.body.innerText.includes('Verified Dossier Delivered to') ||
+          document.body.innerText.includes('External Scheduler Reached'),
+        { timeout: 35000 }
+      )
+    } catch (waitErr) {
+      const diagUrl = proPage.url()
+      const diagText = await proPage.evaluate(() => document.body.innerText.slice(0, 800)).catch(() => '')
+      console.error('[CHECK 3 DIAGNOSTIC] url=' + diagUrl + '\nbody=' + diagText)
+      throw waitErr
+    }
+    const bodyTextDuringDeliver = await proPage.evaluate(() => document.body.innerText)
+    assert.equal(
+      bodyTextDuringDeliver.includes('Complete Your $0 Real-Person ID Check'),
+      false,
+      'Verified return must NEVER render unverified Step 2 card'
+    )
+
+    // Wait up to 4s for the 1.8s external redirect to fire
+    const deadline = Date.now() + 5000
+    while (!capturedRedirectUrl && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 150))
+    }
+    assert.ok(capturedRedirectUrl, 'External post_verify_redirect_url redirect did not fire')
+    const parsedRedir = new URL(capturedRedirectUrl)
+    assert.equal(parsedRedir.searchParams.get('e2e_bridge_next'), '1')
+    assert.equal(parsedRedir.searchParams.get('ss_verified'), '1')
+    assert.ok(String(parsedRedir.searchParams.get('ss_ref') || '').startsWith('SS-'))
+
+    // Confirm applications row in Supabase has direct_bridge_release + is_revealed + candidate_vault_released
+    const { data: app1 } = await sbAdmin
+      .from('applications')
+      .select('id, is_revealed, match_data')
+      .eq('job_id', mode1Job.id)
+      .eq('candidate_id', ephemeralProUserId)
+      .single()
+    assert.equal(app1?.is_revealed, true)
+    assert.equal(app1?.match_data?.direct_bridge_release, true)
+    assert.equal(app1?.match_data?.candidate_vault_released, true)
+    record(3, 'Stripe Session Mint + Signed Webhook + ?identity=complete + Redirect', 'PASS', `vs=${vsCookie.value} canceled, redirect=${capturedRedirectUrl}`)
+
+    // =========================================================================
+    // CHECK 4: Already-Verified 1-Click Fast Pass (Mode 3)
+    // =========================================================================
+    await proPage.goto(`${baseUrl}/hiring-bridge/${encodeURIComponent(mint3.token)}`, {
+      waitUntil: 'networkidle',
+      timeout: 30000,
+    })
+    await proPage.getByText('Your SpecialSauce Verified Shield Is Active', { exact: false }).waitFor({
+      state: 'visible',
+      timeout: 15000,
+    })
+    const mode3Text = await proPage.evaluate(() => document.body.innerText)
+    assert.equal(mode3Text.includes('Complete Your $0 Real-Person ID Check'), false)
+
+    await proPage.locator('button[type="submit"]', { hasText: /Send Verified Dossier to/i }).click()
+    await proPage.getByText('Verified Dossier Delivered to', { exact: false }).waitFor({
+      state: 'visible',
+      timeout: 25000,
+    })
+    record(4, 'Already-Verified 1-Click Fast Pass (Mode 3)', 'PASS', 'zero Stripe prompt, 1-click dossier delivered')
+
+    // =========================================================================
+    // CHECK 5: Employer Unlocked Dossier Cards & Legal Name Match Badges
+    // =========================================================================
+    await empPage.goto(`${baseUrl}/dashboard/employer/applications`, {
+      waitUntil: 'networkidle',
+      timeout: 30000,
+    })
+    await empPage.getByText(proFullName, { exact: false }).first().waitFor({
+      state: 'visible',
+      timeout: 20000,
+    })
+    const appsBody = await empPage.evaluate(() => document.body.innerText)
+    assert.ok(appsBody.includes(proFullName), 'Employer applications must show full name immediately')
+    assert.ok(appsBody.includes(proEmail), 'Employer applications must show direct email immediately')
+    assert.ok(appsBody.includes('Verified Government ID —'), 'Employer applications must show Legal Name Match badge')
+    record(5, 'Employer Unlocked Dossier Cards & Legal Name Match Badges', 'PASS', 'full name, email, and ID badge visible')
+
+    // =========================================================================
+    // CHECK 6: Employer Search 30-Day Exclusivity & Visible-by-Default / Stealth Toggle
+    // =========================================================================
+    // Verify 30-day exclusivity blocks non-sponsoring org IDs while allowing sponsoring org
+    const { data: proAfterBridge } = await sbAdmin
+      .from('profiles')
+      .select('structured_skills')
+      .eq('id', ephemeralProUserId)
+      .single()
+    const proMeta = shield.extractProfessionalBridgeMeta(proAfterBridge?.structured_skills)
+    assert.equal(shield.isProfessionalInSponsorExclusivity(proMeta, 'other_non_sponsor_org_id'), true)
+    assert.equal(shield.isProfessionalInSponsorExclusivity(proMeta, ephemeralOrgId), false)
+
+    // Sponsoring Employer opens /dashboard/employer/search and sees real name + Active in last 30 days (zero email/phone)
+    await empPage.goto(`${baseUrl}/dashboard/employer/search`, {
+      waitUntil: 'networkidle',
+      timeout: 30000,
+    })
+    await empPage.getByText(proFullName, { exact: false }).first().waitFor({
+      state: 'visible',
+      timeout: 20000,
+    })
+    const searchVisibleBody = await empPage.evaluate(() => document.body.innerText)
+    assert.ok(searchVisibleBody.includes(proFullName), 'Sponsoring Employer must see visible-by-default full_name')
+    assert.ok(searchVisibleBody.includes('Active in last 30 days'), 'Fresh availability badge must appear')
+    assert.equal(searchVisibleBody.includes(proEmail), false, 'Raw email must never leak in searchCandidates DOM')
+
+    // Professional toggles stealth masking on /dashboard
+    await proPage.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle', timeout: 30000 })
+    const stealthLabel = proPage.locator('label', { hasText: 'Mask My Name in Passive Directory Search' })
+    await stealthLabel.waitFor({ state: 'visible', timeout: 15000 })
+    await stealthLabel.locator('input[type="checkbox"]').click()
+    await proPage.getByText('Directory visibility preferences updated.', { exact: false }).waitFor({
+      state: 'visible',
+      timeout: 15000,
+    })
+
+    // Reload Employer Search and confirm real name is masked as Verified Professional — Stealth Listing
+    await empPage.goto(`${baseUrl}/dashboard/employer/search`, {
+      waitUntil: 'networkidle',
+      timeout: 30000,
+    })
+    await empPage.getByText('Verified Professional — Stealth Listing', { exact: false }).first().waitFor({
+      state: 'visible',
+      timeout: 20000,
+    })
+    const searchStealthBody = await empPage.evaluate(() => document.body.innerText)
+    assert.equal(searchStealthBody.includes(proFullName), false, 'Real name must be hidden when mask_name_in_search is true')
+    assert.equal(searchStealthBody.includes(proEmail), false, 'Raw email must never leak in stealth search DOM')
+    record(6, 'Employer Search 30-Day Exclusivity & Visible/Stealth Toggle', 'PASS', 'sponsor visible, non-sponsor blocked, stealth mask + zero email leak verified')
+
+    await empCtx.close()
+    await proCtx.close()
+  } catch (err) {
+    console.error('\n[E2E STEP ERROR]', err)
+    throw err
+  } finally {
+    if (browser) {
+      try { await browser.close() } catch {}
+    }
+    for (const vsId of createdVerificationSessionIds) {
+      try { await stripe.identity.verificationSessions.cancel(vsId) } catch {}
+    }
+    if (ephemeralOrgId && createdLinkIds.length > 0) {
+      for (const linkId of createdLinkIds) {
+        try { await shield.revokeEmployerTalentShieldLink({ organizationId: ephemeralOrgId, linkId }) } catch {}
+      }
+    }
+    if (ephemeralProUserId) {
+      try { await sbAdmin.from('applications').delete().eq('candidate_id', ephemeralProUserId) } catch {}
+      try { await sbAdmin.from('profiles').delete().eq('id', ephemeralProUserId) } catch {}
+      try { await sbAdmin.auth.admin.deleteUser(ephemeralProUserId) } catch {}
+    }
+    if (createdJobIds.length > 0) {
+      try { await sbAdmin.from('applications').delete().in('job_id', createdJobIds) } catch {}
+      try { await sbAdmin.from('jobs').delete().in('id', createdJobIds) } catch {}
+    }
+  }
+
+  console.log('\n=== HIRING BRIDGE E2E SUMMARY ===')
+  for (const r of results) {
+    console.log(`  [${r.status}] ${r.num}. ${r.name}`)
+  }
+  assert.equal(results.length, 6, 'All 6 E2E checks must complete')
+  console.log('ALL 6/6 HIRING BRIDGE E2E CHECKS PASSED')
+}
+
+main().catch((err) => {
+  console.error('\n[HIRING BRIDGE E2E FAILED]', err)
+  process.exit(1)
+})

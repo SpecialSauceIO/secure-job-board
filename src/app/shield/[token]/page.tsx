@@ -112,12 +112,27 @@ function formatRolePaySummary(job: AirlockLiveJob): string {
 interface TalentShieldProfessionalState {
   active: boolean
   mode?: 'outbound_sourcing' | 'inbound_dm_gate'
+  bridgeGateMode?: 'credit_shield' | 'advisory_score_verify' | 'identity_fast_pass'
+  organizationName?: string
+  hasPostVerifyRedirect?: boolean
+  postVerifyRedirectHost?: string | null
+  directoryPreferences?: {
+    isDiscoverable: boolean
+    maskNameInSearch: boolean
+  }
   authenticated?: boolean
   viewerRole?: string | null
   isIdVerified?: boolean
+  alreadyRedeemed?: boolean
+  existingReferenceId?: string | null
+  existingMatchScore?: number | null
+  existingPostVerifyRedirectUrl?: string | null
+  existingDestinationUrl?: string | null
   lockedBelowThreshold?: boolean
+  heldForReview?: boolean
   employerSponsoredAvailable?: boolean
   preStripeTrueFitPassed?: boolean
+  preStripeTrueFitWaived?: boolean
   preStripeMatchScore?: number | null
   initialStructuredSkills?: Array<{ skill: string; years: number }>
   initialExperienceYears?: number | null
@@ -168,9 +183,13 @@ export default function PublicInboundShieldAirlockPage() {
   } | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [identitySyncing, setIdentitySyncing] = useState(false)
+  const [autoFinalizing, setAutoFinalizing] = useState(false)
   const [identityProcessingNote, setIdentityProcessingNote] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [belowThresholdLocked, setBelowThresholdLocked] = useState(false)
+  const [allowDirectoryDiscoverable, setAllowDirectoryDiscoverable] = useState(true)
+  const [maskNameInSearch, setMaskNameInSearch] = useState(false)
+  const autoRedeemAttemptedRef = useRef(false)
   const [deliverySuccess, setDeliverySuccess] = useState<{
     referenceId: string
     remainingCredits: number
@@ -178,18 +197,67 @@ export default function PublicInboundShieldAirlockPage() {
   const [profRedeemSuccess, setProfRedeemSuccess] = useState<{
     mode: 'outbound_sourcing' | 'inbound_dm_gate'
     referenceId: string
-    matchScore: number
+    matchScore: number | null
+    organizationName: string
+    postVerifyRedirectUrl?: string | null
     destinationUrl: string
   } | null>(null)
+
+  const prefsStorageKey = token ? `ss_bridge_prefs_${token}` : ''
+
+  const persistBridgePrefs = useCallback(
+    (next: { note?: string; allowDirectoryDiscoverable?: boolean; maskNameInSearch?: boolean }) => {
+      if (typeof window === 'undefined' || !prefsStorageKey) return
+      try {
+        const payload = JSON.stringify({
+          note: next.note ?? professionalNote,
+          allowDirectoryDiscoverable:
+            next.allowDirectoryDiscoverable ?? allowDirectoryDiscoverable,
+          maskNameInSearch: next.maskNameInSearch ?? maskNameInSearch,
+        })
+        window.sessionStorage.setItem(prefsStorageKey, payload)
+        window.localStorage.setItem(prefsStorageKey, payload)
+      } catch {}
+    },
+    [prefsStorageKey, professionalNote, allowDirectoryDiscoverable, maskNameInSearch]
+  )
+
+  const readSavedBridgePrefs = useCallback((): {
+    note: string
+    allowDirectoryDiscoverable: boolean
+    maskNameInSearch: boolean
+  } => {
+    if (typeof window === 'undefined' || !prefsStorageKey) {
+      return { note: '', allowDirectoryDiscoverable: true, maskNameInSearch: false }
+    }
+    try {
+      const raw =
+        window.sessionStorage.getItem(prefsStorageKey) ||
+        window.localStorage.getItem(prefsStorageKey)
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        return {
+          note: typeof parsed?.note === 'string' ? parsed.note : '',
+          allowDirectoryDiscoverable: parsed?.allowDirectoryDiscoverable !== false,
+          maskNameInSearch: Boolean(parsed?.maskNameInSearch === true),
+        }
+      }
+    } catch {}
+    return { note: '', allowDirectoryDiscoverable: true, maskNameInSearch: false }
+  }, [prefsStorageKey])
 
   const clearPendingBridgeMemory = useCallback(() => {
     if (typeof window !== 'undefined') {
       try {
         window.sessionStorage.removeItem(BRIDGE_RETURN_STORAGE_KEY)
+        if (prefsStorageKey) {
+          window.sessionStorage.removeItem(prefsStorageKey)
+          window.localStorage.removeItem(prefsStorageKey)
+        }
       } catch {}
     }
     clearBridgeReturnCookie().catch(() => {})
-  }, [])
+  }, [prefsStorageKey])
 
   const loadContext = useCallback(async () => {
     if (!token) {
@@ -203,13 +271,16 @@ export default function PublicInboundShieldAirlockPage() {
         typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
       const previewGate = searchParams?.get('preview_gate') === '1'
       const returningFromIdentity = searchParams?.get('identity') === 'complete'
+      let identityJustConfirmed = false
       if (returningFromIdentity) {
         setIdentitySyncing(true)
         setIdentityProcessingNote(false)
         try {
           const putRes = await fetch('/api/identity/create-session', { method: 'PUT' })
           const putData = await putRes.json().catch(() => ({}))
-          if (putData?.status === 'processing' && !putData?.verified) {
+          if (putData?.verified) {
+            identityJustConfirmed = true
+          } else if (putData?.status === 'processing' && !putData?.verified) {
             setIdentityProcessingNote(true)
           }
         } catch {}
@@ -225,6 +296,18 @@ export default function PublicInboundShieldAirlockPage() {
 
       const res = (await getTalentShieldProfessionalContextAction(token, previewGate)) as TalentShieldProfessionalState
       setProfCtx(res)
+
+      const savedPrefs = readSavedBridgePrefs()
+      if (savedPrefs.note) setProfessionalNote(savedPrefs.note)
+      if (res?.directoryPreferences) {
+        setAllowDirectoryDiscoverable(
+          savedPrefs.allowDirectoryDiscoverable ?? res.directoryPreferences.isDiscoverable
+        )
+        setMaskNameInSearch(
+          savedPrefs.maskNameInSearch || res.directoryPreferences.maskNameInSearch
+        )
+      }
+
       if (!res?.active || res?.lockedBelowThreshold) {
         clearPendingBridgeMemory()
       } else if (res?.viewerRole !== 'employer' && !res?.isIdVerified) {
@@ -236,7 +319,7 @@ export default function PublicInboundShieldAirlockPage() {
         }
         persistBridgeReturnCookie(canonicalReturn).catch(() => {})
       }
-      if (res?.lockedBelowThreshold) {
+      if (res?.lockedBelowThreshold || res?.heldForReview) {
         setBelowThresholdLocked(true)
       }
       if (res?.preStripeTrueFitPassed) {
@@ -244,12 +327,77 @@ export default function PublicInboundShieldAirlockPage() {
           matchScore: Number(res.preStripeMatchScore ?? 40),
         })
       }
+
+      if (res?.alreadyRedeemed && res?.existingReferenceId && res?.mode) {
+        clearPendingBridgeMemory()
+        setProfRedeemSuccess({
+          mode: res.mode,
+          referenceId: res.existingReferenceId,
+          matchScore:
+            typeof res.existingMatchScore === 'number' ? res.existingMatchScore : null,
+          organizationName: res.organizationName || 'the Employer',
+          postVerifyRedirectUrl: res.existingPostVerifyRedirectUrl || null,
+          destinationUrl: String(res.existingDestinationUrl || '/dashboard'),
+        })
+        setLoading(false)
+        return
+      }
+
+      // Zero-click auto-redemption when returning from Stripe Identity verified
+      if (
+        (returningFromIdentity || identityJustConfirmed) &&
+        res?.active &&
+        res?.authenticated &&
+        res?.viewerRole === 'professional' &&
+        res?.isIdVerified &&
+        !res?.lockedBelowThreshold &&
+        !autoRedeemAttemptedRef.current
+      ) {
+        autoRedeemAttemptedRef.current = true
+        setAutoFinalizing(true)
+        setLoading(false)
+        try {
+          const redeemRes = await redeemEmployerTalentShieldLinkAction({
+            rawToken: token,
+            candidateNote: savedPrefs.note || '',
+            allowDirectoryDiscoverable: savedPrefs.allowDirectoryDiscoverable,
+            maskNameInSearch: savedPrefs.maskNameInSearch,
+          })
+          if ('belowThreshold' in redeemRes && redeemRes.belowThreshold) {
+            clearPendingBridgeMemory()
+            setBelowThresholdLocked(true)
+          } else if ('error' in redeemRes && redeemRes.error) {
+            setErrorMsg(redeemRes.error)
+          } else if ('success' in redeemRes && redeemRes.success && redeemRes.referenceId && redeemRes.mode) {
+            clearPendingBridgeMemory()
+            setProfRedeemSuccess({
+              mode: redeemRes.mode,
+              referenceId: redeemRes.referenceId,
+              matchScore:
+                typeof redeemRes.matchScore === 'number' ? redeemRes.matchScore : null,
+              organizationName:
+                ('organizationName' in redeemRes && redeemRes.organizationName) ||
+                res.organizationName ||
+                'the Employer',
+              postVerifyRedirectUrl:
+                'postVerifyRedirectUrl' in redeemRes ? redeemRes.postVerifyRedirectUrl : null,
+              destinationUrl: String(redeemRes.destinationUrl || '/dashboard'),
+            })
+          }
+        } catch (autoErr: any) {
+          setErrorMsg(autoErr?.message || 'Unable to finalize your Verified Dossier automatically. Please click submit below.')
+        } finally {
+          setAutoFinalizing(false)
+        }
+        return
+      }
+
       setLoading(false)
       return
     }
     setCtx({ active: false })
     setLoading(false)
-  }, [token, clearPendingBridgeMemory])
+  }, [token, clearPendingBridgeMemory, readSavedBridgePrefs])
 
   useEffect(() => {
     loadContext()
@@ -267,6 +415,15 @@ export default function PublicInboundShieldAirlockPage() {
       scrollViewportToTop()
     }
   }, [belowThresholdLocked, preStripePassInfo, profRedeemSuccess, deliverySuccess, scrollViewportToTop])
+
+  useEffect(() => {
+    const redirectUrl = profRedeemSuccess?.postVerifyRedirectUrl
+    if (!redirectUrl || typeof window === 'undefined') return
+    const timer = window.setTimeout(() => {
+      window.location.assign(redirectUrl)
+    }, 1800)
+    return () => window.clearTimeout(timer)
+  }, [profRedeemSuccess?.postVerifyRedirectUrl])
 
   const handleSubmitInvitation = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -301,6 +458,8 @@ export default function PublicInboundShieldAirlockPage() {
     const res = await redeemEmployerTalentShieldLinkAction({
       rawToken: token,
       candidateNote: professionalNote,
+      allowDirectoryDiscoverable,
+      maskNameInSearch,
     })
     setSubmitting(false)
     if ('belowThreshold' in res && res.belowThreshold) {
@@ -317,7 +476,13 @@ export default function PublicInboundShieldAirlockPage() {
       setProfRedeemSuccess({
         mode: res.mode,
         referenceId: res.referenceId,
-        matchScore: Number(res.matchScore ?? 0),
+        matchScore: typeof res.matchScore === 'number' ? res.matchScore : null,
+        organizationName:
+          ('organizationName' in res && res.organizationName) ||
+          profCtx?.organizationName ||
+          'the Employer',
+        postVerifyRedirectUrl:
+          'postVerifyRedirectUrl' in res ? res.postVerifyRedirectUrl : null,
         destinationUrl: String(res.destinationUrl || '/dashboard'),
       })
     }
@@ -389,10 +554,31 @@ export default function PublicInboundShieldAirlockPage() {
     setErrorMsg(null)
     setSubmitting(true)
     try {
+      persistBridgePrefs({
+        note: professionalNote,
+        allowDirectoryDiscoverable,
+        maskNameInSearch,
+      })
       if (typeof window !== 'undefined') {
         window.sessionStorage.setItem(BRIDGE_RETURN_STORAGE_KEY, returnPath)
       }
       persistBridgeReturnCookie(returnPath).catch(() => {})
+
+      // Mode 3 optional resume upload prior to launching Stripe Identity
+      if (profCtx?.bridgeGateMode === 'identity_fast_pass' && resumeFile && !preStripePassInfo) {
+        const fd = new FormData()
+        fd.set('rawToken', token)
+        fd.set('workModelConfirmed', 'true')
+        fd.set('payRangeConfirmed', 'true')
+        fd.set('resume', resumeFile)
+        const optRes = await evaluateBridgePreStripeResumeTrueFitAction(fd)
+        if ('error' in optRes && optRes.error) {
+          setErrorMsg(optRes.error)
+          setSubmitting(false)
+          return
+        }
+      }
+
       const res = await fetch('/api/identity/create-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -428,6 +614,60 @@ export default function PublicInboundShieldAirlockPage() {
         })
       : ''
     const isDmGate = profCtx?.mode === 'inbound_dm_gate'
+    const orgName = profCtx?.organizationName || 'this Employer'
+    const bridgeGateMode = profCtx?.bridgeGateMode || 'credit_shield'
+    const isFastPassMode = bridgeGateMode === 'identity_fast_pass'
+    const isAdvisoryMode = bridgeGateMode === 'advisory_score_verify'
+
+    const consentAndPrefsBlock = (
+      <div className="rounded-xl border border-slate-800 bg-[#020617]/80 p-4 sm:p-5 space-y-3.5">
+        <div className="space-y-1">
+          <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+            Verified Dossier Delivery Disclosure · {orgName}
+          </p>
+          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Completing this $0 employer-sponsored check automatically delivers your Verified Dossier (confirmed Legal Name Match status, direct contact email, resume, and TrueFit™ summary) directly to <strong className="text-white">{orgName}</strong> and activates your reusable <strong className="text-white">SpecialSauce Verified Shield</strong> ($0 1-click fast pass on future roles).
+            {profCtx?.hasPostVerifyRedirect && profCtx?.postVerifyRedirectHost
+              ? ` After delivery, you will be routed to ${profCtx.postVerifyRedirectHost} for your next step.`
+              : ''}
+          </p>
+        </div>
+
+        <div className="space-y-2.5 pt-1 border-t border-slate-800/90">
+          <label className="flex items-start gap-2.5 cursor-pointer text-xs sm:text-sm text-slate-200">
+            <input
+              type="checkbox"
+              checked={allowDirectoryDiscoverable}
+              onChange={(e) => {
+                const nextVal = e.target.checked
+                setAllowDirectoryDiscoverable(nextVal)
+                persistBridgePrefs({ allowDirectoryDiscoverable: nextVal })
+              }}
+              className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-[#0f172a] text-emerald-500 focus:ring-emerald-500/40"
+            />
+            <span>
+              Make my verified profile discoverable in the Secured Workforce Ecosystem directory after {orgName}&apos;s 30-day review window
+            </span>
+          </label>
+
+          <label className="flex items-start gap-2.5 cursor-pointer text-xs sm:text-sm text-slate-300">
+            <input
+              type="checkbox"
+              checked={maskNameInSearch}
+              onChange={(e) => {
+                const nextVal = e.target.checked
+                setMaskNameInSearch(nextVal)
+                persistBridgePrefs({ maskNameInSearch: nextVal })
+              }}
+              className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-[#0f172a] text-sky-500 focus:ring-sky-500/40"
+            />
+            <span>
+              Mask my name in passive directory search until I accept an outreach
+            </span>
+          </label>
+        </div>
+      </div>
+    )
 
     return (
       <div className="min-h-screen w-full overflow-x-clip flex flex-col bg-[#020617] text-white selection:bg-emerald-500/30 selection:text-white">
@@ -438,31 +678,43 @@ export default function PublicInboundShieldAirlockPage() {
         )}
 
         <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 pt-28 pb-14 sm:pt-32 sm:pb-20">
-          {loading || identitySyncing ? (
+          {loading || identitySyncing || autoFinalizing ? (
             <div className="rounded-2xl border border-slate-800 bg-[#0b1220] p-8 sm:p-10 shadow-2xl text-center space-y-3">
               <div className="w-7 h-7 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
               <p className="text-sm font-semibold text-slate-300">
-                {identitySyncing
-                  ? 'Confirming your Real-Person ID check and preparing your Protected Role...'
-                  : 'Checking Verified Hiring Bridge link...'}
+                {autoFinalizing
+                  ? `Finalizing & delivering your Verified Dossier to ${orgName}...`
+                  : identitySyncing
+                    ? 'Confirming your Real-Person ID check and preparing your Verified Dossier...'
+                    : 'Checking Verified Hiring Bridge link...'}
               </p>
             </div>
           ) : profRedeemSuccess ? (
             <div className="rounded-2xl border border-emerald-500/50 bg-[#0b1220] p-8 sm:p-10 shadow-2xl space-y-6">
               <span className="inline-flex items-center rounded-full bg-emerald-500/15 border border-emerald-400/35 px-3 py-1 text-xs font-bold text-emerald-300">
-                ✓ {profRedeemSuccess.matchScore}% TrueFit™ Verified
+                ✓{' '}
+                {profRedeemSuccess.matchScore !== null
+                  ? `${profRedeemSuccess.matchScore}% TrueFit™ · Verified Dossier Delivered`
+                  : 'Real-Person ID Verified · Fast Pass Dossier Delivered'}
               </span>
               <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                {profRedeemSuccess.mode === 'inbound_dm_gate'
-                  ? 'Protected Application Submitted'
-                  : 'Protected Role Invitation Delivered'}
+                {profRedeemSuccess.postVerifyRedirectUrl
+                  ? `Verified Dossier delivered to ${profRedeemSuccess.organizationName} — opening next step...`
+                  : `Verified Dossier Delivered to ${profRedeemSuccess.organizationName}`}
               </h1>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                {profRedeemSuccess.mode === 'inbound_dm_gate'
-                  ? `Your anonymous TrueFit™ scorecard (${profRedeemSuccess.matchScore}%) has been delivered to this Employer's Inbound Applications queue (Ref: ${profRedeemSuccess.referenceId}). Your full name, resume, and direct contact info stay private until an introduction opens and you choose to release your vault.`
-                  : `This Protected Role invitation (${profRedeemSuccess.matchScore}% TrueFit™) is now in your Professional Invitations inbox (Ref: ${profRedeemSuccess.referenceId}). Review the full role details and choose whether to accept and open a private introduction.`}
+                Your Verified Dossier (Ref: {profRedeemSuccess.referenceId}) has been delivered directly to{' '}
+                <strong className="text-white">{profRedeemSuccess.organizationName}</strong>, and your reusable SpecialSauce Verified Shield is active for $0 1-click verification on future roles.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-2">
+                {profRedeemSuccess.postVerifyRedirectUrl && (
+                  <a
+                    href={profRedeemSuccess.postVerifyRedirectUrl}
+                    className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition"
+                  >
+                    Continue to Next Step →
+                  </a>
+                )}
                 <Link
                   href={profRedeemSuccess.destinationUrl}
                   className="inline-flex items-center justify-center rounded-xl bg-[#0077D4] hover:bg-sky-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition"
@@ -513,12 +765,10 @@ export default function PublicInboundShieldAirlockPage() {
                   {isDmGate ? 'Verified Hiring-Manager Gate' : 'Verified Protected Role Invitation'}
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                  {isDmGate
-                    ? 'Verify & Submit Your Protected Application'
-                    : 'Unlock Your Private Protected Role Invitation'}
+                  Verified Hiring Bridge — Real-Person &amp; Role Alignment Check
                 </h1>
                 <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                  A verified Employer in The World&apos;s First Secured Workforce Ecosystem™ shared this Verified Hiring Bridge link. Your full name, resume, and direct contact details stay locked in your private vault until you choose to release them.
+                  Complete your $0 employer-sponsored check to deliver your Verified Dossier directly to the hiring team and activate your reusable SpecialSauce Verified Shield.
                 </p>
               </div>
 
@@ -548,30 +798,30 @@ export default function PublicInboundShieldAirlockPage() {
                 </div>
               )}
 
-              {belowThresholdLocked || profCtx.lockedBelowThreshold ? (
-                <div className="rounded-2xl border border-amber-500/40 bg-[#0f172a] p-6 sm:p-7 space-y-5">
+              {belowThresholdLocked || profCtx.lockedBelowThreshold || profCtx.heldForReview ? (
+                <div className="rounded-2xl border border-sky-500/40 bg-[#0f172a] p-6 sm:p-7 space-y-5">
                   <div className="space-y-2.5">
-                    <span className="inline-flex items-center rounded-full bg-amber-500/15 border border-amber-400/35 px-3 py-1 text-xs font-semibold text-amber-300">
-                      TrueFit™ Alignment Check Complete
+                    <span className="inline-flex items-center rounded-full bg-sky-500/15 border border-sky-400/35 px-3 py-1 text-xs font-semibold text-sky-300">
+                      Held for Manual Review · {orgName}
                     </span>
                     <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                      This Protected Role Wasn&apos;t a 40%+ Match
+                      Your Resume Has Been Routed for Manual Review
                     </h2>
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                      Your background did not meet the minimum 40% TrueFit™ alignment required for this specific Protected Role, so your personal contact details were never shared with or stored by this employer. To keep matching fair and accurate, each Protected Role permits one alignment check.
+                      Your resume has been routed to <strong className="text-white">{orgName}&apos;s</strong> hiring team for manual review prior to identity verification. Their team has been notified and can unlock your $0 employer-sponsored identity check with one click if they choose to move forward.
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-sky-500/35 bg-[#020617]/80 p-5 space-y-3">
+                  <div className="rounded-xl border border-slate-800 bg-[#020617]/80 p-5 space-y-3">
                     <p className="text-xs font-bold uppercase tracking-wide text-sky-300">
                       {profCtx.isIdVerified
                         ? 'Your Verified Profile Is Active in the Ecosystem'
-                        : 'Join The World’s First Secured Workforce Ecosystem™ — $5 Once ($0/mo Forever)'}
+                        : 'Or Activate Your Reusable Verified Shield Today — $5 Once ($0/mo Forever)'}
                     </p>
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                       {profCtx.isIdVerified
-                        ? 'Explore stronger Protected Role matches in your workspace, stay discoverable anonymously behind our 2-Stage Privacy Vault, and receive unlimited direct invitations from verified employers with zero bots, fake listings, or spam.'
-                        : 'Verify once with our $5 Explorer Verification ($0/mo forever — 100% credited toward Month 1 if you ever upgrade). Appear anonymously in Employer Search behind our 2-Stage Privacy Vault, receive unlimited direct employer invitations, and check TrueFit™ alignment across open Protected Roles with zero bots, fake listings, or spam.'}
+                        ? 'Explore stronger Protected Role matches in your workspace, stay discoverable behind our 2-Stage Privacy Vault, and receive unlimited direct invitations from verified employers.'
+                        : 'Verify once with our $5 Explorer Verification ($0/mo forever — 100% credited toward Month 1 if you ever upgrade). Appear in Employer Search, receive unlimited direct employer invitations, and check TrueFit™ alignment across open Protected Roles.'}
                     </p>
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       <Link
@@ -658,20 +908,57 @@ export default function PublicInboundShieldAirlockPage() {
                     const verifiedPreStripeScore =
                       preStripePassInfo?.matchScore ?? profCtx.preStripeMatchScore ?? 40
 
-                    if (isPreStripePassed) {
+                    if (isFastPassMode) {
                       return (
                         <div className="rounded-xl border border-emerald-500/45 bg-[#0f172a] p-5 sm:p-6 space-y-5">
                           <div className="space-y-2">
                             <span className="inline-flex items-center rounded-full bg-emerald-500/15 border border-emerald-400/35 px-3 py-1 text-xs font-bold text-emerald-300">
-                              ✓ Step 1 Complete · {verifiedPreStripeScore}% TrueFit™ Alignment Verified
+                              ✓ Identity Fast Pass · $0 Sponsored by {orgName}
                             </span>
                             <h2 className="text-lg sm:text-xl font-bold text-white">
-                              Step 2: Complete Your $0 Employer-Sponsored Real-Person ID Check
+                              Complete Your $0 Real-Person ID Check for {orgName}
                             </h2>
                             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                              You cleared the 40%+ TrueFit™ alignment requirement for this Protected Role. Your resume is safely locked in your private vault and your profile is ready—you won&apos;t need to upload it again. Complete your quick one-time government ID check at $0 cost (covered by this Employer) to return here and finish submitting.
+                              {orgName} covers your one-time government ID check at $0 cost. As soon as Stripe confirms your identity, your Verified Dossier delivers automatically with zero extra clicks.
                             </p>
                           </div>
+
+                          {preview && (
+                            <div className="rounded-xl border border-slate-800 bg-[#020617]/80 p-4 flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <p className="text-sm font-bold text-white">{preview.title}</p>
+                                <p className="text-xs text-slate-400 mt-0.5">{orgName}</p>
+                              </div>
+                              <span className="rounded-full bg-[#0f172a] border border-slate-700 px-3 py-0.5 text-xs font-semibold text-emerald-300">
+                                {String(preview.work_model || 'remote').toUpperCase()} • {previewPay}
+                              </span>
+                            </div>
+                          )}
+
+                          <div className="space-y-2.5 rounded-xl border border-slate-800 bg-[#020617]/80 p-4">
+                            <p className="text-xs font-bold text-white">
+                              Optional Resume Attachment (PDF, DOCX, or TXT)
+                            </p>
+                            <p className="text-xs text-slate-400">
+                              Not required for Identity Fast Pass—attach a resume only if you also want an advisory TrueFit™ summary included in your Verified Dossier.
+                            </p>
+                            <input
+                              ref={resumeInputRef}
+                              type="file"
+                              accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                              className="hidden"
+                              onChange={(e) => handleSelectResumeFile(e.target.files?.[0] || null)}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => resumeInputRef.current?.click()}
+                              className="inline-flex items-center rounded-lg border border-slate-700 bg-[#0f172a] hover:bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 transition cursor-pointer"
+                            >
+                              {resumeFile ? `✓ ${resumeFile.name} (Click to replace)` : 'Attach Optional Resume'}
+                            </button>
+                          </div>
+
+                          {consentAndPrefsBlock}
 
                           <button
                             type="button"
@@ -679,7 +966,41 @@ export default function PublicInboundShieldAirlockPage() {
                             onClick={handleLaunchSponsoredIdentity}
                             className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition cursor-pointer"
                           >
-                            {submitting ? 'Launching $0 Stripe Identity...' : 'Verify Real-Person ID for $0 →'}
+                            {submitting ? 'Launching $0 Stripe Identity...' : `Verify Real-Person ID for $0 & Send to ${orgName} →`}
+                          </button>
+                        </div>
+                      )
+                    }
+
+                    if (isPreStripePassed) {
+                      return (
+                        <div className="rounded-xl border border-emerald-500/45 bg-[#0f172a] p-5 sm:p-6 space-y-5">
+                          <div className="space-y-2">
+                            <span className="inline-flex items-center rounded-full bg-emerald-500/15 border border-emerald-400/35 px-3 py-1 text-xs font-bold text-emerald-300">
+                              ✓ Step 1 Complete ·{' '}
+                              {profCtx.preStripeTrueFitWaived
+                                ? 'Employer Floor Waiver Approved'
+                                : isAdvisoryMode
+                                  ? `${verifiedPreStripeScore}% Advisory TrueFit™ Recorded`
+                                  : `${verifiedPreStripeScore}% TrueFit™ Alignment Verified`}
+                            </span>
+                            <h2 className="text-lg sm:text-xl font-bold text-white">
+                              Step 2: Complete Your $0 Employer-Sponsored Real-Person ID Check
+                            </h2>
+                            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                              Your resume is safely stored and your profile is ready—you won&apos;t need to upload it again. Complete your quick one-time government ID check at $0 cost (covered by {orgName}) and your Verified Dossier will be delivered automatically when you return.
+                            </p>
+                          </div>
+
+                          {consentAndPrefsBlock}
+
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={handleLaunchSponsoredIdentity}
+                            className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition cursor-pointer"
+                          >
+                            {submitting ? 'Launching $0 Stripe Identity...' : `Verify Real-Person ID for $0 & Deliver to ${orgName} →`}
                           </button>
                         </div>
                       )
@@ -923,13 +1244,13 @@ export default function PublicInboundShieldAirlockPage() {
                     </Link>
                   </div>
                 )
-              ) : !profCtx.hasStructuredSkills ? (
+              ) : !profCtx.hasStructuredSkills && !isFastPassMode ? (
                 <div className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-5 space-y-3">
                   <p className="text-sm font-bold text-amber-300">
                     Add Your Anonymous Structured Skills First
                   </p>
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    Add your Structured Skills on My Profile so Special Sauce can verify your 40%+ TrueFit™ alignment without exposing your resume or identity.
+                    Add your Structured Skills on My Profile so Special Sauce can verify your 40%+ TrueFit™ alignment before delivering your Verified Dossier.
                   </p>
                   <Link
                     href="/dashboard/profile"
@@ -964,7 +1285,7 @@ export default function PublicInboundShieldAirlockPage() {
                         </span>
                       </div>
                       <p className="text-xs text-slate-400">
-                        Verified Employer (Company Name Unlocks When Introduction Opens)
+                        Sponsoring Employer: <strong className="text-slate-200">{orgName}</strong>
                         {preview.industry_vertical ? ` • ${preview.industry_vertical}` : ''}
                       </p>
                       {preview.employer_pitch && (
@@ -975,36 +1296,39 @@ export default function PublicInboundShieldAirlockPage() {
                     </div>
                   )}
 
+                  {consentAndPrefsBlock}
+
                   {isDmGate && (
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wide text-slate-300 mb-1.5">
-                        Optional Introductory Cover Note (No Personal Contact Info — Max 600 Characters)
+                        Optional Introductory Note for {orgName} (Max 600 Characters)
                       </label>
                       <textarea
                         rows={3}
                         maxLength={600}
                         value={professionalNote}
-                        onChange={(e) => setProfessionalNote(e.target.value)}
-                        placeholder="Highlight relevant systems, outcomes, or why you reached out (keep personal email, phone, and external links private until vault release)..."
+                        onChange={(e) => {
+                          setProfessionalNote(e.target.value)
+                          persistBridgePrefs({ note: e.target.value })
+                        }}
+                        placeholder="Highlight relevant systems, outcomes, or why you are excited about this role..."
                         className="w-full rounded-xl border border-slate-700 bg-[#0f172a] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                       />
                     </div>
                   )}
 
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <p className="text-xs text-slate-400">
-                      Requires 40%+ TrueFit™ Alignment • Personal Contact Info Stays Locked in Your Vault
+                    <p className="text-xs text-emerald-300 font-semibold">
+                      ✓ Your SpecialSauce Verified Shield Is Active · $0 1-Click Delivery
                     </p>
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="inline-flex items-center justify-center rounded-xl bg-[#0077D4] hover:bg-sky-500 disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition cursor-pointer"
+                      className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition cursor-pointer"
                     >
                       {submitting
-                        ? 'Verifying 40%+ TrueFit™...'
-                        : isDmGate
-                          ? 'Verify TrueFit™ & Submit Application →'
-                          : 'Verify TrueFit™ & Receive Invitation →'}
+                        ? `Delivering Verified Dossier to ${orgName}...`
+                        : `Send Verified Dossier to ${orgName} →`}
                     </button>
                   </div>
                 </form>
