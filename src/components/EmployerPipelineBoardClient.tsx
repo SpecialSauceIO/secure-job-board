@@ -15,6 +15,8 @@ import {
   saveApplicationArchiveMetaAction,
   updateApplicationAtsStageAction,
 } from '@/app/dashboard/employer-ats-actions'
+import { closeRoleAndNotifyRemainingApplicantsAction } from '@/app/dashboard/employer-ats-wave2-actions'
+import EmployerDossierWave2Accordion from '@/components/EmployerDossierWave2Accordion'
 
 function renderLegalMatchBadge(status: string | null) {
   if (!status) return null
@@ -50,10 +52,16 @@ export default function EmployerPipelineBoardClient({
   initialItems,
   roles,
   filteredGateCount,
+  orgName = 'Your Company',
+  currentUserEmail = '',
+  teamBookingLinks = [],
 }: {
   initialItems: UnifiedPipelineCardItem[]
   roles: Array<{ id: string; title: string; isActive: boolean; visibilityMode: string }>
   filteredGateCount: number
+  orgName?: string
+  currentUserEmail?: string
+  teamBookingLinks?: Array<{ email: string; bookingUrl: string }>
 }) {
   const searchParams = useSearchParams()
   const [items, setItems] = useState<UnifiedPipelineCardItem[]>(initialItems)
@@ -72,6 +80,50 @@ export default function EmployerPipelineBoardClient({
   const [noteText, setNoteText] = useState('')
   const [savingNotes, setSavingNotes] = useState(false)
   const [notesFeedback, setNotesFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [confirmRoleCloseOpen, setConfirmRoleCloseOpen] = useState(false)
+  const [closingRole, setClosingRole] = useState(false)
+  const [roleCloseNotice, setRoleCloseNotice] = useState<string | null>(null)
+
+  const selectedRoleObj = useMemo(
+    () => roles.find((r) => r.id === selectedRoleId) || null,
+    [roles, selectedRoleId]
+  )
+  const remainingActiveApplicantsForSelectedRole = useMemo(() => {
+    if (!selectedRoleObj) return 0
+    return items.filter(
+      (i) => i.jobId === selectedRoleObj.id && i.atsStage !== 'hired' && i.atsStage !== 'archived'
+    ).length
+  }, [items, selectedRoleObj])
+
+  const handleConfirmCloseRoleAndNotify = async () => {
+    if (!selectedRoleObj) return
+    setClosingRole(true)
+    setStageError(null)
+    try {
+      const res = await closeRoleAndNotifyRemainingApplicantsAction({
+        jobId: selectedRoleObj.id,
+      })
+      if (!res.ok) {
+        setStageError(res.error || 'Could not close role and notify remaining applicants.')
+      } else {
+        setItems((curr) =>
+          curr.map((it) =>
+            it.jobId === selectedRoleObj.id && it.atsStage !== 'hired'
+              ? { ...it, atsStage: 'archived' }
+              : it
+          )
+        )
+        setConfirmRoleCloseOpen(false)
+        setRoleCloseNotice(
+          `Role marked filled. ${res.closedCount || 0} remaining applicant(s) moved to Archived (${res.priorityNotifiedCount || 0} Priority On File, ${res.standardNotifiedCount || 0} polite closure notices).`
+        )
+      }
+    } catch {
+      setStageError('Network error closing role.')
+    } finally {
+      setClosingRole(false)
+    }
+  }
 
   useEffect(() => {
     const roleParam = searchParams?.get('role')
@@ -269,6 +321,55 @@ export default function EmployerPipelineBoardClient({
       {stageError && (
         <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2.5 text-xs font-semibold text-rose-200">
           {stageError}
+        </div>
+      )}
+
+      {roleCloseNotice && (
+        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-200">
+          {roleCloseNotice}
+        </div>
+      )}
+
+      {/* Anti-Ghosting Role Fill Closure Bar when a specific active role is selected */}
+      {selectedRoleObj && selectedRoleObj.isActive && (
+        <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-xs text-slate-300">
+            <strong className="text-white">{selectedRoleObj.title}</strong> ·{' '}
+            {remainingActiveApplicantsForSelectedRole} remaining active applicant
+            {remainingActiveApplicantsForSelectedRole === 1 ? '' : 's'}
+          </div>
+          {!confirmRoleCloseOpen ? (
+            <button
+              type="button"
+              data-mark-role-filled="true"
+              onClick={() => setConfirmRoleCloseOpen(true)}
+              className="shrink-0 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 px-3.5 py-1.5 text-xs font-bold text-amber-200 cursor-pointer"
+            >
+              Mark Role Filled &amp; Close Remaining Applicants
+            </button>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] text-amber-200">
+                Notify &amp; archive {remainingActiveApplicantsForSelectedRole} remaining applicant(s)?
+              </span>
+              <button
+                type="button"
+                data-confirm-role-filled="true"
+                disabled={closingRole}
+                onClick={handleConfirmCloseRoleAndNotify}
+                className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1 text-xs font-bold text-white cursor-pointer"
+              >
+                {closingRole ? 'Closing...' : 'Confirm & Send Polite Notices'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmRoleCloseOpen(false)}
+                className="rounded-lg border border-slate-700 px-2.5 py-1 text-xs font-bold text-slate-300 cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -541,6 +642,19 @@ export default function EmployerPipelineBoardClient({
                 </p>
               </div>
             )}
+
+            {/* Wave 2 Single-Open Closing Accordion (AI Brief, Booking Invite, Scorecard, Formal Offer & Payroll Packet) */}
+            <EmployerDossierWave2Accordion
+              dossier={activeDossier}
+              orgName={orgName}
+              currentUserEmail={currentUserEmail}
+              teamBookingLinks={teamBookingLinks}
+              onDossierUpdated={(patch) => {
+                setItems((curr) =>
+                  curr.map((it) => (it.id === activeDossier.id ? { ...it, ...patch } : it))
+                )
+              }}
+            />
 
             {/* On-File Archive Disposition & Interview Notes */}
             <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-3">

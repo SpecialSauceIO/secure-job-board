@@ -6359,10 +6359,10 @@ export async function sendConnectionRequest(
   if (!rawJob) return { error: 'Job not found or access denied.' }
   const job = enrichJobRecord(rawJob)
 
-  if (job.is_expired || !rawJob.is_active) {
+  if (job.is_expired || !rawJob.is_active || job.job_meta?.practice_draft === true) {
     return {
       error:
-        'Invitation Blocked: This role has reached its 30-day expiration limit. Please renew the role on your Manage Jobs page before sending an invitation to professionals.',
+        'Invitation Blocked: Only active open roles can send outbound invitations. Publish or renew this role on your Roles page first.',
     }
   }
 

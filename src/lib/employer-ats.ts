@@ -355,3 +355,122 @@ export const ATS_STAGE_RANK: Record<AtsPipelineStage, number> = {
   archived: 1,
 }
 
+export interface AiInterviewBrief {
+  bullets: [string, string, string]
+  questions: string[]
+  generated_at: string
+  model: string
+}
+
+export interface BookingInviteEvent {
+  id: string
+  sent_at: string
+  sent_by: string
+  booking_url: string
+  recipient_email: string
+}
+
+export interface StructuredScorecard {
+  id: string
+  signal: 'advance' | 'pass'
+  ratings: {
+    role_skill_match: number
+    problem_solving: number
+    communication: number
+    team_pace_fit: number
+  }
+  average_score: number
+  takeaway: string
+  interviewer_name: string
+  created_at: string
+}
+
+export type FormalOfferMode = 'w2_offer' | 'contractor_1099_c2c'
+
+export interface FormalOfferRecord {
+  id: string
+  version: number
+  mode: FormalOfferMode
+  status: 'pending_signature' | 'signed' | 'declined'
+  role_title: string
+  compensation: string
+  target_start_date: string
+  work_arrangement: string
+  reporting_manager: string
+  expiration_date: string
+  letter_body: string
+  include_contingency: boolean
+  content_sha256: string
+  sent_at: string
+  sent_by: string
+  employer_org_name: string
+  signed_at?: string | null
+  signed_at_cst?: string | null
+  signed_legal_name?: string | null
+  signer_user_id?: string | null
+  signer_ip_hash?: string | null
+  signer_ua_fingerprint?: string | null
+  signer_identity_verified?: boolean
+  signer_legal_name_match?: string | null
+  declined_at?: string | null
+  decline_note?: string | null
+}
+
+export function formatCentralTimestamp(iso: string): string {
+  try {
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return iso
+    return (
+      d.toLocaleString('en-US', {
+        timeZone: 'America/Chicago',
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+      }) + ' CT'
+    )
+  } catch {
+    return iso
+  }
+}
+
+export function draftDefaultOfferLetterBody(params: {
+  mode: FormalOfferMode
+  companyName: string
+  professionalName: string
+  roleTitle: string
+  compensation: string
+  targetStartDate: string
+  workArrangement: string
+  reportingManager: string
+  expirationDate: string
+  includeContingency: boolean
+}): string {
+  const isW2 = params.mode === 'w2_offer'
+  const headerLine = isW2
+    ? `Dear ${params.professionalName || 'Professional'},\n\nWe are pleased to extend this formal Direct W-2 Offer of Employment for the position of ${params.roleTitle || '[Role Title]'} with ${params.companyName}.`
+    : `Dear ${params.professionalName || 'Professional'},\n\nWe are pleased to extend this 1099 / Corp-to-Corp Engagement Summary for the role of ${params.roleTitle || '[Role Title]'} with ${params.companyName}.`
+
+  const terms = [
+    `Compensation & Pay Cadence: ${params.compensation || '[Compensation]'}`,
+    `Target Start Date: ${params.targetStartDate || '[Start Date]'}`,
+    `Work Arrangement & Location: ${params.workArrangement || '[Work Arrangement]'}`,
+    `Reporting Contact / Manager: ${params.reportingManager || '[Reporting Manager]'}`,
+    `Offer Expiration Date: ${params.expirationDate || '[Expiration Date]'}`,
+  ].join('\n')
+
+  const contingencyLine = params.includeContingency
+    ? '\n\nContingency Notice: This offer is contingent upon completion of the employer’s standard off-platform reference or background verification.'
+    : ''
+
+  const closingLine = isW2
+    ? '\n\nPlease review the terms above and sign electronically inside your SpecialSauce portal prior to the expiration date. Upon acceptance, our team will initiate standard direct-hire onboarding directly through our company HR and payroll workflow.'
+    : '\n\nPlease review the engagement terms above and sign electronically inside your SpecialSauce portal prior to the expiration date. Upon acceptance, our team will coordinate direct invoicing and contractor onboarding directly through our company finance workflow.'
+
+  return `${headerLine}\n\n${terms}${contingencyLine}${closingLine}\n\nSincerely,\n${params.reportingManager || params.companyName}\n${params.companyName}`
+}
+
+

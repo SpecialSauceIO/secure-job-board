@@ -28,6 +28,9 @@ export default async function EmployerPipelinePage() {
           initialItems={data.items}
           roles={data.roles}
           filteredGateCount={data.filteredGateCount}
+          orgName={data.orgName}
+          currentUserEmail={data.currentUserEmail}
+          teamBookingLinks={data.teamBookingLinks}
         />
       </Suspense>
     </div>

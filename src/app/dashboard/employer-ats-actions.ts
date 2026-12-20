@@ -12,9 +12,13 @@ import {
 import {
   ATS_PIPELINE_STAGES,
   ATS_STAGE_RANK,
+  AiInterviewBrief,
   AtsPipelineStage,
+  BookingInviteEvent,
   CompanyPortalConfig,
+  FormalOfferRecord,
   OnFileDisposition,
+  StructuredScorecard,
   TeamSeatPortalSetting,
   TeamSeatRolePreset,
   extractRoleAtsMeta,
@@ -254,6 +258,10 @@ export interface UnifiedPipelineCardItem {
   interviewerName: string
   interviewNote: string
   interviewNoteUpdatedAt: string | null
+  aiInterviewBrief: AiInterviewBrief | null
+  bookingInvites: BookingInviteEvent[]
+  scorecards: StructuredScorecard[]
+  formalOffer: FormalOfferRecord | null
 }
 
 export async function getUnifiedEmployerPipelineDataAction(): Promise<{
@@ -261,6 +269,9 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
   items: UnifiedPipelineCardItem[]
   roles: Array<{ id: string; title: string; isActive: boolean; visibilityMode: string }>
   filteredGateCount: number
+  orgName?: string
+  currentUserEmail?: string
+  teamBookingLinks?: Array<{ email: string; bookingUrl: string }>
   error?: string
 }> {
   const ctx = await getAuthenticatedEmployerOrg()
@@ -268,7 +279,11 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
     return { ok: false, items: [], roles: [], filteredGateCount: 0, error: ctx.error }
   }
 
-  const { adminDb, organizationId } = ctx
+  const { adminDb, organizationId, org, user } = ctx
+  const portalCfg = parseCompanyPortalConfig(org || {})
+  const teamBookingLinks = Object.entries(portalCfg.seatSettings || {})
+    .filter(([, v]) => Boolean(v?.bookingUrl))
+    .map(([email, v]) => ({ email, bookingUrl: String(v.bookingUrl) }))
 
   const [{ data: orgJobs }, { data: rawApps }, shieldLinks] = await Promise.all([
     adminDb
@@ -418,6 +433,20 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
           : '',
       interviewNoteUpdatedAt:
         typeof notesObj?.updated_at === 'string' ? notesObj.updated_at : null,
+      aiInterviewBrief:
+        ssMeta.ai_interview_brief && Array.isArray(ssMeta.ai_interview_brief.bullets)
+          ? (ssMeta.ai_interview_brief as AiInterviewBrief)
+          : null,
+      bookingInvites: Array.isArray(ssMeta.booking_invites)
+        ? (ssMeta.booking_invites as BookingInviteEvent[])
+        : [],
+      scorecards: Array.isArray(ssMeta.scorecards)
+        ? (ssMeta.scorecards as StructuredScorecard[])
+        : [],
+      formalOffer:
+        ssMeta.formal_offer && typeof ssMeta.formal_offer === 'object'
+          ? (ssMeta.formal_offer as FormalOfferRecord)
+          : null,
     }
   })
 
@@ -426,6 +455,9 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
     items,
     roles,
     filteredGateCount,
+    orgName: String(org?.name || 'Your Company'),
+    currentUserEmail: String(user.email || ''),
+    teamBookingLinks,
   }
 }
 
@@ -804,6 +836,8 @@ export interface OnFileProfessionalRecord {
   interviewerName: string
   interviewNote: string
   interviewNoteUpdatedAt: string | null
+  latestScorecard: StructuredScorecard | null
+  scorecards: StructuredScorecard[]
   roleHistory: OnFileRoleHistoryItem[]
 }
 
@@ -949,6 +983,7 @@ export async function getEmployerOnFileArchiveDataAction(): Promise<{
     let latestNote = ''
     let latestNoteUpdatedAt: string | null = null
     let legalNameMatchStatus: string | null = proMeta.legal_name_match_status || null
+    const allScorecards: StructuredScorecard[] = []
 
     const roleHistory: OnFileRoleHistoryItem[] = sortedApps.map((a) => {
       const jobObj = Array.isArray(a.jobs) ? a.jobs[0] : a.jobs
@@ -996,6 +1031,11 @@ export async function getEmployerOnFileArchiveDataAction(): Promise<{
         latestNote = noteStr
         latestNoteUpdatedAt = typeof notesObj?.updated_at === 'string' ? notesObj.updated_at : null
       }
+      if (Array.isArray(ssMeta.scorecards)) {
+        for (const sc of ssMeta.scorecards) {
+          if (sc && sc.id) allScorecards.push(sc as StructuredScorecard)
+        }
+      }
 
       return {
         applicationId: String(a.id),
@@ -1022,6 +1062,9 @@ export async function getEmployerOnFileArchiveDataAction(): Promise<{
       }
     }
 
+    allScorecards.sort(
+      (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+    )
     const refId = `SS-${cid.replace(/-/g, '').slice(0, 6).toUpperCase()}`
     records.push({
       candidateId: cid,
@@ -1046,6 +1089,8 @@ export async function getEmployerOnFileArchiveDataAction(): Promise<{
       interviewerName: latestInterviewer,
       interviewNote: latestNote,
       interviewNoteUpdatedAt: latestNoteUpdatedAt,
+      latestScorecard: allScorecards[0] || null,
+      scorecards: allScorecards,
       roleHistory,
     })
   }

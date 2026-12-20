@@ -454,6 +454,19 @@ export default function EmployerTalentDirectoryClient({
                           <span className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-300">
                             Highest Stage: {rec.highestStageLabel}
                           </span>
+                          {rec.latestScorecard && (
+                            <span
+                              data-archive-scorecard-badge="true"
+                              className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${
+                                rec.latestScorecard.signal === 'advance'
+                                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200'
+                                  : 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+                              }`}
+                            >
+                              {rec.latestScorecard.signal === 'advance' ? 'Advance' : 'Pass'} ·{' '}
+                              {rec.latestScorecard.average_score}/5
+                            </span>
+                          )}
                         </div>
 
                         <p className="text-xs text-slate-400">

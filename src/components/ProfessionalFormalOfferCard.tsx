@@ -1,0 +1,242 @@
+'use client'
+
+import { useState } from 'react'
+import { FormalOfferRecord } from '@/lib/employer-ats'
+import { respondToFormalOfferAction } from '@/app/dashboard/employer-ats-wave2-actions'
+
+export default function ProfessionalFormalOfferCard({
+  applicationId,
+  initialOffer,
+  onOfferUpdated,
+}: {
+  applicationId: string
+  initialOffer: FormalOfferRecord
+  onOfferUpdated?: (nextOffer: FormalOfferRecord) => void
+}) {
+  const [offer, setOffer] = useState<FormalOfferRecord>(initialOffer)
+  const [legalName, setLegalName] = useState('')
+  const [consent, setConsent] = useState(false)
+  const [showDecline, setShowDecline] = useState(false)
+  const [declineNote, setDeclineNote] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  const isW2 = offer.mode === 'w2_offer'
+
+  const handleAccept = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setErrorMsg(null)
+    setSubmitting(true)
+    try {
+      const res = await respondToFormalOfferAction({
+        applicationId,
+        decision: 'accept',
+        legalFullName: legalName,
+        consentChecked: consent,
+      })
+      if (!res.ok || !res.offer) {
+        setErrorMsg(res.error || 'Could not complete electronic signature.')
+      } else {
+        setOffer(res.offer)
+        if (onOfferUpdated) onOfferUpdated(res.offer)
+      }
+    } catch {
+      setErrorMsg('Network error submitting signature.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleDecline = async () => {
+    setErrorMsg(null)
+    setSubmitting(true)
+    try {
+      const res = await respondToFormalOfferAction({
+        applicationId,
+        decision: 'decline',
+        declineNote,
+      })
+      if (!res.ok || !res.offer) {
+        setErrorMsg(res.error || 'Could not record decline response.')
+      } else {
+        setOffer(res.offer)
+        setShowDecline(false)
+        if (onOfferUpdated) onOfferUpdated(res.offer)
+      }
+    } catch {
+      setErrorMsg('Network error submitting decline.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div
+      data-formal-offer-card={applicationId}
+      className="rounded-2xl border border-emerald-500/40 bg-[#0b1220] p-5 sm:p-6 space-y-4 text-slate-100"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+            {isW2 ? 'Direct W-2 Offer Letter' : '1099 / C2C Engagement Summary'} · v{offer.version}
+          </span>
+          <h2 className="text-lg font-extrabold text-white mt-1.5">
+            {offer.role_title} — {offer.employer_org_name}
+          </h2>
+        </div>
+
+        <span
+          className={`rounded-lg border px-3 py-1 text-xs font-extrabold shrink-0 ${
+            offer.status === 'signed'
+              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+              : offer.status === 'declined'
+              ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+              : 'border-amber-500/40 bg-amber-500/15 text-amber-200'
+          }`}
+        >
+          {offer.status === 'signed'
+            ? '✓ Signed & Locked'
+            : offer.status === 'declined'
+            ? 'Declined'
+            : 'Pending Your E-Signature'}
+        </span>
+      </div>
+
+      {/* 6 Structured Terms */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3">
+          <p className="text-[10px] font-bold uppercase text-slate-400">Compensation</p>
+          <p className="font-bold text-emerald-300 mt-0.5">{offer.compensation}</p>
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3">
+          <p className="text-[10px] font-bold uppercase text-slate-400">Target Start Date</p>
+          <p className="font-bold text-white mt-0.5">{offer.target_start_date}</p>
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3">
+          <p className="text-[10px] font-bold uppercase text-slate-400">Work Arrangement</p>
+          <p className="font-bold text-white mt-0.5">{offer.work_arrangement}</p>
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3">
+          <p className="text-[10px] font-bold uppercase text-slate-400">Reporting Manager</p>
+          <p className="font-bold text-white mt-0.5">{offer.reporting_manager}</p>
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3">
+          <p className="text-[10px] font-bold uppercase text-slate-400">Offer Expiration</p>
+          <p className="font-bold text-amber-200 mt-0.5">{offer.expiration_date}</p>
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3">
+          <p className="text-[10px] font-bold uppercase text-slate-400">Document Hash</p>
+          <p className="font-mono text-[11px] text-sky-300 mt-0.5 truncate">
+            {offer.content_sha256.slice(0, 16)}...
+          </p>
+        </div>
+      </div>
+
+      {/* Formal Letter Body */}
+      <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 text-xs text-slate-200 whitespace-pre-line leading-relaxed">
+        {offer.letter_body}
+      </div>
+
+      {errorMsg && (
+        <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2.5 text-xs font-semibold text-rose-200">
+          {errorMsg}
+        </div>
+      )}
+
+      {offer.status === 'signed' ? (
+        <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-xs space-y-0.5">
+            <p className="font-extrabold text-emerald-300">
+              Electronically Signed by {offer.signed_legal_name}
+            </p>
+            <p className="text-slate-400">
+              {offer.signed_at_cst || offer.signed_at} · Audit ID {offer.id.toUpperCase()}
+            </p>
+          </div>
+          <a
+            href={`/api/offers/signed-pdf/${encodeURIComponent(applicationId)}`}
+            data-pro-download-signed-pdf="true"
+            className="shrink-0 inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-extrabold text-white transition"
+          >
+            Download Locked Signed PDF
+          </a>
+        </div>
+      ) : offer.status === 'declined' ? (
+        <p className="text-xs text-slate-400">
+          You declined this offer{offer.decline_note ? `: "${offer.decline_note}"` : '.'}
+        </p>
+      ) : (
+        <form onSubmit={handleAccept} className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-3">
+          <p className="text-xs font-extrabold text-white">
+            Identity-Backed Electronic Acceptance
+          </p>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+              Type Your Full Legal Name *
+            </label>
+            <input
+              type="text"
+              name="esign_legal_name"
+              required
+              value={legalName}
+              onChange={(e) => setLegalName(e.target.value)}
+              placeholder="e.g., Morgan Vance"
+              className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+
+          <label className="flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              name="esign_consent"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>
+              I agree to sign this {isW2 ? 'Direct W-2 Offer Letter' : '1099 / C2C Engagement Summary'} electronically using my verified SpecialSauce identity and understand that my signature and timestamp will be locked in the audit trail.
+            </span>
+          </label>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => setShowDecline((p) => !p)}
+              className="text-xs font-bold text-slate-400 hover:text-rose-300 cursor-pointer"
+            >
+              {showDecline ? 'Cancel Decline' : 'Decline Offer'}
+            </button>
+            <button
+              type="submit"
+              data-accept-esign-offer="true"
+              disabled={submitting}
+              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-5 py-2 text-xs font-extrabold text-white cursor-pointer"
+            >
+              {submitting ? 'Signing...' : 'Accept & E-Sign Offer'}
+            </button>
+          </div>
+
+          {showDecline && (
+            <div className="pt-3 border-t border-slate-800 space-y-2">
+              <textarea
+                rows={2}
+                value={declineNote}
+                onChange={(e) => setDeclineNote(e.target.value)}
+                placeholder="Optional note to the hiring team..."
+                className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white"
+              />
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleDecline}
+                className="rounded-lg border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 px-3.5 py-1.5 text-xs font-bold text-rose-200 cursor-pointer"
+              >
+                Confirm Decline
+              </button>
+            </div>
+          )}
+        </form>
+      )}
+    </div>
+  )
+}

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { getCandidateApplications } from '@/app/dashboard/actions'
 import SecureMessageThread from '@/components/SecureMessageThread'
+import ProfessionalFormalOfferCard from '@/components/ProfessionalFormalOfferCard'
 import { normalizeIndustryVertical } from '@/constants/industries'
 import { normalizeJobEducationReq } from '@/constants/education'
 import {
@@ -201,6 +202,39 @@ export default function CandidateApplicationsPage() {
           + Browse More Roles →
         </Link>
       </header>
+
+      {/* Wave 2: Pending or Signed Formal Offers */}
+      {applications.some((app) => Boolean(app?.match_data?._ss_meta?.formal_offer)) && (
+        <section className="space-y-4">
+          {applications
+            .filter((app) => Boolean(app?.match_data?._ss_meta?.formal_offer))
+            .map((app) => (
+              <ProfessionalFormalOfferCard
+                key={`offer-${app.id}`}
+                applicationId={String(app.id)}
+                initialOffer={app.match_data._ss_meta.formal_offer}
+                onOfferUpdated={(nextOffer) => {
+                  setApplications((prev) =>
+                    prev.map((a) =>
+                      a.id === app.id
+                        ? {
+                            ...a,
+                            match_data: {
+                              ...(a.match_data || {}),
+                              _ss_meta: {
+                                ...(a.match_data?._ss_meta || {}),
+                                formal_offer: nextOffer,
+                              },
+                            },
+                          }
+                        : a
+                    )
+                  )
+                }}
+              />
+            ))}
+        </section>
+      )}
 
       {/* Filter & Search Bar */}
       <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
