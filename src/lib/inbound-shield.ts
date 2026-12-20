@@ -896,6 +896,83 @@ export async function revokeEmployerTalentShieldLink(params: {
   return { ok: true }
 }
 
+export async function hardDeleteEmployerTalentShieldLinks(params: {
+  organizationId: string
+  linkIds?: string[]
+  purgeE2eMemos?: boolean
+}): Promise<{ ok: boolean; deletedCount: number }> {
+  const client = getOpsServiceClient()
+  const cleanOrgId = String(params.organizationId || "").trim()
+  if (!client || !cleanOrgId) return { ok: false, deletedCount: 0 }
+
+  const idSet = new Set((params.linkIds || []).map((id) => String(id || "").trim()).filter(Boolean))
+  const purgeE2e = Boolean(params.purgeE2eMemos)
+  if (idSet.size === 0 && !purgeE2e) return { ok: true, deletedCount: 0 }
+
+  const vault = await loadEmployerShieldVault(true)
+  const ownerHash = hashEmployerOrgId(cleanOrgId)
+  const kept: StoredShieldRecord[] = []
+  let deletedCount = 0
+
+  for (const rec of vault.records) {
+    if (rec.owner_hash === ownerHash) {
+      if (idSet.has(rec.id)) {
+        deletedCount++
+        continue
+      }
+      if (purgeE2e) {
+        const dec = decryptEmployerPayload(rec.encrypted_payload)
+        const memo = String(dec?.private_memo || "").trim()
+        if (dec && dec.organization_id === cleanOrgId && /^E2E[\s_-]/i.test(memo)) {
+          deletedCount++
+          continue
+        }
+      }
+    }
+    kept.push(rec)
+  }
+
+  if (deletedCount === 0) return { ok: true, deletedCount: 0 }
+
+  const nowIso = new Date().toISOString()
+  const payload: ShieldVaultFile = {
+    version: 1,
+    updated_at: nowIso,
+    records: kept,
+  }
+  const body = Buffer.from(JSON.stringify(payload, null, 2), "utf8")
+  const snapshotPath = `${EMPLOYER_SHIELD_VAULT_DIR}/${EMPLOYER_SHIELD_VAULT_PREFIX}${Date.now()}_${crypto.randomBytes(3).toString("hex")}.json`
+
+  try {
+    const { data: existingList } = await client.storage
+      .from(SHIELD_BUCKET)
+      .list(EMPLOYER_SHIELD_VAULT_DIR, { limit: 100, search: EMPLOYER_SHIELD_VAULT_PREFIX })
+    const oldPaths = (existingList || [])
+      .filter((f) => f.name.startsWith(EMPLOYER_SHIELD_VAULT_PREFIX) && f.name.endsWith(".json"))
+      .map((f) => `${EMPLOYER_SHIELD_VAULT_DIR}/${f.name}`)
+    if (oldPaths.length > 0) {
+      await client.storage.from(SHIELD_BUCKET).remove(oldPaths)
+    }
+  } catch {}
+
+  const [snapRes, baseRes] = await Promise.all([
+    client.storage.from(SHIELD_BUCKET).upload(snapshotPath, body, {
+      contentType: "application/json",
+      upsert: true,
+    }),
+    client.storage.from(SHIELD_BUCKET).upload(EMPLOYER_SHIELD_VAULT_PATH, body, {
+      contentType: "application/json",
+      upsert: true,
+    }),
+  ])
+
+  if (!snapRes.error || !baseRes.error) {
+    employerShieldVaultCache = { data: payload, expiresAt: Date.now() + SHIELD_VAULT_CACHE_TTL_MS }
+    return { ok: true, deletedCount }
+  }
+  return { ok: false, deletedCount: 0 }
+}
+
 export async function inspectPublicEmployerTalentShieldToken(rawToken: string): Promise<{
   active: boolean
   mode?: EmployerTalentShieldMode

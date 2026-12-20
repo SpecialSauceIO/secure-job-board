@@ -213,7 +213,7 @@ export default function EmployerTalentShieldPage() {
         {!loading && (
           <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
             <Link
-              href="/dashboard/employer/organization"
+              href="/dashboard/employer/company"
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-sky-400 dark:hover:border-sky-500/50 hover:text-[#0077D4] dark:hover:text-sky-300 px-3 py-1.5 font-medium text-slate-800 dark:text-slate-200 transition-colors"
             >
               <span>
@@ -252,7 +252,7 @@ export default function EmployerTalentShieldPage() {
             </p>
           </div>
           <Link
-            href="/dashboard/employer/organization"
+            href="/dashboard/employer/company"
             className="shrink-0 inline-flex items-center justify-center rounded-xl bg-amber-600 hover:bg-amber-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition"
           >
             Complete 3/3 Verification →

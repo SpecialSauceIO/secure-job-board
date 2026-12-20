@@ -356,7 +356,7 @@ export default function EmployerBillingPage() {
             {processingTarget === 'portal' ? 'Opening Stripe...' : 'Invoices & Payment Portal ↗'}
           </button>
           <Link
-            href="/dashboard/employer/organization"
+            href="/dashboard/employer/company"
             className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-xs font-extrabold hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-sky-400 dark:hover:border-sky-500/50 transition-colors"
           >
             Company &amp; Team Settings
@@ -388,7 +388,7 @@ export default function EmployerBillingPage() {
                 </span>
                 <span className="text-slate-600">•</span>
                 <Link
-                  href="/dashboard/employer/organization"
+                  href="/dashboard/employer/company"
                   className="text-emerald-400 hover:text-emerald-300 hover:underline transition-colors"
                 >
                   ✓ {orgData?.domain || 'Company Domain'} Verified →
@@ -499,7 +499,7 @@ export default function EmployerBillingPage() {
 
             <div className="shrink-0">
               <Link
-                href="/dashboard/employer/organization"
+                href="/dashboard/employer/company"
                 className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition-colors shadow-md"
               >
                 Verify Organization →
@@ -530,7 +530,7 @@ export default function EmployerBillingPage() {
           <span>{feedback.text}</span>
           {feedback?.type === 'success' && activeTier === 'enterprise' && (
             <Link
-              href="/dashboard/employer/organization"
+              href="/dashboard/employer/company"
               className="shrink-0 px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-500 transition-colors"
             >
               Open HR Software Sync →

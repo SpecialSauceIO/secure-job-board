@@ -15,6 +15,7 @@ import { PublicHeader } from '@/components/PublicHeader'
 import { PublicFooter } from '@/components/PublicFooter'
 import { createClient } from '@/utils/supabase/client'
 import {
+  clearBridgeReturnCookie,
   getPendingBridgeReturnPath,
   persistBridgeReturnCookie,
 } from '@/app/signup/actions'
@@ -35,8 +36,24 @@ function LoginContent() {
       ? nextParam
       : ''
   const [storedBridgeNext, setStoredBridgeNext] = useState<string>(urlBridgeNext)
-  const effectiveBridgeNext = urlBridgeNext || storedBridgeNext
+  const [dismissedBridge, setDismissedBridge] = useState(false)
+  const effectiveBridgeNext = dismissedBridge ? '' : urlBridgeNext || storedBridgeNext
   const isBridgeMode = Boolean(effectiveBridgeNext)
+
+  const handleDismissBridgeReturn = () => {
+    setDismissedBridge(true)
+    setStoredBridgeNext('')
+    if (typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.removeItem(BRIDGE_RETURN_STORAGE_KEY)
+        window.localStorage.removeItem(BRIDGE_RETURN_STORAGE_KEY)
+        const cleaned = new URL(window.location.href)
+        cleaned.searchParams.delete('next')
+        window.history.replaceState({}, '', `${cleaned.pathname}${cleaned.search}`)
+      } catch {}
+    }
+    clearBridgeReturnCookie().catch(() => {})
+  }
   const postLoginDestination = effectiveBridgeNext
     ? effectiveBridgeNext
     : safeInternalNext
@@ -279,15 +296,24 @@ function LoginContent() {
     }
 
     if ((res as any).bypassedOtp) {
+      const shouldClearBridge = Boolean((res as any).clearBridgeReturn)
+      if (shouldClearBridge && typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.removeItem(BRIDGE_RETURN_STORAGE_KEY)
+          window.localStorage.removeItem(BRIDGE_RETURN_STORAGE_KEY)
+        } catch {}
+      }
       setFeedback({
         type: "success",
-        text: isBridgeMode
+        text: !shouldClearBridge && isBridgeMode
           ? "✓ Session verified! Returning directly to your Protected Role..."
           : safeInternalNext
           ? "✓ Session verified! Continuing to Institutional Enrollment..."
           : "✓ Session verified! Redirecting to your workspace...",
       })
-      const dest = safeInternalNext || res.redirectTo || postLoginDestination
+      const dest = shouldClearBridge
+        ? res.redirectTo || '/dashboard'
+        : safeInternalNext || res.redirectTo || postLoginDestination
       window.location.assign(dest)
       return
     }
@@ -318,13 +344,24 @@ function LoginContent() {
       return
     }
 
+    const shouldClearBridge = Boolean((res as any).clearBridgeReturn)
+    if (shouldClearBridge && typeof window !== 'undefined') {
+      try {
+        window.sessionStorage.removeItem(BRIDGE_RETURN_STORAGE_KEY)
+        window.localStorage.removeItem(BRIDGE_RETURN_STORAGE_KEY)
+      } catch {}
+    }
     setFeedback({
       type: "success",
-      text: isBridgeMode
+      text: !shouldClearBridge && isBridgeMode
         ? "✓ 2-Step Verification complete! Returning directly to your Protected Role..."
         : "✓ 2-Step Verification complete! Redirecting to your workspace...",
     })
-    router.replace(safeInternalNext || res.redirectTo || postLoginDestination)
+    router.replace(
+      shouldClearBridge
+        ? res.redirectTo || '/dashboard'
+        : safeInternalNext || res.redirectTo || postLoginDestination
+    )
     router.refresh()
   }
 
@@ -348,9 +385,17 @@ function LoginContent() {
     <div className={`w-full max-w-md rounded-2xl bg-[#0b1220] p-5 sm:p-9 shadow-2xl border border-slate-800 border-t-2 ${isBridgeMode ? 'border-t-emerald-500' : 'border-t-sky-500'}`}>
       <div className="text-center mb-7">
         {isBridgeMode ? (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">
-            Verified Hiring Bridge · Direct Return to Role
-          </span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">
+            <span>Verified Hiring Bridge · Direct Return to Role</span>
+            <button
+              type="button"
+              onClick={handleDismissBridgeReturn}
+              title="Dismiss direct role return"
+              className="rounded-full bg-emerald-950/70 hover:bg-emerald-900 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200 hover:text-white transition cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
         ) : (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">
             2-Step Secured Sign-In

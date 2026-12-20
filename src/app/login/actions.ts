@@ -107,6 +107,29 @@ async function applySessionLifetimePolicy(rememberMe: boolean) {
   )
 }
 
+async function isAuthenticatedUserEmployer(
+  supabase: Awaited<ReturnType<typeof createClient>>
+): Promise<boolean> {
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user?.id) return false
+    const [{ data: profile }, { data: member }] = await Promise.all([
+      supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+      supabase
+        .from('organization_members')
+        .select('organization_id')
+        .eq('user_id', user.id)
+        .limit(1)
+        .maybeSingle(),
+    ])
+    return profile?.role === 'employer' || Boolean(member?.organization_id)
+  } catch {
+    return false
+  }
+}
+
 export async function login(formData: FormData) {
   const supabase = await createClient()
 
@@ -148,6 +171,14 @@ export async function login(formData: FormData) {
   })
   revalidatePath('/', 'layout')
   const cookieStore = await cookies()
+  const isEmployer = await isAuthenticatedUserEmployer(supabase)
+  if (isEmployer) {
+    cookieStore.delete(BRIDGE_RETURN_COOKIE)
+    if (selectedPlan === 'starter' || selectedPlan === 'growth' || selectedPlan === 'enterprise') {
+      redirect('/dashboard/employer/membership?select=' + encodeURIComponent(selectedPlan))
+    }
+    redirect('/dashboard')
+  }
   const bridgeReturn =
     sanitizeBridgeReturnPath(formData.get('next')) ||
     sanitizeBridgeReturnPath(cookieStore.get(BRIDGE_RETURN_COOKIE)?.value)
@@ -592,6 +623,7 @@ export async function requestAccountLoginOtp(
   maskedEmail?: string
   routedToFallback?: boolean
   bypassedOtp?: boolean
+  clearBridgeReturn?: boolean
   redirectTo?: string
   error?: string
 }> {
@@ -689,6 +721,17 @@ export async function requestAccountLoginOtp(
       ok: true,
     })
     revalidatePath("/", "layout")
+    const isEmployer = await isAuthenticatedUserEmployer(supabase)
+    if (isEmployer) {
+      initialCookies.delete(BRIDGE_RETURN_COOKIE)
+      return {
+        success: true,
+        bypassedOtp: true,
+        clearBridgeReturn: true,
+        maskedEmail: maskEmailAddress(email) || email,
+        redirectTo: partnerNextPath || "/dashboard",
+      }
+    }
     const resolvedNext = partnerNextPath || bridgeNextPath
     return {
       success: true,
@@ -833,6 +876,7 @@ export async function verifyAccountLoginOtp(
   nextPathInput?: string
 ): Promise<{
   success: boolean
+  clearBridgeReturn?: boolean
   redirectTo?: string
   error?: string
 }> {
@@ -939,6 +983,11 @@ export async function verifyAccountLoginOtp(
   })
 
   revalidatePath("/", "layout")
+  const isEmployer = await isAuthenticatedUserEmployer(supabase)
+  if (isEmployer) {
+    cookieStore.delete(BRIDGE_RETURN_COOKIE)
+    return { success: true, clearBridgeReturn: true, redirectTo: "/dashboard" }
+  }
   const bridgeReturn =
     sanitizeBridgeReturnPath(nextPathInput) ||
     sanitizeBridgeReturnPath(challenge.nextPath) ||

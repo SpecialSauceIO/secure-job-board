@@ -23,10 +23,28 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error) {
-      await supabase.auth.getUser()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
 
       if (cookieStore.get('pending_role')) {
         cookieStore.delete('pending_role')
+      }
+
+      if (user?.id && bridgeNext) {
+        const [{ data: profile }, { data: member }] = await Promise.all([
+          supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+          supabase
+            .from('organization_members')
+            .select('organization_id')
+            .eq('user_id', user.id)
+            .limit(1)
+            .maybeSingle(),
+        ])
+        if (profile?.role === 'employer' || Boolean(member?.organization_id)) {
+          cookieStore.delete(BRIDGE_RETURN_COOKIE)
+          return NextResponse.redirect(`${origin}/dashboard`)
+        }
       }
 
       return NextResponse.redirect(`${origin}${next}`)

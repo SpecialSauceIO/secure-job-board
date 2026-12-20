@@ -810,48 +810,10 @@ export default function EmployerCandidateSearch({
 
           <p className="min-w-0 text-xs text-slate-300 font-medium leading-relaxed">
             {viewMode === 'live'
-              ? 'Showing 100% real, ID-verified professional profiles from our Founding Members.'
+              ? 'Showing 100% real, ID-verified professional profiles.'
               : 'Practice Mode: Run live TrueFit Score™ checks on sample profiles without spending Invitation Credits.'}
           </p>
         </div>
-
-        {viewMode === 'live' ? (
-          <div className="rounded-xl bg-emerald-950/60 border border-emerald-500/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <div className="text-xs font-extrabold text-emerald-300 flex items-center gap-1.5">
-                <span>🟢 Founding Member Onboarding Active</span>
-              </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Verified professionals are uploading resumes, setting preferences, and completing ID checks across all 28 industries. Want to try TrueFit Score™ checks right now?
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => switchViewMode('sandbox')}
-              className="shrink-0 w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black text-center transition-colors cursor-pointer whitespace-normal sm:whitespace-nowrap shadow-xs"
-            >
-              ⚡ Try Practice Mode ({sandboxCandidatesCount} Sample Profiles) →
-            </button>
-          </div>
-        ) : (
-          <div className="rounded-xl bg-amber-950/50 border border-amber-500/40 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <div className="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
-                <span>⚡ Practice Mode — Zero Invitation Credits Used</span>
-              </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Select any of your open roles on the {sandboxCandidatesCount} sample profiles below to preview TrueFit Score™ breakdowns and preference checks across all 28 industries.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => switchViewMode('live')}
-              className="shrink-0 w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 text-xs font-extrabold text-center transition-colors cursor-pointer whitespace-normal sm:whitespace-nowrap"
-            >
-              ← Return to 🟢 Live Ecosystem
-            </button>
-          </div>
-        )}
       </div>
 
       {/* SINGLE UNIFIED COMMAND BAR WITH COLLAPSIBLE ADVANCED FILTERS */}
@@ -1945,7 +1907,7 @@ export default function EmployerCandidateSearch({
                             !isAnalyzingMatch && (
                               feedback.text.includes('Company Profile') || feedback.text.includes('Federal EIN') ? (
                                 <Link
-                                  href="/dashboard/employer/organization"
+                                  href="/dashboard/employer/company"
                                   className="px-3 py-1.5 bg-slate-900 text-white rounded-lg hover:bg-indigo-600 transition-colors text-xs font-extrabold shrink-0"
                                 >
                                   Complete Company Profile →

@@ -363,12 +363,14 @@ async function main() {
     const proPage = await proCtx.newPage()
 
     // =========================================================================
-    // CHECK 1: Employer Bridge Settings Persistence (Real Browser UI)
+    // CHECK 1: Employer Bridge Settings Persistence (Real Browser UI — Single-Open Accordion)
     // =========================================================================
     await empPage.goto(`${baseUrl}/dashboard/employer/roles/${mode1Job.id}/edit`, {
       waitUntil: 'networkidle',
       timeout: 30000,
     })
+    // Open Section 3 (Front-Door Screening) in single-open accordion
+    await empPage.locator('[data-accordion-trigger="screening"]').click()
     const gateSelect = empPage.locator('select[name="bridge_gate_mode"]')
     await gateSelect.waitFor({ state: 'visible', timeout: 15000 })
     const optionValues = await gateSelect.locator('option').evaluateAll((els) => els.map((e) => e.value))
@@ -380,6 +382,9 @@ async function main() {
 
     const targetRedirect = 'https://example.com/?e2e_bridge_next=1'
     await gateSelect.selectOption('credit_shield')
+    // Open Section 4 (Optional Advanced Details) — collapses Section 3 cleanly
+    await empPage.locator('[data-accordion-trigger="advanced"]').click()
+    await empPage.locator('input[name="post_verify_redirect_url"]').waitFor({ state: 'visible', timeout: 10000 })
     await empPage.locator('input[name="post_verify_redirect_url"]').fill(targetRedirect)
     await empPage.locator('input[name="dossier_notify_email"]').fill('e2e.recruiting@example.com')
     await empPage.locator('input[name="dossier_webhook_url"]').fill('https://example.com/e2e-webhook')
@@ -692,7 +697,7 @@ async function main() {
     assert.equal(mode3Text.includes('Complete Your $0 Real-Person ID Check'), false)
 
     await proPage.locator('button[type="submit"]', { hasText: /Send Verified Dossier to/i }).click()
-    await proPage.getByText('Verified Dossier Delivered to', { exact: false }).waitFor({
+    await proPage.getByText('Verified Dossier Delivered to', { exact: false }).first().waitFor({
       state: 'visible',
       timeout: 25000,
     })
@@ -766,6 +771,371 @@ async function main() {
     assert.equal(searchStealthBody.includes(proEmail), false, 'Raw email must never leak in stealth search DOM')
     record(6, 'Employer Search 30-Day Exclusivity & Visible/Stealth Toggle', 'PASS', 'sponsor visible, non-sponsor blocked, stealth mask + zero email leak verified')
 
+    // =========================================================================
+    // CHECK 7: Employer ATS Wave 1 (5-Tab Nav, Role Builder, /careers/[slug] JSON-LD, Mobile Email Link & 5-Stage Pipeline)
+    // =========================================================================
+    // 7a. 6-Link Employer Sticky Nav + Wave 1C/1D Dashboard Body Trim & Reporting Graphics
+    await empPage.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle', timeout: 30000 })
+    const headerText = await empPage.locator('header').first().innerText()
+    for (const tabLabel of ['Dashboard', 'Roles', 'Pipeline', 'Talent Directory', 'Company & Portal', 'KB & Support']) {
+      assert.ok(headerText.includes(tabLabel), `Missing Employer ATS nav tab: ${tabLabel}`)
+    }
+    assert.equal(headerText.includes('Overview'), false, 'Legacy Overview tab label must be replaced by Dashboard')
+    assert.equal(headerText.includes('Hiring Bridge'), false, 'Legacy Hiring Bridge tab must not appear in Employer top nav')
+    const kbHref = await empPage.locator('header a', { hasText: 'KB & Support' }).first().getAttribute('href')
+    assert.equal(kbHref, '/dashboard/support', 'KB & Support must link canonically to /dashboard/support')
+    const overviewBody = await empPage.evaluate(() => document.body.innerText)
+    assert.equal(overviewBody.includes('Active Roles Snapshot'), false, 'Redundant Active Roles Snapshot card must be absent on Dashboard')
+    assert.ok(overviewBody.includes('+ New Role'), 'Dashboard must keep + New Role')
+    assert.ok(overviewBody.includes('Copy Careers Page Link'), 'Dashboard must keep Copy Careers Page Link')
+    assert.ok(overviewBody.includes('Open Live Portal'), 'Dashboard must keep Open Live Portal')
+    assert.equal(overviewBody.includes('Open Pipeline'), false, 'Redundant Open Pipeline button must be removed from Dashboard')
+    assert.equal(overviewBody.includes('Company & Portal Settings'), false, 'Redundant Company & Portal Settings button must be removed from Dashboard')
+    await empPage.locator('[data-overview-card="funnel"]').waitFor({ state: 'visible', timeout: 10000 })
+    await empPage.locator('[data-overview-card="truefit-quality"]').waitFor({ state: 'visible', timeout: 10000 })
+    await empPage.locator('[data-overview-card="recent-activity"]').waitFor({ state: 'visible', timeout: 10000 })
+    assert.ok(overviewBody.includes('Hiring Pipeline & Front-Gate Shield Funnel'), 'Dashboard must render Hiring Funnel card')
+    assert.ok(overviewBody.includes('TrueFit™ Match Quality & Intake Channels'), 'Dashboard must render TrueFit Match Quality card')
+
+    // 7b. In-Place Role Builder Single-Open Accordion on /dashboard/employer/roles
+    await empPage.goto(`${baseUrl}/dashboard/employer/roles`, { waitUntil: 'networkidle', timeout: 30000 })
+    await empPage.locator('button', { hasText: '+ New Role' }).first().click()
+    await empPage.locator('input[name="title"]').waitFor({ state: 'visible', timeout: 15000 })
+    // Assert single-open exclusivity: Section 1 open, Sections 2-4 collapsed
+    assert.equal(await empPage.locator('[data-accordion-section="basics"]').getAttribute('data-open'), 'true')
+    assert.equal(await empPage.locator('[data-accordion-section="visibility"]').getAttribute('data-open'), 'false')
+    assert.equal(await empPage.locator('[data-accordion-section="screening"]').getAttribute('data-open'), 'false')
+    assert.equal(await empPage.locator('[data-accordion-section="advanced"]').getAttribute('data-open'), 'false')
+
+    const atsPublicTitle = `E2E Public ATS Role ${runId}`
+    await empPage.locator('input[name="title"]').fill(atsPublicTitle)
+    await empPage.locator('input[name="salary_min"]').fill('155000')
+    await empPage.locator('input[name="salary_max"]').fill('190000')
+    const skillInput = empPage.locator('input[placeholder*="Add a core skill"]')
+    for (const sk of ['TypeScript', 'Next.js', 'PostgreSQL']) {
+      await skillInput.fill(sk)
+      await empPage.locator('button', { hasText: '+ Add Skill' }).click()
+    }
+
+    // Switch to Section 2 (Visibility) -> Section 1 automatically collapses
+    await empPage.locator('[data-accordion-trigger="visibility"]').click()
+    assert.equal(await empPage.locator('[data-accordion-section="visibility"]').getAttribute('data-open'), 'true')
+    assert.equal(await empPage.locator('[data-accordion-section="basics"]').getAttribute('data-open'), 'false')
+    assert.equal(
+      await empPage.locator('input[name="confidential_teaser"]').count(),
+      0,
+      'Public Branded default must hide Anonymous Company Teaser input'
+    )
+    await empPage.locator('button', { hasText: 'Confidential Role (2-Stage Privacy Handshake)' }).click()
+    await empPage.locator('input[name="confidential_teaser"]').waitFor({ state: 'visible', timeout: 5000 })
+    await empPage.locator('button', { hasText: 'Public Branded Role (Default)' }).click()
+    assert.equal(
+      await empPage.locator('input[name="confidential_teaser"]').count(),
+      0,
+      'Switching back to Public Branded must hide Anonymous Company Teaser input'
+    )
+
+    // Switch to Section 3 (Screening) -> Section 2 automatically collapses
+    await empPage.locator('[data-accordion-trigger="screening"]').click()
+    assert.equal(await empPage.locator('[data-accordion-section="screening"]').getAttribute('data-open'), 'true')
+    assert.equal(await empPage.locator('[data-accordion-section="visibility"]').getAttribute('data-open'), 'false')
+    await empPage.locator('button', { hasText: 'Authorized to work in the U.S. without sponsorship' }).click()
+    await empPage.locator('button[type="submit"]', { hasText: /Publish Role|Save Practice Mode Draft/i }).click()
+    await empPage.getByText(/Role Live & Ready for Applicants|Practice Draft Saved/i).waitFor({
+      state: 'visible',
+      timeout: 25000,
+    })
+
+    const { data: createdPublicJob } = await sbAdmin
+      .from('jobs')
+      .select('id, structured_requirements')
+      .eq('organization_id', ephemeralOrgId)
+      .eq('title', atsPublicTitle)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    assert.ok(createdPublicJob?.id, 'In-place Role Builder must persist new role in jobs table')
+    createdJobIds.push(createdPublicJob.id)
+    const pubJobMeta = Array.isArray(createdPublicJob.structured_requirements)
+      ? createdPublicJob.structured_requirements.find((r) => r && r._ss_job_meta === true)
+      : null
+    if (pubJobMeta?.front_door_link_id) createdLinkIds.push(pubJobMeta.front_door_link_id)
+
+    // Seed a Confidential active role to verify /careers/[slug] hides it
+    const atsConfTitle = `E2E Confidential ATS Role ${runId}`
+    const { data: confJob } = await sbAdmin
+      .from('jobs')
+      .insert({
+        organization_id: ephemeralOrgId,
+        employer_id: apexUser.id,
+        title: atsConfTitle,
+        work_model: 'remote',
+        salary_min: 190000,
+        salary_max: 230000,
+        description: 'Confidential executive search role.',
+        structured_requirements: [
+          { skill: 'Security Architecture', years: 6 },
+          { skill: 'AWS', years: 5 },
+          { skill: 'SOC2', years: 4 },
+          {
+            _ss_job_meta: true,
+            visibility_mode: 'confidential',
+            confidential_teaser: 'Stealth Cloud Platform',
+            practice_draft: false,
+            bridge_gate_mode: 'credit_shield',
+          },
+        ],
+        is_active: true,
+      })
+      .select('id')
+      .single()
+    if (confJob?.id) createdJobIds.push(confJob.id)
+
+    // 7c. Public Branded /careers/[slug] Portal + Google for Jobs JobPosting JSON-LD
+    const atsLib = loadTs('src/lib/employer-ats.ts')
+    const portalCfg = atsLib.parseCompanyPortalConfig(orgObj || {})
+    const publicCtx = await browser.newContext({ viewport: { width: 1366, height: 900 } })
+    const publicPage = await publicCtx.newPage()
+    await publicPage.goto(`${baseUrl}/careers/${encodeURIComponent(portalCfg.slug)}`, {
+      waitUntil: 'networkidle',
+      timeout: 30000,
+    })
+    const careersBody = await publicPage.evaluate(() => document.body.innerText)
+    assert.ok(careersBody.includes(orgObj?.name || 'Apex'), 'Careers portal must show verified company name')
+    assert.ok(careersBody.includes('Verified Employer'), 'Careers portal must show Verified Employer badge')
+    assert.ok(careersBody.includes(atsPublicTitle), 'Careers portal must list active Public Branded role')
+    assert.equal(careersBody.includes(atsConfTitle), false, 'Careers portal must strictly hide Confidential roles')
+    const jsonLdRaw = await publicPage.locator('script[type="application/ld+json"]').first().textContent()
+    assert.ok(jsonLdRaw && jsonLdRaw.includes('JobPosting'), 'Careers portal must embed schema.org/JobPosting JSON-LD')
+    await publicCtx.close()
+
+    // 7d. Mobile POST /api/careers/email-apply-link validation (0 attempts / 0 ID checks consumed)
+    const activeDesktopToken = pubJobMeta?.front_door_token || mint1.token
+    assert.ok(activeDesktopToken && activeDesktopToken.startsWith('ss_inv_'), 'Published role must have an active front_door_token')
+    const badEmailRes = await fetch(`${baseUrl}/api/careers/email-apply-link`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'not-an-email', token: activeDesktopToken }),
+    })
+    assert.equal(badEmailRes.status, 400, 'Invalid email must return 400')
+    const goodEmailRes = await fetch(`${baseUrl}/api/careers/email-apply-link`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: `e2e.desktop.${runId}@example.com`, token: activeDesktopToken }),
+    })
+    assert.equal(goodEmailRes.status, 200, 'Valid email + active token must return 200')
+    const goodEmailJson = await goodEmailRes.json()
+    assert.equal(goodEmailJson.ok, true)
+
+    // 7e. 5-Stage Pipeline Board renders and persists Verified Shortlist -> Interviewing
+    await empPage.goto(`${baseUrl}/dashboard/employer/pipeline?role=${encodeURIComponent(mode1Job.id)}`, {
+      waitUntil: 'networkidle',
+      timeout: 30000,
+    })
+    const pipelineBody = await empPage.evaluate(() => document.body.innerText)
+    for (const stageLabel of ['Verified Shortlist', 'Interviewing', 'Offer', 'Hired', 'Archived']) {
+      assert.ok(pipelineBody.includes(stageLabel), `Pipeline must render stage: ${stageLabel}`)
+    }
+    await empPage.getByText(proFullName, { exact: false }).first().waitFor({ state: 'visible', timeout: 15000 })
+    const proCard = empPage.locator(`[data-app-id="${app1.id}"]`)
+    await proCard.waitFor({ state: 'visible', timeout: 15000 })
+    const stageActionPromise = empPage.waitForResponse(
+      (res) => res.url().includes('/dashboard/employer/pipeline') && res.request().method() === 'POST',
+      { timeout: 15000 }
+    )
+    await proCard.locator('[data-stage-btn="interviewing"]').click()
+    await stageActionPromise
+    const { data: updatedApp1 } = await sbAdmin
+      .from('applications')
+      .select('status, match_data')
+      .eq('id', app1.id)
+      .single()
+    assert.equal(
+      updatedApp1?.match_data?._ss_meta?.ats_stage,
+      'interviewing',
+      'Pipeline stage transition must persist in applications.match_data._ss_meta.ats_stage'
+    )
+    record(
+      7,
+      'Employer ATS Wave 1 (5-Tab Nav, Role Builder, /careers/[slug] JSON-LD, Mobile Email Link & 5-Stage Pipeline)',
+      'PASS',
+      `slug=/careers/${portalCfg.slug}, JSON-LD JobPosting verified, stage=interviewing persisted`
+    )
+
+    // =========================================================================
+    // CHECK 8: Wave 1B — Company Accordion, /organization Redirect, /careers Index + Branded Apply & Employer Login Isolation
+    // =========================================================================
+    // 8a. /dashboard/employer/organization redirects cleanly to /dashboard/employer/company with zero Workday/Greenhouse sync
+    await empPage.goto(`${baseUrl}/dashboard/employer/organization`, { waitUntil: 'networkidle', timeout: 30000 })
+    assert.ok(
+      empPage.url().includes('/dashboard/employer/company'),
+      `Expected /organization redirect to /company, got: ${empPage.url()}`
+    )
+    const companyBodyText = await empPage.evaluate(() => document.body.innerText)
+    assert.equal(companyBodyText.includes('Workday'), false, 'Company & Portal must not render legacy Workday sync clutter')
+    assert.equal(companyBodyText.includes('Greenhouse'), false, 'Company & Portal must not render legacy Greenhouse sync clutter')
+
+    // 8b. Wave 1C Uniform Expand/Collapse Labels & Reactive Same-Header Repeat Toggle on /dashboard/employer/company
+    const companyLabels = await empPage.locator('[data-accordion-label]').allInnerTexts()
+    assert.equal(companyLabels.length, 4, 'Company & Portal must render 4 uniform accordion labels')
+    for (const lbl of companyLabels) {
+      const clean = lbl.trim()
+      assert.ok(clean === 'Expand' || clean === 'Collapse', `Accordion label must be Expand or Collapse, got: ${clean}`)
+    }
+    assert.equal(await empPage.locator('[data-accordion-trigger="portal"]').getAttribute('aria-expanded'), 'true')
+    assert.equal((await empPage.locator('[data-accordion-label="portal"]').innerText()).trim(), 'Collapse')
+    assert.equal((await empPage.locator('[data-accordion-label="seats"]').innerText()).trim(), 'Expand')
+    assert.equal((await empPage.locator('[data-accordion-label="verification"]').innerText()).trim(), 'Expand')
+    assert.equal((await empPage.locator('[data-accordion-label="support"]').innerText()).trim(), 'Expand')
+
+    // Click Section 1 header 3 consecutive times: Collapse -> Expand (hidden) -> Collapse (visible) -> then Section 2
+    await empPage.locator('[data-accordion-trigger="portal"]').click()
+    assert.equal(await empPage.locator('[data-accordion-section="portal"]').getAttribute('data-open'), 'false')
+    assert.equal(await empPage.locator('[data-accordion-trigger="portal"]').getAttribute('aria-expanded'), 'false')
+    assert.equal((await empPage.locator('[data-accordion-label="portal"]').innerText()).trim(), 'Expand')
+
+    await empPage.locator('[data-accordion-trigger="portal"]').click()
+    assert.equal(await empPage.locator('[data-accordion-section="portal"]').getAttribute('data-open'), 'true')
+    assert.equal(await empPage.locator('[data-accordion-trigger="portal"]').getAttribute('aria-expanded'), 'true')
+    assert.equal((await empPage.locator('[data-accordion-label="portal"]').innerText()).trim(), 'Collapse')
+
+    await empPage.locator('[data-accordion-trigger="seats"]').click()
+    assert.equal(await empPage.locator('[data-accordion-section="seats"]').getAttribute('data-open'), 'true')
+    assert.equal((await empPage.locator('[data-accordion-label="seats"]').innerText()).trim(), 'Collapse')
+    assert.equal(await empPage.locator('[data-accordion-section="portal"]').getAttribute('data-open'), 'false')
+    assert.equal((await empPage.locator('[data-accordion-label="portal"]').innerText()).trim(), 'Expand')
+
+    // Verify Section 4 (Plan, Billing & Security) renders dedicated Security card -> /dashboard/support?tab=security
+    await empPage.locator('[data-accordion-trigger="support"]').click()
+    const secLinkHref = await empPage
+      .locator('[data-accordion-section="support"] a', { hasText: /^Security/ })
+      .first()
+      .getAttribute('href')
+    assert.equal(secLinkHref, '/dashboard/support?tab=security', 'Section 4 Security card must link to /dashboard/support?tab=security')
+
+    // 8c. /careers index redirects signed-in Employer to /careers/<slug> (200 OK) & branded apply route loads cleanly
+    const careersIndexRes = await empPage.goto(`${baseUrl}/careers`, { waitUntil: 'networkidle', timeout: 30000 })
+    assert.equal(careersIndexRes?.status(), 200, '/careers must resolve 200 OK')
+    assert.ok(
+      empPage.url().includes(`/careers/${portalCfg.slug}`),
+      `Expected /careers to redirect employer to /careers/${portalCfg.slug}, got: ${empPage.url()}`
+    )
+
+    const brandedApplyRes = await empPage.goto(
+      `${baseUrl}/careers/${encodeURIComponent(portalCfg.slug)}/apply/${encodeURIComponent(activeDesktopToken)}`,
+      { waitUntil: 'networkidle', timeout: 30000 }
+    )
+    assert.equal(brandedApplyRes?.status(), 200, 'Branded /careers/[slug]/apply/[token] must resolve 200 OK')
+
+    // 8d. Employer Login Stale-Token Isolation: /login?next=/shield/<token> lands Employer on /dashboard (NOT /shield/...)
+    const loginTestCtx = await browser.newContext({ viewport: { width: 1366, height: 900 } })
+    const loginTestPage = await loginTestCtx.newPage()
+    await loginTestPage.goto(
+      `${baseUrl}/login?next=${encodeURIComponent(`/shield/${activeDesktopToken}`)}`,
+      { waitUntil: 'networkidle', timeout: 30000 }
+    )
+    await loginTestPage.getByText('Direct Return to Role', { exact: false }).waitFor({
+      state: 'visible',
+      timeout: 10000,
+    })
+    await loginTestPage.locator('input[type="email"]').fill('apex.hiring.demo@specialsauce.io')
+    await loginTestPage.locator('input[type="password"]').fill('SpecialSauce-Demo-2026!')
+    await loginTestPage.locator('button[type="submit"]').click()
+    await loginTestPage.waitForURL((url) => url.pathname === '/dashboard', { timeout: 30000 })
+    assert.equal(
+      new URL(loginTestPage.url()).pathname,
+      '/dashboard',
+      'Employer login with stale Bridge return token must land directly on /dashboard'
+    )
+    await loginTestCtx.close()
+
+    record(
+      8,
+      'Wave 1B + 1C (Reactive Expand/Collapse Accordions, Overview Funnel/TrueFit Cards, /organization Redirect, /careers & Employer Login Isolation)',
+      'PASS',
+      `Expand/Collapse repeat toggle verified, Overview funnel/TrueFit cards verified, /careers->/careers/${portalCfg.slug}, Employer login->/dashboard`
+    )
+
+    // =========================================================================
+    // CHECK 9: Wave 1D — On-File Archive Notes/Disposition Persistence, Filtering & $0-Credit Fast-Track
+    // =========================================================================
+    await empPage.goto(`${baseUrl}/dashboard/employer/pipeline?role=${encodeURIComponent(mode1Job.id)}`, {
+      waitUntil: 'networkidle',
+      timeout: 30000,
+    })
+    const mode1Card = empPage.locator(`[data-app-id="${app1.id}"]`)
+    await mode1Card.waitFor({ state: 'visible', timeout: 15000 })
+    await mode1Card.locator('button', { hasText: /Dossier/i }).click()
+    await empPage.locator('input[name="dossier_interviewer"]').waitFor({ state: 'visible', timeout: 10000 })
+    await empPage.locator('[data-disposition-pill="priority_on_file"]').click()
+    await empPage.locator('input[name="dossier_interviewer"]').fill('Jordan Lee')
+    await empPage.locator('textarea[name="dossier_interview_notes"]').fill('Strong Kubernetes and zero-trust architecture experience.')
+    await empPage.locator('button', { hasText: 'Save Notes & Disposition' }).click()
+    await empPage.getByText('Saved to On-File Archive.', { exact: false }).waitFor({
+      state: 'visible',
+      timeout: 15000,
+    })
+
+    // Navigate to Talent Directory -> On-File Archive lane and verify synced notes + filtering + $0 Fast-Track
+    const { data: orgBeforeFt } = await sbAdmin
+      .from('organizations')
+      .select('connection_credits')
+      .eq('id', ephemeralOrgId)
+      .single()
+    const creditsBeforeFt = Number(orgBeforeFt?.connection_credits || 0)
+
+    await empPage.goto(`${baseUrl}/dashboard/employer/search?lane=archive`, {
+      waitUntil: 'networkidle',
+      timeout: 30000,
+    })
+    const archiveCard = empPage.locator(`[data-archive-card="${ephemeralProUserId}"]`)
+    await archiveCard.waitFor({ state: 'visible', timeout: 15000 })
+    const archiveCardText = await archiveCard.innerText()
+    assert.ok(archiveCardText.includes('Priority On File'), 'On-File Archive must show Priority On File badge')
+    assert.ok(archiveCardText.includes('Jordan Lee'), 'On-File Archive must show saved Interviewer name')
+    assert.ok(archiveCardText.includes('zero-trust architecture'), 'On-File Archive must show saved Interview Notes')
+
+    // Verify keyword & disposition filtering
+    await empPage.locator('[data-archive-search="true"]').fill('zero-trust')
+    await empPage.locator('[data-archive-disposition-filter="true"]').selectOption('priority_on_file')
+    await archiveCard.waitFor({ state: 'visible', timeout: 10000 })
+
+    // Execute $0-Credit Fast-Track to createdPublicJob
+    await empPage.locator(`[data-fast-track-open="${ephemeralProUserId}"]`).click()
+    await empPage.locator('[data-fast-track-role-select="true"]').selectOption(createdPublicJob.id)
+    await empPage.locator('[data-fast-track-confirm="true"]').click()
+    await empPage.getByText('Open in Pipeline', { exact: false }).waitFor({
+      state: 'visible',
+      timeout: 15000,
+    })
+
+    const [{ data: fastTrackedApp }, { data: orgAfterFt }] = await Promise.all([
+      sbAdmin
+        .from('applications')
+        .select('id, status, is_revealed, match_data')
+        .eq('job_id', createdPublicJob.id)
+        .eq('candidate_id', ephemeralProUserId)
+        .maybeSingle(),
+      sbAdmin
+        .from('organizations')
+        .select('connection_credits')
+        .eq('id', ephemeralOrgId)
+        .single(),
+    ])
+    assert.ok(fastTrackedApp?.id, 'Fast-Track must create/update application on target open role')
+    assert.equal(fastTrackedApp?.match_data?._ss_meta?.source_channel, 'on_file_fast_track')
+    assert.equal(
+      Number(orgAfterFt?.connection_credits || 0),
+      creditsBeforeFt,
+      'Fast-Track from On-File Archive must consume 0 outbound invitation credits'
+    )
+    record(
+      9,
+      'Wave 1D (On-File Archive Notes/Disposition Sync, Filtering & $0-Credit Fast-Track)',
+      'PASS',
+      `Priority On File + notes synced, Fast-Track app=${fastTrackedApp.id} created at 0 credits`
+    )
+
     await empCtx.close()
     await proCtx.close()
   } catch (err) {
@@ -778,15 +1148,31 @@ async function main() {
     for (const vsId of createdVerificationSessionIds) {
       try { await stripe.identity.verificationSessions.cancel(vsId) } catch {}
     }
-    if (ephemeralOrgId && createdLinkIds.length > 0) {
-      for (const linkId of createdLinkIds) {
-        try { await shield.revokeEmployerTalentShieldLink({ organizationId: ephemeralOrgId, linkId }) } catch {}
-      }
+    if (ephemeralOrgId) {
+      try {
+        await shield.hardDeleteEmployerTalentShieldLinks({
+          organizationId: ephemeralOrgId,
+          linkIds: createdLinkIds,
+          purgeE2eMemos: true,
+        })
+      } catch {}
     }
     if (ephemeralProUserId) {
       try { await sbAdmin.from('applications').delete().eq('candidate_id', ephemeralProUserId) } catch {}
       try { await sbAdmin.from('profiles').delete().eq('id', ephemeralProUserId) } catch {}
       try { await sbAdmin.auth.admin.deleteUser(ephemeralProUserId) } catch {}
+    }
+    if (ephemeralOrgId) {
+      try {
+        const { data: leftoverE2eJobs } = await sbAdmin
+          .from('jobs')
+          .select('id, title')
+          .eq('organization_id', ephemeralOrgId)
+          .ilike('title', 'E2E %')
+        for (const lj of leftoverE2eJobs || []) {
+          if (lj?.id && !createdJobIds.includes(lj.id)) createdJobIds.push(lj.id)
+        }
+      } catch {}
     }
     if (createdJobIds.length > 0) {
       try { await sbAdmin.from('applications').delete().in('job_id', createdJobIds) } catch {}
@@ -798,8 +1184,8 @@ async function main() {
   for (const r of results) {
     console.log(`  [${r.status}] ${r.num}. ${r.name}`)
   }
-  assert.equal(results.length, 6, 'All 6 E2E checks must complete')
-  console.log('ALL 6/6 HIRING BRIDGE E2E CHECKS PASSED')
+  assert.equal(results.length, 9, 'All 9 E2E checks must complete')
+  console.log('ALL 9/9 HIRING BRIDGE + ATS WAVE 1–1D E2E CHECKS PASSED')
 }
 
 main().catch((err) => {

@@ -44,8 +44,8 @@ interface AirlockState {
 function ShieldWorkspaceHeader({ viewerRole }: { viewerRole?: string | null }) {
   const isEmployer = viewerRole === 'employer'
   const dashboardHref = '/dashboard'
-  const secondaryHref = isEmployer ? '/dashboard/employer/hiring-bridge' : '/dashboard/profile'
-  const secondaryLabel = isEmployer ? 'Hiring Bridge' : 'My Profile'
+  const secondaryHref = isEmployer ? '/dashboard/employer/roles' : '/dashboard/profile'
+  const secondaryLabel = isEmployer ? 'Roles' : 'My Profile'
   const primaryLabel = isEmployer ? 'Employer Workspace →' : 'Professional Dashboard →'
 
   return (
@@ -189,7 +189,45 @@ export default function PublicInboundShieldAirlockPage() {
   const [belowThresholdLocked, setBelowThresholdLocked] = useState(false)
   const [allowDirectoryDiscoverable, setAllowDirectoryDiscoverable] = useState(true)
   const [maskNameInSearch, setMaskNameInSearch] = useState(false)
+  const [desktopLinkOpen, setDesktopLinkOpen] = useState(false)
+  const [desktopLinkEmail, setDesktopLinkEmail] = useState('')
+  const [desktopLinkSending, setDesktopLinkSending] = useState(false)
+  const [desktopLinkMsg, setDesktopLinkMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
   const autoRedeemAttemptedRef = useRef(false)
+
+  const handleSendDesktopApplyLink = async () => {
+    const cleanEmail = desktopLinkEmail.trim()
+    if (!cleanEmail) {
+      setDesktopLinkMsg({ type: 'err', text: 'Please enter your email address.' })
+      return
+    }
+    setDesktopLinkSending(true)
+    setDesktopLinkMsg(null)
+    try {
+      const r = await fetch('/api/careers/email-apply-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, token }),
+      })
+      const data = await r.json().catch(() => ({}))
+      if (!r.ok || !data?.ok) {
+        setDesktopLinkMsg({
+          type: 'err',
+          text: data?.error || 'Could not send link right now.',
+        })
+      } else {
+        setDesktopLinkMsg({
+          type: 'ok',
+          text: data?.message || 'Link emailed! Open it when you are at your desk.',
+        })
+        setDesktopLinkEmail('')
+      }
+    } catch {
+      setDesktopLinkMsg({ type: 'err', text: 'Network error sending reminder email.' })
+    } finally {
+      setDesktopLinkSending(false)
+    }
+  }
   const [deliverySuccess, setDeliverySuccess] = useState<{
     referenceId: string
     remainingCredits: number
@@ -1195,6 +1233,50 @@ export default function PublicInboundShieldAirlockPage() {
                                     <p className="text-xs text-slate-400">
                                       Supports PDF, DOCX, or TXT (up to 10 MB) · Private 2-Stage Vault Protected
                                     </p>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Mobile Helper: Email Link for Desktop (0 attempts / 0 ID checks consumed) */}
+                              <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setDesktopLinkOpen((prev) => !prev)}
+                                  className="w-full flex items-center justify-between text-xs font-semibold text-sky-300 hover:text-sky-200 cursor-pointer"
+                                >
+                                  <span>On your phone? Email this role to finish at your desk</span>
+                                  <span className="text-slate-500">{desktopLinkOpen ? '▾' : '▸'}</span>
+                                </button>
+                                {desktopLinkOpen && (
+                                  <div className="mt-2.5 space-y-2">
+                                    <div className="flex flex-col sm:flex-row gap-2">
+                                      <input
+                                        type="email"
+                                        value={desktopLinkEmail}
+                                        onChange={(e) => setDesktopLinkEmail(e.target.value)}
+                                        placeholder="you@email.com"
+                                        className="flex-1 rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                                      />
+                                      <button
+                                        type="button"
+                                        disabled={desktopLinkSending}
+                                        onClick={handleSendDesktopApplyLink}
+                                        className="shrink-0 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+                                      >
+                                        {desktopLinkSending ? 'Sending...' : 'Email Me This Link'}
+                                      </button>
+                                    </div>
+                                    {desktopLinkMsg && (
+                                      <p
+                                        className={`text-[11px] font-semibold ${
+                                          desktopLinkMsg.type === 'ok'
+                                            ? 'text-emerald-300'
+                                            : 'text-rose-300'
+                                        }`}
+                                      >
+                                        {desktopLinkMsg.text}
+                                      </p>
+                                    )}
                                   </div>
                                 )}
                               </div>

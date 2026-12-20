@@ -21,13 +21,23 @@ import {
   resolveEmployerTierInfo,
 } from '@/app/dashboard/actions'
 import VerifyButton from './VerifyButton'
-import EmployerBrandLogoUploader from '@/components/EmployerBrandLogoUploader'
+import EmployerOverviewClient, {
+  OverviewAnalyticsData,
+  OverviewRecentActivityItem,
+} from '@/components/EmployerOverviewClient'
 import ProfessionalDirectoryControlsCard from '@/components/ProfessionalDirectoryControlsCard'
+import {
+  ATS_PIPELINE_STAGES,
+  isE2eTestArtifactTitle,
+  parseCompanyPortalConfig,
+  resolveAtsStageForApplication,
+} from '@/lib/employer-ats'
 import {
   extractRoleBridgeJobMeta,
   isMirroredRoleFresh,
   extractProfessionalBridgeMeta,
   isProfessionalAvailabilityFresh,
+  listEmployerTalentShieldLinks,
 } from '@/lib/inbound-shield'
 import { getInstitutionalBlocksForUser } from '@/lib/institutional-blocks'
 import {
@@ -373,7 +383,7 @@ export default async function DashboardPage({
   const { savedJobsCount, savedCandidatesCount, savedJobIds } = extractBookmarkCounts(profile)
 
   // ============================================================================
-  // EMPLOYER DASHBOARD
+  // EMPLOYER DASHBOARD (ATS WAVE 1 — OPERATIONAL OVERVIEW)
   // ============================================================================
   if (profile?.role === 'employer') {
     const { data: member } = await supabase
@@ -393,563 +403,215 @@ export default async function DashboardPage({
       orgData = fetchedOrg
     }
 
-    const hasOrg = Boolean(member?.organization_id && orgData)
-    const isOrgVerified = Boolean(orgData?.verification_status === 'verified' || (orgData as any)?.domain_verified === true || ['active', 'verified_sandbox', 'founding_launch'].includes(String(orgData?.subscription_status || '').toLowerCase()) || ['explorer', 'starter', 'growth', 'enterprise'].includes(String(orgData?.subscription_tier || '').toLowerCase()))
+    const isOrgVerified = Boolean(
+      orgData?.verification_status === 'verified' ||
+        (orgData as any)?.domain_verified === true ||
+        ['active', 'verified_sandbox', 'founding_launch'].includes(
+          String(orgData?.subscription_status || '').toLowerCase()
+        ) ||
+        ['explorer', 'starter', 'growth', 'enterprise'].includes(
+          String(orgData?.subscription_tier || '').toLowerCase()
+        )
+    )
     const connectionCredits = orgData?.connection_credits ?? 0
     const tierInfo = await resolveEmployerTierInfo(orgData)
+    const portalCfg = parseCompanyPortalConfig(orgData || { id: user.id, name: 'Your Company' })
 
-    let activeJobsCount = 0
-    let practiceDraftsCount = 0
-    let inboundTotalCount = 0
-    let pendingAppsCount = 0
-    let inboundUnreadMsgsCount = 0
-    let sentPitchesCount = 0
-    let acceptedPitchesCount = 0
-    let declinedPitchesCount = 0
-    let pitchesUnreadMsgsCount = 0
     let orgAppsList: any[] = []
     let orgJobsList: any[] = []
+    let noiseFilteredCount = 0
 
     if (member?.organization_id) {
-      const { data: allApps } = await supabase
-        .from('applications')
-        .select(
-          `
-          id,
-          job_id,
-          candidate_id,
-          status,
-          is_revealed,
-          initiated_by,
-          match_score,
-          match_data,
-          jobs!inner (
+      const [{ data: allApps }, { data: fetchedOrgJobs }, shieldLinks] = await Promise.all([
+        supabase
+          .from('applications')
+          .select(
+            `
             id,
-            title,
-            organization_id
+            job_id,
+            candidate_id,
+            status,
+            is_revealed,
+            initiated_by,
+            match_score,
+            match_data,
+            created_at,
+            jobs!inner (
+              id,
+              title,
+              organization_id
+            ),
+            profiles:candidate_id (
+              full_name,
+              structured_skills
+            )
+          `
           )
-        `
-        )
-        .eq('jobs.organization_id', member.organization_id)
+          .eq('jobs.organization_id', member.organization_id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('jobs')
+          .select('id, title, work_model, is_active, salary_min, salary_max, created_at, structured_requirements')
+          .eq('organization_id', member.organization_id)
+          .order('created_at', { ascending: false }),
+        listEmployerTalentShieldLinks(String(member.organization_id)).catch(() => []),
+      ])
 
       orgAppsList = allApps || []
-
-      const inboundApps = orgAppsList.filter(
-        (app) => app.initiated_by !== 'employer'
-      )
-      inboundTotalCount = inboundApps.length
-      pendingAppsCount = inboundApps.filter((app) => !app.is_revealed).length
-      inboundUnreadMsgsCount = inboundApps.filter((app) =>
-        hasUnreadThreadMessage(app, 'employer')
-      ).length
-
-      const outboundPitches = orgAppsList.filter(
-        (app) => app.initiated_by === 'employer'
-      )
-      sentPitchesCount = outboundPitches.length
-      acceptedPitchesCount = outboundPitches.filter(
-        (app) => app.status === 'accepted' || app.is_revealed === true
-      ).length
-      declinedPitchesCount = outboundPitches.filter(
-        (app) => app.status === 'rejected' || app.status === 'declined'
-      ).length
-      pitchesUnreadMsgsCount = outboundPitches.filter((app) =>
-        hasUnreadThreadMessage(app, 'employer')
-      ).length
-
-      const { data: fetchedOrgJobs } = await supabase
-        .from('jobs')
-        .select('id, is_active, salary_min, salary_max, structured_requirements')
-        .eq('organization_id', member.organization_id)
-
       orgJobsList = fetchedOrgJobs || []
-      const appsByJobId: Record<string, any[]> = {}
-      for (const app of orgAppsList) {
-        const jid = String(app?.job_id || '')
-        if (!jid) continue
-        if (!appsByJobId[jid]) appsByJobId[jid] = []
-        appsByJobId[jid].push(app)
-      }
-      activeJobsCount = sumActiveRoleSlots(orgJobsList, appsByJobId)
-      practiceDraftsCount = orgJobsList.filter((j: any) => {
-        if (j.is_active !== false || !Array.isArray(j.structured_requirements)) return false
-        const meta = j.structured_requirements.find((r: any) => r && r._ss_job_meta === true)
-        return meta?.practice_draft === true
-      }).length
+      noiseFilteredCount = (shieldLinks || []).reduce(
+        (sum, link) => sum + Number(link.below_threshold_attempts || 0),
+        0
+      )
     }
 
-    const employerGamification = calculateEmployerGamification(
-      orgData,
-      orgJobsList,
-      orgAppsList,
-      profile
-    )
-
-    const employerAnalyticsRecords: AnalyticsRecordItem[] = orgAppsList.map((app: any) => {
-      const jobObj = Array.isArray(app.jobs) ? app.jobs[0] : app.jobs
-      const stage2Released = Boolean(app.match_data?.stage_2_released || app.match_data?.contact_released)
-      const stage1Unlocked = Boolean(app.is_revealed || app.status === 'accepted' || app.status === 'shortlisted')
-      return {
-        id: String(app.id),
-        referenceId: app.match_data?.reference_id || `#${String(app.id).replace(/-/g, '').slice(0, 6).toUpperCase()}`,
-        roleTitle: jobObj?.title || 'Active Role',
-        channel: app.initiated_by === 'employer' ? 'Sent Invitation' : 'Inbound Application',
-        counterpartyId: `#${String(app.candidate_id || app.id).replace(/-/g, '').slice(0, 6).toUpperCase()}`,
-        matchScore: typeof app.match_score === 'number' ? app.match_score : null,
-        status: String(app.status || 'pending'),
-        vaultStage: stage2Released ? 'The Conversation (Resume Shared)' : stage1Unlocked ? 'The Introduction (Chat Active)' : 'Identity Protected',
-      }
+    const pipelineApps = orgAppsList.filter((app: any) => {
+      if (app.initiated_by !== 'employer') return true
+      const st = String(app.status || '').toLowerCase()
+      return (
+        app.is_revealed === true ||
+        st === 'accepted' ||
+        st === 'shortlisted' ||
+        st === 'interviewing' ||
+        st === 'offer' ||
+        st === 'hired'
+      )
     })
 
-    const isFoundingLaunchFree = tierInfo.tier === 'free' && tierInfo.isFoundingLaunch
-    const isPracticeEmployer = isOrgVerified && tierInfo.maxActiveJobs === 0
-    const canPostNewJob = isOrgVerified && tierInfo.maxActiveJobs > 0
-    const canDraftPracticeJob = isPracticeEmployer && practiceDraftsCount < 5
+    const stageCounts = {
+      verified_shortlist: 0,
+      interviewing: 0,
+      offer: 0,
+      hired: 0,
+      archived: 0,
+    }
+    const trueFitBuckets = { high: 0, strong: 0, floor: 0 }
+    let inboundPortalCount = 0
+    let outboundDirectoryCount = 0
+    let legalNameMatchCount = 0
 
-    const companyDisplayName =
-      orgData?.name || orgData?.domain || 'Set Up Your Company'
+    for (const app of pipelineApps) {
+      const stage = resolveAtsStageForApplication(app)
+      stageCounts[stage] = (stageCounts[stage] || 0) + 1
+
+      const md = app.match_data && typeof app.match_data === 'object' ? app.match_data : {}
+      const score = Math.round(Number(app.match_score ?? md.overall_score ?? 0))
+      if (score >= 80) trueFitBuckets.high++
+      else if (score >= 60) trueFitBuckets.strong++
+      else trueFitBuckets.floor++
+
+      if (app.initiated_by === 'employer') outboundDirectoryCount++
+      else inboundPortalCount++
+
+      const profObj = Array.isArray(app.profiles) ? app.profiles[0] : app.profiles
+      const proMeta = extractProfessionalBridgeMeta(profObj?.structured_skills)
+      const legalStatus = md.legal_name_match_status || proMeta.legal_name_match_status
+      if (legalStatus === 'exact_match' || legalStatus === 'variant_or_last_name_match') {
+        legalNameMatchCount++
+      }
+    }
+
+    const recentActivity: OverviewRecentActivityItem[] = [...pipelineApps]
+      .sort((a, b) => {
+        const aIso = a?.match_data?._ss_meta?.ats_stage_updated_at || a?.created_at || ''
+        const bIso = b?.match_data?._ss_meta?.ats_stage_updated_at || b?.created_at || ''
+        return new Date(bIso).getTime() - new Date(aIso).getTime()
+      })
+      .slice(0, 5)
+      .map((app: any) => {
+        const jobObj = Array.isArray(app.jobs) ? app.jobs[0] : app.jobs
+        const profObj = Array.isArray(app.profiles) ? app.profiles[0] : app.profiles
+        const md = app.match_data && typeof app.match_data === 'object' ? app.match_data : {}
+        const stage = resolveAtsStageForApplication(app)
+        const stageLabel =
+          ATS_PIPELINE_STAGES.find((s) => s.id === stage)?.label || 'Verified Shortlist'
+        const refId =
+          md.reference_id || `SS-${String(app.id || '').replace(/-/g, '').slice(0, 6).toUpperCase()}`
+        const isRevealed = Boolean(
+          app.is_revealed === true ||
+            md.direct_bridge_release === true ||
+            md.candidate_vault_released === true
+        )
+        return {
+          id: String(app.id),
+          jobId: String(app.job_id),
+          jobTitle: String(jobObj?.title || 'Open Role'),
+          displayName: isRevealed
+            ? String(profObj?.full_name || 'Verified Professional')
+            : `Verified Professional ${refId}`,
+          matchScore: Math.round(Number(app.match_score ?? md.overall_score ?? 0)),
+          stage,
+          stageLabel,
+          updatedAtIso: String(
+            md._ss_meta?.ats_stage_updated_at || app.created_at || new Date().toISOString()
+          ),
+        }
+      })
+
+    const appsByJobId: Record<string, any[]> = {}
+    for (const app of orgAppsList) {
+      const jid = String(app?.job_id || '')
+      if (!jid) continue
+      if (!appsByJobId[jid]) appsByJobId[jid] = []
+      appsByJobId[jid].push(app)
+    }
+
+    const activeJobsCount = sumActiveRoleSlots(orgJobsList, appsByJobId)
     const totalRoleSlotCapacity =
       Math.max(activeJobsCount, tierInfo.maxActiveJobs) + tierInfo.rolePasses.totalPasses
-    const rolesBadgeText = isFoundingLaunchFree
-      ? tierInfo.foundingRoleConsumed
-        ? activeJobsCount > 0
-          ? `${activeJobsCount} / 1 Free Role`
-          : 'Free Slot Used'
-        : '0 / 1 Free Role'
-      : isPracticeEmployer
-      ? `${practiceDraftsCount} / 5 Drafts`
-      : tierInfo.maxActiveJobs >= 500 || tierInfo.maxActiveJobs === 0
-      ? `${activeJobsCount} Active`
-      : `${activeJobsCount} / ${totalRoleSlotCapacity}`
+
+    let sponsoredUsedTotal = 0
+    let sponsoredCapTotal = 0
+    for (const job of orgJobsList) {
+      if (job.is_active !== true || isE2eTestArtifactTitle(job.title)) continue
+      const rawReqs = Array.isArray(job.structured_requirements) ? job.structured_requirements : []
+      const meta =
+        rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
+      const cap = [10, 25, 50, 100].includes(Number(meta.sponsored_cap))
+        ? Number(meta.sponsored_cap)
+        : 25
+      const used = Math.max(0, Math.floor(Number(meta.sponsored_used) || 0))
+      sponsoredUsedTotal += used
+      sponsoredCapTotal += cap
+    }
+
+    const verifiedPipelineTotal = pipelineApps.length
+    const totalFrontDoorTraffic = verifiedPipelineTotal + noiseFilteredCount
+    const estimatedHoursSaved =
+      Math.round(((noiseFilteredCount * 15 + verifiedPipelineTotal * 10) / 60) * 10) / 10
+
+    const analytics: OverviewAnalyticsData = {
+      totalFrontDoorTraffic,
+      noiseFilteredCount,
+      estimatedHoursSaved,
+      stageCounts,
+      trueFitBuckets,
+      channelBreakdown: {
+        inboundPortalCount,
+        outboundDirectoryCount,
+        verifiedTotalCount: verifiedPipelineTotal,
+        legalNameMatchCount,
+      },
+      recentActivity,
+    }
+
+    const companyDisplayName = orgData?.name || orgData?.domain || 'Set Up Your Company'
 
     return (
       <div className="max-w-6xl mx-auto py-3 space-y-6">
         <DashboardLiveSync />
-
-        {/* COMPANY HEADER */}
-        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b-2 border-slate-300">
-          <div className="flex items-center gap-4">
-            <EmployerBrandLogoUploader
-              companyName={companyDisplayName}
-              initialLogoUrl={orgData?.logo_url}
-              hasOrg={hasOrg}
-            />
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                  {companyDisplayName}
-                </h1>
-                <RankAndFounderPill
-                  level={employerGamification.level}
-                  tier={employerGamification.tier}
-                  isFounder={employerGamification.isFounder}
-                  founderText="Founding Partner"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 text-xs font-semibold text-slate-500">
-                {isOrgVerified ? (
-                  <span className="inline-flex items-center gap-1.5 text-emerald-700 font-bold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    {orgData?.domain || 'Domain'} Verified
-                  </span>
-                ) : (
-                  <Link
-                    href="/dashboard/employer/organization"
-                    className="inline-flex items-center gap-1.5 text-amber-700 font-bold hover:underline"
-                  >
-                    <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                    Verify Company Domain →
-                  </Link>
-                )}
-                <span className="hidden sm:inline">·</span>
-                <span className="inline-flex items-center gap-2 basis-full sm:basis-auto">
-                  <span>{rolesBadgeText} Roles</span>
-                  <span>·</span>
-                  <span>
-                    {connectionCredits} Invitation{' '}
-                    {connectionCredits === 1 ? 'Credit' : 'Credits'}
-                  </span>
-                </span>
-                <span className="hidden sm:inline">·</span>
-                <span
-                  title="Your Organization Reference ID"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-300 font-mono text-[11px] font-bold text-slate-700"
-                >
-                  Org ID: #{String(orgData?.id || user.id).slice(0, 6).toUpperCase()}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 shrink-0 w-full sm:w-auto">
-            {isOrgVerified && (
-              <Link
-                href="/dashboard/employer/search?saved=true"
-                className={`inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-xl border-2 text-xs font-extrabold transition-colors shadow-xs ${
-                  savedCandidatesCount > 0
-                    ? 'bg-amber-50 border-slate-300 text-amber-900 hover:bg-amber-100'
-                    : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400'
-                }`}
-              >
-                <svg
-                  className={`w-3.5 h-3.5 ${
-                    savedCandidatesCount > 0
-                      ? 'text-amber-500 fill-amber-500'
-                      : 'text-slate-400'
-                  }`}
-                  fill={savedCandidatesCount > 0 ? 'currentColor' : 'none'}
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
-                  />
-                </svg>
-                Shortlist ({savedCandidatesCount})
-              </Link>
-            )}
-
-            {!isOrgVerified ? (
-              <Link
-                href="/dashboard/employer/organization"
-                className="inline-flex items-center justify-center px-4 sm:px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold shadow-sm transition-colors"
-              >
-                Verify Company →
-              </Link>
-            ) : canPostNewJob || canDraftPracticeJob ? (
-              <Link
-                href="/dashboard/employer/roles/new"
-                className="inline-flex items-center justify-center px-4 sm:px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-[#0077D4] text-white text-xs font-bold shadow-sm transition-colors"
-              >
-                {canDraftPracticeJob
-                  ? '+ Draft Role (Practice)'
-                  : isFoundingLaunchFree
-                  ? '+ Post Your First Role Free'
-                  : '+ Post New Role'}
-              </Link>
-            ) : (
-              <Link
-                href="/dashboard/employer/membership"
-                className="inline-flex items-center justify-center px-4 sm:px-5 py-2.5 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-xs font-bold shadow-sm transition-colors"
-              >
-                {isFoundingLaunchFree && tierInfo.foundingRoleConsumed
-                  ? 'Free Role Slot Used · Activate Plan →'
-                  : isPracticeEmployer
-                  ? 'Practice Drafts Full (5/5) · Activate Plan →'
-                  : 'Select Plan to Post Roles →'}
-              </Link>
-            )}
-          </div>
-        </header>
-
-        {/* 4 EMPLOYER WIDGETS */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {/* Card 1: Manage Profile */}
-          <Link
-            href="/dashboard/employer/organization"
-            className={`group p-4 sm:p-6 rounded-2xl border-2 transition-all flex flex-col justify-between ${
-              a11yColorTiles
-                ? 'bg-slate-100/90 hover:bg-slate-200/70 border-slate-400 hover:border-slate-500 shadow-xs'
-                : 'bg-white hover:bg-slate-50/60 border-slate-300 hover:border-slate-400 shadow-xs'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <svg
-                  className="w-5 h-5 text-slate-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="1.75"
-                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
-                  />
-                </svg>
-                <span
-                  className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${
-                    isOrgVerified
-                      ? 'bg-slate-100 text-slate-800 border-slate-300 font-bold'
-                      : 'bg-amber-100 text-amber-900 border-amber-300 font-bold'
-                  }`}
-                >
-                  {isOrgVerified ? 'Verified' : 'Setup Needed'}
-                </span>
-              </div>
-              <h3 className="text-lg font-bold text-slate-900">
-                Company Settings
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                {isOrgVerified
-                  ? `Domain verified · Up to ${tierInfo.maxSeats} team ${
-                      tierInfo.maxSeats === 1 ? 'seat' : 'seats'
-                    }`
-                  : 'Verify company domain, team seats & HR sync'}
-              </p>
-            </div>
-            <p className="text-xs font-semibold text-slate-700 group-hover:text-slate-950 mt-5">
-              Company, logo &amp; seats →
-            </p>
-          </Link>
-
-          {/* Card 2: Manage Roles */}
-          <Link
-            href={
-              hasOrg
-                ? '/dashboard/employer/roles'
-                : '/dashboard/employer/organization'
-            }
-            className={`group p-4 sm:p-6 rounded-2xl border-2 transition-all flex flex-col justify-between ${
-              a11yColorTiles
-                ? 'bg-blue-100/75 hover:bg-blue-200/60 border-blue-400 hover:border-blue-500 shadow-xs'
-                : 'bg-white hover:bg-slate-50/60 border-slate-300 hover:border-slate-400 shadow-xs'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <svg
-                  className={`w-5 h-5 ${
-                    a11yColorTiles ? 'text-blue-800' : 'text-slate-600'
-                  }`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="1.75"
-                    d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                  />
-                </svg>
-                <span
-                  className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${
-                    a11yColorTiles
-                      ? 'text-blue-950 bg-white/90 border-blue-300 font-bold'
-                      : 'text-slate-800 bg-slate-100 border-slate-300 font-bold'
-                  }`}
-                >
-                  {rolesBadgeText}
-                </span>
-              </div>
-              <h3
-                className={`text-lg font-bold ${
-                  a11yColorTiles ? 'text-blue-950' : 'text-slate-900'
-                }`}
-              >
-                {isPracticeEmployer ? 'Role Drafts' : 'Manage Roles'}
-              </h3>
-              <p
-                className={`text-xs mt-1 ${
-                  a11yColorTiles ? 'text-blue-900/80' : 'text-slate-500'
-                }`}
-              >
-                {isPracticeEmployer
-                  ? `${Math.max(0, 5 - practiceDraftsCount)} Practice Mode draft slots remaining`
-                  : `${Math.max(0, tierInfo.maxActiveJobs - activeJobsCount)} of ${tierInfo.maxActiveJobs} plan slots open${tierInfo.rolePasses.totalPasses > 0 ? ` · +${tierInfo.rolePasses.totalPasses} Extra Slot${tierInfo.rolePasses.totalPasses === 1 ? '' : 's'} banked` : ' · +$199 Extra Slots anytime'}`}
-              </p>
-            </div>
-            <p
-              className={`text-xs font-semibold mt-5 ${
-                a11yColorTiles
-                  ? 'text-blue-900 group-hover:text-blue-950 font-bold'
-                  : 'text-slate-700 group-hover:text-slate-950'
-              }`}
-            >
-              View &amp; edit roles →
-            </p>
-          </Link>
-
-          {/* Card 3: Sent Invitations */}
-          <Link
-            href={
-              hasOrg
-                ? '/dashboard/employer/invitations'
-                : '/dashboard/employer/organization'
-            }
-            className={`group p-4 sm:p-6 rounded-2xl border-2 transition-all flex flex-col justify-between ${
-              a11yColorTiles
-                ? 'bg-amber-100/80 hover:bg-amber-200/65 border-amber-400 hover:border-amber-300 shadow-xs'
-                : 'bg-white hover:bg-slate-50/60 border-slate-300 hover:border-slate-400 shadow-xs'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <svg
-                  className={`w-5 h-5 ${
-                    a11yColorTiles ? 'text-amber-900' : 'text-slate-600'
-                  }`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="1.75"
-                    d="M7 11l5-5m0 0l5 5m-5-5v12"
-                  />
-                </svg>
-                <div className="flex items-center gap-1.5">
-                  {pitchesUnreadMsgsCount > 0 ? (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-bold shadow-xs">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      {pitchesUnreadMsgsCount} Unread
-                    </span>
-                  ) : (
-                    <>
-                      {acceptedPitchesCount > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-bold border border-emerald-300 shadow-xs">
-                          <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                          {acceptedPitchesCount} Accepted
-                        </span>
-                      )}
-                      {declinedPitchesCount > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[11px] font-bold border border-rose-300 shadow-xs">
-                          <span className="h-1.5 w-1.5 rounded-full bg-amber-200 animate-pulse" />
-                          {declinedPitchesCount} Declined
-                        </span>
-                      )}
-                    </>
-                  )}
-                  <span
-                    className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${
-                      a11yColorTiles
-                        ? 'text-amber-950 bg-white/90 border-amber-300 font-bold'
-                        : 'text-slate-800 bg-slate-100 border-slate-300 font-bold'
-                    }`}
-                  >
-                    {sentPitchesCount} Sent
-                  </span>
-                </div>
-              </div>
-              <h3 className="text-lg font-bold text-slate-900">
-                Sent Invitations
-              </h3>
-              <p
-                className={`text-xs mt-1 ${
-                  a11yColorTiles ? 'text-amber-950/80' : 'text-slate-500'
-                }`}
-              >
-                {pitchesUnreadMsgsCount > 0
-                  ? `${pitchesUnreadMsgsCount} unread professional ${
-                      pitchesUnreadMsgsCount === 1 ? 'reply' : 'replies'
-                    } waiting`
-                  : acceptedPitchesCount > 0 || declinedPitchesCount > 0
-                  ? `${acceptedPitchesCount} accepted · ${declinedPitchesCount} declined`
-                  : 'Professionals you invited from Talent Search'}
-              </p>
-            </div>
-            <p
-              className={`text-xs font-semibold mt-5 ${
-                a11yColorTiles
-                  ? 'text-amber-950 group-hover:text-slate-950 font-bold'
-                  : 'text-slate-700 group-hover:text-slate-950'
-              }`}
-            >
-              View sent invitations →
-            </p>
-          </Link>
-
-          {/* Card 4: Inbound Applications */}
-          <Link
-            href={
-              hasOrg
-                ? '/dashboard/employer/applications'
-                : '/dashboard/employer/organization'
-            }
-            className={`group p-4 sm:p-6 rounded-2xl border-2 transition-all flex flex-col justify-between ${
-              a11yColorTiles
-                ? 'bg-purple-100/75 hover:bg-purple-200/60 border-purple-400 hover:border-purple-500 shadow-xs'
-                : 'bg-white hover:bg-slate-50/60 border-slate-300 hover:border-slate-400 shadow-xs'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <svg
-                  className={`w-5 h-5 ${
-                    a11yColorTiles ? 'text-purple-800' : 'text-slate-600'
-                  }`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="1.75"
-                    d="M17 13l-5 5m0 0l-5-5m5 5V6"
-                  />
-                </svg>
-                <div className="flex items-center gap-1.5">
-                  {inboundUnreadMsgsCount > 0 ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-bold shadow-xs">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                        {inboundUnreadMsgsCount} Unread
-                      </span>
-                    ) : pendingAppsCount > 0 ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-purple-600 text-white text-[11px] font-bold shadow-xs">
-                        <span className="h-1.5 w-1.5 rounded-full bg-amber-300 animate-pulse" />
-                        {pendingAppsCount} Pending
-                      </span>
-                    ) : null}
-                  <span
-                    className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${
-                      a11yColorTiles
-                        ? 'text-purple-950 bg-white/90 border-purple-300 font-bold'
-                        : 'text-slate-800 bg-slate-100 border-slate-300 font-bold'
-                    }`}
-                  >
-                    {inboundTotalCount} Total
-                  </span>
-                </div>
-              </div>
-              <h3
-                className={`text-lg font-bold ${
-                  a11yColorTiles ? 'text-purple-950' : 'text-slate-900'
-                }`}
-              >
-                Inbound Applications
-              </h3>
-              <p
-                className={`text-xs mt-1 ${
-                  a11yColorTiles ? 'text-purple-900/80' : 'text-slate-500'
-                }`}
-              >
-                {inboundUnreadMsgsCount > 0
-                  ? `${inboundUnreadMsgsCount} unread applicant ${
-                      inboundUnreadMsgsCount === 1 ? 'message' : 'messages'
-                    }`
-                  : pendingAppsCount > 0
-                  ? `${pendingAppsCount} new applications (free to unlock)`
-                  : 'Professionals who applied to your roles (free unlock)'}
-              </p>
-            </div>
-            <p
-              className={`text-xs font-semibold mt-5 ${
-                a11yColorTiles
-                  ? 'text-purple-900 group-hover:text-purple-950 font-bold'
-                  : 'text-slate-700 group-hover:text-slate-950'
-              }`}
-            >
-              Review applicants →
-            </p>
-          </Link>
-        </section>
-
-        <ReputationBadgeCase summary={employerGamification} />
-        <DashboardAnalyticsReport
-          mode="employer"
-          orgOrBlindId={`#${String(orgData?.id || user.id).replace(/-/g, '').slice(0, 6).toUpperCase()}`}
+        <EmployerOverviewClient
+          companyName={companyDisplayName}
+          portalSlug={portalCfg.slug}
+          isOrgVerified={isOrgVerified}
+          domain={String(orgData?.domain || '')}
+          tierLabel={tierInfo.label}
           activeRolesCount={activeJobsCount}
-          creditsRemaining={connectionCredits}
-          records={employerAnalyticsRecords}
+          maxRolesCapacity={totalRoleSlotCapacity}
+          connectionCredits={connectionCredits}
+          sponsoredUsedTotal={sponsoredUsedTotal}
+          sponsoredCapTotal={sponsoredCapTotal}
+          analytics={analytics}
         />
         {isFounderAdminViewer && <CalibrationOpsCard />}
       </div>

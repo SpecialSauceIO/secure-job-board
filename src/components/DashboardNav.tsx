@@ -199,15 +199,13 @@ export default function DashboardNav({
   ]
 
   const employerLinks = [
-    { href: '/dashboard', label: 'Overview', exact: true },
-    { href: '/dashboard/employer/search', label: 'Search Talent' },
-    { href: '/dashboard/employer/roles', label: 'Manage Roles' },
-    { href: '/dashboard/employer/applications', label: 'Inbound Applications' },
-    { href: '/dashboard/employer/invitations', label: 'Sent Invitations' },
-    { href: '/dashboard/employer/hiring-bridge', label: 'Hiring Bridge' },
-    { href: '/dashboard/employer/organization', label: 'Manage Company' },
+    { href: '/dashboard', label: 'Dashboard', exact: true },
+    { href: '/dashboard/employer/roles', label: 'Roles' },
+    { href: '/dashboard/employer/pipeline', label: 'Pipeline' },
+    { href: '/dashboard/employer/search', label: 'Talent Directory' },
+    { href: '/dashboard/employer/company', label: 'Company & Portal' },
+    { href: '/dashboard/support', label: 'KB & Support' },
     ...partnerLink,
-    { href: '/dashboard/support', label: 'Support' },
   ]
 
   const navLinks = isPartnerOnly
@@ -238,6 +236,40 @@ export default function DashboardNav({
   const effectivePath = optimisticPath || pathname
   const isActive = (href: string, exact?: boolean) => {
     if (exact) return effectivePath === href
+    if (href === '/dashboard/employer/roles') {
+      return (
+        effectivePath === '/dashboard/employer/roles' ||
+        effectivePath?.startsWith('/dashboard/employer/roles/') ||
+        effectivePath === '/dashboard/employer/jobs' ||
+        effectivePath?.startsWith('/dashboard/employer/jobs/')
+      )
+    }
+    if (href === '/dashboard/employer/pipeline') {
+      return (
+        effectivePath === '/dashboard/employer/pipeline' ||
+        effectivePath?.startsWith('/dashboard/employer/pipeline/') ||
+        effectivePath === '/dashboard/employer/applications' ||
+        effectivePath?.startsWith('/dashboard/employer/applications/')
+      )
+    }
+    if (href === '/dashboard/employer/search') {
+      return (
+        effectivePath === '/dashboard/employer/search' ||
+        effectivePath?.startsWith('/dashboard/employer/search/') ||
+        effectivePath === '/dashboard/employer/invitations' ||
+        effectivePath?.startsWith('/dashboard/employer/invitations/') ||
+        effectivePath === '/dashboard/employer/pitches' ||
+        effectivePath?.startsWith('/dashboard/employer/pitches/')
+      )
+    }
+    if (href === '/dashboard/employer/company') {
+      return (
+        effectivePath === '/dashboard/employer/company' ||
+        effectivePath?.startsWith('/dashboard/employer/company/') ||
+        effectivePath === '/dashboard/employer/organization' ||
+        effectivePath?.startsWith('/dashboard/employer/organization/')
+      )
+    }
     return effectivePath === href || effectivePath?.startsWith(`${href}/`)
   }
 

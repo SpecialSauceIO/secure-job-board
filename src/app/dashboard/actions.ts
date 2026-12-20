@@ -1159,6 +1159,7 @@ export async function stripTierTag(description?: string | null): Promise<string>
     .replace(/\s*\[RDAP:[^\]]*\]/gi, '')
     .replace(/\s*\[ATS_CFG:[^\]]+\]/gi, '')
     .replace(/\s*\[EOR_CFG:[A-Za-z0-9+/=]+\]/gi, '')
+    .replace(/\s*\[PORTAL_CFG:[A-Za-z0-9_-]+\]/gi, '')
     .trim()
 }
 
@@ -5329,6 +5330,37 @@ function buildJobRequirementsWithMeta(
       ? prevMeta.last_bridge_activity_at.trim()
       : new Date().toISOString()
 
+  const rawVisibility = formData.has('visibility_mode')
+    ? String(formData.get('visibility_mode') || '').trim().toLowerCase()
+    : String(prevMeta.visibility_mode || 'public_branded').trim().toLowerCase()
+  const visibility_mode = rawVisibility === 'confidential' ? 'confidential' : 'public_branded'
+
+  const confidential_teaser = formData.has('confidential_teaser')
+    ? String(formData.get('confidential_teaser') || '').replace(/[<>]/g, '').trim().slice(0, 140)
+    : String(prevMeta.confidential_teaser || '').replace(/[<>]/g, '').trim().slice(0, 140)
+
+  let pre_id_logistics = Array.isArray(prevMeta.pre_id_logistics) ? prevMeta.pre_id_logistics : []
+  if (formData.has('pre_id_logistics')) {
+    try {
+      const parsedGates = JSON.parse(String(formData.get('pre_id_logistics') || '[]'))
+      if (Array.isArray(parsedGates)) {
+        pre_id_logistics = parsedGates
+          .slice(0, 4)
+          .map((g: any, idx: number) => ({
+            id: String(g?.id || `gate_${idx + 1}`).trim().slice(0, 40),
+            label: String(g?.label || '').replace(/[<>]/g, '').trim().slice(0, 140),
+            mode: g?.mode === 'advisory' ? 'advisory' : 'hard_stop',
+          }))
+          .filter((g: any) => g.label.length > 0)
+      }
+    } catch {}
+  }
+
+  const rawIntentPrompt = formData.has('human_intent_prompt')
+    ? String(formData.get('human_intent_prompt') || '').replace(/[<>]/g, '').trim().slice(0, 240)
+    : String(prevMeta.human_intent_prompt || '').replace(/[<>]/g, '').trim().slice(0, 240)
+  const human_intent_prompt = rawIntentPrompt || null
+
   const metaObject = {
     ...prevMeta,
     _ss_job_meta: true,
@@ -5353,6 +5385,10 @@ function buildJobRequirementsWithMeta(
     dossier_webhook_url,
     mirror_to_directory,
     last_bridge_activity_at,
+    visibility_mode,
+    confidential_teaser: visibility_mode === 'confidential' ? confidential_teaser : '',
+    pre_id_logistics,
+    human_intent_prompt,
   }
 
   return [...visibleReqs, metaObject]
@@ -5736,6 +5772,7 @@ export async function createStructuredJob(formData: FormData) {
   revalidatePath('/dashboard/employer/jobs')
   revalidatePath('/dashboard/employer/membership')
   revalidatePath('/dashboard/employer/billing')
+  return { success: true, jobId: insertedJob?.id || null }
 }
 
 export async function updateStructuredJob(formData: FormData) {
@@ -7401,6 +7438,8 @@ export async function saveOrganizationProfile(formData: FormData) {
     if (foundingRoleIdTag) existingAtsTag = `${existingAtsTag} ${foundingRoleIdTag[0]}`.trim()
     const rolePassTags = extractPreservedRolePassTags(currentOrg?.description)
     if (rolePassTags) existingAtsTag = `${existingAtsTag} ${rolePassTags}`.trim()
+    const portalCfgTag = (currentOrg?.description || '').match(/\[PORTAL_CFG:[A-Za-z0-9_-]+\]/i)
+    if (portalCfgTag) existingAtsTag = `${existingAtsTag} ${portalCfgTag[0]}`.trim()
   }
 
   let autoVerified = false
@@ -10316,7 +10355,24 @@ export async function getTalentShieldProfessionalContextAction(rawToken: string,
 
   const roleBridgeMeta = extractRoleBridgeJobMeta(gateRawJob?.structured_requirements)
   const bridgeGateMode: BridgeGateMode = roleBridgeMeta.bridge_gate_mode
-  const organizationName = String(sponsorOrg?.name || 'the sponsoring Employer')
+  const rawJobMetaObj = Array.isArray(gateRawJob?.structured_requirements)
+    ? gateRawJob.structured_requirements.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
+    : {}
+  const roleVisibilityMode: 'public_branded' | 'confidential' =
+    rawJobMetaObj.visibility_mode === 'confidential' ? 'confidential' : 'public_branded'
+  const roleConfidentialTeaser =
+    typeof rawJobMetaObj.confidential_teaser === 'string' ? rawJobMetaObj.confidential_teaser.trim() : ''
+  const rolePreIdLogistics = Array.isArray(rawJobMetaObj.pre_id_logistics)
+    ? rawJobMetaObj.pre_id_logistics.slice(0, 4)
+    : []
+  const roleHumanIntentPrompt =
+    typeof rawJobMetaObj.human_intent_prompt === 'string' && rawJobMetaObj.human_intent_prompt.trim()
+      ? rawJobMetaObj.human_intent_prompt.trim()
+      : null
+  const organizationName =
+    roleVisibilityMode === 'confidential'
+      ? roleConfidentialTeaser || 'Confidential Verified Employer'
+      : String(sponsorOrg?.name || 'the sponsoring Employer')
   const hasPostVerifyRedirect = Boolean(roleBridgeMeta.post_verify_redirect_url)
   const postVerifyRedirectHost = (() => {
     if (!roleBridgeMeta.post_verify_redirect_url) return null
@@ -10338,6 +10394,10 @@ export async function getTalentShieldProfessionalContextAction(rawToken: string,
       active: true,
       mode: resolvedMode,
       bridgeGateMode,
+      visibilityMode: roleVisibilityMode,
+      confidentialTeaser: roleConfidentialTeaser,
+      preIdLogistics: rolePreIdLogistics,
+      humanIntentPrompt: roleHumanIntentPrompt,
       organizationName,
       hasPostVerifyRedirect,
       postVerifyRedirectHost,
@@ -10458,6 +10518,10 @@ export async function getTalentShieldProfessionalContextAction(rawToken: string,
       active: true,
       mode: resolvedMode,
       bridgeGateMode,
+      visibilityMode: roleVisibilityMode,
+      confidentialTeaser: roleConfidentialTeaser,
+      preIdLogistics: rolePreIdLogistics,
+      humanIntentPrompt: roleHumanIntentPrompt,
       organizationName,
       hasPostVerifyRedirect,
       postVerifyRedirectHost,
