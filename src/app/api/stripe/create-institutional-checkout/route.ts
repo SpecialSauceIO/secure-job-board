@@ -10,7 +10,7 @@ import {
   type InstitutionalOrgCategory,
   type InstitutionalPackageKey,
 } from '@/lib/ops-bridge'
-import { FREE_EMAIL_DOMAINS } from '@/lib/founding-offer-fulfillment'
+import { isServerBlockedEmployerDomain } from '@/lib/server/employer-domain-gate'
 import {
   attachStripeSessionToInstitutionalBlock,
   createPendingInstitutionalBlock,
@@ -216,7 +216,7 @@ export async function POST(req: Request) {
     ])
     const shouldSkipPayment = Boolean(qaBypass.matched && qaBypass.skipInstitutionalPayment)
 
-    if (!qaBypass.matched && (!emailDomain || FREE_EMAIL_DOMAINS.has(emailDomain))) {
+    if (!qaBypass.matched && (!emailDomain || isServerBlockedEmployerDomain(emailDomain))) {
       return NextResponse.json(
         {
           error:

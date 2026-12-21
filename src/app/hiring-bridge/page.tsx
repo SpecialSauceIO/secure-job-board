@@ -10,34 +10,29 @@ export const metadata = {
   alternates: { canonical: "/hiring-bridge" },
   title: "Verified Hiring Bridge | Special Sauce",
   description:
-    "Stop applicant spam on LinkedIn and your careers page. Verified Hiring Bridge brings only ID-verified humans ($0 to applicants) who clear your 40%+ TrueFit Score™ into your pipeline.",
+    "Stop applicant spam on LinkedIn and your careers page. Verified Hiring Bridge delivers only ID-verified humans ($0 to applicants) who clear 40%+ TrueFit Score™.",
 }
 
 export default async function HiringBridgePublicPage() {
   const foundingOffer = await getPublicFoundingEmployerOfferSummary()
-  const isFoundingLive = false
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[#020617] font-sans selection:bg-emerald-500/30 selection:text-white flex flex-col justify-between">
       <PublicHeader />
       <main className="flex-1 py-8 sm:py-12 px-4 sm:px-6 md:px-12">
-        <div className="max-w-6xl mx-auto space-y-12 sm:space-y-14">
+        <div className="max-w-6xl mx-auto space-y-10">
           <TalentShieldGuideView isDashboard={false} foundingOffer={foundingOffer} />
 
-          <section className="rounded-3xl bg-[#0b1220] border border-slate-800 p-6 sm:p-10 text-center space-y-5 shadow-xl">
+          <section className="rounded-3xl bg-[#0b1220] border border-slate-800 p-6 sm:p-8 text-center space-y-4 shadow-xl">
             <div className="space-y-2 max-w-2xl mx-auto">
-              <span className={`inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${isFoundingLive ? 'bg-amber-500/15 border border-amber-400/35 text-amber-300' : 'bg-emerald-500/15 border border-emerald-400/35 text-emerald-300'}`}>
-                {isFoundingLive
-                  ? 'Limited Founding Employer Launch Offer'
-                  : 'Included With Every Active Protected Role'}
+              <span className="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/15 border border-emerald-400/35 text-emerald-300">
+                Included With Every Active Open Role
               </span>
               <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
                 Replace Public Link Spam With Verified Hiring Bridge
               </h2>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                {isFoundingLive
-                  ? 'Included With Every Active Open Role'
-                  : 'Explore Free in $0 Interactive Practice Mode (Work-Domain Email, No Card), then activate $99/mo Base Workspace (Verification Included) + $99 per Active Open Role (25 pre-gated Sponsored Stripe ID Checks) + role-targeted rollover Bridge Packs ($50/$95/$270).'}
+              <p className="text-sm text-slate-300 leading-relaxed">
+                Start in $0 Interactive Practice Mode (no card), then go live at $99/mo Base Workspace + $99 per Active Open Role (25 Sponsored Stripe ID Checks included).
               </p>
             </div>
             <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-1">

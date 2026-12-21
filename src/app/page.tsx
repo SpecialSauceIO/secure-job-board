@@ -10,26 +10,6 @@ import { PrivacyHandshakeScrollStage } from '@/components/PrivacyHandshakeScroll
 export default function LandingPage() {
   const [currentSlide, setCurrentSlide] = useState(0)
   const [activeTourRole, setActiveTourRole] = useState<null | 'professional' | 'employer'>(null)
-  const [foundingOffer, setFoundingOffer] = useState<{
-    isAvailable: boolean
-    remainingSlots: number
-    sponsoredBridgeChecksPerRole: number
-  } | null>(null)
-
-  useEffect(() => {
-    let active = true
-    fetch('/api/founding-offer', { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((data) => {
-        if (active && data && typeof data === 'object') {
-          setFoundingOffer(data)
-        }
-      })
-      .catch(() => {})
-    return () => {
-      active = false
-    }
-  }, [])
   const extractYouTubeId = (raw: string | undefined, fallback: string): string => {
     const v = (raw || '').trim()
     if (v.length === 0) return fallback
@@ -47,21 +27,8 @@ export default function LandingPage() {
     poster: string
   } | null>(null)
 
-  // Wave 4C: Founding Employer Launch Offer / $25 fee retired in favor of $0 Work-Domain Interactive Practice Mode
-  const isFoundingOfferLive = false
-  const foundingChecks = 25
-
   const heroSlides = [
     { id: 'overview', label: 'View overview slide', accent: 'sky' as const },
-    ...(isFoundingOfferLive
-      ? [
-          {
-            id: 'founding_offer',
-            label: 'View Founding Employer Launch Offer slide',
-            accent: 'amber' as const,
-          },
-        ]
-      : []),
     { id: 'no_bots_spam', label: 'View No Bots No Spam No Scams slide', accent: 'emerald' as const },
     { id: 'privacy_handshake', label: 'View Privacy Handshake slide', accent: 'sky' as const },
     { id: 'employer_true_fit', label: 'View Employer True Fit slide', accent: 'sky' as const },
@@ -231,46 +198,6 @@ export default function LandingPage() {
                 </li>
               </ul>
             </div>
-
-            {/* DYNAMIC SLIDE 2 (index 1 when Founding Employer Launch Offer is active) */}
-            {isFoundingOfferLive && (
-              <div
-                className={`[grid-area:stack] bg-transparent flex flex-col items-center transition-all duration-700 ${
-                  activeSlideId === 'founding_offer'
-                    ? 'opacity-100 translate-y-0 z-10'
-                    : 'opacity-0 pointer-events-none z-0'
-                }`}
-              >
-                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[11px] font-extrabold uppercase tracking-wide mb-4 shadow-2xs backdrop-blur-xs">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400"></span>
-                  </span>
-                  FOUNDING EMPLOYER LAUNCH OFFER
-                </div>
-                <h2 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight leading-[1.1] max-w-4xl mb-4 drop-shadow-xs">
-                  Verify Your Company for $25.
-                  <br />
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 to-emerald-500">
-                    Post Your First Role Free.
-                  </span>
-                </h2>
-                <ul className="inline-flex flex-col items-start text-left space-y-2 text-sm sm:text-base md:text-lg text-slate-200 max-w-2xl">
-                  <li className="flex items-start gap-2.5">
-                    <span className="text-amber-400 font-extrabold leading-relaxed">•</span>
-                    <span>100% of your $25 verification fee credits toward Month 1 when you upgrade.</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="text-emerald-400 font-extrabold leading-relaxed">•</span>
-                    <span>Your first open role and {foundingChecks} applicant government ID checks are on us.</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <span className="text-emerald-400 font-extrabold leading-relaxed">•</span>
-                    <span className="font-bold text-white">Meet 100% ID-verified, 40%+ TrueFit™ professionals—zero bots or spam.</span>
-                  </li>
-                </ul>
-              </div>
-            )}
 
             {/* Privacy Handshake (Best Professional Slide) */}
             <div
@@ -488,69 +415,39 @@ export default function LandingPage() {
           </div>
 
           {/* CTAs */}
-          {activeSlideId === 'founding_offer' ? (
-            <div className="flex flex-col sm:flex-row gap-3.5 w-full sm:w-auto relative z-20">
-              <Link
-                href="/signup/employer?plan=founding_launch"
-                className="px-7 py-3 bg-emerald-600 text-white text-sm sm:text-base font-bold rounded-xl hover:bg-emerald-500 hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
+          <div className="flex flex-col sm:flex-row gap-3.5 w-full sm:w-auto relative z-20">
+            <Link
+              href="/signup/employer"
+              className="px-7 py-3 bg-emerald-600 text-white text-sm sm:text-base font-bold rounded-xl hover:bg-emerald-500 hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
+            >
+              I&apos;m an Employer
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
               >
-                Claim Founding Employer Pass — $25
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M14 5l7 7m0 0l-7 7m7-7H3"
-                  ></path>
-                </svg>
-              </Link>
-              <Link
-                href="/pricing"
-                className="px-6 py-3 bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 text-sm sm:text-base font-bold rounded-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-1.5 backdrop-blur-xs"
-              >
-                View Plans &amp; Pricing
-              </Link>
-            </div>
-          ) : (
-            <div className="flex flex-col sm:flex-row gap-3.5 w-full sm:w-auto relative z-20">
-              <Link
-                href={isFoundingOfferLive ? '/signup/employer?plan=founding_launch' : '/signup/employer'}
-                className="px-7 py-3 bg-emerald-600 text-white text-sm sm:text-base font-bold rounded-xl hover:bg-emerald-500 hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
-              >
-                I&apos;m an Employer
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M14 5l7 7m0 0l-7 7m7-7H3"
-                  ></path>
-                </svg>
-              </Link>
-              <Link
-                href="/signup/professional"
-                className="px-7 py-3 bg-[#0077D4] text-white text-sm sm:text-base font-bold rounded-xl hover:bg-[#0284C7] hover:-translate-y-0.5 transition-all shadow-lg shadow-sky-950/50 flex items-center justify-center gap-2"
-              >
-                I&apos;m a Professional
-              </Link>
-              <Link
-                href="/pricing"
-                className="px-6 py-3 bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 text-sm sm:text-base font-bold rounded-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-1.5 backdrop-blur-xs"
-              >
-                View Plans &amp; Pricing
-              </Link>
-            </div>
-          )}
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M14 5l7 7m0 0l-7 7m7-7H3"
+                ></path>
+              </svg>
+            </Link>
+            <Link
+              href="/signup/professional"
+              className="px-7 py-3 bg-[#0077D4] text-white text-sm sm:text-base font-bold rounded-xl hover:bg-[#0284C7] hover:-translate-y-0.5 transition-all shadow-lg shadow-sky-950/50 flex items-center justify-center gap-2"
+            >
+              I&apos;m a Professional
+            </Link>
+            <Link
+              href="/pricing"
+              className="px-6 py-3 bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 text-sm sm:text-base font-bold rounded-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-1.5 backdrop-blur-xs"
+            >
+              View Plans &amp; Pricing
+            </Link>
+          </div>
 
           {/* Dynamic Slide Controls & Indicators */}
           <div className="flex items-center gap-3 mt-5 sm:mt-6 z-20 relative">
@@ -568,9 +465,7 @@ export default function LandingPage() {
               {heroSlides.map((slide, idx) => {
                 const isActive = safeSlideIndex === idx
                 const activeColor =
-                  slide.accent === 'amber'
-                    ? 'bg-amber-400 w-6'
-                    : slide.accent === 'emerald'
+                  slide.accent === 'emerald'
                     ? 'bg-emerald-400 w-6'
                     : 'bg-[#38BDF8] w-6'
                 return (
@@ -962,8 +857,8 @@ export default function LandingPage() {
                 How Special Sauce Works{' '}
                 <span className="text-emerald-400">for Employers</span>
               </h2>
-              <p className="text-sm sm:text-base text-slate-300 max-w-3xl mx-auto leading-relaxed">
-                End AI application spam, fake resumes, black-hole keyword filters, rigid reporting, lost past applicants, and idle-month subscription gouging. Try free in <strong className="text-emerald-300">$0 Interactive Practice Mode</strong> (work-domain email, no card), then activate <strong className="text-white">$99/mo Base Workspace</strong> (verification included · <strong className="text-white">Unlimited Team Seats at $0/user</strong>) and <strong className="text-white">+$99 per Active Open Role</strong> (30-day cycle with live countdown &amp; 25 Sponsored Stripe ID Checks—stops auto-renewing the moment you close the role).
+              <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                Try free in <strong className="text-emerald-300">$0 Interactive Practice Mode</strong> (work email, no card). Go live at <strong className="text-white">$99/mo Base Workspace</strong> (<strong className="text-white">Unlimited Team Seats</strong>) + <strong className="text-white">+$99 per Active Open Role</strong> (25 Sponsored ID Checks—stops renewing on close).
               </p>
             </div>
 
@@ -1094,7 +989,7 @@ export default function LandingPage() {
                   2. Match by Skill &amp; Invite Directly
                 </h3>
                 <p className="text-slate-300 leading-relaxed">
-                  Send $0 unlimited single-profile 40%+ TrueFit™ outreach from Ecosystem Search while a role is open, or screen external applicants with <Link href="/hiring-bridge" className="text-emerald-400 underline decoration-emerald-400/60 underline-offset-4 hover:text-emerald-300 font-semibold">Verified Hiring Bridge</Link> links (25 Sponsored ID Checks included per active role + optional $50 / $95 / $270 rollover Bridge Packs).
+                  Send $0 single-profile 40%+ TrueFit™ outreach from Ecosystem Search, or screen external applicants with <Link href="/hiring-bridge" className="text-emerald-400 underline decoration-emerald-400/60 underline-offset-4 hover:text-emerald-300 font-semibold">Verified Hiring Bridge</Link> links (25 Sponsored ID Checks per role + $50/$95/$270 Bridge Packs).
                 </p>
               </div>
 
@@ -1160,7 +1055,7 @@ export default function LandingPage() {
                     3. Signed Offer to Ready-for-Payroll Handoff
                   </h3>
                   <p className="text-slate-300 leading-relaxed">
-                    Collaborate across Unlimited Team Seats ($0/user), keep past finalists in your private On-File Archive, issue identity-backed W-2 Offers or 1099 Engagement Summaries, and export 1-Click Ready-for-Payroll New Hire Packets (Gusto, QuickBooks, ADP, Paychex) with $0 hiring commission.
+                    Collaborate with Unlimited Team Seats ($0/user), keep past finalists in your On-File Archive, and export 1-Click Ready-for-Payroll New Hire Packets (Gusto, QuickBooks, ADP, Paychex) at $0 commission.
                   </p>
                 </div>
               </div>

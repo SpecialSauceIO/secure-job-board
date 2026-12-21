@@ -205,12 +205,14 @@ async function run() {
         }
       }
 
-      // Test /signup/employer work-domain gate (rejects gmail.com, accepts company domain)
+      // Test /signup/employer work-domain gate (rejects gmail.com on blur, accepts company domain)
       await page.goto(`${baseUrl}/signup/employer`, { waitUntil: 'networkidle', timeout: 45000 })
       const emailInput = page.locator('#email')
       await emailInput.fill('founder@gmail.com')
+      await emailInput.blur()
+      await page.locator('[data-employer-domain-warning="true"]').waitFor({ state: 'visible', timeout: 5000 })
       const errText = await page.locator('body').innerText()
-      assert(/company domain email/i.test(errText), '/signup/employer did not reject gmail.com')
+      assert(/company (?:work|domain) email/i.test(errText), '/signup/employer did not reject gmail.com')
       const submitBtn = page.locator('button[type="submit"]').first()
       assert.equal(await submitBtn.isDisabled(), true, '/signup/employer submit button should be disabled for gmail.com')
 

@@ -9,7 +9,7 @@ export const metadata = {
   alternates: { canonical: "/pricing" },
   title: "Pricing & Plans",
   description:
-    "Try Employer ATS free in $0 Work-Domain Interactive Practice Mode (no card), then activate $99/mo Base Workspace (Verification Included, Unlimited Team Seats) + $99 per Active Open Role (30-day cycle, 25 Sponsored ID Checks) + role-targeted rollover Bridge Packs ($50/$95/$270). Professional plans: $5 Explorer, $12/mo Professional, $19/mo Prestige.",
+    "Employers: $0 Work-Domain Interactive Practice Mode, $99/mo Base Workspace (Unlimited Seats), +$99 per 30-day Active Role (25 Sponsored ID Checks), and $50/$95/$270 rollover Bridge Packs. Professionals: $5 Explorer, $12/mo Professional, $19/mo Prestige.",
 }
 
 export default async function PricingMatrixPage() {
@@ -103,22 +103,16 @@ export default async function PricingMatrixPage() {
              ================================================================ */}
           <div id="employers" className="scroll-mt-28 rounded-3xl border border-emerald-500/40 bg-[#070d1f] p-5 sm:p-8 md:p-10 shadow-xl space-y-8 relative overflow-hidden">
             <div className="rounded-2xl bg-[#0f172a] text-white p-6 sm:p-8 border border-slate-800 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="space-y-2.5 max-w-3xl">
-                <div className="inline-flex items-center gap-2 text-emerald-400 text-xs sm:text-sm font-extrabold uppercase tracking-wider">
-                  <span>★ The Hiring Landscape Has Changed for Good • Flat-Access SMB-First ATS</span>
+              <div className="space-y-2 max-w-3xl">
+                <div className="inline-flex items-center gap-2 text-emerald-400 text-xs font-extrabold uppercase tracking-wider">
+                  <span>★ The Hiring Landscape Has Changed for Good • Flat-Access SMB ATS</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                  Stop AI Application Spam, Fake Resumes &amp; Idle-Month Subscription Gouging
+                  Stop AI Spam &amp; Idle-Month Subscription Gouging
                 </h2>
                 <p className="text-sm text-slate-300 leading-relaxed">
-                  Try the full ATS free in <strong className="text-emerald-300">$0 Interactive Practice Mode</strong> with your company work email (no card). When ready to hire, activate your <strong className="text-white">$99/mo Base Workspace</strong> (Company &amp; Admin ID Verification included, <strong className="text-emerald-300">Unlimited Team Seats at $0/user</strong>), and add <strong className="text-white">+$99</strong> only while an open role is actively hiring.
+                  Explore free in <strong className="text-emerald-300">$0 Interactive Practice Mode</strong> (work email, no card). Go live at <strong className="text-white">$99/mo Base Workspace</strong> (<strong className="text-emerald-300">Unlimited Team Seats at $0/user</strong>), and add <strong className="text-white">+$99</strong> only while an open role is actively hiring.
                 </p>
-                <div className="flex flex-wrap gap-2 pt-1 text-xs font-bold">
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">✓ $0 Interactive Practice Mode (No Card)</span>
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">✓ Unlimited Team Seats ($0/user)</span>
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">✓ 25 Sponsored Stripe ID Checks / Active Role</span>
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">✓ $0 Direct W-2 &amp; 1099 / C2C Commission</span>
-                </div>
               </div>
               <div className="shrink-0">
                 <Link
@@ -288,7 +282,7 @@ export default async function PricingMatrixPage() {
                 <div className="space-y-1">
                   <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Role-Targeted Sponsored Check Reserve &amp; Bridge Packs</div>
                   <h3 className="text-lg sm:text-xl font-black text-white">Verified Hiring Bridge Packs</h3>
-                  <p className="text-xs sm:text-sm text-slate-300">Assign directly to one high-volume role or split across multiple active roles from your Unallocated Reserve Bucket—zero cross-role drain, and unused paid checks roll right back into your reserve when a role closes.</p>
+                  <p className="text-xs sm:text-sm text-slate-300">Assign to one role or split across active roles from your Unallocated Reserve Bucket—zero cross-role drain, and unused paid checks return to reserve on role close.</p>
                 </div>
                 <div className="grid grid-cols-3 gap-2.5 text-center">
                   <div className="rounded-xl bg-[#020617] border border-slate-800 p-3">
@@ -315,7 +309,7 @@ export default async function PricingMatrixPage() {
                     <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">⚡ Clean ATS Completion Boundary</div>
                     <h3 className="text-lg sm:text-xl font-black text-white">Signed Offer to Ready-for-Payroll Handoff</h3>
                     <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                      Everything through identity-backed Signed W-2 Offer Letter or 1099 / C2C Engagement Summary and 1-Click Ready-for-Payroll New Hire Packet (PDF + CSV for Gusto, QuickBooks Payroll, ADP, or Paychex). Stops cleanly before tax forms (W-4/W-9), Form I-9 storage, SSNs, bank routing numbers, or FCRA background checks.
+                      Covers Signed W-2 Offer Letters, 1099 / C2C Engagement Summaries, and 1-Click Ready-for-Payroll Packets (PDF + CSV for Gusto, QuickBooks, ADP, Paychex). Stops cleanly before W-4/W-9, Form I-9, SSNs, bank routing, or FCRA checks.
                     </p>
                   </div>
                   <Link href="/how-it-works?tab=employer" className="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-400/40 text-xs font-extrabold text-emerald-300 transition-colors">
@@ -540,7 +534,7 @@ export default async function PricingMatrixPage() {
                   Institutional Seat Blocks (Under $10,000 Federal Micro-Purchase Threshold)
                 </h2>
                 <p className="text-sm text-slate-300 leading-relaxed">
-                  Sponsor verified direct-hire access for your graduating class, veteran transition group, or regional workforce program—$0 personal card required for participants (90 days of Sponsored Professional access with automatic step-down to $0/mo Explorer) plus Founding Employer Passes for local hiring partners.
+                  Sponsor 90-day Professional seats (auto-stepping down to $0/mo Explorer) and regional Employer Passes below the $10,000 federal micro-purchase threshold.
                 </p>
               </div>
               <div className="shrink-0 flex flex-wrap items-center gap-3">
@@ -606,10 +600,10 @@ export default async function PricingMatrixPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-800 text-xs text-slate-400">
               <div>
-                <strong className="text-slate-200">Zero Raw Identity Document Custody:</strong> Special Sauce Solutions LLC never stores raw driver&apos;s license scans, passport photos, selfie biometrics, or Social Security Numbers on SpecialSauce.io infrastructure; government-ID verification executes at the perimeter through Stripe Identity.
+                <strong className="text-slate-200">Zero Raw ID Custody:</strong> IDs, selfies, and SSNs are never stored on our servers—verification executes at the perimeter via Stripe Identity.
               </div>
               <div>
-                <strong className="text-slate-200">Seat License Roster &amp; Aggregate Outcome Reporting (FERPA &amp; WIOA):</strong> Sponsoring institutions can audit which participant emails and employer domains claimed funded seats or passes (and rotate codes or revoke unauthorized claims for grant/P-Card accountability) plus view aggregate hiring handshakes—while Private Resume Vault files, confidential messages, job application transcripts, salary preferences, and perimeter Stripe Identity documents remain strictly isolated and inaccessible to sponsors.
+                <strong className="text-slate-200">FERPA &amp; WIOA Aggregate Reporting:</strong> Sponsors audit seat claims and aggregate hiring handshakes while Private Resume Vaults, messages, and pay preferences stay strictly private.
               </div>
             </div>
           </section>

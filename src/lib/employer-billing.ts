@@ -1,3 +1,8 @@
+import {
+  INSTANT_BLOCKED_EMPLOYER_DOMAIN_SET,
+  isInstantBlockedEmployerDomain,
+} from '@/lib/employer-domain-client'
+
 export type EmployerWorkspaceTierId =
   | 'free'
   | 'practice_mode'
@@ -11,62 +16,13 @@ export type BridgeTopUpPackId =
   | 'bridge_pack_50'
   | 'bridge_pack_150'
 
-export const CONSUMER_EMAIL_DOMAINS = new Set<string>([
-  'gmail.com',
-  'googlemail.com',
-  'yahoo.com',
-  'ymail.com',
-  'rocketmail.com',
-  'outlook.com',
-  'hotmail.com',
-  'live.com',
-  'msn.com',
-  'icloud.com',
-  'me.com',
-  'mac.com',
-  'aol.com',
-  'proton.me',
-  'protonmail.com',
-  'pm.me',
-  'gmx.com',
-  'mail.com',
-  'zoho.com',
-  'fastmail.com',
-  'hey.com',
-  'yandex.com',
-  'tutanota.com',
-  'tutamail.com',
-])
+export const CONSUMER_EMAIL_DOMAINS = INSTANT_BLOCKED_EMPLOYER_DOMAIN_SET
 
 export function isBlockedConsumerEmailDomain(
   email?: string | null,
   qaBypassList?: Array<string | { email?: string | null }> | null
 ): boolean {
-  const norm = String(email || '').trim().toLowerCase()
-  if (!norm || !norm.includes('@')) return true
-  const domain = norm.split('@').pop()?.trim() || ''
-  if (!domain || !domain.includes('.')) return true
-
-  // Allow internal SpecialSauce test & QA domains
-  if (
-    domain === 'specialsauce.io' ||
-    domain.endsWith('.specialsauce.io') ||
-    domain === 'specialsauce.test' ||
-    domain.endsWith('.specialsauce.test')
-  ) {
-    return false
-  }
-
-  // Allow explicit QA bypass emails from ops_vault_v2.json
-  if (Array.isArray(qaBypassList)) {
-    const matched = qaBypassList.some((entry) => {
-      const e = typeof entry === 'string' ? entry : entry?.email
-      return String(e || '').trim().toLowerCase() === norm
-    })
-    if (matched) return false
-  }
-
-  return CONSUMER_EMAIL_DOMAINS.has(domain)
+  return isInstantBlockedEmployerDomain(email, qaBypassList)
 }
 
 export const PAID_EMPLOYER_TIERS = new Set<string>([

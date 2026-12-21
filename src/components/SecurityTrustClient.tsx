@@ -50,35 +50,35 @@ const STANDARD_PILLARS = [
     badgeColor: "bg-sky-500/15 text-sky-300 border-sky-400/35",
     dotColor: "bg-sky-400",
     title: "You Decide Who Sees Your Resume",
-    summary: "Your uploaded PDF resume stays locked inside your private vault. While browsing and matching, employers only see your skills, experience, certifications, and languages.",
+    summary: "Your PDF resume stays locked inside your private vault. Employers only see your skills, experience, certifications, and languages while matching.",
     bullets: [
-      "The Introduction (Private Chat): Reveals the verified company name and opens direct chat showing only your First Name + Last Initial.",
-      "The Conversation (One-Click Release): Shares your full PDF resume and contact info only when you click Release Resume & Contact Vault.",
-      "Verified Hiring Bridge Gates: Employer Verified Hiring Bridge links screen external LinkedIn, careers-page, and sourcing leads with real-person ID verification and a 40%+ TrueFit Score™ floor while keeping your personal vault private.",
+      "The Introduction: Opens private chat showing the verified company name and only your First Name + Last Initial.",
+      "The Conversation: Shares your PDF resume and contact info only when you click Release Resume & Contact Vault.",
+      "Verified Hiring Bridge: Screens external LinkedIn and careers-page leads with real-person ID checks and 40%+ TrueFit™.",
     ],
   },
   {
     badge: "2. Stripe Identity & Business Verification",
     badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-400/40",
     dotColor: "bg-emerald-400",
-    title: "Zero Raw Identity Document Custody & Perimeter Verification",
-    summary: "Special Sauce Solutions LLC never stores raw driver's license scans, passport photos, selfie biometrics, or Social Security Numbers on SpecialSauce.io infrastructure; government-ID verification executes at the perimeter through Stripe Identity.",
+    title: "Zero Raw ID Document Custody",
+    summary: "We never store raw driver's licenses, passports, selfies, or SSNs—every government-ID check runs at the perimeter via Stripe Identity.",
     bullets: [
-      "Professional Verification: Handled directly by Stripe Identity so we only receive a simple verified confirmation.",
-      "Employer Verification: Every business confirms its corporate domain, tax ID (EIN), and account admin identity before publishing Protected Roles.",
-      "Seat License Roster & Aggregate Outcome Reporting (FERPA & WIOA Privacy By Design): Sponsoring institutions can audit which participant emails and employer domains claimed their funded seats or passes (and rotate codes or revoke unauthorized claims for grant/P-Card accountability) plus view aggregate hiring handshakes—while Private Resume Vault files, confidential 1-on-1 messages, individual job application transcripts, salary preferences, and perimeter Stripe Identity documents remain strictly isolated and inaccessible to sponsors.",
+      "Professionals: Verified directly by Stripe Identity; we store only a simple verified confirmation.",
+      "Employers: Verified via corporate domain, Federal EIN, and admin Stripe Identity before publishing roles.",
+      "Institutional Partners (FERPA & WIOA): Sponsors audit seat claims and aggregate outcomes only—resumes, messages, and pay preferences stay strictly private.",
     ],
   },
   {
     badge: "3. Active Protected Roles & Anti-Scraping",
     badgeColor: "bg-emerald-500/15 text-emerald-300 border-emerald-400/35",
     dotColor: "bg-emerald-400",
-    title: "No Ghost Listings or Bulk Resume Scraping",
-    summary: "Legacy hiring sites let stale postings sit for months. Special Sauce keeps every Protected Role and connection accountable:",
+    title: "No Ghost Listings or Bulk Scraping",
+    summary: "Every Protected Role and connection stays fresh and accountable:",
     bullets: [
-      "30-Day Role Auto-Expiry: Every Protected Role closes automatically after 30 days unless actively renewed by the hiring team.",
-      "5-Unlock Response Rule: Employers must message the Professionals they unlock before unlocking additional profiles.",
-      "Direct Off-Platform Hiring Safeguards: Once both sides complete the 2-Stage Privacy Handshake, you interview and hire directly through your own HR workflow with zero agency lock-ins and automatic role seat tracking.",
+      "30-Day Role Auto-Expiry: Roles close automatically after 30 days unless actively renewed.",
+      "5-Unlock Response Rule: Employers must message unlocked Professionals before unlocking more profiles.",
+      "Direct Hiring: Interview and hire through your own HR workflow with $0 hiring commission.",
     ],
   },
   {
@@ -86,10 +86,10 @@ const STANDARD_PILLARS = [
     badgeColor: "bg-sky-500/20 text-sky-300 border-sky-400/40",
     dotColor: "bg-sky-400",
     title: "TrueFit Score\u2122 & Automatic Dealbreakers",
-    summary: "Our matching engine evaluates real skills, experience depth, pay alignment, credentials, and communication.",
+    summary: "Matching evaluates real skills, tenure, pay alignment, credentials, and communication.",
     bullets: [
-      "Hands-On Experience Counts: Roles that accept practical experience in place of a degree weight your real-world work history fairly.",
-      "Automatic Dealbreaker Filter: Blocks invitations that fall below your minimum pay or conflict with your preferred work model.",
+      "Hands-On Experience Counts: Roles accepting experience in place of a degree weight practical history fairly.",
+      "Dealbreaker Firewall: Automatically blocks invitations below your minimum pay or outside your work model.",
     ],
   },
 ]
@@ -419,24 +419,24 @@ export function SecurityTrustClient() {
           </div>
         </div>
 
-        <div className="bg-[#0b1220] p-6 sm:p-8 rounded-2xl border border-slate-800 flex flex-col gap-6 shadow-lg">
-          <div className="space-y-2 max-w-4xl">
+        <div className="bg-[#0b1220] p-6 sm:p-8 rounded-2xl border border-slate-800 flex flex-col gap-5 shadow-lg">
+          <div className="space-y-1.5 max-w-3xl">
             <h3 className="text-xl sm:text-2xl font-extrabold text-white">
-              Join the World's First Secured Workforce Ecosystem™
+              Join the World&apos;s First Secured Workforce Ecosystem™
             </h3>
-            <p className="text-base text-slate-100 leading-relaxed">
-              Verify once ($5 Professionals / $25 Employers — 100% credited toward Month 1 when you subscribe) to explore verified matches at $0/mo.
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+              Employers start in $0 Interactive Practice Mode (no card). Professionals verify once for $5 ($0/mo Explorer forever—100% credited toward Month 1).
             </p>
           </div>
-          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
             <Link href="/signup/employer" className="px-5 py-3 rounded-xl bg-emerald-600 text-white text-sm font-extrabold text-center hover:bg-emerald-500 transition-colors">
-              Join as Employer ($25) →
+              Employer Practice Mode ($0) →
             </Link>
             <Link href="/signup/professional" className="px-5 py-3 rounded-xl bg-[#0077D4] text-white text-sm font-extrabold text-center hover:bg-sky-500 transition-colors">
               Join as Professional ($5) →
             </Link>
             <Link href="/pricing" className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white border border-slate-700 text-sm font-extrabold text-center transition-colors">
-              View Plans & Pricing →
+              View Pricing →
             </Link>
           </div>
         </div>

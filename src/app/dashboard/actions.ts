@@ -7,6 +7,7 @@ import {
   normalizeChannelTag,
 } from '@/lib/ats-channel-attribution'
 import { appendJobChannelAttributionEvent } from '@/app/dashboard/employer-ats-wave3-actions'
+import { isServerBlockedEmployerDomain } from '@/lib/server/employer-domain-gate'
 import { createClient } from '@/utils/supabase/server'
 import { createClient as createSupabaseAdminClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
@@ -161,27 +162,6 @@ async function attachEmployerTalentShieldNotes(apps: any[], orgIds: string[]): P
 const EMPLOYER_FOUNDER_GRANT_CREDITS = 0
 const JOB_EXPIRATION_DAYS = 30
 const MAX_SILENT_UNLOCKS = 5
-
-const FREE_EMAIL_DOMAINS = new Set([
-  'gmail.com',
-  'googlemail.com',
-  'yahoo.com',
-  'outlook.com',
-  'hotmail.com',
-  'live.com',
-  'msn.com',
-  'icloud.com',
-  'me.com',
-  'aol.com',
-  'proton.me',
-  'protonmail.com',
-  'zoho.com',
-  'ymail.com',
-  'mail.com',
-  'gmx.com',
-  'test.com',
-  'example.com',
-])
 
 // ------------------------------------------------------------------
 // HELPER: SANITIZE ENV KEYS (STRIPS ACCIDENTAL QUOTES & WHITESPACE)
@@ -7442,7 +7422,7 @@ export async function saveOrganizationProfile(formData: FormData) {
 
   let autoVerified = false
   let rdapTag = '[RDAP:PENDING]'
-  if (cleanedDomain && !FREE_EMAIL_DOMAINS.has(cleanedDomain)) {
+  if (cleanedDomain && !isServerBlockedEmployerDomain(cleanedDomain)) {
     const rdapCheck = await checkDomainAgeViaRdap(cleanedDomain)
     rdapTag = rdapCheck.rdapTag
     if (userEmailDomain === cleanedDomain && rdapCheck.ok) {
@@ -7974,7 +7954,7 @@ export async function verifyOrganizationDomain(domainInput?: string) {
     }
   }
 
-  if (FREE_EMAIL_DOMAINS.has(targetDomain)) {
+  if (isServerBlockedEmployerDomain(targetDomain)) {
     return {
       error: `"${targetDomain}" is a public consumer email provider. Corporate domain verification requires a dedicated company domain.`,
     }
@@ -8472,7 +8452,7 @@ export async function prepareFoundingEmployerCheckoutAction(input: {
   }
 
   const userEmailDomain = normalizeDomainInput((user.email || '').split('@')[1] || '')
-  if (!userEmailDomain || !userEmailDomain.includes('.') || FREE_EMAIL_DOMAINS.has(userEmailDomain)) {
+  if (!userEmailDomain || !userEmailDomain.includes('.') || isServerBlockedEmployerDomain(userEmailDomain)) {
     return {
       error:
         'A verified corporate work email domain is required for the Founding Employer Launch Offer. Personal or disposable email domains (such as Gmail, Yahoo, Outlook, or Proton) are not eligible.',

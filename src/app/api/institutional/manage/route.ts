@@ -11,7 +11,7 @@ import {
   resolveQaBypassForEmail,
   saveMergedOpsVault,
 } from '@/lib/ops-bridge'
-import { FREE_EMAIL_DOMAINS } from '@/lib/founding-offer-fulfillment'
+import { isServerBlockedEmployerDomain } from '@/lib/server/employer-domain-gate'
 import {
   generateInstitutionalCode,
   getViewerRoleForInstitutionalBlock,
@@ -300,7 +300,7 @@ export async function POST(req: Request) {
 
       const qaBypass = await resolveQaBypassForEmail(normalizedUserEmail)
       const colDomain = normalizeDomainFromInput(colEmail)
-      if (!qaBypass.matched && (!colDomain || FREE_EMAIL_DOMAINS.has(colDomain))) {
+      if (!qaBypass.matched && (!colDomain || isServerBlockedEmployerDomain(colDomain))) {
         return NextResponse.json(
           { error: 'Team collaborators must use an official institutional email address (free consumer webmail is not permitted).' },
           { status: 400 }

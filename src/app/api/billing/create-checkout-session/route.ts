@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createClient } from '@/utils/supabase/server'
 import { resolveTrustedAppOrigin } from '@/lib/trusted-origin'
+import { isServerBlockedEmployerDomain } from '@/lib/server/employer-domain-gate'
 import { checkEmployerFoundingEligibility } from '@/lib/founding-offer-fulfillment'
 import {
   ACTIVE_ROLE_CYCLE,
@@ -184,8 +185,7 @@ async function ensureEmployerOrganizationId(supabase: any, user: any, sbAdminCli
 
   const emailStr = String(user.email || '')
   const emailDomain = (emailStr.split('@')[1] || '').toLowerCase()
-  const genericDomains = new Set(['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'aol.com', 'proton.me', 'protonmail.com'])
-  const domainRoot = emailDomain && !genericDomains.has(emailDomain) ? emailDomain.split('.')[0] : ''
+  const domainRoot = emailDomain && !isServerBlockedEmployerDomain(emailDomain) ? emailDomain.split('.')[0] : ''
   const formattedDomainName = domainRoot ? domainRoot.charAt(0).toUpperCase() + domainRoot.slice(1) : ''
   const fallbackName =
     user.user_metadata?.company_name ||

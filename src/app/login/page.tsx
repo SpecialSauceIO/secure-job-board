@@ -384,7 +384,7 @@ function LoginContent() {
   return (
     <div className={`w-full max-w-md rounded-2xl bg-[#0b1220] p-5 sm:p-9 shadow-2xl border border-slate-800 border-t-2 ${isBridgeMode ? 'border-t-emerald-500' : 'border-t-sky-500'}`}>
       <div className="text-center mb-7">
-        {isBridgeMode ? (
+        {isBridgeMode && (
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">
             <span>Verified Hiring Bridge · Direct Return to Role</span>
             <button
@@ -396,10 +396,6 @@ function LoginContent() {
               ✕
             </button>
           </div>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">
-            2-Step Secured Sign-In
-          </span>
         )}
         <h1 className="text-2xl font-extrabold text-white tracking-tight">
           {mode === 'new_password'

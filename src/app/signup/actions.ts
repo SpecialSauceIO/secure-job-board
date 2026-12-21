@@ -7,7 +7,7 @@ import { createClient as createSupabaseAdminClient } from '@supabase/supabase-js
 import { redirect } from 'next/navigation'
 import { checkSignupAbuseAndVelocity, recordHandshakeTelemetry } from '@/lib/security-telemetry'
 import { resolveQaBypassForEmail } from '@/lib/ops-bridge'
-import { isBlockedConsumerEmailDomain } from '@/lib/employer-billing'
+import { validateEmployerWorkEmailServer } from '@/lib/server/employer-domain-gate'
 import { BRIDGE_RETURN_COOKIE, sanitizeBridgeReturnPath, sanitizePartnerReturnPath } from '@/lib/trusted-origin'
 const SIGNUP_OTP_COOKIE = 'ss_signup_otp_challenge'
 function cleanEnvKey(k?: string | null): string { return k ? k.trim().replace(/^["\x27]+|["\x27]+$/g, '').trim() : '' }
@@ -52,12 +52,13 @@ export async function requestAccountSignupOtp(emailInput: string, passwordInput:
   if (!email || !password) return { success: false, error: 'Please enter both your email address and password.' }
   if (password.length < 6) return { success: false, error: 'Password must be at least 6 characters.' }
   if (role === 'employer') {
-    const qaBypassCheck = await resolveQaBypassForEmail(email).catch(() => ({ matched: false }))
-    if (!qaBypassCheck.matched && isBlockedConsumerEmailDomain(email)) {
+    const domainCheck = await validateEmployerWorkEmailServer(email)
+    if (!domainCheck.allowed) {
       return {
         success: false,
         error:
-          'Employer Interactive Practice Mode ($0, no card) requires a company work-domain email address (you@yourcompany.com). Personal webmail domains are not accepted.',
+          domainCheck.error ||
+          'Please use your company work email address (you@yourcompany.com). Personal webmail, residential ISP, and disposable email domains are not accepted.',
       }
     }
   }

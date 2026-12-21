@@ -1,26 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
-import { prepareFoundingEmployerCheckoutAction } from '@/app/dashboard/actions'
-
-interface FoundingOfferSummary {
-  enabled: boolean
-  maxOrgs: number
-  claimedCount: number
-  remainingSlots: number
-  isAvailable: boolean
-  sponsoredBridgeChecksPerRole: number
-}
-
-const US_INCORP_STATES = [
-  'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut',
-  'Delaware', 'District of Columbia', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois',
-  'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts',
-  'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada',
-  'New Hampshire', 'New Jersey', 'New Mexico', 'New York', 'North Carolina', 'North Dakota',
-  'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island', 'South Carolina',
-  'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Vermont', 'Virginia', 'Washington',
-  'West Virginia', 'Wisconsin', 'Wyoming',
-]
+import { useState } from 'react'
 
 export default function OnboardingPlanStep({
   role,
@@ -40,67 +19,6 @@ export default function OnboardingPlanStep({
   const normalizedSelected = (selectedPlan || '').trim().toLowerCase()
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
-  const [foundingOffer, setFoundingOffer] = useState<FoundingOfferSummary | null>(null)
-  const [showFoundingForm, setShowFoundingForm] = useState(false)
-  const [foundingFallback, setFoundingFallback] = useState(false)
-  const [companyName, setCompanyName] = useState('')
-  const [einInput, setEinInput] = useState('')
-  const [incState, setIncState] = useState('Delaware')
-
-  useEffect(() => {
-    if (role !== 'employer') return
-    let active = true
-    fetch('/api/founding-offer', { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((data) => {
-        if (active && data && typeof data === 'object') {
-          setFoundingOffer(data)
-          if (data.isAvailable && normalizedSelected === 'founding_launch') {
-            setShowFoundingForm(true)
-          }
-        }
-      })
-      .catch(() => {})
-    return () => {
-      active = false
-    }
-  }, [role, normalizedSelected])
-
-  const isFoundingOfferLive = Boolean(
-    role === 'employer' && foundingOffer?.isAvailable && !foundingFallback
-  )
-  const workDomain = (userEmail || '').split('@')[1]?.toLowerCase().trim() || ''
-
-  const handleClaimFoundingOffer = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoadingPlan('founding_launch')
-    setErrorMsg(null)
-    try {
-      const res = await prepareFoundingEmployerCheckoutAction({
-        companyName,
-        ein: einInput,
-        incorporationState: incState,
-      })
-      if (res?.error) {
-        setErrorMsg(res.error)
-        if (res.fallbackToStandard) {
-          setFoundingFallback(true)
-          setShowFoundingForm(false)
-        }
-        setLoadingPlan(null)
-        return
-      }
-      if (res?.success) {
-        await startStripeCheckout('founding_launch')
-        return
-      }
-      setErrorMsg('Unable to start Stripe Checkout. Please try again.')
-      setLoadingPlan(null)
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Unable to verify company details. Please try again.')
-      setLoadingPlan(null)
-    }
-  }
 
   const startStripeCheckout = async (planId: string) => {
     setLoadingPlan(planId)
@@ -108,9 +26,27 @@ export default function OnboardingPlanStep({
     const controller = new AbortController()
     const timeoutId = setTimeout(() => controller.abort(), 30000)
     try {
-      const payload = role === 'employer'
-        ? { role: 'employer', tierId: planId, tier: planId, plan: planId, targetId: planId, targetPlan: planId, isTopUp: false, fromOnboarding: true }
-        : { role: 'candidate', tierId: planId, tier: planId, plan: planId, targetId: planId, targetPlan: planId, fromOnboarding: true }
+      const payload =
+        role === 'employer'
+          ? {
+              role: 'employer',
+              tierId: planId,
+              tier: planId,
+              plan: planId,
+              targetId: planId,
+              targetPlan: planId,
+              isTopUp: false,
+              fromOnboarding: true,
+            }
+          : {
+              role: 'candidate',
+              tierId: planId,
+              tier: planId,
+              plan: planId,
+              targetId: planId,
+              targetPlan: planId,
+              fromOnboarding: true,
+            }
       const res = await fetch('/api/billing/create-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -123,7 +59,9 @@ export default function OnboardingPlanStep({
         return
       }
       if (res.status === 502 || res.status === 504 || data?.retryable) {
-        setErrorMsg(data?.error || 'Checkout took longer than expected. Please click your plan button again to retry.')
+        setErrorMsg(
+          data?.error || 'Checkout took longer than expected. Click your plan button again to retry.'
+        )
       } else {
         setErrorMsg(data?.error || 'Unable to start Stripe Checkout. Please try again.')
       }
@@ -143,7 +81,7 @@ export default function OnboardingPlanStep({
       }).catch(() => {})
       setErrorMsg(
         isTimeout
-          ? 'Checkout took longer than expected to respond. Please click your plan button again to retry.'
+          ? 'Checkout took longer than expected to respond. Click your plan button again to retry.'
           : err?.message || 'Network error launching Stripe Checkout. Please try again.'
       )
       setLoadingPlan(null)
@@ -155,32 +93,39 @@ export default function OnboardingPlanStep({
   return (
     <div className="w-full max-w-5xl mx-auto rounded-2xl border border-slate-800 bg-[#0b1220] p-6 sm:p-8 shadow-2xl text-white">
       <div className="text-center mb-7">
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold uppercase tracking-wider mb-3 ${role === 'employer' ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border border-sky-500/30 bg-sky-500/10 text-sky-300'}`}>
-          Step 2 of 2 · Identity Verification &amp; Plan Selection
-        </span>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-          {role === 'employer' ? 'Verify Your Company & Choose Your Plan' : 'Verify Your Identity & Choose Your Plan'}
+          {role === 'employer' ? 'Choose Your Employer Workspace' : 'Verify Your Identity & Choose a Plan'}
         </h1>
-        <p className="mt-2 text-sm text-slate-300 max-w-2xl mx-auto">
+        <p className="mt-2 text-sm text-slate-400 max-w-xl mx-auto">
           {role === 'employer'
-            ? isFoundingOfferLive
-              ? `Founding Employer Launch Offer: Verify your company for $25 (100% credited to Month 1) · Post your first open role free + ${foundingOffer?.sponsoredBridgeChecksPerRole || 10} free applicant ID checks — or choose a monthly plan with 2, 5, or 15 Active Protected Roles included.`
-              : 'Complete your one-time company & Stripe ID check to publish Protected Roles, share Verified Hiring Bridge links on LinkedIn or your careers page, and stop applicant spam immediately. Start with the $25 Verification Pass (100% credited toward Month 1) or activate a Base Membership with 2, 5, or 15 Active Protected Roles included.'
-            : 'Every Professional completes a one-time Stripe identity check to keep our ecosystem 100% real people. Start in Explorer for $5 once ($0/mo forever — 100% credited toward Month 1) or activate a monthly plan for direct Protected Applications.'}
+            ? 'Explore at $0 in Interactive Practice Mode, or activate your $99/mo Base Workspace with verification included.'
+            : 'Complete your one-time Stripe ID check—start in Explorer ($5 once, $0/mo) or choose a monthly plan.'}
         </p>
         {userEmail && (
-          <p className="mt-1.5 text-xs text-slate-400">Signed in as <span className="font-semibold text-slate-200">{userEmail}</span></p>
+          <p className="mt-1.5 text-xs text-slate-400">
+            Signed in as <span className="font-semibold text-slate-200">{userEmail}</span>
+          </p>
         )}
       </div>
 
       {alreadyPaid && onVerifyIdentity && (
         <div className="mb-6 rounded-xl border border-emerald-500/50 bg-emerald-950/40 p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">✓ Step 2A Payment Confirmed · Final Step Required</div>
-            <div className="text-base font-bold text-white">Complete Your 1-Time Government ID & Selfie Check ($0 Due)</div>
-            <div className="text-xs text-slate-300 mt-0.5">Your plan checkout is already recorded. Click below to launch the live Stripe Identity verification screen and unlock your dashboard.</div>
+            <div className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1">
+              ✓ Payment Confirmed · Final Step
+            </div>
+            <div className="text-base font-bold text-white">
+              Complete Your 1-Time Government ID Check ($0 Due)
+            </div>
+            <div className="text-xs text-slate-300 mt-0.5">
+              Launch Stripe Identity to unlock your dashboard.
+            </div>
           </div>
-          <button type="button" onClick={onVerifyIdentity} className="shrink-0 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider transition cursor-pointer">
+          <button
+            type="button"
+            onClick={onVerifyIdentity}
+            className="shrink-0 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider transition cursor-pointer"
+          >
             Verify Government ID Now →
           </button>
         </div>
@@ -192,103 +137,25 @@ export default function OnboardingPlanStep({
         </div>
       )}
 
-      {role === 'employer' && isFoundingOfferLive && !alreadyPaid && showFoundingForm && (
-        <form
-          onSubmit={handleClaimFoundingOffer}
-          className="mb-6 rounded-2xl border border-amber-500/40 bg-[#0f172a] p-5 sm:p-6 space-y-4 shadow-xl"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3.5">
-            <div className="space-y-1">
-              <span className="inline-flex items-center rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-                Founding Employer Launch Offer · $25 Pass (100% Credited to Month 1)
-              </span>
-              <h2 className="text-base sm:text-lg font-extrabold text-white">
-                Verify Your Company for $25 &amp; Post Your First Open Role Free
-              </h2>
-              <p className="text-xs text-slate-300">
-                One free open Protected Role per verified company domain ({workDomain || 'corporate email'}), Federal EIN, and admin Stripe ID check. Includes {foundingOffer?.sponsoredBridgeChecksPerRole || 10} free government ID checks for external applicants, 100% ID-verified matching, and your full $25 credited toward Month 1 when upgrading.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowFoundingForm(false)}
-              className="self-start text-xs font-bold text-slate-400 hover:text-white cursor-pointer"
-            >
-              Close ✕
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-            <div>
-              <label className="block font-bold text-slate-200 mb-1">
-                Legal Company Name *
-              </label>
-              <input
-                type="text"
-                required
-                value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
-                placeholder="e.g. Acme Robotics Inc."
-                className="w-full rounded-xl bg-[#020617] border border-slate-700 px-3 py-2.5 text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block font-bold text-slate-200 mb-1">
-                Federal EIN (XX-XXXXXXX) *
-              </label>
-              <input
-                type="text"
-                required
-                value={einInput}
-                onChange={(e) => setEinInput(e.target.value)}
-                placeholder="XX-XXXXXXX"
-                className="w-full rounded-xl bg-[#020617] border border-slate-700 px-3 py-2.5 text-white font-mono placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block font-bold text-slate-200 mb-1">
-                State of Incorporation *
-              </label>
-              <select
-                value={incState}
-                onChange={(e) => setIncState(e.target.value)}
-                className="w-full rounded-xl bg-[#020617] border border-slate-700 px-3 py-2.5 text-white focus:border-emerald-400 focus:outline-none"
-              >
-                {US_INCORP_STATES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-            <p className="text-[11px] text-slate-400">
-              Verified work domain: <strong className="text-emerald-300 font-mono">{workDomain || 'corporate email required'}</strong> · $25 one-time pass (100% credited to Month 1) · One-time non-reusable launch role slot.
-            </p>
-            <button
-              type="submit"
-              disabled={loadingPlan !== null}
-              className="shrink-0 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 px-5 py-3 text-xs font-extrabold text-slate-950 transition cursor-pointer"
-            >
-              {loadingPlan === 'founding_launch'
-                ? 'Opening $25 Stripe Checkout...'
-                : 'Continue to $25 Verification Checkout →'}
-            </button>
-          </div>
-        </form>
-      )}
-
       {role === 'candidate' ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className={`flex flex-col justify-between rounded-xl p-5 transition-all ${normalizedSelected === 'explorer' ? 'border-2 border-emerald-500 bg-[#0f172a] shadow-lg' : 'border border-slate-800 bg-[#0f172a]/80'}`}>
+          <div
+            className={`flex flex-col justify-between rounded-xl p-5 transition-all ${
+              normalizedSelected === 'explorer'
+                ? 'border-2 border-emerald-500 bg-[#0f172a] shadow-lg'
+                : 'border border-slate-800 bg-[#0f172a]/80'
+            }`}
+          >
             <div>
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">$0/Mo Forever After ID Check</div>
-                {normalizedSelected === 'explorer' && <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Selected</span>}
+                <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                  $0/Mo Forever
+                </div>
+                {normalizedSelected === 'explorer' && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                    Selected
+                  </span>
+                )}
               </div>
               <h3 className="mt-1 text-xl font-extrabold text-white">Explorer</h3>
               <div className="mt-2 flex items-baseline gap-1">
@@ -297,11 +164,11 @@ export default function OnboardingPlanStep({
               </div>
               <ul className="mt-4 space-y-2 text-xs text-slate-300">
                 <li>✓ 1-Time Stripe ID Check &amp; Verified Shield</li>
-                <li>✓ Live Anonymous Profile in Employer Search</li>
-                <li>✓ Unlimited Inbound Employer Invitations</li>
-                <li>✓ Instant TrueFit Score™ Match Previews</li>
-                <li>✓ Private 2-Stage Resume &amp; Contact Vault</li>
-                <li className="text-amber-300 font-semibold">✓ 100% credited toward Month 1 upon subscribing</li>
+                <li>✓ Anonymous Profile in Employer Search</li>
+                <li>✓ Unlimited Inbound Invitations &amp; TrueFit™ Previews</li>
+                <li className="text-amber-300 font-semibold">
+                  ✓ 100% credited toward Month 1 upon subscribing
+                </li>
               </ul>
             </div>
             <button
@@ -310,15 +177,27 @@ export default function OnboardingPlanStep({
               onClick={() => startStripeCheckout('explorer')}
               className="mt-6 w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-3 text-xs font-bold text-white transition cursor-pointer"
             >
-              {loadingPlan === 'explorer' ? 'Opening Stripe...' : 'Verify & Start Explorer ($5 One-Time) →'}
+              {loadingPlan === 'explorer' ? 'Opening Stripe...' : 'Start Explorer ($5 Once) →'}
             </button>
           </div>
 
-          <div className={`flex flex-col justify-between rounded-xl p-5 transition-all ${normalizedSelected === 'professional' || !normalizedSelected ? 'border-2 border-sky-500 bg-[#0f172a] shadow-lg' : 'border border-slate-800 bg-[#0f172a]/80'}`}>
+          <div
+            className={`flex flex-col justify-between rounded-xl p-5 transition-all ${
+              normalizedSelected === 'professional' || !normalizedSelected
+                ? 'border-2 border-sky-500 bg-[#0f172a] shadow-lg'
+                : 'border border-slate-800 bg-[#0f172a]/80'
+            }`}
+          >
             <div>
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-sky-400">Direct Outreach • 15/Mo</div>
-                {normalizedSelected === 'professional' && <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-[10px] font-extrabold uppercase tracking-wider text-sky-300">Selected</span>}
+                <div className="text-xs font-bold uppercase tracking-wider text-sky-400">
+                  15 Protected Apps / Mo
+                </div>
+                {normalizedSelected === 'professional' && (
+                  <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
+                    Selected
+                  </span>
+                )}
               </div>
               <h3 className="mt-1 text-xl font-extrabold text-white">Professional</h3>
               <div className="mt-2 flex items-baseline gap-1">
@@ -326,10 +205,9 @@ export default function OnboardingPlanStep({
                 <span className="text-xs text-slate-400">/ mo</span>
               </div>
               <ul className="mt-4 space-y-2 text-xs text-slate-300">
-                <li className="text-sky-300 font-semibold">✓ Includes Real-Person ID Verification &amp; Shield</li>
+                <li className="text-sky-300 font-semibold">✓ Includes Stripe ID Verification</li>
                 <li>✓ 15 Protected Applications / mo</li>
-                <li>✓ Elevated Placement in Employer Search</li>
-                <li>✓ Founding Member Status &amp; Badge</li>
+                <li>✓ Elevated Employer Search Placement</li>
                 <li>✓ Downgrade to Explorer ($0/mo) anytime</li>
               </ul>
             </div>
@@ -343,11 +221,23 @@ export default function OnboardingPlanStep({
             </button>
           </div>
 
-          <div className={`flex flex-col justify-between rounded-xl p-5 transition-all ${normalizedSelected === 'prestige' ? 'border-2 border-sky-400 bg-[#0f172a] shadow-lg' : 'border border-slate-800 bg-[#0f172a]/80'}`}>
+          <div
+            className={`flex flex-col justify-between rounded-xl p-5 transition-all ${
+              normalizedSelected === 'prestige'
+                ? 'border-2 border-sky-400 bg-[#0f172a] shadow-lg'
+                : 'border border-slate-800 bg-[#0f172a]/80'
+            }`}
+          >
             <div>
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-amber-300">Priority &amp; Unlimited</div>
-                {normalizedSelected === 'prestige' && <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-[10px] font-extrabold uppercase tracking-wider text-sky-300">Selected</span>}
+                <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                  Unlimited &amp; Priority
+                </div>
+                {normalizedSelected === 'prestige' && (
+                  <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
+                    Selected
+                  </span>
+                )}
               </div>
               <h3 className="mt-1 text-xl font-extrabold text-white">Prestige</h3>
               <div className="mt-2 flex items-baseline gap-1">
@@ -355,10 +245,9 @@ export default function OnboardingPlanStep({
                 <span className="text-xs text-slate-400">/ mo</span>
               </div>
               <ul className="mt-4 space-y-2 text-xs text-slate-300">
-                <li className="text-sky-300 font-semibold">✓ Includes Real-Person ID Verification &amp; Shield</li>
+                <li className="text-sky-300 font-semibold">✓ Includes Stripe ID Verification</li>
                 <li>✓ Unlimited Protected Applications</li>
-                <li>✓ Top-Priority Spotlight in Talent Search</li>
-                <li>✓ Priority Shortlist Placement &amp; 1-on-1 Support</li>
+                <li>✓ Top-Priority Spotlight &amp; 1-on-1 Support</li>
                 <li>✓ Downgrade to Explorer ($0/mo) anytime</li>
               </ul>
             </div>
@@ -376,32 +265,45 @@ export default function OnboardingPlanStep({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="flex flex-col justify-between rounded-xl p-5 transition-all border border-emerald-500/40 bg-[#0f172a]/80">
             <div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">Work-Domain Preview</div>
+              <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                Work-Domain Preview
               </div>
               <h3 className="mt-1 text-lg font-extrabold text-white">Interactive Practice Mode</h3>
               <div className="mt-2 flex items-baseline gap-1">
                 <span className="text-2xl font-black text-white">$0</span>
-                <span className="text-xs text-slate-400">/ mo · no card required</span>
+                <span className="text-xs text-slate-400">/ mo · no card</span>
               </div>
               <ul className="mt-4 space-y-2 text-xs text-slate-300">
-                <li>✓ Pre-Filled Sample Roles, Pipeline &amp; Reporting</li>
-                <li>✓ Configure Company Portal &amp; Save up to 5 Drafts</li>
-                <li>✓ Upgrade to $99/mo Base Workspace anytime</li>
+                <li>✓ Pre-filled sample roles, pipeline &amp; reporting</li>
+                <li>✓ Save your Careers Portal &amp; up to 5 drafts</li>
+                <li>✓ Go live at $99/mo anytime</li>
               </ul>
             </div>
             <a
               href="/dashboard"
               className="mt-6 w-full text-center rounded-xl bg-slate-800 hover:bg-emerald-600 border border-slate-700 hover:border-emerald-500 px-3 py-3 text-xs font-bold text-white transition"
             >
-              Open Interactive Practice Mode ($0) →
+              Open Practice Mode ($0) →
             </a>
           </div>
-          <div className={`flex flex-col justify-between rounded-xl p-5 transition-all ${normalizedSelected === 'employer_base' || !normalizedSelected ? 'border-2 border-emerald-500 bg-[#0f172a] shadow-lg' : 'border border-slate-800 bg-[#0f172a]/80'}`}>
+
+          <div
+            className={`flex flex-col justify-between rounded-xl p-5 transition-all ${
+              normalizedSelected === 'employer_base' || !normalizedSelected
+                ? 'border-2 border-emerald-500 bg-[#0f172a] shadow-lg'
+                : 'border border-slate-800 bg-[#0f172a]/80'
+            }`}
+          >
             <div>
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">Relationship &amp; Data Continuity</div>
-                {normalizedSelected === 'employer_base' && <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Selected</span>}
+                <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                  Verification Included
+                </div>
+                {normalizedSelected === 'employer_base' && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                    Selected
+                  </span>
+                )}
               </div>
               <h3 className="mt-1 text-lg font-extrabold text-white">Base Workspace</h3>
               <div className="mt-2 flex items-baseline gap-1">
@@ -409,9 +311,11 @@ export default function OnboardingPlanStep({
                 <span className="text-xs text-slate-400">/ mo</span>
               </div>
               <ul className="mt-4 space-y-2 text-xs text-slate-300">
-                <li className="text-emerald-300 font-semibold">★ Unlimited Team Seats ($0/user) + Branded Careers Portal</li>
-                <li>✓ 24/7 Custom Reporting Studio &amp; Private On-File Archive</li>
-                <li>✓ $0 Direct W-2 &amp; 1099 / C2C Commission + 2-Way US Support</li>
+                <li className="text-emerald-300 font-semibold">
+                  ✓ Unlimited Team Seats ($0/user) &amp; Careers Portal
+                </li>
+                <li>✓ 24/7 Reporting Studio &amp; On-File Archive</li>
+                <li>✓ $0 Direct W-2 &amp; 1099 / C2C Commission</li>
               </ul>
             </div>
             <button
@@ -423,29 +327,40 @@ export default function OnboardingPlanStep({
               {loadingPlan === 'employer_base' ? 'Opening Stripe...' : 'Activate Base Workspace ($99/mo) →'}
             </button>
           </div>
-          <div className={`flex flex-col justify-between rounded-xl p-5 transition-all ${normalizedSelected === 'employer_base_plus_role' ? 'border-2 border-emerald-500 bg-[#0f172a] shadow-lg' : 'border border-slate-800 bg-[#0f172a]/80'}`}>
+
+          <div
+            className={`flex flex-col justify-between rounded-xl p-5 transition-all ${
+              normalizedSelected === 'employer_base_plus_role'
+                ? 'border-2 border-emerald-500 bg-[#0f172a] shadow-lg'
+                : 'border border-slate-800 bg-[#0f172a]/80'
+            }`}
+          >
             <div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-sky-300">Ready to Hire Now</div>
+              <div className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                Ready to Hire Now
               </div>
               <h3 className="mt-1 text-lg font-extrabold text-white">Workspace + First Role</h3>
               <div className="mt-2 flex items-baseline gap-1">
                 <span className="text-2xl font-black text-white">$198</span>
-                <span className="text-xs text-slate-400">/ mo ($99 + $99 role)</span>
+                <span className="text-xs text-slate-400">($99 + $99 role)</span>
               </div>
               <ul className="mt-4 space-y-2 text-xs text-slate-300">
-                <li className="text-emerald-300 font-semibold">★ Base Workspace + 1 Active Open Role (25 Sponsored ID Checks)</li>
-                <li>✓ $0 Unlimited Single-Profile 40%+ TrueFit™ Outreach</li>
-                <li>✓ Close role anytime to stop renewal &amp; drop back to $99/mo</li>
+                <li className="text-emerald-300 font-semibold">
+                  ✓ Base Workspace + 1 Active Open Role (25 ID Checks)
+                </li>
+                <li>✓ $0 single-profile 40%+ TrueFit™ outreach</li>
+                <li>✓ Close role anytime to drop back to $99/mo</li>
               </ul>
             </div>
             <button
               type="button"
               disabled={loadingPlan !== null}
               onClick={() => startStripeCheckout('employer_base_plus_role')}
-              className="mt-6 w-full rounded-xl bg-[#0f172a] border border-emerald-500/50 hover:bg-emerald-600 hover:border-emerald-500 disabled:opacity-50 px-3 py-3 text-xs font-bold text-white transition cursor-pointer"
+              className="mt-6 w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-3 py-3 text-xs font-bold text-white transition cursor-pointer"
             >
-              {loadingPlan === 'employer_base_plus_role' ? 'Opening Stripe...' : 'Start Workspace + First Role →'}
+              {loadingPlan === 'employer_base_plus_role'
+                ? 'Opening Stripe...'
+                : 'Start Workspace + First Role →'}
             </button>
           </div>
         </div>
@@ -453,7 +368,11 @@ export default function OnboardingPlanStep({
 
       {onSignOut && (
         <div className="mt-6 text-center">
-          <button type="button" onClick={onSignOut} className="text-xs text-slate-400 hover:text-white underline">
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="text-xs text-slate-400 hover:text-white underline cursor-pointer"
+          >
             Sign out or use a different email
           </button>
         </div>

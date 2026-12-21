@@ -8,8 +8,8 @@ import {
   mergeInstitutionalBlocks,
   saveMergedOpsVault,
 } from '@/lib/ops-bridge'
+import { isServerBlockedEmployerDomain } from '@/lib/server/employer-domain-gate'
 import {
-  FREE_EMAIL_DOMAINS,
   normalizeCorporateDomain,
 } from '@/lib/founding-offer-fulfillment'
 
@@ -342,7 +342,7 @@ export async function POST(req: Request) {
       orgId = memberRow.organization_id
     } else {
       const emailDomain = normalizeCorporateDomain(user.email)
-      if (!emailDomain || FREE_EMAIL_DOMAINS.has(emailDomain)) {
+      if (!emailDomain || isServerBlockedEmployerDomain(emailDomain)) {
         return NextResponse.json(
           {
             error:
@@ -393,7 +393,7 @@ export async function POST(req: Request) {
 
     const orgDomain = normalizeCorporateDomain(orgObj.domain) || normalizeCorporateDomain(user.email)
     const empUserEmailDomain = normalizeCorporateDomain(user.email)
-    if (!orgDomain || FREE_EMAIL_DOMAINS.has(orgDomain)) {
+    if (!orgDomain || isServerBlockedEmployerDomain(orgDomain)) {
       return NextResponse.json(
         {
           error:

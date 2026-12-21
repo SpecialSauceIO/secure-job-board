@@ -20,8 +20,9 @@ export default async function SignupSelectionPage({
   const isCandidatePlan =
     rawPlan === 'explorer' || rawPlan === 'professional' || rawPlan === 'prestige'
   const isEmployerPlan =
-    rawPlan === 'founding_launch' ||
-    rawPlan === 'employer_verify' ||
+    rawPlan === 'employer_base' ||
+    rawPlan === 'employer_base_plus_role' ||
+    rawPlan === 'practice_mode' ||
     rawPlan === 'starter' ||
     rawPlan === 'growth' ||
     rawPlan === 'enterprise'
@@ -76,15 +77,12 @@ export default async function SignupSelectionPage({
 
       <main className="flex-1 flex flex-col items-center px-4 pt-28 pb-14 sm:px-6 sm:pt-32 sm:pb-20">
         <div className="my-auto max-w-6xl w-full rounded-3xl bg-[#0b1220] shadow-2xl border border-slate-800 overflow-hidden">
-          <div className="px-5 py-7 sm:px-10 sm:py-9 text-center bg-[#0f172a]/80 border-b border-slate-800">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 mb-3">
-              The World&apos;s First Secured Workforce Ecosystem™
-            </span>
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold mb-2 sm:mb-3 tracking-tight text-white">
+          <div className="px-5 py-7 sm:px-10 sm:py-8 text-center bg-[#0f172a]/80 border-b border-slate-800">
+            <h1 className="text-2xl sm:text-3xl font-extrabold mb-2 tracking-tight text-white">
               Join Special Sauce
             </h1>
-            <p className="text-slate-400 text-sm sm:text-base max-w-2xl mx-auto">
-              Choose your role to verify once and enter the 3-sided Secured Workforce Ecosystem™.
+            <p className="text-slate-400 text-sm max-w-xl mx-auto">
+              Choose your account type to enter the Secured Workforce Ecosystem™.
             </p>
           </div>
 
@@ -102,18 +100,18 @@ export default async function SignupSelectionPage({
                     </svg>
                   </div>
                   <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap">
-                    $25 Verify • Practice Mode
+                    $0 • Practice Mode
                   </span>
                 </div>
                 <h2 className="text-xl font-bold text-white mb-2">
                   I&apos;m an Employer
                 </h2>
                 <p className="text-slate-300 leading-relaxed text-sm">
-                  Direct-hire organizations and hiring teams. Verify your company once for $25 (100% credited toward Month 1) to enter $0/mo Practice Mode—or redeem an SS-EMP Partner Employer Pass.
+                  Explore pre-filled sample hiring data at $0 with your company email—then go live at $99/mo + $99 per active role.
                 </p>
               </div>
               <div className="mt-6 flex items-center text-emerald-400 font-bold text-sm group-hover:translate-x-1 transition-transform">
-                Verify Company ($25) &amp; Continue
+                Enter Practice Mode ($0)
                 <svg className="w-4 h-4 ml-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
                 </svg>
@@ -140,7 +138,7 @@ export default async function SignupSelectionPage({
                   I&apos;m a Professional
                 </h2>
                 <p className="text-slate-300 leading-relaxed text-sm">
-                  Verified talent and job seekers. Verify once for $5 (100% credited toward Month 1) to unlock your $0/mo Explorer Vault forever—or redeem an SS-PRO campus or workforce seat code at $0.
+                  Verify once for $5 (credited toward Month 1) to unlock your $0/mo Explorer Vault, or redeem an SS-PRO partner code.
                 </p>
               </div>
               <div className="mt-6 flex items-center text-sky-400 font-bold text-sm group-hover:translate-x-1 transition-transform">
@@ -171,7 +169,7 @@ export default async function SignupSelectionPage({
                   I&apos;m a Workforce or Education Partner
                 </h2>
                 <p className="text-slate-300 leading-relaxed text-sm">
-                  Colleges, universities, veteran transition programs, and public workforce boards sponsoring 90-day Professional seats and Founding Employer Passes with FERPA &amp; WIOA aggregate-only reporting.
+                  Colleges, veteran transition programs, and workforce boards sponsoring seat blocks with aggregate-only reporting.
                 </p>
               </div>
               <div className="mt-6 flex items-center text-amber-300 font-bold text-sm group-hover:translate-x-1 transition-transform">

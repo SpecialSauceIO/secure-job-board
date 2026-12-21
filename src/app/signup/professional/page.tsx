@@ -110,49 +110,25 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
       <main className="flex-1 flex flex-col items-center px-4 pt-28 pb-14 sm:px-8 sm:pt-32 sm:pb-20">
         <div className={`my-auto w-full max-w-md rounded-2xl bg-[#0b1220] p-5 sm:p-9 shadow-2xl border border-slate-800 border-t-2 ${isBridgeMode ? 'border-t-emerald-500' : 'border-t-sky-500'}`}>
           <div className="text-center mb-6">
-            {isBridgeMode ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">
-                Verified Hiring Bridge · $0 Employer-Sponsored Check
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">Private Profile &amp; Resume Vault</span>
-            )}
             <h1 className="text-2xl font-extrabold text-white tracking-tight">
               {step === 'otp'
-                ? 'Verify Your Email (6-Digit Code)'
+                ? 'Verify Your Email'
                 : isBridgeMode
                   ? 'Create Your Free Account'
                   : 'Professional Sign Up'}
             </h1>
-            <p className="mt-1.5 text-sm text-slate-300 font-medium leading-relaxed">
+            <p className="mt-1.5 text-sm text-slate-400">
               {step === 'otp'
-                ? isBridgeMode
-                  ? `Enter the 6-digit verification code sent to ${maskedEmail || email || 'your email'} to return directly to this Protected Role.`
-                  : `Enter the 6-digit verification code sent to ${maskedEmail || email || 'your email'}.`
+                ? `Enter the 6-digit code sent to ${maskedEmail || email || 'your email'}.`
                 : isBridgeMode
-                  ? 'Create your free account to check your 40%+ TrueFit™ alignment for this role. When you meet the requirements, this Employer covers your Real-Person ID check for $0.'
+                  ? 'Check your 40%+ TrueFit™ match—if you qualify, the employer covers your ID check at $0.'
                   : selectedPlan === 'prestige'
-                    ? 'Create your account to verify your ID and start Prestige ($19/mo).'
+                    ? 'Verify your ID and start Prestige ($19/mo, unlimited Protected Applications).'
                     : selectedPlan === 'professional'
-                      ? 'Create your account to verify your ID and start Professional ($12/mo).'
-                      : 'Verify once for $5 ($0/mo Explorer forever — 100% credited toward Month 1).'}
+                      ? 'Verify your ID and start Professional ($12/mo, 15 Protected Applications/mo).'
+                      : 'Verify once for $5 ($0/mo Explorer forever—100% credited toward Month 1).'}
             </p>
           </div>
-          {step === 'credentials' && (
-            isBridgeMode ? (
-              <div className="mb-6 p-4 rounded-xl bg-[#0f172a]/80 border border-emerald-500/30 space-y-2.5 text-xs text-slate-300">
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">No Payment Required:</strong> Check your 40%+ TrueFit™ alignment first—if you qualify, this Employer covers your Real-Person ID check for $0.</span></div>
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">2-Stage Privacy Vault:</strong> Your personal name, resume, and contact details stay locked until you choose to release them.</span></div>
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Direct Return to Role:</strong> Right after confirming your 6-digit email code, you&apos;ll land directly back on this Protected Role.</span></div>
-              </div>
-            ) : (
-              <div className="mb-6 p-4 rounded-xl bg-[#0f172a]/80 border border-slate-800 space-y-2.5 text-xs text-slate-300">
-                <div className="flex items-start gap-2"><span className="text-sky-400 font-black mt-0.5">✓</span><span><strong className="text-white">2-Stage Privacy Vault:</strong> Chat first using only your first name and last initial. Share your resume when ready.</span></div>
-                <div className="flex items-start gap-2"><span className="text-sky-400 font-black mt-0.5">✓</span><span><strong className="text-white">Automatic Dealbreakers:</strong> Filter out roles that miss your minimum pay or preferred work model.</span></div>
-                <div className="flex items-start gap-2"><span className="text-sky-400 font-black mt-0.5">✓</span><span><strong className="text-white">Active Protected Roles Only:</strong> Every role shows upfront pay and renews every 30 days—zero ghost listings.</span></div>
-              </div>
-            )
-          )}
           {errorMsg && <div className="mb-6 p-4 bg-rose-950/50 border border-rose-500/40 text-rose-200 text-sm font-bold rounded-xl text-center">{errorMsg}</div>}
           {infoMsg && <div className="mb-6 p-4 bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 text-xs font-bold rounded-xl text-center">{infoMsg}</div>}
           {step === 'credentials' ? (
@@ -212,7 +188,7 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
         <div className="mt-6 text-center space-y-2">
           <p className="text-xs text-slate-400">Already have an account? <Link href={effectiveBridgeNext ? `/login?next=${encodeURIComponent(effectiveBridgeNext)}` : `/login?plan=${selectedPlan}`} className="font-bold text-sky-400 hover:text-sky-300">Sign in</Link></p>
           {!isBridgeMode && (
-            <p className="text-xs text-slate-400">Hiring for your company? <Link href="/signup/employer" className="font-semibold text-emerald-400 hover:text-emerald-300 underline">Create an Employer Account ($25)</Link></p>
+            <p className="text-xs text-slate-400">Hiring for your company? <Link href="/signup/employer" className="font-semibold text-emerald-400 hover:text-emerald-300 underline">Start Employer Practice Mode ($0)</Link></p>
           )}
         </div>
       </main>

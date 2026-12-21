@@ -212,7 +212,7 @@ export default function PartnersCompliancePage() {
               • <strong className="text-white">Manual Operations Eligibility Gate:</strong> Every institutional checkout enters a brief Operations verification review before codes unlock. Commercial recruiting firms, third-party staffing agencies, and fee-charging brokers are prohibited and automatically refunded in full.
             </li>
             <li>
-              • <strong className="text-white">Full Employer Verification on Every Pass:</strong> Regional employers redeeming an <code className="text-emerald-300">SS-EMP-...</code> Founding Employer Pass have the $25 fee waived, but still complete corporate domain verification, Federal EIN &amp; entity confirmation, and a 1-time admin Stripe Identity check before publishing their Protected Role.
+              • <strong className="text-white">Full Employer Verification on Every Pass:</strong> Regional employers redeeming an <code className="text-emerald-300">SS-EMP-...</code> Regional Employer Pass activate with zero card required, but still complete corporate domain verification, Federal EIN &amp; entity confirmation, and a 1-time admin Stripe Identity check before publishing their Protected Role.
             </li>
             <li>
               • <strong className="text-white">$0 Hiring Commissions:</strong> Employers interview and hire directly through their own company HR workflow with $0 direct W-2 or 1099 / C2C placement fees across the entire Secured Workforce Ecosystem™.

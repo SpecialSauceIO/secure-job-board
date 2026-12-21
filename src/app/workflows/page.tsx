@@ -91,16 +91,16 @@ export default function WorkflowsPage() {
             onSelectTabProp={handleSelectTab}
           />
 
-          <section className="mt-12 sm:mt-16 rounded-3xl bg-[#0b1220] border border-slate-800 p-6 sm:p-10 text-center space-y-5 shadow-xl">
-            <div className="space-y-2 max-w-2xl mx-auto">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold uppercase tracking-wider">
-                100% Credited Toward Month 1
+          <section className="mt-10 sm:mt-14 rounded-3xl bg-[#0b1220] border border-slate-800 p-6 sm:p-8 text-center space-y-4 shadow-xl">
+            <div className="space-y-1.5 max-w-2xl mx-auto">
+              <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold uppercase tracking-wider">
+                Start Without Risk
               </span>
               <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                Ready to Put the 5-Step Lifecycle to Work?
+                Ready to Try Special Sauce?
               </h2>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Verify once to preview real matches in $0/mo Practice Mode or Explorer Mode—subscribe only when you are ready.
+              <p className="text-sm text-slate-300 leading-relaxed">
+                Employers explore at $0 in Interactive Practice Mode (no card). Professionals verify once for $5 ($0/mo Explorer forever).
               </p>
             </div>
             <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-1">
@@ -108,7 +108,7 @@ export default function WorkflowsPage() {
                 href="/signup/employer"
                 className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition-colors shadow-md"
               >
-                Verify Organization ($25) →
+                Employer Practice Mode ($0) →
               </Link>
               <Link
                 href="/signup/professional"

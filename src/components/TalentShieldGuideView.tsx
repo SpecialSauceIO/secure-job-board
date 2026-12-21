@@ -55,7 +55,7 @@ export default function TalentShieldGuideView({
       <section className="bg-slate-900 text-white rounded-3xl border border-slate-800 p-6 sm:p-10 space-y-6 shadow-lg">
         <div className="space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold uppercase tracking-wider w-fit">
-            Verified Hiring Bridge • Included With Every Employer Plan
+            Verified Hiring Bridge • Included With Every Active Role
           </div>
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight text-white max-w-4xl">
             Turn Any Job Post Into a{' '}
@@ -63,8 +63,8 @@ export default function TalentShieldGuideView({
               Verified Talent Pipeline.
             </span>
           </h1>
-          <p className="text-sm sm:text-lg text-slate-300 max-w-3xl leading-relaxed">
-            Add your role's Hiring Bridge link to LinkedIn, your careers page, or direct messages to attract great people from anywhere on the web—without sorting through bots, spam, or bad fits.
+          <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
+            Share your role&apos;s Hiring Bridge link on LinkedIn, your careers page, or direct messages to bring in verified humans who clear 40%+ TrueFit™—zero bot spam.
           </p>
         </div>
 
@@ -85,9 +85,7 @@ export default function TalentShieldGuideView({
               ✓ Your Company Name Shown
             </span>
             <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold">
-              {showFoundingOffer
-                ? `✓ Up to ${foundingChecks} Free External ID Checks Included`
-                : "✓ Up to 25–100 Free External ID Checks / Role"}
+              ✓ 25 Sponsored ID Checks / Active Role
             </span>
           </div>
         </div>
@@ -97,17 +95,13 @@ export default function TalentShieldGuideView({
             href={
               isDashboard
                 ? "/dashboard/employer/hiring-bridge"
-                : showFoundingOffer
-                ? "/signup/employer?plan=founding_launch"
                 : "/signup/employer"
             }
             className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition-colors"
           >
             {isDashboard
               ? "Open Verified Hiring Bridge →"
-              : showFoundingOffer
-              ? `Claim Founding Employer Pass ($25) — Post Your First Role Free →`
-              : "Verify Organization ($25 Credited Toward Month 1) →"}
+              : "Try Interactive Practice Mode ($0) →"}
           </Link>
           <Link href={isDashboard ? "/dashboard/employer/membership" : "/pricing#employers"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-sm transition-colors">
             {isDashboard ? "Back to Membership & Plan Settings" : "Compare Employer Plans"}
@@ -211,7 +205,7 @@ export default function TalentShieldGuideView({
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="text-emerald-400 font-extrabold shrink-0">✓</span>
-                <span>Stripe photo ID check ($0 to qualified applicants, up to your plan&apos;s per-role cap: 10 Launch or 25/50/100 paid)</span>
+                <span>Stripe photo ID check ($0 to qualified applicants; 25 included per active role + rollover Bridge Packs)</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="text-emerald-400 font-extrabold shrink-0">✓</span>
@@ -265,10 +259,10 @@ export default function TalentShieldGuideView({
             ✓ Verified Ecosystem Members Apply Unlimited at $0
           </span>
           <span className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200">
-            ✓ Closing a Filled Role Frees Its Slot Immediately
+            ✓ Closing a Role Stops Renewal &amp; Returns Unused Pack Checks
           </span>
           <span className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-200">
-            ✓ Direct Off-Platform Hiring Through Your Team
+            ✓ $0 Direct W-2 &amp; 1099 / C2C Commission
           </span>
         </div>
       </section>

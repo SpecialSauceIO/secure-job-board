@@ -1,31 +1,16 @@
 import { isPaidEmployerWorkspaceTier } from '@/lib/employer-billing'
 import {
+  SERVER_BLOCKED_EMPLOYER_DOMAIN_SET,
+  isServerBlockedEmployerDomain,
+} from '@/lib/server/employer-domain-gate'
+import {
   findFoundingOfferRedemption,
   getFoundingEmployerOfferStatus,
   hashEmployerEin,
   recordFoundingOfferRedemption,
 } from '@/lib/ops-bridge'
 
-export const FREE_EMAIL_DOMAINS = new Set([
-  'gmail.com',
-  'googlemail.com',
-  'yahoo.com',
-  'outlook.com',
-  'hotmail.com',
-  'live.com',
-  'msn.com',
-  'icloud.com',
-  'me.com',
-  'aol.com',
-  'proton.me',
-  'protonmail.com',
-  'zoho.com',
-  'ymail.com',
-  'mail.com',
-  'gmx.com',
-  'test.com',
-  'example.com',
-])
+export const FREE_EMAIL_DOMAINS = SERVER_BLOCKED_EMPLOYER_DOMAIN_SET
 
 export function normalizeCorporateDomain(raw?: string | null): string {
   const cleaned = String(raw || '')
@@ -48,7 +33,7 @@ export function isEligibleCorporateDomain(domain?: string | null): boolean {
   return Boolean(
     normalized &&
       normalized.includes('.') &&
-      !FREE_EMAIL_DOMAINS.has(normalized)
+      !isServerBlockedEmployerDomain(normalized)
   )
 }
 
