@@ -3,6 +3,10 @@
 import {  parseAndNormalizeCertifications } from '@/constants/certifications'
 import { computeMultiVariablePillarBaseline as computeSharedTrueFitBaseline, normalizeTrueFitScores } from '@/lib/truefit-math'
 
+import {
+  normalizeChannelTag,
+} from '@/lib/ats-channel-attribution'
+import { appendJobChannelAttributionEvent } from '@/app/dashboard/employer-ats-wave3-actions'
 import { createClient } from '@/utils/supabase/server'
 import { createClient as createSupabaseAdminClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
@@ -6539,6 +6543,10 @@ export async function sendConnectionRequest(
     candidate_full_name: knownCandidateName,
     credit_bucket_used: creditBucketUsed,
     credit_refunded: false,
+    _ss_meta: {
+      channel_source: 'ecosystem_search',
+      intake_mode: 'ecosystem_search_invite',
+    },
   }
 
   const { data: existingPitch } = await supabase
@@ -11441,6 +11449,13 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
 
   if (matchScore === null || matchScore < MIN_MATCH_THRESHOLD || !meetsExplicitMinYears) {
     const cleanScore = matchScore ?? 0
+    const rawSrc = formData.get('src')
+    await appendJobChannelAttributionEvent({
+      jobId: target.jobId,
+      channelSource: typeof rawSrc === 'string' ? rawSrc : 'direct',
+      outcome: 'gate_blocked_truefit',
+      intakeMode: 'sponsored_id_check',
+    }).catch(() => {})
     await recordBridgeTrueFitOutcome({
       rawToken,
       jobId: target.jobId,
@@ -11542,6 +11557,7 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
   candidateNote?: string
   allowDirectoryDiscoverable?: boolean
   maskNameInSearch?: boolean
+  channelSource?: string
 }) {
   const rawToken = String(params.rawToken || '').trim()
   const target = await resolveActiveEmployerTalentShieldTarget(rawToken)
@@ -11969,6 +11985,11 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       legal_name_match_label: legalNameMatchLabel,
       ...(identityFastPassOnly ? { identity_fast_pass_only: true } : {}),
       ...(cleanPitch ? { employer_pitch: cleanPitch } : {}),
+      _ss_meta: {
+        ats_stage: 'verified_shortlist',
+        channel_source: normalizeChannelTag(params.channelSource),
+        intake_mode: identityFastPassOnly ? 'verified_fast_pass' : 'sponsored_id_check',
+      },
     }
 
     const { data: insertedPitch, error: insertError } = await db
@@ -12070,6 +12091,11 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
     legal_name_match_label: legalNameMatchLabel,
     ...(identityFastPassOnly ? { identity_fast_pass_only: true } : {}),
     ...(cleanNote ? { candidate_note: cleanNote } : {}),
+    _ss_meta: {
+      ats_stage: 'verified_shortlist',
+      channel_source: normalizeChannelTag(params.channelSource),
+      intake_mode: identityFastPassOnly ? 'verified_fast_pass' : 'sponsored_id_check',
+    },
   }
 
   const memberInitiatedRole = memberProfile?.role === 'candidate' ? memberProfile.role : 'professional'
@@ -12108,6 +12134,13 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
     dashboardCtaUrl: '/dashboard/employer/applications',
     dashboardCtaLabel: 'Review Verified Dossier →',
   })
+
+  await appendJobChannelAttributionEvent({
+    jobId: target.jobId,
+    channelSource: params.channelSource,
+    outcome: 'verified_shortlist',
+    intakeMode: identityFastPassOnly ? 'verified_fast_pass' : 'sponsored_id_check',
+  }).catch(() => {})
 
   const postVerifyRedirectUrl = appendBridgeRedirectParams(
     roleBridgeMeta.post_verify_redirect_url,

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getOpsServiceClient } from '@/lib/ops-bridge'
 import { resolveActiveEmployerTalentShieldTarget } from '@/lib/inbound-shield'
 import { extractRoleAtsMeta } from '@/lib/employer-ats'
+import { appendSrcTagToUrl, normalizeChannelTag } from '@/lib/ats-channel-attribution'
 
 const RATE_WINDOW_MS = 10 * 60 * 1000
 const RATE_LIMIT_MAX = 5
@@ -29,6 +30,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => null)
     const email = String(body?.email || '').trim().toLowerCase()
     const token = String(body?.token || '').trim()
+    const rawSrc = body?.src ? normalizeChannelTag(String(body.src)) : null
 
     if (!isValidEmail(email)) {
       return NextResponse.json(
@@ -102,7 +104,8 @@ export async function POST(req: NextRequest) {
       else if (maxS) payBand = `Up to ${maxS}`
     }
 
-    const applyUrl = `https://www.specialsauce.io/hiring-bridge/${encodeURIComponent(token)}`
+    const baseApplyUrl = `https://www.specialsauce.io/hiring-bridge/${encodeURIComponent(token)}`
+    const applyUrl = rawSrc && rawSrc !== 'direct' ? appendSrcTagToUrl(baseApplyUrl, rawSrc) : baseApplyUrl
     const resendKey = String(process.env.RESEND_API_KEY || '').trim()
 
     if (resendKey && !email.endsWith('@example.com')) {

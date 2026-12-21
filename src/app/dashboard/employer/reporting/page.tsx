@@ -1,0 +1,250 @@
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { createClient } from '@/utils/supabase/server'
+import { getOpsServiceClient } from '@/lib/ops-bridge'
+import {
+  resolveAtsStageForApplication,
+  resolveOnFileDisposition,
+} from '@/lib/employer-ats'
+import { listEmployerTalentShieldLinks } from '@/lib/inbound-shield'
+import {
+  AtsIntakeMode,
+  ChannelAttributionEvent,
+  extractJobChannelEvents,
+  normalizeChannelTag,
+  parseReportingStudioConfig,
+} from '@/lib/ats-channel-attribution'
+import EmployerReportingStudioClient, {
+  ReportingPipelineRecord,
+} from '@/components/EmployerReportingStudioClient'
+
+export const dynamic = 'force-dynamic'
+
+export default async function EmployerReportingPage() {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect('/login')
+  }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single()
+
+  if (profile?.role !== 'employer') {
+    redirect('/dashboard')
+  }
+
+  const adminDb = getOpsServiceClient() || supabase
+  const { data: member } = await adminDb
+    .from('organization_members')
+    .select('organization_id')
+    .eq('user_id', user.id)
+    .limit(1)
+    .maybeSingle()
+
+  if (!member?.organization_id) {
+    redirect('/dashboard/employer/company')
+  }
+
+  const orgId = String(member.organization_id)
+
+  const [{ data: orgData }, { data: orgJobs }, { data: allApps }, { data: orgMembers }, shieldLinks] =
+    await Promise.all([
+      adminDb
+        .from('organizations')
+        .select('id, name, domain, description')
+        .eq('id', orgId)
+        .maybeSingle(),
+      adminDb
+        .from('jobs')
+        .select('id, title, is_active, created_at, structured_requirements')
+        .eq('organization_id', orgId)
+        .order('created_at', { ascending: false }),
+      adminDb
+        .from('applications')
+        .select(
+          'id, job_id, candidate_id, status, created_at, is_revealed, initiated_by, match_score, match_data, jobs!inner(id, title, organization_id)'
+        )
+        .eq('jobs.organization_id', orgId)
+        .order('created_at', { ascending: false }),
+      adminDb
+        .from('organization_members')
+        .select('user_id')
+        .eq('organization_id', orgId),
+      listEmployerTalentShieldLinks(orgId).catch(() => []),
+    ])
+
+  const orgJobsList = orgJobs || []
+  const orgAppsList = allApps || []
+
+  // Fetch team member display names for Interviewer slicer
+  const memberUserIds = Array.from(
+    new Set((orgMembers || []).map((m: any) => String(m.user_id || '')).filter(Boolean))
+  )
+  let teamInterviewers: string[] = []
+  if (memberUserIds.length > 0) {
+    const { data: memberProfiles } = await adminDb
+      .from('profiles')
+      .select('full_name')
+      .in('id', memberUserIds)
+    teamInterviewers = (memberProfiles || [])
+      .map((p: any) => String(p?.full_name || '').trim())
+      .filter(Boolean)
+  }
+
+  const pipelineApps = orgAppsList.filter((app: any) => {
+    if (app.initiated_by !== 'employer') return true
+    const st = String(app.status || '').toLowerCase()
+    return (
+      app.is_revealed === true ||
+      st === 'accepted' ||
+      st === 'shortlisted' ||
+      st === 'interviewing' ||
+      st === 'offer' ||
+      st === 'hired'
+    )
+  })
+
+  const legacyNoiseCount = (shieldLinks || []).reduce(
+    (sum, link) => sum + Number(link.below_threshold_attempts || 0),
+    0
+  )
+
+  const allChannelEvents: ChannelAttributionEvent[] = []
+  for (const job of orgJobsList) {
+    const evts = extractJobChannelEvents(job.structured_requirements)
+    for (const e of evts) {
+      allChannelEvents.push({ ...e, roleId: e.roleId || String(job.id) })
+    }
+  }
+
+  const studioRecords: ReportingPipelineRecord[] = pipelineApps.map((app: any) => {
+    const jobObj = Array.isArray(app.jobs) ? app.jobs[0] : app.jobs
+    const md = app.match_data && typeof app.match_data === 'object' ? app.match_data : {}
+    const ssMeta = md._ss_meta && typeof md._ss_meta === 'object' ? md._ss_meta : {}
+    const stage = resolveAtsStageForApplication(app)
+    const score = Math.round(Number(app.match_score ?? md.overall_score ?? 0))
+
+    const rawChannel =
+      ssMeta.channel_source ||
+      ssMeta.source_channel ||
+      (app.initiated_by === 'employer' ? 'ecosystem_search' : 'direct')
+    const channelSource = normalizeChannelTag(rawChannel)
+
+    const intakeMode: AtsIntakeMode =
+      ssMeta.intake_mode === 'on_file_fast_track' || ssMeta.source_channel === 'on_file_fast_track'
+        ? 'on_file_fast_track'
+        : ssMeta.intake_mode === 'verified_fast_pass' || md.identity_fast_pass_only === true
+        ? 'verified_fast_pass'
+        : ssMeta.intake_mode === 'ecosystem_search_invite' || app.initiated_by === 'employer'
+        ? 'ecosystem_search_invite'
+        : 'sponsored_id_check'
+
+    const interviewerSet = new Set<string>()
+    if (typeof ssMeta.interviewer_name === 'string' && ssMeta.interviewer_name.trim()) {
+      interviewerSet.add(ssMeta.interviewer_name.trim())
+    }
+    if (Array.isArray(ssMeta.booking_invites)) {
+      for (const b of ssMeta.booking_invites) {
+        if (b?.interviewer_name) interviewerSet.add(String(b.interviewer_name).trim())
+      }
+    }
+    const scorecards = Array.isArray(ssMeta.scorecards) ? ssMeta.scorecards : []
+    let scorecardAvg: number | null = null
+    if (scorecards.length > 0) {
+      const avgs: number[] = []
+      for (const sc of scorecards) {
+        if (sc?.interviewer_name) interviewerSet.add(String(sc.interviewer_name).trim())
+        if (typeof sc?.average_score === 'number') avgs.push(sc.average_score)
+      }
+      if (avgs.length > 0) {
+        scorecardAvg =
+          Math.round((avgs.reduce((s, v) => s + v, 0) / avgs.length) * 10) / 10
+      }
+    }
+
+    const formalOffer =
+      ssMeta.formal_offer && typeof ssMeta.formal_offer === 'object' ? ssMeta.formal_offer : null
+    const bookingInvites = Array.isArray(ssMeta.booking_invites) ? ssMeta.booking_invites : []
+    const interviewingAtIso =
+      bookingInvites[0]?.sent_at ||
+      (stage === 'interviewing' ? ssMeta.ats_stage_updated_at || null : null)
+    const offerSentAtIso =
+      formalOffer?.sent_at || (stage === 'offer' ? ssMeta.ats_stage_updated_at || null : null)
+    const hiredAtIso =
+      formalOffer?.signed_at || (stage === 'hired' ? ssMeta.ats_stage_updated_at || null : null)
+
+    return {
+      id: String(app.id),
+      jobId: String(app.job_id),
+      jobTitle: String(jobObj?.title || 'Open Role'),
+      createdAtIso: String(app.created_at || new Date().toISOString()),
+      stageUpdatedAtIso: String(
+        ssMeta.ats_stage_updated_at || app.created_at || new Date().toISOString()
+      ),
+      stage,
+      channelSource,
+      intakeMode,
+      matchScore: score,
+      disposition: resolveOnFileDisposition(app),
+      interviewerNames: Array.from(interviewerSet),
+      scorecardAvg,
+      offerSentAtIso: offerSentAtIso ? String(offerSentAtIso) : null,
+      hiredAtIso: hiredAtIso ? String(hiredAtIso) : null,
+      interviewingAtIso: interviewingAtIso ? String(interviewingAtIso) : null,
+    }
+  })
+
+  const studioRoles = orgJobsList.map((j: any) => ({
+    id: String(j.id),
+    title: String(j.title || 'Open Role'),
+  }))
+
+  const initialStudioConfig = parseReportingStudioConfig(orgData?.description)
+  const companyDisplayName = String(orgData?.name || orgData?.domain || 'Employer Workspace')
+
+  return (
+    <div className="max-w-6xl mx-auto py-3 space-y-6">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+            Reporting Studio
+          </h1>
+          <p className="text-xs text-slate-400 mt-1">
+            {companyDisplayName} · Auto-Tagged Channel Attribution, Front-Gate ROI &amp; Custom Insights
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href="/dashboard/employer/roles"
+            className="rounded-xl border border-slate-700 bg-[#0f172a] hover:bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:text-white transition"
+          >
+            Share &amp; QR Kits
+          </Link>
+          <Link
+            href="/dashboard/employer/pipeline"
+            className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3.5 py-2 text-xs font-bold text-emerald-300 transition"
+          >
+            Open Pipeline →
+          </Link>
+        </div>
+      </header>
+
+      <EmployerReportingStudioClient
+        records={studioRecords}
+        channelEvents={allChannelEvents}
+        roles={studioRoles}
+        teamInterviewers={teamInterviewers}
+        legacyNoiseCount={legacyNoiseCount}
+        initialConfig={initialStudioConfig}
+      />
+    </div>
+  )
+}

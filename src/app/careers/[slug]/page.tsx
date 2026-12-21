@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getOpsServiceClient } from '@/lib/ops-bridge'
+import { normalizeChannelTag } from '@/lib/ats-channel-attribution'
 import {
   extractRoleAtsMeta,
   parseCompanyPortalConfig,
@@ -107,11 +108,12 @@ export default async function PublicCompanyCareersPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams?: Promise<{ role?: string }>
+  searchParams?: Promise<{ role?: string; src?: string }>
 }) {
   const { slug } = await params
   const sp = searchParams ? await searchParams : {}
   const highlightedRoleId = sp?.role ? String(sp.role) : null
+  const forwardedSrc = sp?.src ? normalizeChannelTag(String(sp.src)) : 'company_website'
 
   const resolved = await resolveVerifiedOrganizationBySlug(slug)
   if (!resolved) {
@@ -210,7 +212,7 @@ export default async function PublicCompanyCareersPage({
         createdAtIso: String(job.created_at || new Date().toISOString()),
         validThroughIso,
         applyHref: token
-          ? `/careers/${encodeURIComponent(portalCfg.slug)}/apply/${encodeURIComponent(token)}`
+          ? `/careers/${encodeURIComponent(portalCfg.slug)}/apply/${encodeURIComponent(token)}?src=${encodeURIComponent(forwardedSrc)}`
           : '/login',
       }
     })

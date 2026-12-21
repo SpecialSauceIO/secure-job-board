@@ -16,6 +16,8 @@ import {
   clearBridgeReturnCookie,
   persistBridgeReturnCookie,
 } from '@/app/signup/actions'
+import { recordFrontDoorChannelEventAction } from '@/app/dashboard/employer-ats-wave3-actions'
+import { normalizeChannelTag } from '@/lib/ats-channel-attribution'
 import { BRIDGE_RETURN_STORAGE_KEY } from '@/lib/trusted-origin'
 
 interface AirlockLiveJob {
@@ -194,6 +196,41 @@ export default function PublicInboundShieldAirlockPage() {
   const [desktopLinkSending, setDesktopLinkSending] = useState(false)
   const [desktopLinkMsg, setDesktopLinkMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
   const autoRedeemAttemptedRef = useRef(false)
+  const intakeLoggedRef = useRef(false)
+  const [channelSource, setChannelSource] = useState<string>('direct')
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !token) return
+    const storageKey = `ss_src_${token}`
+    const params = new URLSearchParams(window.location.search)
+    const rawSrc = params.get('src')
+    let resolved = 'direct'
+    if (rawSrc) {
+      resolved = normalizeChannelTag(rawSrc)
+      try {
+        window.sessionStorage.setItem(storageKey, resolved)
+      } catch {
+        // Ignore storage errors
+      }
+    } else {
+      try {
+        const saved = window.sessionStorage.getItem(storageKey)
+        if (saved) resolved = normalizeChannelTag(saved)
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    setChannelSource(resolved)
+
+    if (!intakeLoggedRef.current && token.startsWith('ss_inv_')) {
+      intakeLoggedRef.current = true
+      recordFrontDoorChannelEventAction({
+        token,
+        channelSource: resolved,
+        outcome: 'intake_click',
+      }).catch(() => {})
+    }
+  }, [token])
 
   const handleSendDesktopApplyLink = async () => {
     const cleanEmail = desktopLinkEmail.trim()
@@ -207,7 +244,7 @@ export default function PublicInboundShieldAirlockPage() {
       const r = await fetch('/api/careers/email-apply-link', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: cleanEmail, token }),
+        body: JSON.stringify({ email: cleanEmail, token, src: channelSource }),
       })
       const data = await r.json().catch(() => ({}))
       if (!r.ok || !data?.ok) {
@@ -498,6 +535,7 @@ export default function PublicInboundShieldAirlockPage() {
       candidateNote: professionalNote,
       allowDirectoryDiscoverable,
       maskNameInSearch,
+      channelSource,
     })
     setSubmitting(false)
     if ('belowThreshold' in res && res.belowThreshold) {
@@ -563,6 +601,7 @@ export default function PublicInboundShieldAirlockPage() {
       fd.set('rawToken', token)
       fd.set('workModelConfirmed', gateWorkModelOk === 'yes' ? 'true' : 'false')
       fd.set('payRangeConfirmed', gatePayRangeOk === 'yes' ? 'true' : 'false')
+      fd.set('src', channelSource)
       fd.set('resume', resumeFile)
       const res = await evaluateBridgePreStripeResumeTrueFitAction(fd)
       if ('belowThreshold' in res && res.belowThreshold) {

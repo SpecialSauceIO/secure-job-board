@@ -204,6 +204,7 @@ export default function DashboardNav({
     { href: '/dashboard/employer/pipeline', label: 'Pipeline' },
     { href: '/dashboard/employer/search', label: 'Talent Directory' },
     { href: '/dashboard/employer/company', label: 'Company & Portal' },
+    { href: '/dashboard/employer/reporting', label: 'Reporting' },
     { href: '/dashboard/support', label: 'KB & Support' },
     ...partnerLink,
   ]
@@ -260,6 +261,12 @@ export default function DashboardNav({
         effectivePath?.startsWith('/dashboard/employer/invitations/') ||
         effectivePath === '/dashboard/employer/pitches' ||
         effectivePath?.startsWith('/dashboard/employer/pitches/')
+      )
+    }
+    if (href === '/dashboard/employer/reporting') {
+      return (
+        effectivePath === '/dashboard/employer/reporting' ||
+        effectivePath?.startsWith('/dashboard/employer/reporting/')
       )
     }
     if (href === '/dashboard/employer/company') {

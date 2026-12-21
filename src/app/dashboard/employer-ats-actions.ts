@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { appendJobChannelAttributionEvent } from '@/app/dashboard/employer-ats-wave3-actions'
 import { createClient } from '@/utils/supabase/server'
 import { getOpsServiceClient } from '@/lib/ops-bridge'
 import {
@@ -742,6 +743,8 @@ export async function fastTrackArchivedProfessionalToRoleAction(params: {
             ats_stage_updated_at: nowIso,
             ats_stage_updated_by: user.id,
             source_channel: 'on_file_fast_track',
+            channel_source: 'on_file_archive',
+            intake_mode: 'on_file_fast_track',
             fast_tracked_from_app_id: sourceAppId,
           },
         },
@@ -752,7 +755,14 @@ export async function fastTrackArchivedProfessionalToRoleAction(params: {
       return { ok: false, error: updErr.message || 'Could not fast-track Professional onto role.' }
     }
 
-    revalidatePath('/dashboard')
+    await appendJobChannelAttributionEvent({
+    jobId: targetJobId,
+    channelSource: 'on_file_archive',
+    outcome: 'verified_shortlist',
+    intakeMode: 'on_file_fast_track',
+  }).catch(() => {})
+
+  revalidatePath('/dashboard')
     revalidatePath('/dashboard/employer/pipeline')
     revalidatePath('/dashboard/employer/search')
     revalidatePath('/dashboard/employer/roles')
@@ -784,6 +794,8 @@ export async function fastTrackArchivedProfessionalToRoleAction(params: {
           ats_stage_updated_at: nowIso,
           ats_stage_updated_by: user.id,
           source_channel: 'on_file_fast_track',
+          channel_source: 'on_file_archive',
+          intake_mode: 'on_file_fast_track',
           fast_tracked_from_app_id: sourceAppId,
           on_file_disposition: resolveOnFileDisposition(sourceApp),
           interviewer_name: typeof srcSsMeta.interviewer_name === 'string' ? srcSsMeta.interviewer_name : '',
@@ -797,6 +809,13 @@ export async function fastTrackArchivedProfessionalToRoleAction(params: {
   if (insErr || !inserted?.id) {
     return { ok: false, error: insErr?.message || 'Could not create fast-track pipeline record.' }
   }
+
+  await appendJobChannelAttributionEvent({
+    jobId: targetJobId,
+    channelSource: 'on_file_archive',
+    outcome: 'verified_shortlist',
+    intakeMode: 'on_file_fast_track',
+  }).catch(() => {})
 
   revalidatePath('/dashboard')
   revalidatePath('/dashboard/employer/pipeline')

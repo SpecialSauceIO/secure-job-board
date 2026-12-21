@@ -5,6 +5,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import EmployerAtsRoleBuilder from '@/components/EmployerAtsRoleBuilder'
 import { ensureActiveApplyLinkForRoleAction } from '@/app/dashboard/employer-ats-actions'
+import {
+  SHARE_KIT_CHANNEL_PILLS,
+  appendSrcTagToUrl,
+  formatChannelTagLabel,
+  normalizeChannelTag,
+} from '@/lib/ats-channel-attribution'
 import { buildQrSvgString } from '@/lib/qr-svg'
 import { isE2eTestArtifactTitle } from '@/lib/employer-ats'
 
@@ -61,6 +67,9 @@ export default function EmployerAtsRolesWorkspaceClient({
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [shareKitRole, setShareKitRole] = useState<AtsRoleListItem | null>(null)
   const [shareKitUrl, setShareKitUrl] = useState<string | null>(null)
+  const [shareKitChannel, setShareKitChannel] = useState<string>('company_website')
+  const [shareKitCustomMode, setShareKitCustomMode] = useState(false)
+  const [shareKitCustomTag, setShareKitCustomTag] = useState('')
   const [shareKitLoading, setShareKitLoading] = useState(false)
   const [copiedSnippet, setCopiedSnippet] = useState(false)
   const [copiedKitUrl, setCopiedKitUrl] = useState(false)
@@ -151,6 +160,9 @@ export default function EmployerAtsRolesWorkspaceClient({
     setActionError(null)
     setShareKitRole(role)
     setShareKitUrl(null)
+    setShareKitChannel('company_website')
+    setShareKitCustomMode(false)
+    setShareKitCustomTag('')
     setCopiedSnippet(false)
     setCopiedKitUrl(false)
     setShareKitLoading(true)
@@ -162,17 +174,39 @@ export default function EmployerAtsRolesWorkspaceClient({
     }
   }
 
+  const activeShareTag = useMemo(() => {
+    if (shareKitCustomMode) {
+      const norm = normalizeChannelTag(shareKitCustomTag)
+      return norm === 'direct' ? 'company_website' : norm
+    }
+    return normalizeChannelTag(shareKitChannel)
+  }, [shareKitChannel, shareKitCustomMode, shareKitCustomTag])
+
+  const taggedShareKitUrl = useMemo(() => {
+    if (!shareKitUrl) return ''
+    return appendSrcTagToUrl(shareKitUrl, activeShareTag)
+  }, [shareKitUrl, activeShareTag])
+
   const externalSnippet = useMemo(() => {
-    if (!shareKitRole || !shareKitUrl) return ''
+    if (!shareKitRole || !taggedShareKitUrl) return ''
     const displayOrg =
       shareKitRole.visibilityMode === 'confidential' ? 'our hiring team' : companyName
-    return `Applications for ${shareKitRole.title} are accepted directly through ${displayOrg}'s verified portal. Apply here in under 2 minutes: ${shareKitUrl}`
-  }, [shareKitRole, shareKitUrl, companyName])
+    return `Applications for ${shareKitRole.title} are accepted directly through ${displayOrg}'s verified portal. Apply here in under 2 minutes: ${taggedShareKitUrl}`
+  }, [shareKitRole, taggedShareKitUrl, companyName])
 
   const qrSvgMarkup = useMemo(() => {
-    if (!shareKitUrl) return ''
-    return buildQrSvgString(shareKitUrl, 200)
-  }, [shareKitUrl])
+    if (!taggedShareKitUrl) return ''
+    return buildQrSvgString(taggedShareKitUrl, 152)
+  }, [taggedShareKitUrl])
+
+  useEffect(() => {
+    if (!shareKitRole) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShareKitRole(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [shareKitRole])
 
   const handleDownloadQrSvg = () => {
     if (!qrSvgMarkup || !shareKitRole) return
@@ -180,13 +214,14 @@ export default function EmployerAtsRolesWorkspaceClient({
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `${shareKitRole.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-apply-qr.svg`
+    const roleSlug = shareKitRole.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    a.download = `${roleSlug || 'role'}-qr-${activeShareTag}.svg`
     a.click()
     URL.revokeObjectURL(url)
   }
 
   const handlePrintQr = () => {
-    if (!qrSvgMarkup || !shareKitRole || !shareKitUrl) return
+    if (!qrSvgMarkup || !shareKitRole || !taggedShareKitUrl) return
     const win = window.open('', '_blank', 'width=520,height=640')
     if (!win) return
     win.document.write(
@@ -196,7 +231,7 @@ export default function EmployerAtsRolesWorkspaceClient({
         `<h1 style="margin:0 0 18px;font-size:22px;">${shareKitRole.title}</h1>` +
         `<div style="display:inline-block;padding:16px;border:2px solid #cbd5e1;border-radius:16px;">${qrSvgMarkup}</div>` +
         `<p style="margin-top:16px;font-size:13px;color:#475569;">Scan to apply directly (${shareKitRole.formattedPay})</p>` +
-        `<p style="font-size:11px;color:#64748b;word-break:break-all;">${shareKitUrl}</p>` +
+        `<p style="font-size:11px;color:#64748b;word-break:break-all;">${taggedShareKitUrl}</p>` +
         `<script>window.onload=function(){window.print();}</script></body></html>`
     )
     win.document.close()
@@ -418,48 +453,133 @@ export default function EmployerAtsRolesWorkspaceClient({
 
       {/* Share & QR Kit Modal */}
       {shareKitRole && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-[#0b1220] p-6 space-y-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Share & QR Kit"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShareKitRole(null)
+          }}
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs overflow-y-auto p-4 sm:p-6 flex items-start sm:items-center justify-center"
+        >
+          <div className="w-full max-w-lg max-h-[calc(100vh-2.5rem)] flex flex-col overflow-hidden my-auto rounded-2xl border border-slate-700 bg-[#0b1220] shadow-2xl">
+            <div className="flex-shrink-0 flex items-start justify-between gap-3 px-5 py-3.5 border-b border-slate-800 bg-[#0b1220]">
+              <div className="min-w-0">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
                   Share &amp; QR Kit
                 </span>
-                <h3 className="text-lg font-extrabold text-white mt-0.5">
+                <h3 className="text-base sm:text-lg font-extrabold text-white mt-0.5 truncate">
                   {shareKitRole.title}
                 </h3>
               </div>
               <button
                 type="button"
+                aria-label="Close Share & QR Kit"
+                data-close-share-kit="true"
                 onClick={() => setShareKitRole(null)}
-                className="rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-xs font-bold text-slate-300 hover:text-white cursor-pointer"
+                className="shrink-0 rounded-lg border border-slate-600 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-xs font-extrabold text-slate-200 hover:text-white cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
+            <div className="overflow-y-auto p-5 space-y-3.5">
             {shareKitLoading || !shareKitUrl ? (
               <p className="text-xs text-slate-400 py-6 text-center">
                 Generating verified front-door apply URL and QR code...
               </p>
             ) : (
               <>
+                {/* Channel Attribution Tag Selector */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Channel Attribution Tag
+                    </label>
+                    <span
+                      data-share-active-tag={activeShareTag}
+                      className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300"
+                    >
+                      Tagged: {formatChannelTagLabel(activeShareTag)} (?src={activeShareTag})
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SHARE_KIT_CHANNEL_PILLS.map((pill) => {
+                      const active = !shareKitCustomMode && shareKitChannel === pill.id
+                      return (
+                        <button
+                          key={pill.id}
+                          type="button"
+                          data-share-channel-pill={pill.id}
+                          onClick={() => {
+                            setShareKitCustomMode(false)
+                            setShareKitChannel(pill.id)
+                            setCopiedKitUrl(false)
+                            setCopiedSnippet(false)
+                          }}
+                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                            active
+                              ? 'border-emerald-500 bg-emerald-600 text-white'
+                              : 'border-slate-700 bg-[#0f172a] text-slate-300 hover:border-slate-500 hover:text-white'
+                          }`}
+                        >
+                          {pill.label}
+                        </button>
+                      )
+                    })}
+                    <button
+                      type="button"
+                      data-share-channel-pill="custom"
+                      onClick={() => {
+                        setShareKitCustomMode(true)
+                        setCopiedKitUrl(false)
+                        setCopiedSnippet(false)
+                      }}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                        shareKitCustomMode
+                          ? 'border-sky-500 bg-sky-600 text-white'
+                          : 'border-slate-700 bg-[#0f172a] text-sky-300 hover:border-sky-500/50'
+                      }`}
+                    >
+                      + Custom Tag
+                    </button>
+                  </div>
+                  {shareKitCustomMode && (
+                    <div className="pt-1">
+                      <input
+                        type="text"
+                        data-share-custom-tag-input="true"
+                        value={shareKitCustomTag}
+                        onChange={(e) => {
+                          setShareKitCustomTag(e.target.value)
+                          setCopiedKitUrl(false)
+                          setCopiedSnippet(false)
+                        }}
+                        maxLength={32}
+                        placeholder="e.g. dfw_job_fair or austin_expo"
+                        className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+                      />
+                    </div>
+                  )}
+                </div>
+
                 {/* Copyable Direct Apply URL */}
                 <div className="space-y-1.5">
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Direct Apply URL (LinkedIn / Indeed / Website)
+                    Direct Apply URL ({formatChannelTagLabel(activeShareTag)})
                   </label>
                   <div className="flex gap-2">
                     <input
                       type="text"
                       readOnly
-                      value={shareKitUrl}
+                      data-share-apply-url="true"
+                      value={taggedShareKitUrl}
                       className="flex-1 rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 font-mono text-xs text-sky-300"
                     />
                     <button
                       type="button"
                       onClick={async () => {
-                        await navigator.clipboard.writeText(shareKitUrl).catch(() => {})
+                        await navigator.clipboard.writeText(taggedShareKitUrl).catch(() => {})
                         setCopiedKitUrl(true)
                         setTimeout(() => setCopiedKitUrl(false), 2500)
                       }}
@@ -494,19 +614,19 @@ export default function EmployerAtsRolesWorkspaceClient({
                 </div>
 
                 {/* Scannable SVG QR Code */}
-                <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 flex flex-col sm:flex-row items-center gap-4">
+                <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5 flex flex-col sm:flex-row items-center gap-3.5">
                   <div
-                    className="rounded-xl bg-white p-2 shrink-0"
+                    className="rounded-xl bg-white p-1.5 shrink-0"
                     dangerouslySetInnerHTML={{ __html: qrSvgMarkup }}
                   />
-                  <div className="space-y-2 text-center sm:text-left">
+                  <div className="space-y-1.5 text-center sm:text-left">
                     <p className="text-xs font-bold text-white">
                       Printable Workplace &amp; Event QR Code
                     </p>
                     <p className="text-[11px] text-slate-400">
                       Scan to open the direct verified apply page on mobile (with 1-tap Email Link for Desktop).
                     </p>
-                    <div className="flex flex-wrap justify-center sm:justify-start gap-2 pt-1">
+                    <div className="flex flex-wrap justify-center sm:justify-start gap-2 pt-0.5">
                       <button
                         type="button"
                         onClick={handleDownloadQrSvg}
@@ -533,6 +653,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                 )}
               </>
             )}
+            </div>
           </div>
         </div>
       )}
