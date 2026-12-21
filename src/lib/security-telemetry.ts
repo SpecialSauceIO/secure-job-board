@@ -210,8 +210,9 @@ export async function checkAndRecordStripeIdentityCircuitBreaker(params: {
   userEmail: string
   candidateTier: string
   isAlreadyVerified: boolean
+  isLegalNameRecheck?: boolean
 }): Promise<{ allowed: boolean; reason?: string }> {
-  if (params.isAlreadyVerified) {
+  if (params.isAlreadyVerified && !params.isLegalNameRecheck) {
     return {
       allowed: false,
       reason: "Your identity is already verified. No additional verification session is needed.",
@@ -245,7 +246,7 @@ export async function checkAndRecordStripeIdentityCircuitBreaker(params: {
     return {
       allowed: false,
       reason:
-        "1-Time Stripe Identity Verification unlocks automatically as soon as you complete your $5 One-Time Explorer Verification Pass (or activate Professional $12/mo or Prestige $19/mo) on your Billing page.",
+        "1-Time Stripe Identity Verification unlocks automatically as soon as you complete your $5 One-Time ID Verification Pass ($0/mo free for life) on Membership & Plan Settings.",
     }
   }
 
@@ -290,7 +291,7 @@ export async function checkAndRecordStripeIdentityCircuitBreaker(params: {
     }
   }
 
-  if (userLifetimeCount >= 2) {
+  if (!params.isLegalNameRecheck && userLifetimeCount >= 2) {
     await raiseSecurityAlertAndFlag({
       flagType: "Manual_Trust_Audit",
       severity: "high",
@@ -309,7 +310,7 @@ export async function checkAndRecordStripeIdentityCircuitBreaker(params: {
     }
   }
 
-  if (userTodayCount >= 1) {
+  if (!params.isLegalNameRecheck && userTodayCount >= 1) {
     await raiseSecurityAlertAndFlag({
       flagType: "Manual_Trust_Audit",
       severity: "medium",

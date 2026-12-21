@@ -24,6 +24,12 @@ import {
   normalizeCandidateAvailability,
 } from '@/constants/availability'
 import { normalizeWorkAuthStatus } from '@/constants/work-auth'
+import {
+  MAX_PREFERRED_NAME_LENGTH,
+  extractPreferredNameFromStructuredSkills,
+  sanitizePreferredName,
+} from '@/lib/preferred-name'
+import LegalNameRecheckModal from '@/components/LegalNameRecheckModal'
 
 export const dynamic = 'force-dynamic'
 
@@ -132,9 +138,15 @@ async function saveCandidateProfilePreservingMeta(formData: FormData) {
     ? normalizeWorkAuthStatus(rawSubmittedWorkAuth)
     : normalizeWorkAuthStatus(existingPrefObj.work_auth_status)
 
+  const hasPreferredNameField = formData.has('preferred_name')
+  const sanitizedPreferredName = hasPreferredNameField
+    ? sanitizePreferredName(String(formData.get('preferred_name') || ''))
+    : sanitizePreferredName(existingPrefObj.preferred_name)
+
   const updatedPrefObj = {
     ...existingPrefObj,
     _ss_pref_meta: true,
+    preferred_name: sanitizedPreferredName || null,
     employment_types: finalEmploymentTypes,
     industry_vertical: normalizedIndustry,
     education_level: normalizedEducation,
@@ -256,6 +268,14 @@ export default async function ProfilePage() {
   const currentAvailability = normalizeCandidateAvailability(prefMetaObj?.availability_window)
   const currentLanguages = normalizeLanguageList(prefMetaObj?.languages, true)
   const currentWorkAuthStatus = normalizeWorkAuthStatus(prefMetaObj?.work_auth_status)
+  const currentPreferredName = extractPreferredNameFromStructuredSkills(rawSkillsArray)
+  const ssMetaObj = rawSkillsArray.find(
+    (s: any) => s && typeof s === 'object' && s._ss_meta === true
+  )
+  const lastLegalNameRecheckAt: string | null =
+    typeof ssMetaObj?.legal_name_recheck_completed_at === 'string'
+      ? ssMetaObj.legal_name_recheck_completed_at
+      : null
 
   const hasProfileData = Boolean(profile?.bio && String(profile.bio).trim().length > 0 && visibleStructuredSkills.length > 0)
   const normalizedProfileYears = profile?.experience_years != null && String(profile.experience_years).trim() !== '' && Number.isFinite(Number(profile.experience_years))
@@ -351,7 +371,7 @@ export default async function ProfilePage() {
       </div>
 
       {/* Private Identity Box (Protected by 2-Stage Privacy Vault) */}
-      <div className="p-5 rounded-xl bg-sky-50/60 dark:bg-sky-950/35 border border-sky-200 dark:border-sky-500/30 space-y-4">
+      <div className="p-5 rounded-xl bg-sky-50/60 dark:bg-sky-950/35 border border-sky-200 dark:border-sky-500/30 space-y-5">
         <div className="flex items-start gap-3">
           <div className="w-8 h-8 rounded-lg bg-[#0077D4] text-white flex items-center justify-center shrink-0 mt-0.5">
             <svg
@@ -368,23 +388,83 @@ export default async function ProfilePage() {
               />
             </svg>
           </div>
-          <div className="flex-1">
-            <label className="block text-sm font-bold text-sky-950 dark:text-white">
-              Full Name{' '}
-              <span className="text-xs font-extrabold text-[#0077D4] dark:text-sky-400 uppercase tracking-wider ml-1">
-                (Protected by 2-Stage Privacy Vault)
-              </span>
-            </label>
-            <p className="text-xs text-sky-900/80 dark:text-sky-200/85 mt-0.5 mb-3">
-              Employers cannot see your name while browsing the talent pool or reviewing Protected Applications. When you first open a private chat, only your First Name + Last Initial is shown; your full name and PDF resume are only shared when you explicitly approve releasing them.
+          <div className="flex-1 space-y-4">
+            {/* Verified Legal Name (Read-Only Once ID-Verified) */}
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="block text-sm font-bold text-sky-950 dark:text-white">
+                  Verified Legal Name
+                </label>
+                {isProfileVerified ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
+                    🔒 Locked to Verified Government ID (ATS, Offers &amp; Payroll)
+                  </span>
+                ) : (
+                  <span className="text-xs font-extrabold text-[#0077D4] dark:text-sky-400 uppercase tracking-wider">
+                    (Protected by 2-Stage Privacy Vault)
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-sky-900/80 dark:text-sky-200/85 mt-1 mb-2.5">
+                {isProfileVerified
+                  ? 'Locked to your verified government ID. All official ATS records, offer letters, 1099 summaries, and Ready-for-Payroll packets strictly use your verified legal name.'
+                  : 'Employers cannot see your name while browsing the talent pool or reviewing Protected Applications. Your full legal name and PDF resume are only shared when you explicitly approve releasing them.'}
+              </p>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <input
+                  type="text"
+                  name="full_name"
+                  defaultValue={profile?.full_name || profile?.name || ''}
+                  readOnly={isProfileVerified}
+                  aria-readonly={isProfileVerified}
+                  placeholder="e.g. Jordan Taylor"
+                  className={`block w-full sm:w-2/3 rounded-lg border py-2.5 px-3.5 text-sm font-semibold shadow-sm ${
+                    isProfileVerified
+                      ? 'border-emerald-500/40 bg-slate-100 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 cursor-not-allowed'
+                      : 'border-sky-300 dark:border-sky-500/40 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:border-sky-500 focus:ring-sky-500'
+                  }`}
+                />
+              </div>
+              {isProfileVerified && (
+                <div className="mt-3">
+                  <LegalNameRecheckModal
+                    currentLegalName={profile?.full_name || profile?.name || null}
+                    returnPath="/dashboard/profile"
+                    variant="inline"
+                    lastRecheckedAt={lastLegalNameRecheckAt}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Optional Preferred Name (Profile + Secure Chat Only) */}
+            <div className="pt-4 border-t border-sky-200/80 dark:border-sky-500/25">
+              <label
+                htmlFor="preferred_name"
+                className="block text-sm font-bold text-sky-950 dark:text-white"
+              >
+                Preferred Name{' '}
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  (Optional · Profile &amp; Secure Chat Only)
+                </span>
+              </label>
+              <p className="text-xs text-sky-900/80 dark:text-sky-200/85 mt-1 mb-2.5">
+                Used on your profile and in Secure Chat messages with employers. All official ATS records, offer letters, and payroll packets strictly use your verified legal name.
+              </p>
+              <input
+                id="preferred_name"
+                type="text"
+                name="preferred_name"
+                maxLength={MAX_PREFERRED_NAME_LENGTH}
+                defaultValue={currentPreferredName}
+                placeholder="e.g. Alex (optional)"
+                className="block w-full sm:w-2/3 rounded-lg border border-sky-300 dark:border-sky-500/40 bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-sm focus:border-sky-500 focus:ring-sky-500 py-2.5 px-3.5 text-sm font-medium"
+              />
+            </div>
+
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-2 border-t border-sky-200/60 dark:border-sky-500/20">
+              One-time $5 identity verification unlocks free-for-life application access under your verified legal name. Updating your legal name later (such as after marriage or a legal name change) requires a new $5 government ID check with your updated ID.
             </p>
-            <input
-              type="text"
-              name="full_name"
-              defaultValue={profile?.full_name || profile?.name || ''}
-              placeholder="e.g. Jordan Taylor"
-              className="block w-full sm:w-2/3 rounded-lg border border-sky-300 dark:border-sky-500/40 bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-sm focus:border-sky-500 focus:ring-sky-500 py-2.5 px-3.5 text-sm font-medium"
-            />
           </div>
         </div>
       </div>

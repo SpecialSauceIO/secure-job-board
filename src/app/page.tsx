@@ -382,7 +382,7 @@ export default function LandingPage() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-400"></span>
                 </span>
-                For Professionals • $5 One-Time Verification • $0/Mo Forever
+                For Professionals • $5 Once (or $0 via Employer Link) • Free for Life
               </div>
               <h2 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight leading-[1.1] max-w-4xl mb-4 drop-shadow-xs">
                 See Your{' '}
@@ -390,25 +390,25 @@ export default function LandingPage() {
                   True Market Fit.
                 </span>
                 <br />
-                Verify Once. Explore for FREE.
+                Verify Once. Free for Life.
               </h2>
               <ul className="inline-flex flex-col items-start text-left space-y-2 text-sm sm:text-base md:text-lg text-slate-200 max-w-2xl">
                 <li className="flex items-start gap-2.5">
                   <span className="text-sky-400 font-extrabold leading-relaxed">•</span>
                   <span>
                     <Link href="/pricing" className="text-sky-300 underline decoration-sky-400/60 underline-offset-4 hover:text-white font-semibold transition-colors">
-                      One-time $5 ID check
+                      One-time $5 direct ID check
                     </Link>
-                    . 100% credited to Month 1 when you subscribe.
+                    {' '}(or $0 via any Employer Hiring Bridge or Careers Portal link).
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="text-sky-400 font-extrabold leading-relaxed">•</span>
-                  <span>Check your TrueFit Score™ and receive inbound invitations at $0/mo.</span>
+                  <span>Uncapped 40%+ TrueFit™ Protected Applications and unlimited employer invitations at $0/mo forever.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="text-sky-400 font-extrabold leading-relaxed">•</span>
-                  <span>Upgrade only when you&apos;re ready to apply.</span>
+                  <span>Equal merit-based visibility—no monthly subscriptions and no paid spotlight tiers.</span>
                 </li>
               </ul>
             </div>

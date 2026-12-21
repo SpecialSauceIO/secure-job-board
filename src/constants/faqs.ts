@@ -37,7 +37,7 @@ export const SECURITY_ARCHITECTURE_DATA = {
     {
       title: 'Payment Cards & Plan Billing (Handled by Stripe)',
       detail:
-        'All payments for Professional plans ($5 one-time Explorer, $12/mo Professional, $19/mo Prestige) and Employer plans ($99/mo Base Workspace with Verification Included & Unlimited Team Seats, +$99 per Active Open Role 30-day cycle, and optional $50 / $95 / $270 role-targeted rollover Bridge Packs) are processed securely by Stripe Checkout. Employers explore free in $0 Interactive Practice Mode with a company work-domain email (no card required).',
+        'All payments for Professional one-time direct ID verification ($5 once · $0/mo free for life, or $0 via an Employer link) and Employer plans ($99/mo Base Workspace with Verification Included & Unlimited Team Seats, +$99 per Active Open Role 30-day cycle, and optional $50 / $95 / $270 role-targeted rollover Bridge Packs) are processed securely by Stripe Checkout. Employers explore free in $0 Interactive Practice Mode with a company work-domain email (no card required).',
     },
   ],
   platformStoredItems: [
@@ -113,7 +113,7 @@ export const TECHNICAL_SECURITY_ARCHITECTURE_DATA = {
     {
       title: "Payment Cards, ACH & Billing Details (PCI-DSS Level 1)",
       detail:
-        "All Employer Base Workspace payments ($99/mo with Verification Included & Unlimited Team Seats), Active Open Role cycles (+$99 per 30-day cycle with 25 pre-gated Sponsored Stripe ID Checks), optional role-targeted rollover Bridge Packs ($50 / $95 / $270), and Professional Explorer ($5 one-time \u00b7 $0/mo forever), Professional ($12/mo), or Prestige ($19/mo) plans are tokenized directly inside Stripe Checkout.",
+        "All Employer Base Workspace payments ($99/mo with Verification Included & Unlimited Team Seats), Active Open Role cycles (+$99 per 30-day cycle with 25 pre-gated Sponsored Stripe ID Checks), optional role-targeted rollover Bridge Packs ($50 / $95 / $270), and Professional one-time direct ID verification ($5 once \u00b7 $0/mo free for life) are tokenized directly inside Stripe Checkout.",
     },
   ],
   platformStoredItems: [
@@ -155,7 +155,7 @@ SPECIAL SAUCE \u2014 TECHNICAL SECURITY, CRYPTOGRAPHY & STRIPE COMPLIANCE BRIEF
 
 2. ISOLATED INSIDE STRIPE (PCI-DSS LEVEL 1 & SOC 2 TYPE II):
 - Biometric Identity Verification (Stripe Identity): Government IDs and live selfie checks for Professionals and Employer Account Admins are captured over TLS 1.3 and encrypted (AES-256) directly inside Stripe\u2019s isolated vault. Special Sauce stores only a boolean identity_verified flag.
-- Subscription & Billing Data (Stripe Checkout): All payment methods for Employer Base Workspace ($99/mo with Verification Included & Unlimited Team Seats), Active Open Roles (+$99 / 30-day cycle), optional role-targeted rollover Bridge Packs ($50/$95/$270), and Explorer ($5 one-time \u00b7 $0/mo forever), Professional ($12/mo) & Prestige ($19/mo) plans are tokenized and vaulted exclusively by Stripe.
+- Subscription & Billing Data (Stripe Checkout): All payment methods for Employer Base Workspace ($99/mo with Verification Included & Unlimited Team Seats), Active Open Roles (+$99 / 30-day cycle), optional role-targeted rollover Bridge Packs ($50/$95/$270), and Professional one-time direct ID verification ($5 once \u00b7 $0/mo free for life) are tokenized and vaulted exclusively by Stripe.
 
 3. 3-PILLAR EMPLOYER ANTI-HARVESTING GATE:
 - Pillar 1 (Domain & 90-Day RDAP Age Check): Work-email or DNS TXT verification paired with live DNS MX validation and automated IANA/RDAP lookup blocking domains registered <90 days ago.
@@ -229,9 +229,9 @@ SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
     steps: [
       {
         step: 'Step 1',
-        title: 'Start in Explorer ($5 Once, $0/Mo Forever)',
+        title: 'Verify Once ($5 Direct or $0 via Employer Link)',
         description:
-          'Complete your $5 one-time verification to unlock Explorer at $0/mo forever—including your government-ID Verified Shield, anonymous Employer Search visibility, free TrueFit Score™ match previews, and unlimited inbound employer invitations.',
+          'Complete your one-time Stripe ID check ($0 via any Employer Careers Portal or Verified Hiring Bridge link, or $5 directly) to unlock $0/mo free-for-life access—including your Verified Shield, equal merit-based visibility, and uncapped 40%+ TrueFit™ Protected Applications.',
       },
       {
         step: 'Step 2',
@@ -247,9 +247,9 @@ SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
       },
       {
         step: 'Step 4',
-        title: 'Check Your Fit & Connect',
+        title: 'Check Your Fit & Apply Free for Life',
         description:
-          'Check your TrueFit Score™ on roles with upfront pay and accept unlimited employer invitations free at $0/mo—or upgrade to Professional ($12/mo) or Prestige ($19/mo) anytime to submit applications.',
+          'Check your TrueFit Score™ on roles with upfront pay, submit uncapped 40%+ Protected Applications, and accept unlimited employer invitations—all at $0/mo forever with equal merit-based visibility.',
       },
       {
         step: 'Step 5',
@@ -267,11 +267,11 @@ SPECIAL SAUCE — PROFESSIONAL QUICK-START GUIDE
 - The Introduction (Private Chat): When you connect with an employer, you see their verified company name while they see only your First Name + Last Initial.
 - The Conversation (One-Click Release): Your full name, email, and PDF resume remain private until you click "Release Resume & Contact Vault."
 
-2. PROFESSIONAL PLANS:
-- Explorer ($5 one-time · $0/mo forever): Government-ID Verified Shield, anonymous Employer Search visibility, free TrueFit Score™ match previews, and unlimited inbound employer invitations.
-- Professional ($12/mo): Everything in Explorer + 15 applications/mo and Permanent Founding Member badge ($7 Month 1 when upgrading with your one-time $5 Explorer credit).
-- Prestige ($19/mo): Everything in Professional + unlimited applications, top-priority search placement, and priority support ($14 Month 1 when upgrading with your one-time $5 Explorer credit).
-(Includes Real-Person ID Verification at no extra fee. Downgrade to Professional ($12/mo) or Explorer ($0/mo) anytime.)
+2. VERIFIED PROFESSIONAL ACCESS ($5 ONCE, FREE FOR LIFE):
+- $0 Employer-Sponsored Entry: Apply via any Employer Careers Portal or Verified Hiring Bridge link and the Employer covers your Stripe ID check at $0.
+- $5 One-Time Direct ID Check: Join SpecialSauce.io directly with a single $5 verification fee.
+- $0/mo Free for Life: Uncapped 40%+ TrueFit™ Protected Applications, equal merit-based visibility in Employer Search (no paid boosting), and unlimited inbound employer invitations.
+(Updating your verified legal name later—such as after marriage or a legal name change—requires a new $5 government ID check with your updated ID.)
 ====================================================================`,
   },
 }
@@ -346,11 +346,11 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'c7',
     target: 'candidate',
-    category: 'Membership Plans ($5 / $12 / $19)',
+    category: 'Verified Professional Access ($5 Once · Free for Life)',
     question:
-      'What is the difference between Explorer ($5 once), Professional ($12/mo), and Prestige ($19/mo)?',
+      'What does the $5 one-time Professional verification include, and are there any monthly fees?',
     answer:
-      'Explorer ($5 once, $0/mo forever) includes your Verified Shield, anonymous Employer Search visibility, TrueFit™ previews, and unlimited inbound invitations. Your $5 credits toward Month 1 if you upgrade to Professional ($12/mo, 15 Protected Applications/mo) or Prestige ($19/mo, unlimited Protected Applications + priority support). Downgrade to Explorer ($0/mo) anytime.',
+      'There are zero monthly fees for Professionals. Join at $0 through an Employer Careers Portal or Verified Hiring Bridge link, or pay a one-time $5 direct ID check—both unlock $0/mo free-for-life access including uncapped 40%+ TrueFit™ Protected Applications, equal merit-based Employer Search visibility (no paid boosting), and unlimited inbound invitations. Updating your verified legal name later (such as after marriage or a legal name change) requires a new $5 government ID check with your updated ID.',
   },
 
   // ------------------------------------------------------------------
@@ -444,7 +444,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How is my TrueFit Score™ calculated, and why do applications require 40%+?',
     answer:
-      'Your TrueFit Score™ compares your verified skills, experience, and preferences against the role requirements. You can run TrueFit Score™ checks for free in Explorer ($0/mo). Active Professional ($12/mo) and Prestige ($19/mo) members can submit applications on any role where their TrueFit Score™ is 40% or higher, ensuring hiring teams review strong, relevant matches.',
+      'Your TrueFit Score™ compares your verified skills, experience, and preferences against the role requirements. Every ID-verified Professional can run TrueFit Score™ checks and submit uncapped Protected Applications on any role where their TrueFit Score™ is 40% or higher—all at $0/mo free for life, ensuring hiring teams review strong, relevant matches.',
   },
   {
     id: 'e8',
@@ -458,11 +458,11 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'all1',
     target: 'all',
-    category: 'Membership Plans ($5 / $12 / $19)',
+    category: 'Verified Professional Access ($5 Once · Free for Life)',
     question:
-      'How do I switch plans, downgrade to Explorer ($0/mo), or manage my Membership & Plan Settings?',
+      'How do I update my legal name after a name change or manage my Membership settings?',
     answer:
-      'You can switch plans or downgrade back to Explorer ($0/mo forever) anytime from your Membership & Plan Settings page. Downgrading to Explorer stops monthly charges while keeping your Verified Professional profile and unlimited inbound Employer invitations active.',
+      'Verified Professionals enjoy $0/mo free-for-life access under their verified legal name with no monthly subscription to manage. You can set an optional Preferred Name for your profile and Secure Chat on My Profile while keeping your verified legal name locked for official ATS records and offer documents. If your legal name changes later (such as after marriage or a legal name change), you can run a self-service $5 government ID recheck anytime from My Profile or Membership & Plan Settings.',
   },
   {
     id: 'c12',
@@ -532,16 +532,16 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How do I update my login email address or pause my account without losing verification?',
     answer:
-      'Because your login email is tied to your Verified Professional Shield or verified corporate domain, email changes are handled carefully so your verification history stays intact. Professionals who want to step back from outreach never need to delete their account—simply downgrade to Explorer ($0/mo forever) in Membership & Plan Settings and pause inbound invitations in Match Preferences. Active monthly members needing an email update or permanent closure can open a 1-on-1 ticket under Support.',
+      'Because your login email is tied to your Verified Professional Shield or verified corporate domain, email changes are handled carefully so your verification history stays intact. Professionals who want to step back from outreach never need to delete their account—your Verified Professional access is $0/mo forever, so simply pause inbound invitations in Match Preferences anytime.',
   },
   {
     id: 'all7',
     target: 'all',
     category: 'Account Access & Self-Service',
     question:
-      'What support is included on $0/mo tiers (Explorer and Employer Interactive Practice Mode) vs. active monthly plans?',
+      'What support is included on $0/mo tiers (Verified Professionals and Employer Practice Mode) vs. active monthly plans?',
     answer:
-      'Members on $0/mo tiers—including Professional Explorer ($0/mo) and Employer Interactive Practice Mode ($0/mo)—have 24/7 access to our searchable FAQs, security architecture docs, and the 1-way product feedback stream inside Support. Active monthly subscribers (Professional $12/mo, Prestige $19/mo, and Employer Base Workspace $99/mo) unlock 2-way 1-on-1 U.S. human support tickets directly inside the Support center with live reply notifications.',
+      'Members on $0/mo tiers—including Verified Professionals ($0/mo free for life) and Employer Interactive Practice Mode ($0/mo)—have 24/7 access to our searchable FAQs, security architecture docs, and the 1-way product feedback stream inside Support. Active monthly Employer Base Workspace ($99/mo) subscribers unlock 2-way 1-on-1 U.S. human support tickets directly inside the Support center with live reply notifications.',
   },
   {
     id: 'c16',
@@ -559,7 +559,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Do Verified Hiring Bridge links cost Invitation Credits upfront, and what happens if someone scores below 40% TrueFit™?',
     answer:
-      'Zero upfront cost. External applicants clear Pre-ID logistics and 40%+ TrueFit™ before using any of your 25 included Sponsored ID Checks (or $50/$95/$270 rollover Bridge Packs). Below-40% applicants are blocked at 0 checks used and offered $5 Explorer instead; already-verified Ecosystem Professionals always apply at $0.',
+      'Zero upfront cost. External applicants clear Pre-ID logistics and 40%+ TrueFit™ before using any of your 25 included Sponsored ID Checks (or $50/$95/$270 rollover Bridge Packs). Below-40% applicants are blocked at 0 checks used and can still verify directly for $5 once ($0/mo free for life); already-verified Ecosystem Professionals always apply at $0.',
   },
   {
     id: 'e16',

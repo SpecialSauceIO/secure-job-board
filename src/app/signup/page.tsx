@@ -131,18 +131,18 @@ export default async function SignupSelectionPage({
                     </svg>
                   </div>
                   <span className="px-2.5 py-1 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap">
-                    $5 Verify • $0/Mo Explorer
+                    $5 Once • Free for Life
                   </span>
                 </div>
                 <h2 className="text-xl font-bold text-white mb-2">
                   I&apos;m a Professional
                 </h2>
                 <p className="text-slate-300 leading-relaxed text-sm">
-                  Verify once for $5 (credited toward Month 1) to unlock your $0/mo Explorer Vault, or redeem an SS-PRO partner code.
+                  Verify once for $5 (or $0 via an Employer link) for $0/mo free-for-life 40%+ Protected Applications, or redeem an SS-PRO partner code.
                 </p>
               </div>
               <div className="mt-6 flex items-center text-sky-400 font-bold text-sm group-hover:translate-x-1 transition-transform">
-                Create Professional Vault ($5)
+                Verify &amp; Join Free for Life ($5)
                 <svg className="w-4 h-4 ml-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
                 </svg>

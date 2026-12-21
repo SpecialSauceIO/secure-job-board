@@ -57,6 +57,7 @@ export default function SecureMessageThread({
   initialVaultReleased = false,
   employerName = 'Verified Employer',
   candidateDisplayName = 'Verified Professional',
+  candidatePreferredName: initialCandidatePreferredName,
   candidateFullName: initialCandidateFullName,
   candidateEmail: initialCandidateEmail,
   employerEmail: initialEmployerEmail,
@@ -70,6 +71,7 @@ export default function SecureMessageThread({
   employerName?: string
   employerDomain?: string | null;
   candidateDisplayName?: string
+  candidatePreferredName?: string | null
   candidateFullName?: string | null
   candidateEmail?: string | null
   employerEmail?: string | null
@@ -81,6 +83,9 @@ export default function SecureMessageThread({
   )
   const [vaultReleased, setVaultReleased] = useState<boolean>(
     Boolean(initialVaultReleased)
+  )
+  const [candidatePreferredName, setCandidatePreferredName] = useState<string | null>(
+    initialCandidatePreferredName || null
   )
   const [candidateFullName, setCandidateFullName] = useState<string | null>(
     initialCandidateFullName || null
@@ -178,6 +183,7 @@ export default function SecureMessageThread({
           prev !== res.vaultReleased ? res.vaultReleased : prev
         )
         if (res.candidateFullName) setCandidateFullName(res.candidateFullName)
+        if (res.candidatePreferredName !== undefined) setCandidatePreferredName(res.candidatePreferredName || null)
         if (res.candidateEmail) setCandidateEmail(res.candidateEmail)
         if (res.employerEmail) setEmployerEmail(res.employerEmail)
         if (typeof res.directHirePlaced === 'boolean') setDirectHirePlaced(res.directHirePlaced)
@@ -322,11 +328,13 @@ export default function SecureMessageThread({
     setIsUpdatingPlacement(false)
   }
 
+  const chatDisplayName = candidatePreferredName || candidateDisplayName
+
   return (
     <div
       className={`rounded-2xl border bg-white overflow-hidden transition-all ${
         justReceivedAlert
-          ? 'border-indigo-500 ring-4 ring-indigo-500/15 shadow-md'
+          ? 'border-[#0077D4] ring-4 ring-sky-500/15 shadow-md'
           : 'border-slate-300 shadow-xs'
       }`}
     >
@@ -335,7 +343,7 @@ export default function SecureMessageThread({
         className={`px-4 py-3 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
           vaultReleased
             ? 'bg-emerald-50/80 border-emerald-300'
-            : 'bg-indigo-50/70 border-indigo-300'
+            : 'bg-sky-50/70 border-sky-300'
         }`}
       >
         <div className="flex items-start sm:items-center gap-2.5">
@@ -343,7 +351,7 @@ export default function SecureMessageThread({
             className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${
               vaultReleased
                 ? 'bg-emerald-600 text-white'
-                : 'bg-indigo-600 text-white'
+                : 'bg-[#0077D4] text-white'
             }`}
           >
             {vaultReleased ? '🔓' : '🛡️'}
@@ -376,7 +384,7 @@ export default function SecureMessageThread({
                 }
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold transition-colors cursor-pointer ${
                   soundEnabled
-                    ? 'bg-white border-indigo-300 text-indigo-700 hover:bg-indigo-50'
+                    ? 'bg-white border-sky-300 text-[#0077D4] hover:bg-sky-50'
                     : 'bg-slate-100 border-slate-300 text-slate-500 hover:bg-slate-200'
                 }`}
               >
@@ -432,9 +440,17 @@ export default function SecureMessageThread({
       {vaultReleased && (
         <div className="px-4 py-2.5 bg-emerald-50/40 border-b border-emerald-300 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-4">
+            {candidatePreferredName && (
+              <span>
+                <strong className="text-slate-600">Chat Name (Preferred):</strong>{' '}
+                <span className="font-extrabold text-[#0077D4]">
+                  {candidatePreferredName}
+                </span>
+              </span>
+            )}
             {candidateFullName && (
               <span>
-                <strong className="text-slate-600">Professional:</strong>{' '}
+                <strong className="text-slate-600">Verified Legal Name:</strong>{' '}
                 <span className="font-extrabold text-slate-900">
                   {candidateFullName}
                 </span>
@@ -445,7 +461,7 @@ export default function SecureMessageThread({
                 <strong className="text-slate-600">Professional Email:</strong>{' '}
                 <a
                   href={`mailto:${candidateEmail}`}
-                  className="font-bold text-indigo-600 hover:underline"
+                  className="font-bold text-[#0077D4] hover:underline"
                 >
                   {candidateEmail}
                 </a>
@@ -456,7 +472,7 @@ export default function SecureMessageThread({
                 <strong className="text-slate-600">Hiring Team Email:</strong>{' '}
                 <a
                   href={`mailto:${employerEmail}`}
-                  className="font-bold text-indigo-600 hover:underline"
+                  className="font-bold text-[#0077D4] hover:underline"
                 >
                   {employerEmail}
                 </a>
@@ -527,7 +543,7 @@ export default function SecureMessageThread({
           <div className="text-center py-6 px-4">
             <p className="text-xs font-bold text-slate-600">
               {viewerRole === 'employer'
-                ? `Start the conversation with ${candidateDisplayName} to introduce your role and schedule an interview.`
+                ? `Start the conversation with ${chatDisplayName} to introduce your role and schedule an interview.`
                 : `No messages from ${employerName} yet. You can send the first note below or wait for their outreach before releasing your resume vault.`}
             </p>
           </div>
@@ -602,15 +618,15 @@ export default function SecureMessageThread({
           onChange={(e) => setDraft(e.target.value)}
           placeholder={
             viewerRole === 'employer' && !hasEmployerMessaged
-              ? `Write an introductory message to ${candidateDisplayName} to request interview & resume release...`
+              ? `Write an introductory message to ${chatDisplayName} to request interview & resume release...`
               : 'Write a secure message...'
           }
-          className="flex-1 min-w-0 rounded-xl border-2 border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+          className="flex-1 min-w-0 rounded-xl border-2 border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-900 focus:bg-white focus:border-[#0077D4] focus:outline-none"
         />
         <button
           type="submit"
           disabled={isSending || !draft.trim()}
-          className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-extrabold transition-colors disabled:opacity-40 cursor-pointer shrink-0"
+          className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-[#0077D4] text-white text-xs font-extrabold transition-colors disabled:opacity-40 cursor-pointer shrink-0"
         >
           {isSending ? 'Sending...' : 'Send →'}
         </button>

@@ -119,7 +119,7 @@ export default async function DashboardLayout({
       if (isCandVerified === false && !hasPartnerBlocks) {
         redirect('/onboarding')
       }
-    tierLabel = cInfo.tier === "prestige" || cInfo.tier === "pro" ? "Prestige · Unlimited Protected Applications" : cInfo.tier === "professional" || cInfo.tier === "trial" ? `Professional · ${cInfo.freeAppsRemaining} of 15 Protected Applications` : cInfo.tier === "explorer" ? "Explorer ($0/mo) · 0 Monthly Applications · Verified Vault" : "Inactive · Activate Membership"
+    tierLabel = (isCandVerified || cInfo.canApply) ? "Verified Professional · $0/mo Free for Life" : "Unverified · Complete $5 ID Check"
   }
 
   const initialStatusBanner = await statusBannerPromise

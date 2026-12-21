@@ -85,9 +85,9 @@ export default function InboundShieldGuideView({
         </div>
         <div className="bg-slate-900 text-white rounded-2xl border border-slate-800 p-6 space-y-2">
           <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Always Included</p>
-          <h3 className="text-lg font-extrabold">Active at $0/mo Forever</h3>
+          <h3 className="text-lg font-extrabold">Active at $0/mo Free for Life</h3>
           <p className="text-sm text-slate-300 leading-relaxed">
-            Included on Explorer ($5 one-time ID verification, 100% credited toward Month 1 if you subscribe) and stays active whenever you downgrade back to Explorer.
+            Included automatically once you complete your one-time $5 Stripe ID check (or $0 via an Employer link)—with uncapped 40%+ TrueFit™ Protected Applications and zero monthly fees forever.
           </p>
         </div>
       </section>

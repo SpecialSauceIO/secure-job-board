@@ -4,6 +4,7 @@ import { trackAdConversion } from '@/components/MarketingPixels'
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import VerifyButton from '@/app/dashboard/VerifyButton'
+import LegalNameRecheckModal from '@/components/LegalNameRecheckModal'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 import {
@@ -25,6 +26,9 @@ export default function CandidateBillingPage() {
     verifyCreditEligible?: boolean
   } | null>(null)
   const [isVerified, setIsVerified] = useState(false)
+  const [legalName, setLegalName] = useState<string | null>(null)
+  const [lastRecheckedAt, setLastRecheckedAt] = useState<string | null>(null)
+  const [hasLegacyPortalAccess, setHasLegacyPortalAccess] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isProcessing, setIsProcessing] = useState(false)
   const [showQaControls, setShowQaControls] = useState(
@@ -70,22 +74,39 @@ export default function CandidateBillingPage() {
       return
     }
 
-    const hasActivePaidOrTrialTier =
-      Boolean(info?.tier) && info.tier !== 'free'
-    const verified =
-      hasActivePaidOrTrialTier &&
-      Boolean(
-        profile?.identity_verified === true ||
-          String(profile?.identity_verified) === 'true' ||
-          profile?.is_verified === true ||
-          String(profile?.is_verified) === 'true' ||
-            user.user_metadata?.identity_verified === true ||
-            String(user.user_metadata?.identity_verified) === 'true' ||
-            user.user_metadata?.is_verified === true ||
-            String(user.user_metadata?.is_verified) === 'true'
-      )
+    const rawSkills = Array.isArray(profile?.structured_skills)
+      ? profile.structured_skills
+      : []
+    const metaObj =
+      rawSkills.find((s: any) => s && typeof s === 'object' && s._ss_meta === true) || {}
+
+    const verified = Boolean(
+      profile?.identity_verified === true ||
+        String(profile?.identity_verified) === 'true' ||
+        profile?.is_verified === true ||
+        String(profile?.is_verified) === 'true' ||
+        user.user_metadata?.identity_verified === true ||
+        String(user.user_metadata?.identity_verified) === 'true' ||
+        user.user_metadata?.is_verified === true ||
+        String(user.user_metadata?.is_verified) === 'true'
+    )
 
     setIsVerified(verified)
+    setLegalName(profile?.full_name || profile?.name || null)
+    setLastRecheckedAt(
+      typeof metaObj?.legal_name_recheck_completed_at === 'string'
+        ? metaObj.legal_name_recheck_completed_at
+        : null
+    )
+    setHasLegacyPortalAccess(
+      Boolean(
+        metaObj?.stripeSubscriptionId ||
+          metaObj?.stripeCustomerId ||
+          info?.tier === 'professional' ||
+          info?.tier === 'prestige' ||
+          info?.tier === 'pro'
+      )
+    )
     setTierInfo(info)
     setIsLoading(false)
   }, [router])
@@ -100,34 +121,28 @@ export default function CandidateBillingPage() {
     const billingStatus = params.get('billing')
     const planParam = params.get('plan') as 'explorer' | 'professional' | 'prestige' | null
     const sessionIdParam = params.get('session_id')
-    const selectParam = params.get('select') as 'explorer' | 'professional' | 'prestige' | null
-      const messageParam = params.get('message')
+    const selectParam = params.get('select')
+    const messageParam = params.get('message')
+
     if (
       billingStatus === 'success' &&
       sessionIdParam &&
       (planParam === 'explorer' || planParam === 'professional' || planParam === 'prestige')
     ) {
       window.history.replaceState({}, '', '/dashboard/membership')
-      activateSandboxCandidateTier(planParam, sessionIdParam).then((res: any) => {
+      activateSandboxCandidateTier('explorer', sessionIdParam).then((res: any) => {
         if (!res?.error) {
-          const priceMap = { explorer: 5, professional: 12, prestige: 19 }
           trackAdConversion('Purchase', {
-            value: priceMap[planParam] || 5,
+            value: 5,
             currency: 'USD',
-            plan: `candidate_${planParam}`,
+            plan: 'candidate_explorer',
             role: 'candidate',
           })
         }
         if (res?.tierInfo) setTierInfo(res.tierInfo)
-        const planTitle =
-          planParam === 'prestige'
-            ? 'Prestige ($19/mo)'
-            : planParam === 'explorer'
-            ? 'Explorer ($5 One-Time · $0/mo Forever)'
-            : 'Professional ($12/mo)'
         setFeedback({
           type: 'success',
-          text: `Payment Confirmed: Your ${planTitle} plan is active. Complete your quick Stripe ID check to go live in Employer Search.`,
+          text: 'Payment Confirmed: Your one-time $5 verification pass is active. Complete your quick Stripe ID check to unlock $0/mo free-for-life access.',
         })
         loadCandidateBillingState()
       })
@@ -135,42 +150,31 @@ export default function CandidateBillingPage() {
       window.history.replaceState({}, '', '/dashboard/membership')
       setFeedback({
         type: 'error',
-        text: 'Checkout was cancelled. Your plan was not changed.',
+        text: 'Checkout was cancelled. Your account was not changed.',
       })
     } else if (messageParam) {
-        window.history.replaceState({}, '', '/dashboard/membership')
-        setFeedback({
-          type: 'error',
-          text: messageParam,
-        })
-      } else if (
-        selectParam === 'explorer' ||
-      selectParam === 'professional' ||
-      selectParam === 'prestige'
-    ) {
+      window.history.replaceState({}, '', '/dashboard/membership')
+      setFeedback({
+        type: 'error',
+        text: messageParam,
+      })
+    } else if (selectParam) {
       window.history.replaceState({}, '', '/dashboard/membership')
       setFeedback({
         type: 'success',
-        text:
-          selectParam === 'prestige'
-            ? 'Welcome to Special Sauce: Activate Prestige ($19/mo) below to unlock ID verification, unlimited applications, and priority placement.'
-            : selectParam === 'professional'
-            ? 'Welcome to Special Sauce: Activate Professional ($12/mo) below to unlock ID verification and 15 monthly applications.'
-            : 'Welcome to Special Sauce: Complete your $5 Explorer Pass below to unlock lifetime ID verification and $0/mo employer invitations forever.',
+        text: 'Welcome to Special Sauce: Complete your one-time $5 Stripe ID check below to unlock $0/mo free-for-life Protected Applications and unlimited employer invitations.',
       })
     }
   }, [loadCandidateBillingState])
 
-  const handleStripeCandidateCheckout = async (
-    targetPlan: 'explorer' | 'professional' | 'prestige'
-  ) => {
+  const handleStripeCandidateCheckout = async () => {
     setIsProcessing(true)
     setFeedback(null)
     try {
       const response = await fetch('/api/billing/create-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tierId: targetPlan }),
+        body: JSON.stringify({ tierId: 'explorer' }),
       })
       const data = await response.json()
       if (!response.ok || data.error) {
@@ -193,7 +197,7 @@ export default function CandidateBillingPage() {
         body: JSON.stringify({
           error_type: 'CLIENT_CHECKOUT_LAUNCH_ERROR',
           message: (err as any)?.message || 'Checkout launch failed in browser',
-          url: typeof window !== 'undefined' ? window.location.pathname : '/onboarding',
+          url: typeof window !== 'undefined' ? window.location.pathname : '/dashboard/membership',
         }),
       }).catch(() => {})
       setFeedback({
@@ -235,16 +239,10 @@ export default function CandidateBillingPage() {
     setIsProcessing(false)
   }
 
-  const handlePlanSwitch = async (
-    targetMode: 'explorer' | 'professional' | 'prestige' | 'free',
-    resetCredit?: boolean
-  ) => {
+  const handlePlanSwitch = async (targetMode: 'explorer' | 'free') => {
     setIsProcessing(true)
     setFeedback(null)
 
-    if (resetCredit && targetMode === 'explorer') {
-      await activateSandboxCandidateTier('free')
-    }
     const res = await activateSandboxCandidateTier(targetMode)
     if (res?.error) {
       setFeedback({ type: 'error', text: res.error })
@@ -253,7 +251,7 @@ export default function CandidateBillingPage() {
       setIsVerified(res.tierInfo.tier !== 'free')
       setFeedback({
         type: 'success',
-        text: res.message || 'Membership plan updated.',
+        text: res.message || 'Account verification state updated.',
       })
       await loadCandidateBillingState()
       router.refresh()
@@ -262,35 +260,31 @@ export default function CandidateBillingPage() {
     setIsProcessing(false)
   }
 
-  const normalizedTier =
-    tierInfo?.tier === 'pro'
-      ? 'prestige'
-      : tierInfo?.tier === 'trial'
-      ? 'professional'
-      : tierInfo?.tier || 'free'
+  const isPassPaidOrVerified =
+    isVerified || Boolean(tierInfo?.tier && tierInfo.tier !== 'free')
 
   return (
-    <div className="max-w-6xl mx-auto py-3 space-y-8">
+    <div className="max-w-5xl mx-auto py-3 space-y-8">
       {/* Page Header */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-            Membership &amp; Plan Settings
+            Membership &amp; Verification Status
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Start with Explorer ($5 once, $0/mo forever) for employer invitations, or upgrade anytime to apply to roles directly.
+            Verify once ($5 direct or $0 via an Employer link) and enjoy $0/mo free-for-life access with equal merit-based visibility.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          {normalizedTier !== 'free' && (
+          {hasLegacyPortalAccess && (
             <button
               type="button"
               onClick={handleOpenCustomerPortal}
               disabled={isProcessing}
               className="px-4 py-2.5 rounded-xl border border-sky-200 dark:border-sky-500/30 bg-sky-50/80 dark:bg-sky-950/40 text-sky-950 dark:text-sky-200 text-xs font-extrabold hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors cursor-pointer disabled:opacity-50"
             >
-              Manage Subscription &amp; Invoices ↗
+              Billing Receipts &amp; Portal ↗
             </button>
           )}
           <Link
@@ -308,8 +302,8 @@ export default function CandidateBillingPage() {
         </div>
       </header>
 
-      {/* Step 2 Verification Callout for Subscribed Professionals */}
-      {!isLoading && normalizedTier !== 'free' && !isVerified && (
+      {/* Step 2 Verification Callout for Paid-Not-Yet-ID-Checked Professionals */}
+      {!isLoading && isPassPaidOrVerified && !isVerified && (
         <div className="p-6 rounded-2xl border border-amber-400/70 bg-amber-50 dark:bg-amber-950/35 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-200/80 dark:bg-amber-900/60 text-amber-950 dark:text-amber-200 text-[11px] font-black uppercase tracking-wider">
@@ -319,7 +313,7 @@ export default function CandidateBillingPage() {
               Complete Your 1-Time Stripe ID Check to Go Live
             </h2>
             <p className="text-xs sm:text-sm text-slate-700 dark:text-amber-200/90 max-w-2xl leading-relaxed">
-              Your <strong>{tierInfo?.label}</strong> plan is active! Complete your 60-second photo ID check to earn your Verified Shield, appear in Employer Search, and connect with hiring teams.
+              Your one-time verification pass is active! Complete your 60-second photo ID check to earn your Verified Shield, appear in Employer Search, and submit uncapped 40%+ TrueFit™ Protected Applications at $0/mo for life.
             </p>
           </div>
           <div className="shrink-0">
@@ -341,34 +335,31 @@ export default function CandidateBillingPage() {
         </div>
       )}
 
-      {/* Plan Cards Container */}
-      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-4 sm:p-8 shadow-sm space-y-8">
+      {/* Unified Free-for-Life Verified Professional Card */}
+      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-4 sm:p-8 shadow-sm space-y-6">
         {/* Top Status Banner */}
-        <div className="rounded-2xl bg-slate-900 dark:bg-[#0b1220] text-white p-4 sm:p-7 border border-slate-800 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="rounded-2xl bg-slate-900 dark:bg-[#0b1220] text-white p-5 sm:p-7 border border-slate-800 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wider">
               <span className="text-sky-300">
-                🛡️ Verified Professionals • $0/Mo Forever Explorer Vault
+                🛡️ Verified Professional • $5 Once, Free for Life
               </span>
               <span className="text-slate-600">•</span>
-              {(isVerified || normalizedTier === 'explorer' || normalizedTier === 'professional' || normalizedTier === 'prestige') ? (
+              {isVerified ? (
                 <span className="text-emerald-400">✓ ID Verified</span>
               ) : (
-                <Link
-                  href="/dashboard"
-                  className="text-amber-400 hover:underline"
-                >
+                <Link href="/dashboard" className="text-amber-400 hover:underline">
                   ID Check Pending →
                 </Link>
               )}
             </div>
 
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-              Match Free at $0/mo in Explorer or Upgrade to Apply
+              Equal Merit-Based Access — $0/mo Forever
             </h2>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Stay in Explorer at $0/mo forever with your Verified Shield, anonymous Employer Search visibility, free TrueFit Score™ match previews, and unlimited inbound employer invitations—and subscribe only when you&apos;re ready to submit Protected Applications.
+              Every verified Professional gets uncapped 40%+ TrueFit™ Protected Applications, equal merit-based Talent Directory visibility with zero paid spotlight boosting, and unlimited inbound Employer invitations—with zero monthly subscription fees.
             </p>
             {(tierInfo as any)?.isInstitutionalSponsored && (
               <div className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs text-sky-200">
@@ -376,9 +367,7 @@ export default function CandidateBillingPage() {
                   Sponsored by {(tierInfo as any)?.sponsoredOrgName}
                 </span>
                 <span>•</span>
-                <span>
-                  {(tierInfo as any)?.sponsoredDaysRemaining ?? 0} days remaining before automatic transition to $0/mo Explorer (Verified Shield stays active)
-                </span>
+                <span>Verified Shield active at $0/mo forever</span>
               </div>
             )}
           </div>
@@ -386,49 +375,46 @@ export default function CandidateBillingPage() {
           {/* Live Status Box */}
           <div className="bg-slate-800/80 dark:bg-slate-900/90 border border-slate-700/80 rounded-2xl p-4 sm:p-5 shrink-0 w-full lg:w-auto lg:min-w-[260px] space-y-1.5">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
-              Current Plan
+              Current Status
             </span>
             {isLoading ? (
               <div className="h-6 w-40 bg-slate-700 rounded animate-pulse" />
+            ) : isVerified ? (
+              <>
+                <div className="text-base font-black text-emerald-300">
+                  Verified Professional ($0/mo)
+                </div>
+                <p className="text-xs text-slate-200 font-semibold">
+                  ✓ Uncapped 40%+ Protected Applications
+                </p>
+                <p className="text-xs text-slate-300">
+                  ✓ Unlimited Employer Invitations
+                </p>
+              </>
+            ) : isPassPaidOrVerified ? (
+              <>
+                <div className="text-base font-black text-amber-300">
+                  $5 Pass Paid · ID Check Pending
+                </div>
+                <p className="text-xs text-slate-300">
+                  Complete your Stripe ID check above to go live
+                </p>
+              </>
             ) : (
               <>
                 <div className="text-base font-black text-amber-300">
-                      {tierInfo?.label && tierInfo.label !== '—'
-                        ? tierInfo.label
-                        : normalizedTier === 'explorer' || isVerified
-                        ? 'Explorer ($0/mo)'
-                        : '—'}
-                    </div>
-                {normalizedTier === 'professional' && (
-                  <p className="text-xs text-slate-300">
-                    <strong className="text-white">
-                      {tierInfo?.freeAppsRemaining} of 15
-                    </strong>{' '}
-                    monthly applications remaining
-                  </p>
-                )}
-                {normalizedTier === 'prestige' && (
-                  <p className="text-xs text-emerald-400 font-bold">
-                    ✓ Unlimited Applications &amp; Priority Placement
-                  </p>
-                )}
-                {normalizedTier === 'explorer' && (
-                  <p className="text-xs text-emerald-300 font-bold">
-                    ✓ Explorer ($0/mo Forever) • Unlimited Invitations
-                  </p>
-                )}
-                {normalizedTier === 'free' && (
-                  <p className="text-xs text-slate-300">
-                    Select a plan below to unlock ID verification
-                  </p>
-                )}
+                  Unverified Account
+                </div>
+                <p className="text-xs text-slate-300">
+                  Verify once ($5 direct or $0 via Employer link)
+                </p>
               </>
             )}
           </div>
         </div>
 
-        {/* Collapsed Campus / Workforce Partner Code Disclosure */}
-        {!(tierInfo as any)?.isInstitutionalSponsored && normalizedTier !== 'prestige' && (
+        {/* Institutional Partner Code Disclosure (Untouched Partner Flow) */}
+        {!isVerified && !(tierInfo as any)?.isInstitutionalSponsored && (
           <InstitutionalCodeRedeemCard
             mode="pro"
             onRedeemed={() => {
@@ -437,221 +423,76 @@ export default function CandidateBillingPage() {
           />
         )}
 
-        {/* 3 Professional Tier Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Card 1: Explorer ($5 One-Time · $0/mo Forever) */}
-          <div
-            className={`bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
-              normalizedTier === 'explorer'
-                ? 'border-2 border-[#0077D4] dark:border-sky-400 shadow-md'
-                : 'border border-slate-200 dark:border-slate-800 shadow-xs'
-            }`}
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between text-xs font-extrabold">
-                <span className="text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">
-                  🛡️ $0/Mo Forever After ID Check
-                </span>
-                {normalizedTier === 'explorer' && (
-                  <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
-                    Current Plan
-                  </span>
-                )}
-              </div>
-
-              <div>
-                <h3 className="text-xl font-black text-slate-900 dark:text-white">Explorer</h3>
-                <div className="mt-2 flex items-baseline gap-1.5">
-                  <span className="text-3xl font-black text-slate-900 dark:text-white">$0</span>
-                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">/ month forever</span>
-                </div>
-                <div className="mt-1.5 inline-flex items-center px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-500/30 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300">
-                  ✓ $5 One-Time ID Verification
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-                  Get discovered by verified employers and accept unlimited invitations at $0/mo.
-                </p>
-              </div>
-
-              <ul className="space-y-2.5 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 font-medium">
-                <li className="text-emerald-700 dark:text-emerald-400 font-bold">
-                  🛡️ <strong>Includes Real-Person ID Verification</strong> ($5 once)
-                </li>
-                <li>
-                  ✓ <strong>Live Anonymous Profile</strong> in Employer Search
-                </li>
-                <li>
-                  ✓ <strong>Unlimited Employer Invitations</strong> &amp; Private Chat
-                </li>
-                <li>✓ Free TrueFit Score™ match previews &amp; Verified Shield</li>
-                <li className="text-emerald-700 dark:text-emerald-400 font-bold">
-                  ✓ <strong>$5 credited toward Month 1</strong> if you ever subscribe
-                </li>
-                <li className="text-slate-400 dark:text-slate-500">
-                  ✕ Protected Applications (Upgrade anytime)
-                </li>
-              </ul>
+        {/* Single Unified Free-for-Life Card */}
+        <div className="rounded-2xl border-2 border-[#0077D4] bg-[#0f172a] text-white p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-4 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
+                $0 Employer-Sponsored via Hiring Bridge
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/35 text-sky-300 text-[11px] font-extrabold uppercase tracking-wider">
+                $5 One-Time Direct Entry
+              </span>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
-              <button
-                  type="button"
-                  disabled={isProcessing || normalizedTier === 'explorer'}
-                  onClick={() =>
-                    normalizedTier === 'professional' || normalizedTier === 'prestige' || isVerified
-                      ? handlePlanSwitch('explorer')
-                      : handleStripeCandidateCheckout('explorer')
-                  }
-                  className="w-full py-2.5 px-4 rounded-xl bg-slate-900 dark:bg-slate-800 dark:border dark:border-slate-700 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-extrabold transition-colors disabled:opacity-60 cursor-pointer"
-                >
-                  {normalizedTier === 'explorer'
-                    ? '✓ Explorer Plan Active ($0/mo Forever)'
-                    : normalizedTier === 'professional' || normalizedTier === 'prestige' || isVerified
-                    ? 'Downgrade to Explorer ($0/mo Forever) →'
-                    : 'Verify & Start Explorer ($5 One-Time) →'}
-                </button>
+            <div>
+              <h3 className="text-xl sm:text-2xl font-black text-white">
+                Verified Professional — $0/mo Free for Life
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
+                No monthly subscriptions, no application caps, and no pay-to-rank spotlight tiers.
+              </p>
             </div>
+
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm text-slate-200 pt-2 border-t border-slate-800">
+              <li className="text-emerald-300 font-semibold">✓ Real-Person Stripe ID Shield</li>
+              <li>✓ Uncapped 40%+ TrueFit™ Applications</li>
+              <li>✓ Equal Merit-Based Search Placement</li>
+              <li>✓ Unlimited Inbound Invitations &amp; Chat</li>
+            </ul>
           </div>
 
-          {/* Card 2: Professional ($12/mo) */}
-          <div
-            className={`bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
-              normalizedTier === 'professional'
-                ? 'border-2 border-amber-500 shadow-md'
-                : 'border border-slate-200 dark:border-slate-800 shadow-xs'
-            }`}
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between text-xs font-extrabold">
-                <span className="text-amber-700 dark:text-amber-400">🛡️ Active Professional</span>
-                {normalizedTier === 'professional' && (
-                  <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
-                    Current Plan
-                  </span>
-                )}
+          <div className="shrink-0 w-full lg:w-64">
+            {isVerified ? (
+              <div className="w-full py-3 px-4 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold text-center">
+                ✓ Verified Professional Active ($0/mo Forever)
               </div>
-
-              <div>
-                <h3 className="text-xl font-black text-slate-900 dark:text-white">
-                  Professional
-                </h3>
-                <div className="mt-2 flex items-baseline gap-2">
-                  <span className="text-3xl font-black text-slate-900 dark:text-white">$12</span>
-                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                    / month
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
-                  {tierInfo?.verifyCreditEligible
-                    ? '$7 due today (your $5 Explorer ID credit applied to Month 1), then $12/mo. Downgrade to Explorer ($0/mo) anytime.'
-                    : 'Includes Real-Person ID Verification at no extra fee. Downgrade to Explorer ($0/mo) anytime.'}
-                </p>
+            ) : isPassPaidOrVerified ? (
+              <div className="flex justify-center">
+                <VerifyButton />
               </div>
-
-              <ul className="space-y-2.5 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 font-medium">
-                <li className="text-emerald-700 dark:text-emerald-400 font-bold">
-                  🛡️ <strong>Includes Real-Person ID Verification</strong> &amp; Shield
-                </li>
-                <li>
-                  ✓ <strong>15 Protected Applications / mo</strong>
-                </li>
-                <li>
-                  ✓ <strong>Unlimited Employer Invitations</strong> &amp; Private Chat
-                </li>
-                <li className="text-amber-800 dark:text-amber-300 font-bold">
-                  ★ <strong>Permanent Founding Member Badge</strong>
-                </li>
-                <li>✓ Elevated placement in Employer Talent Search</li>
-              </ul>
-            </div>
-
-            <div className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800">
+            ) : (
               <button
                 type="button"
-                disabled={isProcessing || normalizedTier === 'professional'}
-                onClick={() => handleStripeCandidateCheckout('professional')}
-                className="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                disabled={isProcessing}
+                onClick={handleStripeCandidateCheckout}
+                className="w-full py-3.5 px-5 rounded-xl bg-[#0077D4] hover:bg-sky-500 text-white text-xs sm:text-sm font-black transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
               >
-                {normalizedTier === 'professional'
-                  ? `✓ Professional Plan Active (${tierInfo?.freeAppsRemaining ?? 15}/15 Apps Left)`
-                  : normalizedTier === 'prestige'
-                  ? 'Downgrade to Professional ($12/mo) →'
-                  : tierInfo?.verifyCreditEligible
-                  ? 'Upgrade for $7 Month 1 (Then $12/mo) →'
-                  : 'Activate Professional ($12/mo) →'}
+                {isProcessing
+                  ? 'Opening Stripe...'
+                  : 'Verify Once ($5) · Free for Life →'}
               </button>
-            </div>
-          </div>
-
-          {/* Card 3: Prestige ($19/mo) */}
-          <div
-            className={`bg-slate-900 dark:bg-[#0b1220] text-white rounded-2xl p-4 sm:p-6 flex flex-col justify-between transition-all ${
-              normalizedTier === 'prestige'
-                ? 'border-2 border-amber-400 shadow-lg'
-                : 'border-2 border-sky-500/70 shadow-md'
-            }`}
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between text-xs font-extrabold">
-                <span className="text-sky-300">★ Priority &amp; Unlimited</span>
-                {normalizedTier === 'prestige' && (
-                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
-                    Current Plan
-                  </span>
-                )}
-              </div>
-
-              <div>
-                <h3 className="text-xl font-black text-white">Prestige</h3>
-                <div className="mt-2 flex items-baseline gap-2">
-                  <span className="text-3xl font-black text-white">$19</span>
-                  <span className="text-xs font-bold text-slate-300">
-                    / month
-                  </span>
-                </div>
-                <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  {tierInfo?.verifyCreditEligible
-                    ? '$14 due today (your $5 Explorer ID credit applied to Month 1), then $19/mo. Downgrade to Explorer ($0/mo) anytime.'
-                    : 'Includes Real-Person ID Verification at no extra fee. Downgrade to Explorer ($0/mo) anytime.'}
-                </p>
-              </div>
-
-              <ul className="space-y-2.5 pt-4 border-t border-slate-800 text-xs text-slate-200 font-medium">
-                <li className="text-emerald-300 font-bold">
-                  🛡️ <strong>Includes Real-Person ID Verification</strong> &amp; Shield
-                </li>
-                <li>
-                  ✓ <strong>Unlimited Protected Applications</strong>
-                </li>
-                <li>
-                  ✓ <strong>Unlimited Employer Invitations</strong> &amp; Private Chat
-                </li>
-                <li className="text-amber-300 font-bold">
-                  ★ <strong>Top-Priority Placement in Employer Search</strong>
-                </li>
-                <li>✓ Priority 1-on-1 US Human Support</li>
-              </ul>
-            </div>
-
-            <div className="mt-6 pt-4 border-t border-slate-800">
-              <button
-                type="button"
-                disabled={isProcessing || normalizedTier === 'prestige'}
-                onClick={() => handleStripeCandidateCheckout('prestige')}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-xs font-black transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
-              >
-                {normalizedTier === 'prestige'
-                  ? '✓ Prestige Plan Active (Unlimited Apps)'
-                  : tierInfo?.verifyCreditEligible
-                  ? 'Upgrade for $14 Month 1 (Then $19/mo) →'
-                  : 'Activate Prestige ($19/mo) →'}
-              </button>
-            </div>
+            )}
           </div>
         </div>
+
+        {/* Dedicated Legal Name Change ID Recheck Card (Visible for Verified Professionals) */}
+        {isVerified && (
+          <LegalNameRecheckModal
+            currentLegalName={legalName}
+            returnPath="/dashboard/membership"
+            variant="card"
+            lastRecheckedAt={lastRecheckedAt}
+          />
+        )}
+
+        {/* Fine Print */}
+        <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed pt-2 border-t border-slate-200 dark:border-slate-800">
+          One-time $5 identity verification unlocks free-for-life application access under your verified legal name. Updating your legal name later (such as after marriage or a legal name change) requires a new $5 government ID check with your updated ID.
+        </p>
       </div>
 
-      {/* QA Stress-Testing Bar */}
+      {/* QA Stress-Testing Bar (Local Only) */}
       {showQaControls && (
         <div className="bg-slate-100 dark:bg-[#0b1220] rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -660,7 +501,7 @@ export default function CandidateBillingPage() {
                 🧪 QA Controls (Local Only)
               </span>
               <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                Switch between Unsubscribed, Explorer ($0/mo), Professional ($12/mo), and Prestige ($19/mo).
+                Toggle between Unverified Account and Verified Professional ($0/mo Free for Life).
               </p>
             </div>
 
@@ -670,62 +511,27 @@ export default function CandidateBillingPage() {
                 disabled={isProcessing}
                 onClick={() => handlePlanSwitch('free')}
                 className={`px-3 py-2 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
-                  normalizedTier === 'free'
+                  !isPassPaidOrVerified
                     ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
                     : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-700 dark:hover:text-rose-300'
                 }`}
               >
-                0. Reset (Unsubscribed)
+                0. Reset (Unverified)
               </button>
               <button
                 type="button"
                 disabled={isProcessing}
-                onClick={() => handlePlanSwitch('explorer', true)}
+                onClick={() => handlePlanSwitch('explorer')}
                 className={`px-3 py-2 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
-                  normalizedTier === 'explorer'
+                  isPassPaidOrVerified
                     ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                     : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
                 }`}
               >
-                1. Explorer ($0/mo)
-              </button>
-              <button
-                type="button"
-                disabled={isProcessing}
-                onClick={() => handlePlanSwitch('professional')}
-                className={`px-3 py-2 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
-                  normalizedTier === 'professional'
-                    ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs'
-                    : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-amber-950/40'
-                }`}
-              >
-                2. Professional ($12/mo)
-              </button>
-              <button
-                type="button"
-                disabled={isProcessing}
-                onClick={() => handlePlanSwitch('prestige')}
-                className={`px-3 py-2 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50 ${
-                  normalizedTier === 'prestige'
-                    ? 'bg-[#0077D4] text-white border-sky-500 shadow-xs'
-                    : 'bg-slate-900 dark:bg-slate-800 border-slate-800 dark:border-slate-700 text-white hover:bg-[#0077D4]'
-                }`}
-              >
-                3. Prestige ($19/mo)
+                1. Verified Professional ($0/mo Free for Life)
               </button>
             </div>
           </div>
-          {feedback && (
-            <div
-              className={`px-3.5 py-2.5 rounded-xl text-xs font-extrabold border ${
-                feedback.type === 'error'
-                  ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-500/40'
-                  : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-500/40'
-              }`}
-            >
-              {feedback.text}
-            </div>
-          )}
         </div>
       )}
     </div>

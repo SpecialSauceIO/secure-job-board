@@ -14,7 +14,7 @@ import { PublicHeader } from '@/components/PublicHeader'
 import { PublicFooter } from '@/components/PublicFooter'
 export default function ProfessionalSignupPage({ searchParams }: { searchParams: Promise<{ message?: string; plan?: string; step?: string; next?: string; code?: string }> }) {
   const resolvedParams = use(searchParams)
-  const selectedPlan = resolvedParams.plan === 'professional' || resolvedParams.plan === 'prestige' ? resolvedParams.plan : 'explorer'
+  const selectedPlan = 'explorer'
   const rawCode = (resolvedParams.code || '').trim().toUpperCase()
   const partnerCode = rawCode.startsWith('SS-PRO-') || rawCode.startsWith('SS-EMP-') ? rawCode : ''
   const rawNextStr = typeof resolvedParams.next === 'string' ? resolvedParams.next.trim() : ''
@@ -122,11 +122,7 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
                 ? `Enter the 6-digit code sent to ${maskedEmail || email || 'your email'}.`
                 : isBridgeMode
                   ? 'Check your 40%+ TrueFit™ match—if you qualify, the employer covers your ID check at $0.'
-                  : selectedPlan === 'prestige'
-                    ? 'Verify your ID and start Prestige ($19/mo, unlimited Protected Applications).'
-                    : selectedPlan === 'professional'
-                      ? 'Verify your ID and start Professional ($12/mo, 15 Protected Applications/mo).'
-                      : 'Verify once for $5 ($0/mo Explorer forever—100% credited toward Month 1).'}
+                  : 'Verify once for $5 ($0/mo free for life) to unlock uncapped 40%+ TrueFit™ Protected Applications and unlimited employer invitations.'}
             </p>
           </div>
           {errorMsg && <div className="mb-6 p-4 bg-rose-950/50 border border-rose-500/40 text-rose-200 text-sm font-bold rounded-xl text-center">{errorMsg}</div>}
@@ -154,13 +150,12 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
                     ? 'Sending 6-Digit Verification Code...'
                     : isBridgeMode
                       ? 'Create Free Account & Continue to Role →'
-                      : selectedPlan === 'prestige'
-                        ? 'Create Account & Select Prestige ($19/mo) →'
-                        : selectedPlan === 'professional'
-                          ? 'Create Account & Select Professional ($12/mo) →'
-                          : 'Create Account & Start Explorer ($5 Once) →'}
+                      : 'Create Account & Verify Once ($5) →'}
                 </button>
               </div>
+              <p className="text-[11px] text-center text-slate-400 leading-relaxed">
+                One-time $5 identity verification unlocks free-for-life application access under your verified legal name. Updating your legal name later (such as after marriage or a legal name change) requires a new $5 government ID check with your updated ID.
+              </p>
               <p className="text-[11px] text-center text-slate-400 leading-relaxed">By signing up, you agree to our <Link href="/terms" className="underline hover:text-slate-200">Terms of Service</Link> and <Link href="/privacy" className="underline hover:text-slate-200">Privacy Policy</Link>.</p>
             </form>
           ) : (

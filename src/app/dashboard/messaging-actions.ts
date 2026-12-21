@@ -12,6 +12,10 @@ import {
   type RoleSeatSummary,
 } from '@/constants/availability'
 import { inspectStage1TextForContactLeakOrInjection, raiseSecurityAlertAndFlag, recordHandshakeTelemetry } from '@/lib/security-telemetry'
+import {
+  extractPreferredNameFromStructuredSkills,
+  formatChatCandidateDisplayName,
+} from '@/lib/preferred-name'
 
 const MAX_SILENT_UNLOCKS = 5
 
@@ -88,7 +92,7 @@ function checkCandidateActivePlanAndVerification(profileObj: any): {
     return {
       allowed: false,
       error:
-        'Verification Pass Required: Please activate Explorer ($5 One-Time Verification · $0/mo Forever), Professional ($12/mo), or Prestige ($19/mo) on Plans & Billing to message employers or unlock invitations.',
+        'Verification Pass Required: Please complete your one-time $5 Stripe ID check ($0/mo free for life) on Membership & Plan Settings to message employers or unlock invitations.',
     }
   }
 
@@ -533,13 +537,18 @@ export async function sendApplicationMessage(
     profileObj?.name ||
     existingMatchData.candidate_full_name ||
     'Verified Professional'
+  const candidatePreferredName = extractPreferredNameFromStructuredSkills(
+    profileObj?.structured_skills
+  )
 
   const senderDisplayName =
     senderRole === 'employer'
       ? orgObj?.name || existingMatchData.employer_org_name || 'Hiring Team'
-      : isVaultReleased
-      ? rawCandidateName
-      : maskCandidateNameForStage1(rawCandidateName)
+      : formatChatCandidateDisplayName({
+          legalName: rawCandidateName,
+          preferredName: candidatePreferredName,
+          vaultReleased: isVaultReleased,
+        })
 
   const existingMessages: ThreadMessage[] = Array.isArray(existingMatchData.messages)
     ? existingMatchData.messages
@@ -968,6 +977,7 @@ export async function getApplicationThreadState(
   isRevealed: boolean
   status?: string
   candidateFullName?: string | null
+  candidatePreferredName?: string | null
   candidateEmail?: string | null
   employerEmail?: string | null
   jobEmploymentType?: string | null
@@ -994,7 +1004,7 @@ export async function getApplicationThreadState(
   const adminDb = getAdminSupabaseClient() || supabase
   const { data: appRow, error } = await adminDb
     .from('applications')
-    .select('id, candidate_id, is_revealed, status, match_data, jobs (id, is_active, title, employer_id, organization_id, salary_min, salary_max, location, structured_requirements, organizations:organization_id (name, subscription_tier, description))')
+    .select('id, candidate_id, is_revealed, status, match_data, profiles (structured_skills), jobs (id, is_active, title, employer_id, organization_id, salary_min, salary_max, location, structured_requirements, organizations:organization_id (name, subscription_tier, description))')
     .eq('id', applicationId)
     .single()
 
@@ -1084,12 +1094,19 @@ export async function getApplicationThreadState(
     roleSeatSummary = resolveRoleSeatSummary(threadJobObj, roleApps || [])
   }
 
+  const threadProfileObj: any = Array.isArray((appRow as any).profiles)
+    ? (appRow as any).profiles[0]
+    : (appRow as any).profiles
+  const candidatePreferredName =
+    extractPreferredNameFromStructuredSkills(threadProfileObj?.structured_skills) || null
+
   return {
     messages,
     vaultReleased,
     isRevealed: Boolean(appRow.is_revealed),
     status: appRow.status,
     candidateFullName: vaultReleased ? matchData.candidate_full_name || null : null,
+    candidatePreferredName,
     candidateEmail: vaultReleased ? matchData.candidate_contact_email || null : null,
     employerEmail: vaultReleased ? resolvedEmployerEmail : null,
     jobEmploymentType: empTypeStr || null,

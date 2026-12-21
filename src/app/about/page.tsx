@@ -105,17 +105,17 @@ export default function AboutPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/80">
                       <h3 className="text-lg font-extrabold text-white">For Professionals</h3>
                       <span className="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/35 text-xs font-extrabold text-sky-300">
-                        $5 Once • $0/mo Explorer
+                        $5 Once • $0/mo Free for Life
                       </span>
                     </div>
                     <ul className="space-y-2 text-sm text-slate-200">
-                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>One-time Stripe ID check keeps bots out</span></li>
-                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>$0/mo Explorer forever with unlimited inbound invitations</span></li>
+                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>One-time Stripe ID check keeps bots out ($0 via an Employer link)</span></li>
+                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>$0/mo free for life with uncapped 40%+ Protected Applications</span></li>
                       <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Private vault locks your resume until you release it</span></li>
                     </ul>
                   </div>
                   <div className="rounded-lg bg-emerald-500/15 border border-emerald-400/30 px-3.5 py-2 text-xs font-extrabold text-emerald-300">
-                    $5 credited 100% toward Month 1 on Professional ($12/mo) or Prestige ($19/mo).
+                    Equal merit-based visibility—zero monthly fees and zero paid spotlight tiers.
                   </div>
                 </div>
                 <div className="rounded-xl bg-slate-800/80 border border-slate-700 p-5 flex flex-col justify-between space-y-4">

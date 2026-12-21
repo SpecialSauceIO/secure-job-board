@@ -425,7 +425,7 @@ export function SecurityTrustClient() {
               Join the World&apos;s First Secured Workforce Ecosystem™
             </h3>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Employers start in $0 Interactive Practice Mode (no card). Professionals verify once for $5 ($0/mo Explorer forever—100% credited toward Month 1).
+              Employers start in $0 Interactive Practice Mode (no card). Professionals verify once for $5 (or $0 via an Employer link) and stay $0/mo free for life.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">

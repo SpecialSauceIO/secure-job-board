@@ -8,6 +8,7 @@ import {
 } from '@/lib/ats-channel-attribution'
 import { appendJobChannelAttributionEvent } from '@/app/dashboard/employer-ats-wave3-actions'
 import { isServerBlockedEmployerDomain } from '@/lib/server/employer-domain-gate'
+import { sanitizePreferredName } from '@/lib/preferred-name'
 import { createClient } from '@/utils/supabase/server'
 import { createClient as createSupabaseAdminClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
@@ -640,7 +641,7 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
   if (!targetUserId) {
     return {
       tier: 'free',
-      label: 'Unverified Vault (Activate Explorer $5 One-Time, Professional $12/mo, or Prestige $19/mo)',
+      label: 'Unverified Account ($5 One-Time Direct ID Check or $0 via Employer Link)',
       canApply: false,
       appsUsed: 0,
       freeAppsRemaining: 0,
@@ -652,7 +653,7 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
   const db = getAdminSupabaseClient() || supabase
   const { data: profile } = await db
     .from('profiles')
-    .select('structured_skills, created_at')
+    .select('structured_skills, created_at, identity_verified, is_verified')
     .eq('id', targetUserId)
     .single()
 
@@ -664,21 +665,28 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
 
   const meta = extractCandidateMeta(profile?.structured_skills)
   const rawPlan = String(meta.plan || '').toLowerCase()
+  const isProfileIdVerified = Boolean(
+    profile?.identity_verified === true ||
+      String(profile?.identity_verified) === 'true' ||
+      profile?.is_verified === true ||
+      String(profile?.is_verified) === 'true'
+  )
 
-  // Prestige ($19/mo - Unlimited Protected Applications)
+  // Legacy Prestige DB row (read-compatible; unified under Free-for-Life Verified Professional)
   if (rawPlan === 'prestige' || rawPlan === 'pro') {
     return {
       tier: 'prestige',
-      label: '★ Prestige Plan ($19/mo · Unlimited Protected Applications)',
+      label: 'Verified Professional ($0/mo Free for Life · Uncapped 40%+ Protected Applications)',
       canApply: true,
       appsUsed: totalOutboundApps || 0,
       freeAppsRemaining: 999,
       daysRemaining: 30,
       trialExpired: false,
+      verifyCreditEligible: false,
     }
   }
 
-  // Professional ($12/mo - 15 Protected Applications/mo) or 90-Day Sponsored Professional
+  // Legacy Professional DB row or Institutional Sponsored Seat (read-compatible; uncapped 40%+ apps)
   if (rawPlan === 'professional' || rawPlan === 'trial') {
     // Deterministic Cron-Free Day-91 Step-Down to Explorer ($0/mo) for Institutional Sponsored Seats
     const hasPaidStripeSub = Boolean(meta.stripeSubscriptionId)
@@ -704,13 +712,13 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
 
       return {
         tier: 'explorer',
-        label: '★ Explorer Plan ($0/mo Forever · ID Verified Inbound Vault)',
-        canApply: false,
+        label: 'Verified Professional ($0/mo Free for Life · Uncapped 40%+ Protected Applications)',
+        canApply: true,
         appsUsed: totalOutboundApps || 0,
-        freeAppsRemaining: 0,
+        freeAppsRemaining: 999,
         daysRemaining: 30,
         trialExpired: false,
-        verifyCreditEligible: !Boolean(meta.firstMonthCreditUsed),
+        verifyCreditEligible: false,
       }
     }
 
@@ -721,51 +729,17 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
       ? String(meta.sponsored_org_name || 'Institutional Partner')
       : undefined
 
-    const baseline = meta.trialBaselineApps || 0
-    const appsUsedInCycle = Math.max(0, (totalOutboundApps || 0) - baseline)
-    const freeAppsRemaining = Math.max(
-      0,
-      CANDIDATE_TRIAL_MAX_APPS - appsUsedInCycle
-    )
-
-    const startIso =
-      meta.trialStart || profile?.created_at || new Date().toISOString()
-    const elapsedMs = Date.now() - new Date(startIso).getTime()
-    const elapsedDays = Math.floor(elapsedMs / (1000 * 60 * 60 * 24))
-    const daysRemaining = isInstitutionalSeat
-      ? sponsoredDaysRemaining || 0
-      : Math.max(0, CANDIDATE_TRIAL_DAYS - elapsedDays)
-
-    const quotaExhausted = freeAppsRemaining <= 0
-
-    if (quotaExhausted) {
-      return {
-        tier: 'professional',
-        label: isInstitutionalSeat
-          ? `Sponsored Professional (${sponsoredOrgName} · 0/15 Monthly Apps Left)`
-          : 'Professional Plan ($12/mo · 0/15 Monthly Applications Left — Upgrade to Prestige for Unlimited)',
-        canApply: false,
-        appsUsed: appsUsedInCycle,
-        freeAppsRemaining: 0,
-        daysRemaining,
-        trialExpired: true,
-        isInstitutionalSponsored: isInstitutionalSeat,
-        sponsoredOrgName,
-        sponsoredUntil: isInstitutionalSeat ? sponsoredUntilIso : undefined,
-        sponsoredDaysRemaining,
-      }
-    }
-
     return {
       tier: 'professional',
       label: isInstitutionalSeat
-        ? `★ Sponsored Professional (${sponsoredOrgName} · ${sponsoredDaysRemaining}d left · ${freeAppsRemaining}/${CANDIDATE_TRIAL_MAX_APPS} Apps)`
-        : `★ Professional Plan ($12/mo · ${freeAppsRemaining}/${CANDIDATE_TRIAL_MAX_APPS} Monthly Apps Left)`,
+        ? `★ Sponsored Verified Professional (${sponsoredOrgName} · ${sponsoredDaysRemaining}d left)`
+        : 'Verified Professional ($0/mo Free for Life · Uncapped 40%+ Protected Applications)',
       canApply: true,
-      appsUsed: appsUsedInCycle,
-      freeAppsRemaining,
-      daysRemaining,
+      appsUsed: totalOutboundApps || 0,
+      freeAppsRemaining: 999,
+      daysRemaining: isInstitutionalSeat ? sponsoredDaysRemaining || 0 : 30,
       trialExpired: false,
+      verifyCreditEligible: false,
       isInstitutionalSponsored: isInstitutionalSeat,
       sponsoredOrgName,
       sponsoredUntil: isInstitutionalSeat ? sponsoredUntilIso : undefined,
@@ -773,24 +747,24 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
     }
   }
 
-  // Explorer ($5 One-Time · $0/mo Forever - ID-Verified Passive & Inbound Career Vault)
-  if (rawPlan === 'explorer') {
+  // Unified Verified Professional ($5 One-Time Direct ID Check or $0 via Employer Link -> $0/mo Free for Life)
+  if (rawPlan === 'explorer' || isProfileIdVerified) {
     return {
       tier: 'explorer',
-      label: '★ Explorer Plan ($0/mo Forever · $5 One-Time ID Verified Inbound Vault)',
-      canApply: false,
+      label: 'Verified Professional ($0/mo Free for Life · Uncapped 40%+ Protected Applications)',
+      canApply: true,
       appsUsed: totalOutboundApps || 0,
-      freeAppsRemaining: 0,
+      freeAppsRemaining: 999,
       daysRemaining: 30,
       trialExpired: false,
-      verifyCreditEligible: !Boolean(meta.firstMonthCreditUsed),
+      verifyCreditEligible: false,
     }
   }
 
-  // Default for newly registered/un-subscribed candidates before selecting a paid plan
+  // Default for newly registered/unverified professionals before completing ID verification
   return {
     tier: 'free',
-    label: 'Unverified Vault (Activate Explorer $5 One-Time, Professional $12/mo, or Prestige $19/mo)',
+    label: 'Unverified Account ($5 One-Time Direct ID Check or $0 via Employer Link)',
     canApply: false,
     appsUsed: totalOutboundApps || 0,
     freeAppsRemaining: 0,
@@ -901,28 +875,14 @@ export async function activateSandboxCandidateTier(
     normalizedMode === 'explorer'
   ) {
     const refId = `SS-CAND${Date.now().toString().slice(-5)}`
-    const isPrestige = normalizedMode === 'prestige'
-    const isExplorer = normalizedMode === 'explorer'
     await sendPlatformNotification({
       to: user.email,
-      subject: isPrestige
-        ? 'Prestige Plan ($19/mo) Activated'
-        : isExplorer
-        ? 'Explorer Plan ($5 One-Time · $0/mo Forever) Activated'
-        : 'Professional Plan ($12/mo) Activated',
+      subject: 'Verified Professional Pass ($5 One-Time · $0/mo Free for Life) Activated',
       referenceId: refId,
-      heading: isPrestige
-        ? 'Welcome to Prestige ($19/mo)'
-        : isExplorer
-        ? 'Welcome to Explorer ($0/mo Forever)'
-        : 'Welcome to Professional ($12/mo)',
+      heading: 'Welcome to SpecialSauce.io ($0/mo Free for Life)',
       bodyLines: [
-        isPrestige
-          ? 'Your Prestige plan is active with Real-Person ID Verification access, Unlimited Protected Applications, Top-Priority Employer Search placement, and Founding Member status.'
-          : isExplorer
-          ? 'Your Explorer plan ($0/mo forever after $5 1-time ID pass) is active with Real-Person ID Verification access, live anonymous placement in Employer Search once verified, free TrueFit Score™ match previews, and unlimited inbound Employer Invitations.'
-          : 'Your Professional plan is active with Real-Person ID Verification access, 15 Protected Applications per month, and Founding Member status.',
-        `Subscription Reference ID: ${refId}`,
+        'Your one-time $5 ID verification pass is active. Complete your quick government ID check to unlock uncapped 40%+ TrueFit™ Protected Applications, equal merit-based visibility in Employer Search, and unlimited inbound Employer Invitations at $0/mo forever.',
+        `Verification Reference ID: ${refId}`,
       ],
       ctaUrl: '/dashboard',
       ctaLabel: 'Complete ID Verification & View Dashboard →',
@@ -941,13 +901,9 @@ export async function activateSandboxCandidateTier(
     success: true,
     tierInfo,
     message:
-      normalizedMode === 'prestige'
-        ? '✓ Activated Prestige Plan ($19/mo)! Unlimited Protected Applications and invitation unlocks active.'
-        : normalizedMode === 'professional'
-        ? '✓ Activated Professional Plan ($12/mo)! 15 monthly Protected Applications and invitation unlocks active.'
-        : normalizedMode === 'explorer'
-        ? '✓ Activated Explorer Plan ($5 One-Time · $0/mo Forever)! Real-Person ID Verification and unlimited inbound Professional Invitation unlocks are active. Upgrade to Professional ($12/mo) or Prestige ($19/mo) anytime to submit Protected Applications.'
-        : '✓ Reset professional plan to Unsubscribed Vault.',
+      normalizedMode === 'free'
+        ? '✓ Reset professional account to Unverified Vault.'
+        : '✓ Activated Verified Professional ($5 One-Time · $0/mo Free for Life)! Uncapped 40%+ TrueFit™ Protected Applications and unlimited Employer Invitations are active.',
   }
 }
 
@@ -1939,7 +1895,7 @@ export async function updateProfile(formData: FormData) {
 
   const { data: currentProfile } = await supabase
     .from('profiles')
-    .select('structured_skills, identity_verified, is_verified, is_discoverable')
+    .select('full_name, structured_skills, identity_verified, is_verified, is_discoverable')
     .eq('id', user.id)
     .single()
 
@@ -1949,6 +1905,11 @@ export async function updateProfile(formData: FormData) {
       currentProfile?.is_verified === true ||
       String(currentProfile?.is_verified) === 'true'
   )
+
+  // Once ID-verified, Verified Legal Name (full_name) is strictly locked; only a paid $5 Legal Name Recheck updates it.
+  const lockedLegalName = String(currentProfile?.full_name || '').trim()
+  const effectiveFullName =
+    isCurrentProfileVerified && lockedLegalName ? lockedLegalName : full_name
 
   const existingMeta = extractCandidateMeta(currentProfile?.structured_skills)
   const existingPrefMeta = extractCandidatePrefMeta(
@@ -1974,10 +1935,16 @@ export async function updateProfile(formData: FormData) {
     ? normalizeLanguageList(languages_raw, true)
     : normalizeLanguageList(submittedPrefMeta.languages, true)
 
+  const hasPreferredNameField = formData.has('preferred_name')
+  const sanitizedPreferredName = hasPreferredNameField
+    ? sanitizePreferredName((formData.get('preferred_name') as string) || '')
+    : sanitizePreferredName((submittedPrefMeta as any).preferred_name)
+
   const availability_window_raw = ((formData.get('availability_window') as string) || '').trim()
   const mergedPrefMeta = {
     ...submittedPrefMeta,
     _ss_pref_meta: true,
+    preferred_name: sanitizedPreferredName || null,
     ...(availability_window_raw ? { availability_window: availability_window_raw } : {}),
     ...(normalizedIndustry ? { industry_vertical: normalizedIndustry } : {}),
     ...(normalizedEducation ? { education_level: normalizedEducation } : {}),
@@ -2017,7 +1984,7 @@ export async function updateProfile(formData: FormData) {
     basePayload.location = (location || '').trim()
   }
 
-  if (full_name || user.email) {
+  if (effectiveFullName || user.email) {
     const { data: existingApps } = await supabase
       .from('applications')
       .select('id, match_data')
@@ -2027,7 +1994,7 @@ export async function updateProfile(formData: FormData) {
       for (const appRow of existingApps) {
         const mergedMatchData = {
           ...(appRow.match_data || {}),
-          ...(full_name ? { candidate_full_name: full_name } : {}),
+          ...(effectiveFullName ? { candidate_full_name: effectiveFullName } : {}),
           ...(user.email ? { candidate_contact_email: user.email } : {}),
         }
         await supabase
@@ -2038,10 +2005,10 @@ export async function updateProfile(formData: FormData) {
     }
   }
 
-  if (full_name) {
+  if (effectiveFullName && !(isCurrentProfileVerified && lockedLegalName)) {
     const { error: nameErr } = await supabase
       .from('profiles')
-      .update({ ...basePayload, full_name })
+      .update({ ...basePayload, full_name: effectiveFullName })
       .eq('id', user.id)
 
     if (!nameErr) {
@@ -2127,7 +2094,7 @@ export async function parseResumeAutoFill(formData: FormData) {
   try {
     const { data: currentProfile } = await supabase
       .from('profiles')
-      .select('structured_skills, identity_verified, is_verified, is_discoverable')
+      .select('full_name, bio, structured_skills, identity_verified, is_verified, is_discoverable')
       .eq('id', user.id)
       .single()
 
@@ -2161,6 +2128,17 @@ export async function parseResumeAutoFill(formData: FormData) {
         ok: false,
         error: "Upload rejected: File contains disallowed executable scripts or suspicious payloads.",
       }
+    }
+
+    // SHA-256 file-hash deduplication: skip redundant LLM call if identical PDF bytes were already parsed
+    const resumeSha256 = crypto.createHash('sha256').update(pdfBuf).digest('hex')
+    const existingVisibleSkills = filterVisibleSkills(currentProfile?.structured_skills)
+    if (
+      (existingMeta as any)?.last_resume_sha256 === resumeSha256 &&
+      existingVisibleSkills.length > 0 &&
+      String(currentProfile?.bio || '').trim().length > 0
+    ) {
+      return { ok: true, cached: true }
     }
 
     const { error: uploadError } = await supabase.storage
@@ -2356,9 +2334,12 @@ export async function parseResumeAutoFill(formData: FormData) {
       const visibleSkillsForBio = [...extractedSkills]
       const skillsString = visibleSkillsForBio.map((s: any) => s.skill).join(", ")
 
-      if (existingMeta && (existingMeta as any)._ss_meta) {
-        extractedSkills = [...extractedSkills, existingMeta]
+      const nextMetaWithHash = {
+        ...(existingMeta && typeof existingMeta === 'object' ? existingMeta : {}),
+        _ss_meta: true,
+        last_resume_sha256: resumeSha256,
       }
+      extractedSkills = [...extractedSkills, nextMetaWithHash]
 
       const extractedLanguages = normalizeLanguageList(
         extractedData.languages || existingPrefMeta?.languages,
@@ -2438,7 +2419,10 @@ export async function parseResumeAutoFill(formData: FormData) {
       baseUpdatePayload.resume_url = resumeStorageRef
     }
 
-    if (extractedData.full_name) {
+    if (
+      extractedData.full_name &&
+      !(isCurrentProfileVerified && String(currentProfile?.full_name || '').trim())
+    ) {
       const { error: withNameErr } = await supabase
         .from('profiles')
         .update({ ...baseUpdatePayload, full_name: extractedData.full_name })
@@ -2516,11 +2500,9 @@ export async function applyBlind(formData: FormData) {
 
   const candidateTier = await resolveCandidateTierInfo(user.id)
   if (!candidateTier.canApply) {
-    const isExplorer = candidateTier.tier === 'explorer' || candidateTier.tier === 'free'
     return {
-      error: isExplorer
-        ? 'Active Application Plan Required: Upgrade to Professional ($12/mo for 15 monthly Protected Applications) or Prestige ($19/mo for unlimited Protected Applications) on your Membership & Plan Settings page to apply to Protected Roles directly (and downgrade back to $0/mo Explorer anytime once hired).'
-        : `Monthly Application Quota Reached (${CANDIDATE_TRIAL_MAX_APPS}/${CANDIDATE_TRIAL_MAX_APPS} Used): Upgrade to Prestige ($19/mo) on your Membership & Plan Settings page to unlock Unlimited Protected Applications.`,
+      error:
+        'ID Verification Required: Complete your one-time $5 Stripe ID check (or $0 via an Employer Hiring Bridge link) on Membership & Plan Settings to unlock free-for-life 40%+ TrueFit™ Protected Applications.',
     }
   }
 
@@ -4408,13 +4390,29 @@ export async function analyzeJobFit(jobId: string, forceRefresh: boolean = false
   }
   const inputSig = computeMatchInputSignature(scoringProfile, job)
 
-  if (!forceRefresh) {
-    const existingCache = await readUserMatchCache(user.id)
-    if (
-      existingCache[cacheKey]?.overall_score !== undefined &&
-      existingCache[cacheKey]?.input_sig === inputSig
-    ) {
-      return { data: existingCache[cacheKey] }
+  // Always return cached cand_v5_<jobId> when input signature is unchanged (even if forceRefresh=true)
+  const existingCache = await readUserMatchCache(user.id)
+  if (
+    existingCache[cacheKey]?.overall_score !== undefined &&
+    existingCache[cacheKey]?.input_sig === inputSig
+  ) {
+    return { data: existingCache[cacheKey] }
+  }
+
+  const candFitVelocity = await checkActionVelocityAndSpray({
+    actorKey: `cand_fit:${user.id}`,
+    actorEmail: user.email || 'unknown@candidate',
+    actorRole: 'candidate',
+    actionType: 'ai_fit_check',
+    maxAllowedInWindow: 25,
+    windowMinutes: 15,
+    platformArea: 'TrueFit Score™ & Dealbreakers',
+  })
+  if (!candFitVelocity.allowed) {
+    return {
+      error:
+        candFitVelocity.reason ||
+        'Rate limit exceeded for TrueFit Score™ checks. Please wait a few minutes.',
     }
   }
 
@@ -4856,6 +4854,20 @@ export async function parseJobAutoFill(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
+
+  // Require Employer role verification before invoking LLM document parser
+  const [{ data: callerProf }, { data: callerOrgMem }] = await Promise.all([
+    supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+    supabase
+      .from('organization_members')
+      .select('organization_id')
+      .eq('user_id', user.id)
+      .limit(1)
+      .maybeSingle(),
+  ])
+  if (callerProf?.role !== 'employer' && !callerOrgMem?.organization_id) {
+    return { error: 'Employer account required to scan role documents.' }
+  }
 
   const file = formData.get('job_description') as File
   if (!file || (typeof file.size === 'number' && file.size === 0)) return { error: 'No file provided' }
@@ -11236,13 +11248,53 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
     }
   }
 
+  const existingBridgeSkillsRaw = Array.isArray(memberProfile?.structured_skills)
+    ? memberProfile.structured_skills
+    : []
+  const existingBridgeMetaObj: any =
+    existingBridgeSkillsRaw.find((s: any) => s && typeof s === 'object' && s._ss_meta === true) || {}
+  const bridgeInvalidUploadsMap: Record<string, number> =
+    existingBridgeMetaObj?.bridge_invalid_uploads &&
+    typeof existingBridgeMetaObj.bridge_invalid_uploads === 'object'
+      ? { ...existingBridgeMetaObj.bridge_invalid_uploads }
+      : {}
+  const bridgeRoleKey = String(target.jobId)
+  const invalidUploadsForRole = Number(bridgeInvalidUploadsMap[bridgeRoleKey] || 0)
+  if (invalidUploadsForRole >= 3) {
+    return {
+      error:
+        'Maximum invalid resume upload attempts (3) reached for this Protected Role. Please ensure your file is a standard, readable PDF, DOCX, or TXT resume or contact Support.',
+    }
+  }
+  const recordBridgeInvalidUpload = async () => {
+    const nextCount = invalidUploadsForRole + 1
+    bridgeInvalidUploadsMap[bridgeRoleKey] = nextCount
+    const filteredForFail = existingBridgeSkillsRaw.filter(
+      (s: any) => !(s && typeof s === 'object' && s._ss_meta === true)
+    )
+    await db
+      .from('profiles')
+      .update({
+        structured_skills: [
+          ...filteredForFail,
+          {
+            ...existingBridgeMetaObj,
+            _ss_meta: true,
+            bridge_invalid_uploads: bridgeInvalidUploadsMap,
+          },
+        ],
+      })
+      .eq('id', user.id)
+  }
+
   const arrayBuffer = await file.arrayBuffer()
   const fileBuf = Buffer.from(arrayBuffer)
 
-  // Magic-byte & format integrity checks (zero lock consumed on invalid/corrupt files)
+  // Magic-byte & format integrity checks (zero lock consumed on invalid/corrupt files; capped at 3/role)
   if (rawExt === 'pdf') {
     const headerAscii = fileBuf.subarray(0, 16).toString('latin1')
     if (!headerAscii.includes('%PDF-')) {
+      await recordBridgeInvalidUpload()
       return {
         error: 'That file does not appear to be a valid PDF resume. Please upload an uncorrupted PDF, DOCX, or TXT resume (no attempt was used).',
       }
@@ -11255,12 +11307,14 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
       fileBuf[2] === 0x03 &&
       fileBuf[3] === 0x04
     if (!isZipMagic) {
+      await recordBridgeInvalidUpload()
       return {
         error: 'That file does not appear to be a valid DOCX document. Please export your resume as a standard DOCX or PDF file (no attempt was used).',
       }
     }
   } else if (rawExt === 'txt') {
     if (fileBuf.includes(0x00)) {
+      await recordBridgeInvalidUpload()
       return {
         error: 'That text file could not be read as plain text. Please upload a clean TXT, DOCX, or PDF resume (no attempt was used).',
       }
@@ -11534,8 +11588,9 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
     return true
   })
 
-  // If no recognizable skills/work history were extracted, treat as non-resume WITHOUT burning the 1-attempt lock
+  // If no recognizable skills/work history were extracted, treat as non-resume WITHOUT burning the 1-attempt lock (max 3/role)
   if (extractedSkills.length === 0) {
+    await recordBridgeInvalidUpload()
     return {
       error: 'We couldn’t detect recognizable skills or work history in that document. Please upload a readable PDF, DOCX, or TXT resume and try again (no alignment attempt was used).',
     }
@@ -11677,11 +11732,15 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
     skills: visibleSkillsForBio.map((s: any) => s.skill),
   }
 
+  const bridgePreStripeSig = computeMatchInputSignature(scoringPayload, job)
   const { data: matchResult, error: matchErr } =
     target.mode === 'outbound_sourcing'
       ? await analyzeMatchRouter(scoringPayload, job, 'employer')
       : await analyzeMatchRouter(scoringPayload, job)
   if (matchErr) return { error: matchErr }
+  if (matchResult && target.mode !== 'outbound_sourcing') {
+    await writeUserMatchCacheEntry(user.id, `cand_v5_${target.jobId}`, matchResult, bridgePreStripeSig)
+  }
 
   const matchScore = matchResult?.overall_score ?? null
   const meetsExplicitMinYears =
@@ -12038,11 +12097,29 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       languages: normalizeLanguageList(prefMeta?.languages, true),
       structured_skills: visibleSkills,
     }
-    const { data: computedMatch, error: matchErr } =
-      target.mode === 'outbound_sourcing'
-        ? await analyzeMatchRouter(scoringPayload, job, 'employer')
-        : await analyzeMatchRouter(scoringPayload, job)
-    if (matchErr) return { error: matchErr }
+    const bridgeRedeemSig = computeMatchInputSignature(scoringPayload, job)
+    const bridgeCacheKey = `cand_v5_${target.jobId}`
+    let computedMatch: any = null
+    if (target.mode !== 'outbound_sourcing') {
+      const cachedMap = await readUserMatchCache(user.id)
+      if (
+        cachedMap[bridgeCacheKey]?.overall_score !== undefined &&
+        cachedMap[bridgeCacheKey]?.input_sig === bridgeRedeemSig
+      ) {
+        computedMatch = cachedMap[bridgeCacheKey]
+      }
+    }
+    if (!computedMatch) {
+      const { data: freshMatch, error: matchErr } =
+        target.mode === 'outbound_sourcing'
+          ? await analyzeMatchRouter(scoringPayload, job, 'employer')
+          : await analyzeMatchRouter(scoringPayload, job)
+      if (matchErr) return { error: matchErr }
+      computedMatch = freshMatch
+      if (computedMatch && target.mode !== 'outbound_sourcing') {
+        await writeUserMatchCacheEntry(user.id, bridgeCacheKey, computedMatch, bridgeRedeemSig)
+      }
+    }
     matchResult = computedMatch
     matchScore = computedMatch?.overall_score ?? null
 

@@ -1187,13 +1187,13 @@ export default function PublicInboundShieldAirlockPage() {
                               Not Eligible for Employer-Sponsored Verification on This Role
                             </p>
                             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                              Because this role&apos;s requirements do not match your answers, this Employer&apos;s $0 sponsorship does not apply. You can still join The World&apos;s First Secured Workforce Ecosystem™ on your own with the one-time $5 Explorer Verification ($0/mo forever — 100% credited toward Month 1 if you ever upgrade) to receive unlimited invitations behind our 2-Stage Privacy Vault.
+                              Because this role&apos;s requirements do not match your answers, this Employer&apos;s $0 sponsorship does not apply. You can still join The World&apos;s First Secured Workforce Ecosystem™ on your own with the one-time $5 direct ID check ($0/mo free for life) to unlock uncapped 40%+ TrueFit™ Protected Applications and unlimited employer invitations behind our 2-Stage Privacy Vault.
                             </p>
                             <Link
                               href="/onboarding?plan=explorer"
                               className="inline-flex items-center justify-center rounded-xl bg-[#0077D4] hover:bg-sky-500 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition"
                             >
-                              Verify on Your Own ($5 Explorer · $0/mo Forever) →
+                              Verify on Your Own ($5 Once · Free for Life) →
                             </Link>
                           </div>
                         ) : (
@@ -1355,13 +1355,13 @@ export default function PublicInboundShieldAirlockPage() {
                       Complete Real-Person ID Verification First
                     </p>
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                      This Employer has used their included Sponsored Verification allowance for this role. You can still verify directly with the one-time $5 Explorer Verification ($0/mo forever — 100% credited toward Month 1 if you ever upgrade), then reopen this link.
+                      This Employer has used their included Sponsored Verification allowance for this role. You can still verify directly with the one-time $5 ID check ($0/mo free for life), then reopen this link.
                     </p>
                     <Link
                       href="/onboarding?plan=explorer"
                       className="inline-flex items-center justify-center rounded-xl bg-[#0077D4] hover:bg-sky-500 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition"
                     >
-                      Verify Once for $5 Explorer ($0/mo Forever) →
+                      Verify Once ($5 · Free for Life) →
                     </Link>
                   </div>
                 )
@@ -1383,16 +1383,16 @@ export default function PublicInboundShieldAirlockPage() {
               ) : isDmGate && !profCtx.canApplyOutbound ? (
                 <div className="rounded-xl border border-sky-500/35 bg-[#0f172a] p-5 space-y-3">
                   <p className="text-sm font-bold text-white">
-                    Active Application Plan Required
+                    Verified Professional ID Required
                   </p>
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    This link is an Inbound Hiring-Manager DM Gate. Activate Professional ($12/mo — 15 Protected Applications/mo, with your $5 verification fee 100% credited toward Month 1) or Prestige ($19/mo — Unlimited) on Membership &amp; Plan Settings, then reopen this link.
+                    Complete your one-time $5 Stripe ID check ($0/mo free for life) on Membership &amp; Plan Settings to unlock uncapped 40%+ TrueFit™ Protected Applications, then reopen this link.
                   </p>
                   <Link
                     href="/dashboard/membership"
                     className="inline-flex items-center justify-center rounded-xl bg-[#0077D4] hover:bg-sky-500 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition"
                   >
-                    Upgrade Plan →
+                    Complete $5 ID Check →
                   </Link>
                 </div>
               ) : (

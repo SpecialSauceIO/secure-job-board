@@ -68,23 +68,23 @@ export const CANDIDATE_SAAS_TIERS: Record<
 > = {
   explorer: {
     id: 'explorer',
-    name: 'Special Sauce - Explorer Plan ($5 One-Time Verification · $0/mo Forever)',
+    name: 'Special Sauce - Verified Professional ($5 One-Time ID Check · $0/mo Free for Life)',
     priceCents: 500,
     billingMode: 'payment',
     envVar: 'STRIPE_PRICE_CANDIDATE_EXPLORER_5_ONETIME',
     defaultPriceId: 'price_1UYCkwLAill3LX5XeuEcLOxC',
     description:
-      'One-Time Real-Person ID Verification ($0/mo forever after · $5 Credited Toward Month 1 if You Ever Subscribe): Includes Verified Professional Shield, anonymous profile in Employer Search, free TrueFit Score™ match previews, and unlimited inbound employer invitations.',
+      'One-Time Real-Person ID Verification ($5 once · $0/mo Free for Life): Unlocks Verified Professional Shield, uncapped 40%+ TrueFit™ Protected Applications, equal merit-based Talent Directory visibility, and unlimited inbound employer invitations.',
   },
   candidate_explorer: {
     id: 'explorer',
-    name: 'Special Sauce - Explorer Plan ($5 One-Time Verification · $0/mo Forever)',
+    name: 'Special Sauce - Verified Professional ($5 One-Time ID Check · $0/mo Free for Life)',
     priceCents: 500,
     billingMode: 'payment',
     envVar: 'STRIPE_PRICE_CANDIDATE_EXPLORER_5_ONETIME',
     defaultPriceId: 'price_1UYCkwLAill3LX5XeuEcLOxC',
     description:
-      'One-Time Real-Person ID Verification ($0/mo forever after · $5 Credited Toward Month 1 if You Ever Subscribe): Includes Verified Professional Shield, anonymous profile in Employer Search, free TrueFit Score™ match previews, and unlimited inbound employer invitations.',
+      'One-Time Real-Person ID Verification ($5 once · $0/mo Free for Life): Unlocks Verified Professional Shield, uncapped 40%+ TrueFit™ Protected Applications, equal merit-based Talent Directory visibility, and unlimited inbound employer invitations.',
   },
   professional: {
     id: 'professional',
@@ -268,6 +268,69 @@ export async function POST(req: Request) {
             { auth: { persistSession: false } }
           )
         : supabase
+
+    // 0. PROFESSIONAL $5 LEGAL NAME CHANGE / GOVERNMENT ID RECHECK
+    if (
+      rawKey === 'legal_name_recheck' ||
+      String(body?.purpose || '').toLowerCase().trim() === 'legal_name_recheck'
+    ) {
+      const { data: recheckProf } = await sbAdmin
+        .from('profiles')
+        .select('role, is_verified, identity_verified')
+        .eq('id', user.id)
+        .maybeSingle()
+
+      if (recheckProf?.role === 'employer') {
+        return NextResponse.json(
+          { error: 'Legal Name Change ID Recheck is available for Professional accounts.' },
+          { status: 403 }
+        )
+      }
+
+      const rawReturnPath = String(body?.returnPath || '').trim()
+      const safeReturnPath =
+        rawReturnPath === '/dashboard/membership'
+          ? '/dashboard/membership'
+          : '/dashboard/profile'
+
+      const recheckSession = await withBoundedTimeout(
+        stripe.checkout.sessions.create({
+          mode: 'payment',
+          customer_email: user.email,
+          client_reference_id: user.id,
+          metadata: {
+            audience: 'candidate_name_recheck',
+            purpose: 'legal_name_recheck',
+            planType: 'legal_name_recheck',
+            userId: user.id,
+            tierId: 'legal_name_recheck',
+          },
+          line_items: [
+            {
+              price_data: {
+                currency: 'usd',
+                unit_amount: 500,
+                product_data: {
+                  tax_code: 'txcd_10103001',
+                  name: 'Special Sauce - Legal Name Change Government ID Recheck ($5 One-Time)',
+                  description:
+                    'One-time $5 Stripe Identity government ID and selfie recheck to update your locked Verified Legal Name after marriage, divorce, or a legal name change.',
+                },
+              },
+              quantity: 1,
+            },
+          ],
+          invoice_creation: { enabled: true },
+          billing_address_collection: 'auto',
+          success_url: `${origin}${safeReturnPath}?recheck_billing=success&session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${origin}${safeReturnPath}?recheck_billing=cancelled`,
+        }),
+        STRIPE_CALL_GUARD_MS,
+        'Legal Name Recheck Checkout Session creation'
+      )
+
+      return NextResponse.json({ url: recheckSession.url })
+    }
 
     // 1. PROFESSIONAL PLANS
     const candidateTier = CANDIDATE_SAAS_TIERS[rawKey]

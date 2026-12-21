@@ -21,6 +21,7 @@ import {
 } from '@/lib/security-telemetry'
 import {
   evaluateStripeSessionLegalNameMatch,
+  extractVerifiedLegalNameFromStripeSession,
   mergeLegalNameMatchIntoStructuredSkills,
 } from '@/lib/legal-name-match'
 import Stripe from 'stripe'
@@ -101,6 +102,100 @@ export async function POST(req: Request) {
       profile?.identity_verified === true
 
     const body = await req.json().catch(() => ({}))
+    const purpose = String(body?.purpose || '').trim().toLowerCase()
+    const isLegalNameRecheck = !isEmployer && purpose === 'legal_name_recheck'
+    const recheckCheckoutSessionIdInput =
+      typeof body?.checkoutSessionId === 'string' ? body.checkoutSessionId.trim() : ''
+    let confirmedRecheckCheckoutId = ''
+
+    const sbUrlTop = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
+    const sbKeyTop = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+    const sbAdminTop = sbUrlTop && sbKeyTop ? createSupabaseAdminClient(sbUrlTop, sbKeyTop) : supabase
+
+    if (isLegalNameRecheck) {
+      const rawSkills = Array.isArray(profile?.structured_skills) ? profile.structured_skills : []
+      const existingMeta =
+        rawSkills.find((s: any) => s && typeof s === 'object' && s._ss_meta === true) || {}
+      const completedCheckoutIds: string[] = Array.isArray(
+        existingMeta.legal_name_recheck_completed_checkout_ids
+      )
+        ? existingMeta.legal_name_recheck_completed_checkout_ids.map(String)
+        : []
+
+      let activePaidSessionId = String(existingMeta.legal_name_recheck_paid_session_id || '').trim()
+      let attemptsUsed = Number(existingMeta.legal_name_recheck_attempts_used || 0)
+
+      // If caller passed a fresh checkoutSessionId from Stripe redirect, verify it directly with Stripe
+      if (
+        recheckCheckoutSessionIdInput &&
+        /^cs_(test|live)_[A-Za-z0-9_]+$/.test(recheckCheckoutSessionIdInput) &&
+        !completedCheckoutIds.includes(recheckCheckoutSessionIdInput) &&
+        activePaidSessionId !== recheckCheckoutSessionIdInput
+      ) {
+        const stripeBillingKey = process.env.STRIPE_SECRET_KEY || stripeKey
+        const billingStripe = new Stripe(stripeBillingKey, {
+          apiVersion: '2026-09-30.endive' as any,
+        })
+        const cs = await billingStripe.checkout.sessions
+          .retrieve(recheckCheckoutSessionIdInput)
+          .catch(() => null)
+        const csMatchesUser =
+          cs &&
+          (cs.client_reference_id === user.id || cs.metadata?.userId === user.id) &&
+          cs.metadata?.purpose === 'legal_name_recheck' &&
+          (cs.payment_status === 'paid' || cs.payment_status === 'no_payment_required')
+        if (csMatchesUser) {
+          activePaidSessionId = cs.id
+          attemptsUsed = 0
+        }
+      }
+
+      if (!activePaidSessionId || completedCheckoutIds.includes(activePaidSessionId)) {
+        return NextResponse.json(
+          {
+            error:
+              'A confirmed $5 Legal Name Change Recheck payment is required before launching a new government ID check.',
+          },
+          { status: 403 }
+        )
+      }
+
+      if (attemptsUsed >= 2) {
+        return NextResponse.json(
+          {
+            error:
+              'Maximum retry attempts (2) reached for this $5 Legal Name Recheck session. Please complete your existing Stripe Identity link or contact Support.',
+          },
+          { status: 403 }
+        )
+      }
+
+      confirmedRecheckCheckoutId = activePaidSessionId
+      effectiveTier = effectiveTier === 'free' ? 'explorer' : effectiveTier
+
+      // Persist incremented attempt count before launching Stripe Identity
+      const filteredSkills = rawSkills.filter(
+        (s: any) => !(s && typeof s === 'object' && s._ss_meta === true)
+      )
+      await sbAdminTop
+        .from('profiles')
+        .update({
+          structured_skills: [
+            ...filteredSkills,
+            {
+              ...existingMeta,
+              _ss_meta: true,
+              legal_name_recheck_paid_session_id: activePaidSessionId,
+              legal_name_recheck_paid_at:
+                existingMeta.legal_name_recheck_paid_at || new Date().toISOString(),
+              legal_name_recheck_attempts_used: attemptsUsed + 1,
+              legal_name_recheck_status: 'identity_launched',
+            },
+          ],
+        })
+        .eq('id', user.id)
+    }
+
     const bridgeToken = typeof body?.bridgeToken === 'string' ? body.bridgeToken.trim() : ''
     let sponsoredByOrgId = ''
     let sponsoredJobId = ''
@@ -142,7 +237,7 @@ export async function POST(req: Request) {
           return NextResponse.json(
             {
               error:
-                'Your resume has been routed to the hiring team for manual review prior to identity verification. You can also join SpecialSauce.io directly with the one-time $5 Explorer Verification ($0/mo forever, 100% credited toward Month 1).',
+                'Your resume has been routed to the hiring team for manual review prior to identity verification. You can also join SpecialSauce.io directly with a one-time $5 ID check ($0/mo free for life).',
             },
             { status: 403 }
           )
@@ -187,7 +282,7 @@ export async function POST(req: Request) {
         : getEmployerSponsoredVerificationBalance(orgObj).totalAvailable > 0
       if (!isSponsorActive || !jobCapAvailable) {
         return NextResponse.json(
-          { error: 'This Protected Role has reached its Employer-Sponsored ID Verification cap. You can still verify directly with the one-time $5 Explorer Verification Pass ($0/mo forever) and apply with zero cap limits.' },
+          { error: 'This Protected Role has reached its Employer-Sponsored ID Verification cap. You can still verify directly with a one-time $5 ID check ($0/mo free for life) and apply with zero cap limits.' },
           { status: 403 }
         )
       }
@@ -201,6 +296,7 @@ export async function POST(req: Request) {
       userEmail: profile?.contact_email || profile?.email || user.email || '',
       candidateTier: effectiveTier,
       isAlreadyVerified: isVerified,
+      isLegalNameRecheck,
     })
 
     if (!guard.allowed) {
@@ -229,6 +325,12 @@ export async function POST(req: Request) {
           userId: user.id,
           user_id: user.id,
           tier: sponsoredByOrgId ? 'bridge_sponsored' : tierInfo.tier,
+          ...(isLegalNameRecheck
+            ? {
+                purpose: 'legal_name_recheck',
+                recheckCheckoutSessionId: confirmedRecheckCheckoutId,
+              }
+            : {}),
           ...(sponsoredByOrgId ? { sponsoredByOrgId } : {}),
           ...(sponsoredJobId ? { sponsoredJobId } : {}),
         },
@@ -331,6 +433,85 @@ export async function PUT() {
       }
       if (matchedSession?.status === "verified") {
         const isEmployerRole = existingProf?.role === "employer"
+        const isRecheckSession =
+          !isEmployerRole &&
+          String(matchedSession?.metadata?.purpose || "").toLowerCase() === "legal_name_recheck"
+
+        if (isRecheckSession) {
+          const verifiedLegalName = await extractVerifiedLegalNameFromStripeSession(
+            stripe,
+            matchedSession.id
+          )
+          const rawSkills = Array.isArray(existingProf?.structured_skills)
+            ? existingProf.structured_skills
+            : []
+          const existingMeta =
+            rawSkills.find((s: any) => s && typeof s === "object" && s._ss_meta === true) || {}
+          const filteredSkills = rawSkills.filter(
+            (s: any) => !(s && typeof s === "object" && s._ss_meta === true)
+          )
+          const prevCompletedIds: string[] = Array.isArray(
+            existingMeta.legal_name_recheck_completed_checkout_ids
+          )
+            ? existingMeta.legal_name_recheck_completed_checkout_ids.map(String)
+            : []
+          const completedCheckoutId = String(
+            matchedSession?.metadata?.recheckCheckoutSessionId ||
+              existingMeta.legal_name_recheck_paid_session_id ||
+              ""
+          ).trim()
+          const nextCompletedIds =
+            completedCheckoutId && !prevCompletedIds.includes(completedCheckoutId)
+              ? [...prevCompletedIds, completedCheckoutId].slice(-10)
+              : prevCompletedIds
+          const nowIso = new Date().toISOString()
+
+          const updatedSkills = [
+            ...filteredSkills,
+            {
+              ...existingMeta,
+              _ss_meta: true,
+              legal_name_match_status: "exact_match",
+              legal_name_match_checked_at: nowIso,
+              legal_name_recheck_status: "completed",
+              legal_name_recheck_completed_at: nowIso,
+              legal_name_recheck_last_session_id: matchedSession.id,
+              legal_name_recheck_paid_session_id: null,
+              legal_name_recheck_attempts_used: 0,
+              legal_name_recheck_completed_checkout_ids: nextCompletedIds,
+            },
+          ]
+
+          await sbAdmin
+            .from("profiles")
+            .update({
+              identity_verified: true,
+              is_verified: true,
+              is_discoverable: true,
+              ...(verifiedLegalName ? { full_name: verifiedLegalName } : {}),
+              structured_skills: updatedSkills,
+            })
+            .eq("id", user.id)
+
+          if (verifiedLegalName) {
+            try {
+              await sbAdmin.auth.admin.updateUserById(user.id, {
+                user_metadata: {
+                  ...(user.user_metadata || {}),
+                  full_name: verifiedLegalName,
+                },
+              })
+            } catch {}
+          }
+
+          return NextResponse.json({
+            verified: true,
+            status: "verified",
+            recheckApplied: true,
+            updatedLegalName: verifiedLegalName || existingProf?.full_name || null,
+          })
+        }
+
         let nextStructuredSkills: any[] | null = null
         if (!isEmployerRole) {
           const submittedFullName =

@@ -94,12 +94,12 @@ export default function OnboardingPlanStep({
     <div className="w-full max-w-5xl mx-auto rounded-2xl border border-slate-800 bg-[#0b1220] p-6 sm:p-8 shadow-2xl text-white">
       <div className="text-center mb-7">
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-          {role === 'employer' ? 'Choose Your Employer Workspace' : 'Verify Your Identity & Choose a Plan'}
+          {role === 'employer' ? 'Choose Your Employer Workspace' : 'Verify Once ($5) · Free for Life'}
         </h1>
         <p className="mt-2 text-sm text-slate-400 max-w-xl mx-auto">
           {role === 'employer'
             ? 'Explore at $0 in Interactive Practice Mode, or activate your $99/mo Base Workspace with verification included.'
-            : 'Complete your one-time Stripe ID check—start in Explorer ($5 once, $0/mo) or choose a monthly plan.'}
+            : 'Complete your one-time $5 Stripe ID check (or $0 via an Employer link) for $0/mo free-for-life access—no monthly subscriptions, no paid spotlight tiers.'}
         </p>
         {userEmail && (
           <p className="mt-1.5 text-xs text-slate-400">
@@ -138,128 +138,41 @@ export default function OnboardingPlanStep({
       )}
 
       {role === 'candidate' ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div
-            className={`flex flex-col justify-between rounded-xl p-5 transition-all ${
-              normalizedSelected === 'explorer'
-                ? 'border-2 border-emerald-500 bg-[#0f172a] shadow-lg'
-                : 'border border-slate-800 bg-[#0f172a]/80'
-            }`}
-          >
+        <div className="max-w-2xl mx-auto space-y-4">
+          <div className="flex flex-col justify-between rounded-2xl p-6 border-2 border-[#0077D4] bg-[#0f172a] shadow-lg">
             <div>
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-                  $0/Mo Forever
+                <div className="text-xs font-bold uppercase tracking-wider text-sky-400">
+                  🛡️ Verified Professional • $0/Mo Free for Life
                 </div>
-                {normalizedSelected === 'explorer' && (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
-                    Selected
-                  </span>
-                )}
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                  Equal Merit-Based Access
+                </span>
               </div>
-              <h3 className="mt-1 text-xl font-extrabold text-white">Explorer</h3>
-              <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-2xl font-black text-white">$5</span>
-                <span className="text-xs text-slate-400">one-time ID check · $0/mo</span>
+              <h3 className="mt-1.5 text-2xl font-extrabold text-white">One-Time Direct ID Verification</h3>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="text-3xl font-black text-white">$5</span>
+                <span className="text-xs text-slate-400">one-time ID check · $0/mo forever (or $0 via Employer Hiring Bridge)</span>
               </div>
-              <ul className="mt-4 space-y-2 text-xs text-slate-300">
-                <li>✓ 1-Time Stripe ID Check &amp; Verified Shield</li>
-                <li>✓ Anonymous Profile in Employer Search</li>
-                <li>✓ Unlimited Inbound Invitations &amp; TrueFit™ Previews</li>
-                <li className="text-amber-300 font-semibold">
-                  ✓ 100% credited toward Month 1 upon subscribing
-                </li>
+              <ul className="mt-5 space-y-2.5 text-sm text-slate-200 border-t border-slate-800 pt-4">
+                <li className="text-emerald-300 font-semibold">✓ 1-Time Government ID &amp; Selfie Check via Stripe Identity</li>
+                <li>✓ Uncapped 40%+ TrueFit™ Protected Applications at $0/mo forever</li>
+                <li>✓ Equal Merit-Based Visibility in Employer Talent Search (no paid boosting)</li>
+                <li>✓ Unlimited Inbound Employer Invitations &amp; 2-Stage Privacy Chat</li>
               </ul>
             </div>
             <button
               type="button"
               disabled={loadingPlan !== null}
               onClick={() => startStripeCheckout('explorer')}
-              className="mt-6 w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-3 text-xs font-bold text-white transition cursor-pointer"
+              className="mt-6 w-full rounded-xl bg-[#0077D4] hover:bg-sky-500 disabled:opacity-50 px-5 py-3.5 text-sm font-extrabold text-white transition cursor-pointer shadow-sm"
             >
-              {loadingPlan === 'explorer' ? 'Opening Stripe...' : 'Start Explorer ($5 Once) →'}
+              {loadingPlan === 'explorer' ? 'Opening Stripe...' : 'Verify Once ($5) & Unlock Free for Life →'}
             </button>
           </div>
-
-          <div
-            className={`flex flex-col justify-between rounded-xl p-5 transition-all ${
-              normalizedSelected === 'professional' || !normalizedSelected
-                ? 'border-2 border-sky-500 bg-[#0f172a] shadow-lg'
-                : 'border border-slate-800 bg-[#0f172a]/80'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-sky-400">
-                  15 Protected Apps / Mo
-                </div>
-                {normalizedSelected === 'professional' && (
-                  <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
-                    Selected
-                  </span>
-                )}
-              </div>
-              <h3 className="mt-1 text-xl font-extrabold text-white">Professional</h3>
-              <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-2xl font-black text-white">$12</span>
-                <span className="text-xs text-slate-400">/ mo</span>
-              </div>
-              <ul className="mt-4 space-y-2 text-xs text-slate-300">
-                <li className="text-sky-300 font-semibold">✓ Includes Stripe ID Verification</li>
-                <li>✓ 15 Protected Applications / mo</li>
-                <li>✓ Elevated Employer Search Placement</li>
-                <li>✓ Downgrade to Explorer ($0/mo) anytime</li>
-              </ul>
-            </div>
-            <button
-              type="button"
-              disabled={loadingPlan !== null}
-              onClick={() => startStripeCheckout('professional')}
-              className="mt-6 w-full rounded-xl bg-[#0077D4] hover:bg-sky-500 disabled:opacity-50 px-4 py-3 text-xs font-bold text-white transition cursor-pointer"
-            >
-              {loadingPlan === 'professional' ? 'Opening Stripe...' : 'Start Professional ($12/mo) →'}
-            </button>
-          </div>
-
-          <div
-            className={`flex flex-col justify-between rounded-xl p-5 transition-all ${
-              normalizedSelected === 'prestige'
-                ? 'border-2 border-sky-400 bg-[#0f172a] shadow-lg'
-                : 'border border-slate-800 bg-[#0f172a]/80'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                  Unlimited &amp; Priority
-                </div>
-                {normalizedSelected === 'prestige' && (
-                  <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
-                    Selected
-                  </span>
-                )}
-              </div>
-              <h3 className="mt-1 text-xl font-extrabold text-white">Prestige</h3>
-              <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-2xl font-black text-white">$19</span>
-                <span className="text-xs text-slate-400">/ mo</span>
-              </div>
-              <ul className="mt-4 space-y-2 text-xs text-slate-300">
-                <li className="text-sky-300 font-semibold">✓ Includes Stripe ID Verification</li>
-                <li>✓ Unlimited Protected Applications</li>
-                <li>✓ Top-Priority Spotlight &amp; 1-on-1 Support</li>
-                <li>✓ Downgrade to Explorer ($0/mo) anytime</li>
-              </ul>
-            </div>
-            <button
-              type="button"
-              disabled={loadingPlan !== null}
-              onClick={() => startStripeCheckout('prestige')}
-              className="mt-6 w-full rounded-xl bg-[#0077D4] hover:bg-sky-500 disabled:opacity-50 px-4 py-3 text-xs font-bold text-white transition cursor-pointer"
-            >
-              {loadingPlan === 'prestige' ? 'Opening Stripe...' : 'Start Prestige ($19/mo) →'}
-            </button>
-          </div>
+          <p className="text-[11px] text-center text-slate-400 leading-relaxed px-2">
+            One-time $5 identity verification unlocks free-for-life application access under your verified legal name. Updating your legal name later (such as after marriage or a legal name change) requires a new $5 government ID check with your updated ID.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

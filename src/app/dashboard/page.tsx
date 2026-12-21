@@ -1000,8 +1000,8 @@ export default async function DashboardPage({
               </h2>
               <p className="mt-0.5 text-xs text-slate-600">
                 {hasActiveTrialOrPlan
-                  ? "Your plan is active! Complete your 60-second Stripe ID check to go live in Employer Search and connect with hiring teams."
-                  : "Complete your $5 one-time ID verification to unlock Explorer ($0/mo forever) or choose an active plan to apply directly to roles."}
+                  ? "Your $5 verification pass is active! Complete your 60-second Stripe ID check to go live in Employer Search and submit uncapped 40%+ Protected Applications at $0/mo for life."
+                  : "Complete your one-time $5 ID check (or $0 via an Employer link) to unlock free-for-life 40%+ Protected Applications and unlimited employer invitations."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -1010,9 +1010,9 @@ export default async function DashboardPage({
               ) : (
                 <Link
                   href="/dashboard/membership"
-                  className="inline-flex items-center justify-center rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition-colors"
+                  className="inline-flex items-center justify-center rounded-xl bg-[#0077D4] hover:bg-sky-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition-colors"
                 >
-                  Verify &amp; Start ($5) →
+                  Verify &amp; Unlock Free for Life ($5 Once) →
                 </Link>
               )}
             </div>

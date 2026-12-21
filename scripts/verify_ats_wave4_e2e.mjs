@@ -170,11 +170,14 @@ async function run() {
         assert(/Unlimited Team Seats/i.test(bodyText), `${route}: missing Unlimited Team Seats`)
         assert(bodyText.includes('$50') && bodyText.includes('$95') && bodyText.includes('$270'), `${route}: missing Bridge Pack $50/$95/$270 pricing`)
 
-        // Professional ($5 / $12 / $19) & Institutional ($2,250 / $4,450 / $9,450) intact
-        assert(bodyText.includes('$5'), `${route}: missing $5 Explorer`)
+        // Professional ($5 Once, Free for Life) & Institutional ($2,250 / $4,450 / $9,450) intact
+        assert(bodyText.includes('$5'), `${route}: missing $5 one-time verification`)
         assert(bodyText.includes('$2,250') && bodyText.includes('$4,450') && bodyText.includes('$9,450'), `${route}: missing Institutional blocks`)
         if (route === '/pricing') {
-          assert(bodyText.includes('$12') && bodyText.includes('$19'), '/pricing: missing Professional $12 / Prestige $19')
+          assert(/free for life/i.test(bodyText), '/pricing: missing Free for Life Professional copy')
+          assert(/Updating your legal name later/i.test(bodyText), '/pricing: missing legal name recheck fine print')
+          assert(!bodyText.includes('$12') && !bodyText.includes('$19'), '/pricing: leaked retired $12/$19 Professional tiers')
+          assert(!/100% credited/i.test(bodyText), '/pricing: leaked retired 100% credited copy')
         }
 
         // ZERO $25 Employer fee strings, ZERO Founding Launch / first open role free strings, ZERO legacy prices

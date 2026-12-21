@@ -1126,9 +1126,9 @@ export function CandidateJobFeed({
                         !isVerified && score >= MIN_MATCH_THRESHOLD ? (
                           <Link
                             href="/dashboard/membership"
-                            className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-500 transition-colors shadow-2xs whitespace-nowrap"
+                            className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 sm:py-2 rounded-xl bg-[#0077D4] text-white text-xs font-extrabold hover:bg-sky-600 transition-colors shadow-2xs whitespace-nowrap"
                           >
-                            🔒 Unlock Protected Applications ($12/mo Pro · $19/mo Prestige) →
+                            🔒 Complete $5 One-Time ID Check to Apply →
                           </Link>
                         ) : (
                           <button
@@ -1139,7 +1139,7 @@ export function CandidateJobFeed({
                               score < MIN_MATCH_THRESHOLD
                             }
                             onClick={() => handleBlindApply(jobId)}
-                            className="w-full sm:w-auto text-center justify-center px-5 py-2.5 sm:py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-indigo-600 transition-colors shadow-2xs disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                            className="w-full sm:w-auto text-center justify-center px-5 py-2.5 sm:py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-[#0077D4] transition-colors shadow-2xs disabled:opacity-40 cursor-pointer whitespace-nowrap"
                           >
                             {isApplying
                               ? 'Submitting...'

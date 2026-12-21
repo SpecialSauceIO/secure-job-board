@@ -9,7 +9,7 @@ export const metadata = {
   alternates: { canonical: "/pricing" },
   title: "Pricing & Plans",
   description:
-    "Employers: $0 Work-Domain Interactive Practice Mode, $99/mo Base Workspace (Unlimited Seats), +$99 per 30-day Active Role (25 Sponsored ID Checks), and $50/$95/$270 rollover Bridge Packs. Professionals: $5 Explorer, $12/mo Professional, $19/mo Prestige.",
+    "Employers: $0 Work-Domain Interactive Practice Mode, $99/mo Base Workspace (Unlimited Seats), +$99 per 30-day Active Role (25 Sponsored ID Checks), and $50/$95/$270 rollover Bridge Packs. Professionals: $5 one-time direct ID check (or $0 via an Employer link) for $0/mo free-for-life access.",
 }
 
 export default async function PricingMatrixPage() {
@@ -43,7 +43,7 @@ export default async function PricingMatrixPage() {
               </span>
             </h1>
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Employers explore free in <strong className="text-emerald-400">$0 Interactive Practice Mode</strong> (work-domain email, no card). Professionals verify once for <strong className="text-sky-400">$5 ($0/mo Explorer Mode)</strong>.
+              Employers explore free in <strong className="text-emerald-400">$0 Interactive Practice Mode</strong> (work-domain email, no card). Professionals verify once for <strong className="text-sky-400">$5 direct (or $0 via an Employer link)</strong>—then match and apply <strong className="text-white">$0/mo free for life</strong>.
             </p>
 
             {/* Split-Screen Onboarding Callout */}
@@ -75,12 +75,12 @@ export default async function PricingMatrixPage() {
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-extrabold uppercase tracking-wider text-sky-300">For Professionals</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-[11px] font-black text-sky-300">$5 Once</span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-[11px] font-black text-sky-300">$5 Once · $0/mo</span>
                   </div>
                   <ul className="space-y-1.5 text-xs sm:text-sm text-slate-200">
-                    <li className="flex items-center gap-2"><span className="text-sky-400 font-bold">✓</span><span>60-second Stripe ID check</span></li>
-                    <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span><span><strong className="text-emerald-300">$0/mo forever</strong> — unlimited employer invitations</span></li>
-                    <li className="flex items-center gap-2"><span className="text-amber-400 font-bold">★</span><span><strong className="text-amber-300">100% credited</strong> toward Month 1</span></li>
+                    <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span><span><strong className="text-emerald-300">$0 Employer-Sponsored</strong> via any Careers Portal or Hiring Bridge link</span></li>
+                    <li className="flex items-center gap-2"><span className="text-sky-400 font-bold">✓</span><span><strong className="text-white">$5 One-Time Direct ID Check</strong> when joining directly</span></li>
+                    <li className="flex items-center gap-2"><span className="text-sky-400 font-bold">✓</span><span><strong className="text-white">$0/mo Free for Life</strong> — uncapped 40%+ Protected Applications</span></li>
                   </ul>
                 </div>
                 <div className="pt-2.5 border-t border-slate-800/80">
@@ -88,7 +88,7 @@ export default async function PricingMatrixPage() {
                     href="#professionals"
                     className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-sky-300 hover:text-sky-200 transition-colors"
                   >
-                    View Professional Plans ($0–$19/mo) ↓
+                    View Verified Professional Access ($5 Once · $0/mo Forever) ↓
                   </a>
                 </div>
               </div>
@@ -325,19 +325,19 @@ export default async function PricingMatrixPage() {
           </div>
 
           {/* ================================================================
-              SECTION 2: PROFESSIONAL PLANS
+              SECTION 2: VERIFIED PROFESSIONAL — $5 ONCE, FREE FOR LIFE
              ================================================================ */}
           <div id="professionals" className="scroll-mt-28 rounded-3xl border border-sky-500/40 bg-[#070d1f] p-5 sm:p-8 md:p-10 shadow-xl space-y-8 relative overflow-hidden">
             <div className="rounded-2xl bg-[#0f172a] text-white p-6 sm:p-8 border border-slate-800 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-2 text-sky-400 text-xs sm:text-sm font-extrabold uppercase tracking-wider">
-                  <span>🛡️ Professional Membership Plans • Weekly 1-Year Prestige Giveaway</span>
+                  <span>🛡️ Verified Professional Access • Equal Merit-Based Visibility • Zero Monthly Fees</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                  Start for $5 • Receive Employer Invitations Free Forever
+                  $5 Once, Free for Life — No Subscriptions, No Pay-to-Rank
                 </h2>
                 <p className="text-sm sm:text-base text-slate-200 max-w-3xl leading-relaxed">
-                  Stay in Explorer at $0/mo forever, and subscribe only when you're ready to submit applications.
+                  Every ID-verified Professional stands on equal footing. Join at <strong className="text-emerald-300">$0</strong> through an Employer&apos;s Careers Portal or Verified Hiring Bridge link, or verify directly for a one-time <strong className="text-sky-300">$5</strong> ID check—and enjoy uncapped 40%+ TrueFit™ Protected Applications at <strong className="text-white">$0/mo forever</strong>.
                 </p>
               </div>
               <div className="shrink-0">
@@ -345,182 +345,119 @@ export default async function PricingMatrixPage() {
                   href="/signup/professional"
                   className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-[#0077D4] hover:bg-[#0284C7] text-white text-sm sm:text-base font-extrabold transition-colors shadow-md"
                 >
-                  Verify &amp; Start for $5 →
+                  Verify Once ($5) · Free for Life →
                 </Link>
               </div>
             </div>
 
-            {/* 3 Professional Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {/* Tier 1: Explorer */}
-              <div className="bg-[#0f172a] p-6 sm:p-8 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-6 relative overflow-hidden">
+            {/* 2 Equal-Footing Entry Paths -> Same Free-for-Life Verified Access */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Entry Path 1: $0 Employer-Sponsored Entry */}
+              <div className="bg-[#0f172a] p-6 sm:p-8 rounded-2xl border border-emerald-500/40 shadow-md flex flex-col justify-between space-y-6 relative overflow-hidden">
                 <div className="absolute top-0 right-0 bg-slate-800 text-emerald-300 border-l border-b border-slate-700 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-bl-xl">
-                  🛡️ $0/Mo Forever
+                  🛡️ Employer-Sponsored Entry
                 </div>
                 <div className="space-y-5 pt-2">
                   <div>
                     <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-400">
-                      Inbound Discovery
+                      Via Employer Careers Portal or Hiring Bridge
                     </span>
                     <h3 className="text-2xl sm:text-3xl font-black text-white mt-1">
-                      Explorer
+                      Employer-Sponsored Verification
                     </h3>
                     <div className="mt-3 flex items-baseline gap-2">
                       <span className="text-4xl font-black text-white">$0</span>
-                      <span className="text-sm font-bold text-slate-300">/ month forever</span>
+                      <span className="text-sm font-bold text-slate-300">one-time • $0/mo free for life</span>
                     </div>
                     <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold">
-                      ✓ $5 One-Time ID Verification
+                      ✓ Employer Covers Your Stripe ID Check
                     </div>
                   </div>
                   <p className="text-base text-slate-100 leading-relaxed">
-                    Get discovered by verified employers and accept unlimited invitations at $0/mo.
+                    Apply through any verified Employer&apos;s <code className="text-emerald-300">/careers/[slug]</code> or Verified Hiring Bridge link. Clear 40%+ TrueFit™ alignment and the Employer covers your government ID check at $0.
                   </p>
                   <ul className="space-y-3 pt-4 border-t border-slate-800 text-sm sm:text-base text-slate-100">
                     <li className="flex items-start gap-2.5 text-emerald-300 font-bold">
                       <span className="shrink-0">🛡️</span>
-                      <span><strong className="text-white">Real-Person ID Verification</strong> &amp; Verified Shield ($5 once)</span>
+                      <span><strong className="text-white">Reusable Verified Shield</strong> across the entire ecosystem</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Live Anonymous Profile</strong> in Employer Search</span>
+                      <span><strong className="text-white">Uncapped 40%+ TrueFit™ Protected Applications</strong> at $0/mo forever</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Unlimited Employer Invitations</strong> &amp; Private Chat</span>
+                      <span><strong className="text-white">Equal Merit-Based Visibility</strong> in Employer Search (zero paid boosting)</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span>Free TrueFit Score™ match previews &amp; Verified Shield</span>
-                    </li>
-                    <li className="flex items-start gap-2.5 text-emerald-300 font-bold">
-                      <span className="shrink-0">✓</span>
-                      <span><strong className="text-white">$5 Credited Toward Month 1</strong> if you ever subscribe</span>
-                    </li>
-                    <li className="flex items-start gap-2.5 text-slate-300">
-                      <span className="text-slate-400 font-bold shrink-0">✕</span>
-                      <span>Protected Applications (Upgrade anytime)</span>
+                      <span><strong className="text-white">Unlimited Inbound Employer Invitations</strong> &amp; 2-Stage Privacy Chat</span>
                     </li>
                   </ul>
                 </div>
                 <Link
-                  href="/signup/professional?plan=explorer"
-                  className="w-full py-3.5 bg-slate-800 hover:bg-[#0077D4] border border-slate-700 hover:border-sky-500 text-white font-extrabold text-sm sm:text-base rounded-xl text-center transition-colors shadow-md"
+                  href="/hiring-bridge"
+                  className="w-full py-3.5 bg-slate-800 hover:bg-emerald-600 border border-slate-700 hover:border-emerald-500 text-white font-extrabold text-sm sm:text-base rounded-xl text-center transition-colors shadow-md"
                 >
-                  Start Explorer ($5 One-Time) →
+                  Learn How Employer-Sponsored Links Work →
                 </Link>
               </div>
 
-              {/* Tier 2: Professional ($12/mo) */}
-              <div className="bg-[#0f172a] p-6 sm:p-8 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-6 relative overflow-hidden">
-                <div className="absolute top-0 right-0 bg-slate-800 text-sky-300 border-l border-b border-slate-700 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-bl-xl">
-                  🛡️ Direct Outreach • 15/Mo
-                </div>
-                <div className="space-y-5 pt-2">
-                  <div>
-                    <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-sky-400">
-                      Targeted Applications
-                    </span>
-                    <h3 className="text-2xl sm:text-3xl font-black text-white mt-1">
-                      Professional
-                    </h3>
-                    <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-4xl font-black text-white">$12</span>
-                      <span className="text-sm font-bold text-slate-300">/ month</span>
-                    </div>
-                    <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold">
-                      ✓ $5 ID Check Credited Toward Month 1
-                    </div>
-                  </div>
-                  <p className="text-base text-slate-100 leading-relaxed">
-                    Apply directly to up to 15 roles per month and receive unlimited employer invitations.
-                  </p>
-                  <ul className="space-y-3 pt-4 border-t border-slate-800 text-sm sm:text-base text-slate-100">
-                    <li className="flex items-start gap-2.5 text-emerald-300 font-bold">
-                      <span className="shrink-0">🛡️</span>
-                      <span><strong className="text-white">Everything in Explorer</strong> + Verified Shield</span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">15 Protected Applications / mo</strong></span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Unlimited Employer Invitations</strong> &amp; Private Chat</span>
-                    </li>
-                    <li className="flex items-start gap-2.5 text-amber-300 font-bold">
-                      <span className="shrink-0">★</span>
-                      <span><strong className="text-white">Permanent Founding Member Badge</strong> &amp; Profile Distinctions</span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span>Elevated placement in Employer Talent Search</span>
-                    </li>
-                  </ul>
-                </div>
-                <Link
-                  href="/signup/professional?plan=professional"
-                  className="w-full py-3.5 bg-slate-800 hover:bg-[#0077D4] border border-slate-700 hover:border-sky-500 text-white font-extrabold text-sm sm:text-base rounded-xl text-center transition-colors shadow-md"
-                >
-                  Select Professional ($12/mo) →
-                </Link>
-              </div>
-
-              {/* Tier 3: Prestige ($19/mo) */}
+              {/* Entry Path 2: $5 One-Time Direct ID Verification */}
               <div className="bg-[#0f172a] text-white p-6 sm:p-8 rounded-2xl border-2 border-[#0077D4] shadow-[0_0_32px_rgba(0,119,212,0.16)] flex flex-col justify-between space-y-6 relative overflow-hidden">
                 <div className="absolute top-0 right-0 bg-[#0077D4] text-white text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-bl-xl">
-                  ★ Priority &amp; Unlimited
+                  ★ Direct Entry • Free for Life
                 </div>
                 <div className="space-y-5 pt-2">
                   <div>
                     <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-sky-400">
-                      Maximum Visibility
+                      Join SpecialSauce.io Directly
                     </span>
                     <h3 className="text-2xl sm:text-3xl font-black text-white mt-1">
-                      Prestige
+                      Verified Professional
                     </h3>
                     <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-4xl font-black text-white">$19</span>
-                      <span className="text-sm font-bold text-slate-300">/ month</span>
+                      <span className="text-4xl font-black text-white">$5</span>
+                      <span className="text-sm font-bold text-slate-300">one-time ID check • $0/mo forever</span>
                     </div>
-                    <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold">
-                      ✓ $5 ID Check Credited Toward Month 1
+                    <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-extrabold">
+                      ✓ Zero Monthly Fees · Zero Paid Spotlight Tiers
                     </div>
                   </div>
                   <p className="text-base text-slate-100 leading-relaxed">
-                    Unlimited protected applications and top-priority placement in Employer Search.
+                    Verify your identity once via Stripe Identity and unlock full, equal-footing access to every verified Employer and Protected Role on the platform for life.
                   </p>
                   <ul className="space-y-3 pt-4 border-t border-slate-800 text-sm sm:text-base text-slate-100">
                     <li className="flex items-start gap-2.5 text-emerald-300 font-bold">
                       <span className="shrink-0">🛡️</span>
-                      <span><strong className="text-white">Everything in Professional</strong> + Priority US Support</span>
+                      <span><strong className="text-white">Real-Person Stripe ID Check</strong> &amp; Verified Shield ($5 once)</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Unlimited Protected Applications</strong></span>
+                      <span><strong className="text-white">Uncapped 40%+ TrueFit™ Protected Applications</strong> ($0/mo forever)</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Unlimited Employer Invitations</strong> &amp; Private Chat</span>
-                    </li>
-                    <li className="flex items-start gap-2.5 text-amber-300 font-bold">
-                      <span className="shrink-0">★</span>
-                      <span><strong className="text-white">Top-Priority Placement</strong> in Employer Talent Search</span>
+                      <span><strong className="text-white">Equal Merit-Based Placement</strong> in Employer Talent Directory</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span>Priority 1-on-1 US Human Support</span>
+                      <span><strong className="text-white">Unlimited Inbound Employer Invitations</strong>, TrueFit™ checks &amp; 2-Stage Privacy Vault</span>
                     </li>
                   </ul>
                 </div>
                 <Link
-                  href="/signup/professional?plan=prestige"
+                  href="/signup/professional"
                   className="w-full py-3.5 bg-[#0077D4] hover:bg-[#0284C7] text-white font-black text-sm sm:text-base rounded-xl text-center transition-colors shadow-md"
                 >
-                  Select Prestige ($19/mo) →
+                  Verify Once ($5) &amp; Unlock Free for Life →
                 </Link>
               </div>
             </div>
+
+            <p className="text-xs text-slate-400 leading-relaxed pt-2 border-t border-slate-800">
+              One-time $5 identity verification unlocks free-for-life application access under your verified legal name. Updating your legal name later (such as after marriage or a legal name change) requires a new $5 government ID check with your updated ID.
+            </p>
           </div>
 
           {/* Institutional & Workforce Partner Micro-Purchase Section */}

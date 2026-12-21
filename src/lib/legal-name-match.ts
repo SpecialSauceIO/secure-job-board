@@ -264,6 +264,33 @@ export async function evaluateStripeSessionLegalNameMatch(
 }
 
 /**
+ * Extracts ONLY `verified_outputs.first_name` and `verified_outputs.last_name`
+ * from a verified Stripe Identity session for an authorized $5 Legal Name Change Recheck.
+ * Never expands `dob`, `id_number`, or `last_verification_report`.
+ */
+export async function extractVerifiedLegalNameFromStripeSession(
+  stripeClient: Stripe,
+  sessionId: string | null | undefined
+): Promise<string | null> {
+  if (!sessionId) return null
+  try {
+    const expanded = await stripeClient.identity.verificationSessions.retrieve(sessionId, {
+      expand: ['verified_outputs'],
+    })
+    if (expanded?.status !== 'verified') return null
+    const outputs = (expanded as unknown as {
+      verified_outputs?: { first_name?: string | null; last_name?: string | null } | null
+    })?.verified_outputs
+    const firstName = typeof outputs?.first_name === 'string' ? outputs.first_name.trim() : ''
+    const lastName = typeof outputs?.last_name === 'string' ? outputs.last_name.trim() : ''
+    const combined = `${firstName} ${lastName}`.replace(/\s+/g, ' ').trim()
+    return combined || null
+  } catch {
+    return null
+  }
+}
+
+/**
  * Safely merges `legal_name_match_status` and `legal_name_match_checked_at`
  * into `profiles.structured_skills._ss_meta` without clobbering existing keys.
  */

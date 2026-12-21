@@ -703,16 +703,7 @@ export default function EmployerCandidateSearch({
           if (verB !== verA) {
             return verB - verA
           }
-          const subTierRank = (c: any): number => {
-            const raw = String(c?.subscription_tier || '').toLowerCase().trim()
-            if (raw === 'prestige' || raw === 'pro') return 3
-            if (raw === 'professional') return 2
-            return 1
-          }
-          const tierDiff = subTierRank(b) - subTierRank(a)
-          if (tierDiff !== 0) {
-            return tierDiff
-          }
+          // Equal merit-based visibility: no paid tier spotlight boosting
           const rankA = getQuickCandidateCardRank(a)
           const rankB = getQuickCandidateCardRank(b)
           if (rankB.totalXp !== rankA.totalXp) {

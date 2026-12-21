@@ -9,6 +9,7 @@ import {
 } from '@/lib/institutional-blocks'
 import {
   evaluateStripeSessionLegalNameMatch,
+  extractVerifiedLegalNameFromStripeSession,
   mergeLegalNameMatchIntoStructuredSkills,
 } from '@/lib/legal-name-match'
 import {
@@ -268,8 +269,53 @@ export async function POST(req: Request) {
     const organizationId = session.metadata?.organizationId || session.client_reference_id || ''
     let employerVerifyGrantedFounding = false
 
-    // A) Professional Plans (explorer $5 one-time -> $0/mo forever, professional $12/mo, or prestige $19/mo)
+    // A0) Professional $5 Legal Name Change Government ID Recheck
     if (
+      audience === 'candidate_name_recheck' ||
+      String(session.metadata?.purpose || '').toLowerCase() === 'legal_name_recheck'
+    ) {
+      if (userId) {
+        const { data: profile } = await supabaseAdmin
+          .from('profiles')
+          .select('structured_skills')
+          .eq('id', userId)
+          .maybeSingle()
+        const rawSkills = Array.isArray(profile?.structured_skills) ? profile.structured_skills : []
+        const existingMeta =
+          rawSkills.find((item: any) => item && typeof item === 'object' && item._ss_meta) || {}
+        const filtered = rawSkills.filter(
+          (item: any) => !(item && typeof item === 'object' && item._ss_meta)
+        )
+        const completedIds: string[] = Array.isArray(
+          existingMeta.legal_name_recheck_completed_checkout_ids
+        )
+          ? existingMeta.legal_name_recheck_completed_checkout_ids.map(String)
+          : []
+        if (!completedIds.includes(session.id)) {
+          await supabaseAdmin
+            .from('profiles')
+            .update({
+              structured_skills: [
+                ...filtered,
+                {
+                  ...existingMeta,
+                  _ss_meta: true,
+                  legal_name_recheck_paid_session_id: session.id,
+                  legal_name_recheck_paid_at: new Date().toISOString(),
+                  legal_name_recheck_attempts_used:
+                    existingMeta.legal_name_recheck_paid_session_id === session.id
+                      ? Number(existingMeta.legal_name_recheck_attempts_used || 0)
+                      : 0,
+                  legal_name_recheck_status: 'paid_ready',
+                },
+              ],
+            })
+            .eq('id', userId)
+        }
+      }
+    }
+    // A) Professional Plans (explorer $5 one-time -> $0/mo forever, legacy professional/prestige compat)
+    else if (
       audience === 'candidate' ||
       tierId === 'explorer' ||
       tierId === 'professional' ||
@@ -987,7 +1033,56 @@ export async function POST(req: Request) {
         nextStructuredSkills = [...filtered, sponsoredMeta]
       }
 
-      if (!isEmployerRole) {
+      const isLegalNameRecheck =
+        !isEmployerRole &&
+        String(session.metadata?.purpose || '').toLowerCase() === 'legal_name_recheck'
+      let recheckVerifiedLegalName: string | null = null
+
+      if (isLegalNameRecheck) {
+        recheckVerifiedLegalName = await extractVerifiedLegalNameFromStripeSession(
+          stripe,
+          session.id
+        )
+        const rawSkills = Array.isArray((existingProfile as any)?.structured_skills)
+          ? (existingProfile as any).structured_skills
+          : []
+        const existingMeta =
+          rawSkills.find((item: any) => item && typeof item === 'object' && item._ss_meta) || {}
+        const filtered = rawSkills.filter(
+          (item: any) => !(item && typeof item === 'object' && item._ss_meta)
+        )
+        const prevCompletedIds: string[] = Array.isArray(
+          existingMeta.legal_name_recheck_completed_checkout_ids
+        )
+          ? existingMeta.legal_name_recheck_completed_checkout_ids.map(String)
+          : []
+        const completedCheckoutId = String(
+          session.metadata?.recheckCheckoutSessionId ||
+            existingMeta.legal_name_recheck_paid_session_id ||
+            ''
+        ).trim()
+        const nextCompletedIds =
+          completedCheckoutId && !prevCompletedIds.includes(completedCheckoutId)
+            ? [...prevCompletedIds, completedCheckoutId].slice(-10)
+            : prevCompletedIds
+        const nowIso = new Date().toISOString()
+
+        nextStructuredSkills = [
+          ...filtered,
+          {
+            ...existingMeta,
+            _ss_meta: true,
+            legal_name_match_status: 'exact_match',
+            legal_name_match_checked_at: nowIso,
+            legal_name_recheck_status: 'completed',
+            legal_name_recheck_completed_at: nowIso,
+            legal_name_recheck_last_session_id: session.id,
+            legal_name_recheck_paid_session_id: null,
+            legal_name_recheck_attempts_used: 0,
+            legal_name_recheck_completed_checkout_ids: nextCompletedIds,
+          },
+        ]
+      } else if (!isEmployerRole) {
         let submittedFullName: string | null = existingProfile?.full_name || null
         if (!submittedFullName) {
           try {
@@ -1021,9 +1116,22 @@ export async function POST(req: Request) {
           identity_verified: true,
           is_verified: true,
           ...(isEmployerRole ? {} : { is_discoverable: true }),
+          ...(recheckVerifiedLegalName ? { full_name: recheckVerifiedLegalName } : {}),
           ...(nextStructuredSkills ? { structured_skills: nextStructuredSkills } : {}),
         })
         .eq('id', userId)
+
+      if (!error && recheckVerifiedLegalName) {
+        try {
+          const { data: authData } = await supabaseAdmin.auth.admin.getUserById(userId)
+          await supabaseAdmin.auth.admin.updateUserById(userId, {
+            user_metadata: {
+              ...(authData?.user?.user_metadata || {}),
+              full_name: recheckVerifiedLegalName,
+            },
+          })
+        } catch {}
+      }
 
       if (error) {
         console.error('Database Update Error (Profile Identity):', error)
