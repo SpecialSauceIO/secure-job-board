@@ -535,11 +535,23 @@ async function main() {
       await empPage.locator(`[data-insight-card="${cardId}"]`).waitFor({ state: 'visible', timeout: 10000 })
     }
 
-    // Verify LinkedIn (1 blocked), Storefront QR (1 verified), On-File Archive (1 verified)
-    const signalNoiseText = await empPage.locator('[data-insight-card="channel_signal_noise"]').innerText()
-    assert.ok(signalNoiseText.includes('LinkedIn'), 'Channel Signal vs Noise missing LinkedIn')
-    assert.ok(signalNoiseText.includes('Storefront QR'), 'Channel Signal vs Noise missing Storefront QR')
-    assert.ok(signalNoiseText.includes('On-File Archive'), 'Channel Signal vs Noise missing On-File Archive')
+    // Verify LinkedIn (1 blocked, 0% App Rate), Storefront QR (1 verified, 100% App Rate), On-File Archive (1 verified, 100% App Rate)
+    const signalNoiseCard = empPage.locator('[data-insight-card="channel_signal_noise"]')
+    const signalNoiseText = await signalNoiseCard.innerText()
+    assert.ok(signalNoiseText.includes('LinkedIn'), 'Source Traffic & App Rate card missing LinkedIn')
+    assert.ok(signalNoiseText.includes('Storefront QR'), 'Source Traffic & App Rate card missing Storefront QR')
+    assert.ok(signalNoiseText.includes('On-File Archive'), 'Source Traffic & App Rate card missing On-File Archive')
+    assert.ok(signalNoiseText.includes('App Rate'), 'Source Traffic & App Rate card missing App Rate % badges')
+    assert.ok(signalNoiseText.includes('of traffic'), 'Source Traffic & App Rate card missing Traffic Share % labels')
+
+    const liAppRate = await empPage.locator('[data-channel-row="linkedin"]').getAttribute('data-channel-app-rate')
+    const qrAppRate = await empPage.locator('[data-channel-row="storefront_qr"]').getAttribute('data-channel-app-rate')
+    const archAppRate = await empPage.locator('[data-channel-row="on_file_archive"]').getAttribute('data-channel-app-rate')
+    const qrShare = await empPage.locator('[data-channel-row="storefront_qr"]').getAttribute('data-channel-traffic-share')
+    assert.equal(liAppRate, '0', `Expected LinkedIn App Rate 0%, got ${liAppRate}%`)
+    assert.equal(qrAppRate, '100', `Expected Storefront QR App Rate 100%, got ${qrAppRate}%`)
+    assert.equal(archAppRate, '100', `Expected On-File Archive App Rate 100%, got ${archAppRate}%`)
+    assert.ok(Number(qrShare) > 0, `Expected positive Storefront QR traffic share %, got ${qrShare}`)
 
     const checksSaved = await empPage.locator('[data-metric-checks-saved]').getAttribute('data-metric-checks-saved')
     assert.equal(checksSaved, '1', `Expected 1 sponsored check saved from LinkedIn block, got ${checksSaved}`)
@@ -582,15 +594,15 @@ async function main() {
     // =========================================================================
     console.log('\n[5/5] Testing + Build Custom Card Pin, Reload Persistence, Remove & Reset...')
     await empPage.locator('[data-custom-card-builder-toggle="true"]').click()
-    await empPage.locator('[data-custom-card-title="true"]').fill(`QA Scorecard by Interviewer ${runId}`)
-    await empPage.locator('[data-custom-card-measure="true"]').selectOption('avg_scorecard')
-    await empPage.locator('[data-custom-card-groupby="true"]').selectOption('interviewer')
+    await empPage.locator('[data-custom-card-title="true"]').fill(`QA App Rate by Channel ${runId}`)
+    await empPage.locator('[data-custom-card-measure="true"]').selectOption('application_rate')
+    await empPage.locator('[data-custom-card-groupby="true"]').selectOption('channel_source')
     await empPage.locator('[data-custom-card-style="true"]').selectOption('horizontal_bar')
     await empPage.locator('[data-pin-custom-card="true"]').click()
 
     await empPage.waitForFunction(
       (expectedToast) => document.body.innerText.includes(expectedToast),
-      `Pinned "QA Scorecard by Interviewer ${runId}" to your dashboard.`,
+      `Pinned "QA App Rate by Channel ${runId}" to your dashboard.`,
       { timeout: 15000 }
     )
 
@@ -599,8 +611,10 @@ async function main() {
     await empPage.waitForSelector('[data-custom-card]', { timeout: 15000 })
     const customCardText = await empPage.locator('[data-custom-card]').first().innerText()
     assert.ok(
-      customCardText.includes(`QA Scorecard by Interviewer ${runId}`) && customCardText.includes('Alex Rivera'),
-      `Persisted custom card missing expected content: ${customCardText}`
+      customCardText.includes(`QA App Rate by Channel ${runId}`) &&
+        customCardText.includes('Storefront QR') &&
+        customCardText.includes('100%'),
+      `Persisted custom card missing expected Application Rate % content: ${customCardText}`
     )
 
     // Remove custom card & verify clean removal

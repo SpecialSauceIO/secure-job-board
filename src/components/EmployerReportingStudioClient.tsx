@@ -262,23 +262,73 @@ export default function EmployerReportingStudioClient({
     const effectiveBlockedCount =
       activeFilterCount === 0 ? Math.max(eventBlocksCount, legacyNoiseCount) : eventBlocksCount
 
-    // 1. Channel Signal vs Blocked Noise
-    const channelMap = new Map<string, { channel: string; signal: number; noise: number }>()
+    // 1. Source Traffic, Application Rate (%) & Signal Quality
+    const CORE_EXTERNAL_CHANNELS = [
+      'company_website',
+      'linkedin',
+      'indeed',
+      'storefront_qr',
+      'referral',
+    ]
+    const channelMap = new Map<
+      string,
+      { channel: string; intakeClicks: number; signal: number; noise: number }
+    >()
+    if (selectedChannel === 'all' && selectedRoleId === 'all' && selectedInterviewer === 'all') {
+      for (const ch of CORE_EXTERNAL_CHANNELS) {
+        channelMap.set(ch, { channel: ch, intakeClicks: 0, signal: 0, noise: 0 })
+      }
+    }
     for (const r of filteredRecords) {
       const ch = normalizeChannelTag(r.channelSource)
-      const cur = channelMap.get(ch) || { channel: ch, signal: 0, noise: 0 }
+      const cur = channelMap.get(ch) || { channel: ch, intakeClicks: 0, signal: 0, noise: 0 }
       cur.signal += 1
       channelMap.set(ch, cur)
     }
-    for (const e of blockedEvents) {
+    for (const e of filteredEvents) {
       const ch = normalizeChannelTag(e.channelSource)
-      const cur = channelMap.get(ch) || { channel: ch, signal: 0, noise: 0 }
-      cur.noise += 1
+      const cur = channelMap.get(ch) || { channel: ch, intakeClicks: 0, signal: 0, noise: 0 }
+      if (e.outcome === 'intake_click') {
+        cur.intakeClicks += 1
+      } else if (e.outcome === 'gate_blocked_logistics' || e.outcome === 'gate_blocked_truefit') {
+        cur.noise += 1
+      }
       channelMap.set(ch, cur)
     }
-    const channelSignalRows = Array.from(channelMap.values()).sort(
-      (a, b) => b.signal + b.noise - (a.signal + a.noise)
-    )
+
+    const rawChannelRows = Array.from(channelMap.values()).map((row) => {
+      const clicks = Math.max(row.intakeClicks, row.signal + row.noise)
+      const appRatePct = clicks > 0 ? Math.min(100, Math.round((row.signal / clicks) * 100)) : 0
+      return { ...row, clicks, appRatePct }
+    })
+
+    const totalTrafficClicks = rawChannelRows.reduce((sum, row) => sum + row.clicks, 0)
+    const totalVerifiedCount = rawChannelRows.reduce((sum, row) => sum + row.signal, 0)
+    const overallAppRatePct =
+      totalTrafficClicks > 0
+        ? Math.min(100, Math.round((totalVerifiedCount / totalTrafficClicks) * 100))
+        : 0
+
+    const channelSignalRows = rawChannelRows
+      .map((row) => ({
+        ...row,
+        trafficSharePct:
+          totalTrafficClicks > 0 ? Math.round((row.clicks / totalTrafficClicks) * 100) : 0,
+      }))
+      .sort((a, b) => {
+        if (b.clicks !== a.clicks) return b.clicks - a.clicks
+        if (b.signal !== a.signal) return b.signal - a.signal
+        return formatChannelTagLabel(a.channel).localeCompare(formatChannelTagLabel(b.channel))
+      })
+
+    const topTrafficRow = channelSignalRows.find((r) => r.clicks > 0) || null
+    const highestConvertingRow =
+      [...channelSignalRows]
+        .filter((r) => r.signal > 0 && r.clicks > 0)
+        .sort((a, b) => {
+          if (b.appRatePct !== a.appRatePct) return b.appRatePct - a.appRatePct
+          return b.signal - a.signal
+        })[0] || null
 
     // 2. Front-Gate Review Hours Saved (12 min per pre-gated block or pre-scored intake)
     const totalPreScreened = effectiveBlockedCount + filteredRecords.length
@@ -332,6 +382,10 @@ export default function EmployerReportingStudioClient({
 
     return {
       channelSignalRows,
+      totalTrafficClicks,
+      overallAppRatePct,
+      topTrafficRow,
+      highestConvertingRow,
       effectiveBlockedCount,
       hoursSaved,
       stageCounts,
@@ -447,17 +501,31 @@ export default function EmployerReportingStudioClient({
           }
         }
       }
-      // Also attach noise counts for stacked_signal_noise style
-      if (card.chartStyle === 'stacked_signal_noise') {
+      // Also attach clicks & noise counts for application_rate, traffic_share, and stacked_signal_noise
+      if (
+        card.measure === 'application_rate' ||
+        card.measure === 'traffic_share' ||
+        card.chartStyle === 'stacked_signal_noise'
+      ) {
         for (const e of filteredEvents) {
-          if (e.outcome === 'gate_blocked_logistics' || e.outcome === 'gate_blocked_truefit') {
-            const g = resolveGroupForEvent(e)
-            const b = touch(g.key, g.label)
+          const g = resolveGroupForEvent(e)
+          const b = touch(g.key, g.label)
+          if (e.outcome === 'intake_click') {
+            b.count += 1
+          } else if (
+            e.outcome === 'gate_blocked_logistics' ||
+            e.outcome === 'gate_blocked_truefit'
+          ) {
             b.noise += 1
           }
         }
       }
     }
+
+    const totalGroupClicks = Array.from(buckets.values()).reduce(
+      (sum, b) => sum + Math.max(b.count, b.signal + b.noise),
+      0
+    )
 
     const rows = Array.from(buckets.values())
       .map((b) => {
@@ -466,6 +534,12 @@ export default function EmployerReportingStudioClient({
           computed = b.count > 0 ? Math.round(b.sum / b.count) : 0
         } else if (card.measure === 'avg_scorecard') {
           computed = b.count > 0 ? Math.round((b.sum / b.count) * 10) / 10 : 0
+        } else if (card.measure === 'application_rate') {
+          const clicks = Math.max(b.count, b.signal + b.noise)
+          computed = clicks > 0 ? Math.min(100, Math.round((b.signal / clicks) * 100)) : 0
+        } else if (card.measure === 'traffic_share') {
+          const clicks = Math.max(b.count, b.signal + b.noise)
+          computed = totalGroupClicks > 0 ? Math.round((clicks / totalGroupClicks) * 100) : 0
         }
         return { ...b, value: computed }
       })
@@ -473,7 +547,9 @@ export default function EmployerReportingStudioClient({
       .sort((a, b) => b.value - a.value)
 
     const headlineTotal =
-      card.measure === 'avg_truefit'
+      card.measure === 'avg_truefit' ||
+      card.measure === 'application_rate' ||
+      card.measure === 'traffic_share'
         ? rows.length > 0
           ? `${Math.round(rows.reduce((s, r) => s + r.value, 0) / rows.length)}%`
           : '0%'
@@ -484,7 +560,13 @@ export default function EmployerReportingStudioClient({
         : String(rows.reduce((s, r) => s + r.value, 0))
 
     const suffix =
-      card.measure === 'avg_truefit' ? '%' : card.measure === 'avg_scorecard' ? '/5' : ''
+      card.measure === 'avg_truefit' ||
+      card.measure === 'application_rate' ||
+      card.measure === 'traffic_share'
+        ? '%'
+        : card.measure === 'avg_scorecard'
+        ? '/5'
+        : ''
 
     return { rows, headlineTotal, suffix }
   }
@@ -733,24 +815,65 @@ export default function EmployerReportingStudioClient({
 
       {/* 5 Toggleable Default Insight Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Card 1: Channel Signal vs. Blocked Noise */}
+        {/* Card 1 (Lead Full-Width): Source Traffic, Application Rate & Signal Quality */}
         {studioConfig.visibleDefaultCards.channel_signal_noise !== false && (
           <div
             data-insight-card="channel_signal_noise"
-            className="rounded-2xl border border-slate-800 bg-[#0f172a] p-5 space-y-4"
+            className="rounded-2xl border border-slate-800 bg-[#0f172a] p-5 lg:col-span-2 space-y-4"
           >
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
                 <h2 className="text-sm font-extrabold text-white">
-                  Channel Signal vs. Blocked Noise
+                  Source Traffic, Application Rate &amp; Signal Quality
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Verified Shortlist signal (Emerald) vs. Pre-ID gate blocks (Rose) per channel.
+                  See exactly where front-door traffic originates, each channel&apos;s verified Application Rate (%), and Pre-ID blocked noise.
                 </p>
               </div>
-              <span className="rounded-full border border-slate-700 bg-[#0b1220] px-2.5 py-0.5 text-[10px] font-bold text-slate-300">
-                {studioMetrics.channelSignalRows.length} Channels
+              <span className="rounded-full border border-slate-700 bg-[#0b1220] px-2.5 py-0.5 text-[10px] font-bold text-slate-300 shrink-0">
+                {studioMetrics.totalTrafficClicks} Total Clicks · {studioMetrics.channelSignalRows.length} Sources
               </span>
+            </div>
+
+            {/* Top Summary Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Top Traffic Source
+                </p>
+                <p
+                  data-summary-top-source="true"
+                  className="text-sm font-extrabold text-sky-300 mt-0.5 truncate"
+                >
+                  {studioMetrics.topTrafficRow
+                    ? `${formatChannelTagLabel(studioMetrics.topTrafficRow.channel)} (${studioMetrics.topTrafficRow.trafficSharePct}%)`
+                    : 'No traffic yet'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Highest-Converting Source
+                </p>
+                <p
+                  data-summary-best-converter="true"
+                  className="text-sm font-extrabold text-emerald-300 mt-0.5 truncate"
+                >
+                  {studioMetrics.highestConvertingRow
+                    ? `${formatChannelTagLabel(studioMetrics.highestConvertingRow.channel)} (${studioMetrics.highestConvertingRow.appRatePct}% App Rate)`
+                    : 'No verified apps yet'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                  Overall Verified Application Rate
+                </p>
+                <p
+                  data-summary-overall-app-rate={studioMetrics.overallAppRatePct}
+                  className="text-sm font-extrabold text-white mt-0.5 tabular-nums"
+                >
+                  {studioMetrics.overallAppRatePct}% ({filteredRecords.length} of {studioMetrics.totalTrafficClicks} clicks)
+                </p>
+              </div>
             </div>
 
             {studioMetrics.channelSignalRows.length === 0 ? (
@@ -759,33 +882,75 @@ export default function EmployerReportingStudioClient({
               </p>
             ) : (
               <div className="space-y-3">
-                {studioMetrics.channelSignalRows.slice(0, 6).map((row) => {
-                  const total = Math.max(1, row.signal + row.noise)
-                  const signalPct = Math.round((row.signal / total) * 100)
-                  const noisePct = 100 - signalPct
+                {studioMetrics.channelSignalRows.slice(0, 8).map((row) => {
+                  const trafficBarWidth = row.clicks > 0 ? Math.max(4, row.trafficSharePct) : 0
+                  const verifiedSplitPct =
+                    row.clicks > 0 ? Math.min(100, Math.round((row.signal / row.clicks) * 100)) : 0
+                  const blockedSplitPct =
+                    row.clicks > 0
+                      ? Math.min(100 - verifiedSplitPct, Math.round((row.noise / row.clicks) * 100))
+                      : 0
+                  const remainingClickPct = Math.max(0, 100 - verifiedSplitPct - blockedSplitPct)
+
                   return (
-                    <div key={row.channel} data-channel-row={row.channel} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-200">
-                          {formatChannelTagLabel(row.channel)}
-                        </span>
-                        <span className="tabular-nums text-[11px] text-slate-400">
-                          <strong className="text-emerald-300">{row.signal}</strong> verified ·{' '}
-                          <strong className="text-rose-300">{row.noise}</strong> blocked
-                        </span>
+                    <div
+                      key={row.channel}
+                      data-channel-row={row.channel}
+                      data-channel-traffic-share={row.trafficSharePct}
+                      data-channel-app-rate={row.appRatePct}
+                      className="rounded-xl border border-slate-800/90 bg-[#0b1220] px-3.5 py-2.5 space-y-2"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                          <span className="font-bold text-slate-100">
+                            {formatChannelTagLabel(row.channel)}
+                          </span>
+                          <span className="text-[11px] text-slate-400 tabular-nums">
+                            <strong className="text-sky-300">{row.clicks}</strong>{' '}
+                            {row.clicks === 1 ? 'click' : 'clicks'} ·{' '}
+                            <strong className="text-slate-200">{row.trafficSharePct}%</strong> of traffic
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300 tabular-nums">
+                            {row.appRatePct}% App Rate
+                          </span>
+                          <span className="rounded-full border border-slate-700 bg-[#0f172a] px-2 py-0.5 text-[10px] font-bold text-slate-300 tabular-nums">
+                            {row.signal} verified
+                          </span>
+                          <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-300 tabular-nums">
+                            {row.noise} blocked
+                          </span>
+                        </div>
                       </div>
-                      <div className="h-2.5 w-full rounded-full bg-[#020617] overflow-hidden flex">
-                        {row.signal > 0 && (
+
+                      {/* Traffic Share Bar (width = % of total traffic; internal segments = Verified / Blocked / Unfinished) */}
+                      <div className="h-2.5 w-full rounded-full bg-[#020617] overflow-hidden">
+                        {trafficBarWidth > 0 && (
                           <div
-                            className="h-full bg-emerald-500 transition-all"
-                            style={{ width: `${signalPct}%` }}
-                          />
-                        )}
-                        {row.noise > 0 && (
-                          <div
-                            className="h-full bg-rose-500/80 transition-all"
-                            style={{ width: `${noisePct}%` }}
-                          />
+                            className="h-full rounded-full overflow-hidden flex transition-all"
+                            style={{ width: `${trafficBarWidth}%` }}
+                          >
+                            {verifiedSplitPct > 0 && (
+                              <div
+                                className="h-full bg-emerald-500"
+                                style={{ width: `${verifiedSplitPct}%` }}
+                              />
+                            )}
+                            {blockedSplitPct > 0 && (
+                              <div
+                                className="h-full bg-rose-500/85"
+                                style={{ width: `${blockedSplitPct}%` }}
+                              />
+                            )}
+                            {remainingClickPct > 0 && (
+                              <div
+                                className="h-full bg-sky-500/60"
+                                style={{ width: `${remainingClickPct}%` }}
+                              />
+                            )}
+                          </div>
                         )}
                       </div>
                     </div>

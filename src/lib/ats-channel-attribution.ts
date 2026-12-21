@@ -140,8 +140,8 @@ export const DEFAULT_INSIGHT_CARDS: Array<{
 }> = [
   {
     id: 'channel_signal_noise',
-    label: 'Channel Signal vs. Blocked Noise',
-    shortLabel: 'Signal vs. Noise',
+    label: 'Source Traffic, Application Rate & Signal Quality',
+    shortLabel: 'Source Traffic & App Rate',
   },
   {
     id: 'hours_saved',
@@ -169,6 +169,8 @@ export type CustomCardMeasure =
   | 'intake_clicks'
   | 'front_gate_blocks'
   | 'verified_shortlist'
+  | 'application_rate'
+  | 'traffic_share'
   | 'avg_truefit'
   | 'avg_scorecard'
   | 'offers_sent'
@@ -192,6 +194,8 @@ export const CUSTOM_CARD_MEASURES: Array<{ id: CustomCardMeasure; label: string 
   { id: 'intake_clicks', label: 'Total Intake Clicks' },
   { id: 'front_gate_blocks', label: 'Front-Gate Blocks' },
   { id: 'verified_shortlist', label: 'Verified Shortlist Count' },
+  { id: 'application_rate', label: 'Application Rate (%)' },
+  { id: 'traffic_share', label: 'Traffic Share (%)' },
   { id: 'avg_truefit', label: 'Avg TrueFit™ Score' },
   { id: 'avg_scorecard', label: 'Avg Scorecard Rating' },
   { id: 'offers_sent', label: 'Offers Sent' },
