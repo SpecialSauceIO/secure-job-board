@@ -119,7 +119,7 @@ export default function PublicFaqClient({ faqs }: { faqs: FAQ[] }) {
           <p className="text-xs sm:text-sm text-slate-300 mt-1">Employers explore free in $0 Interactive Practice Mode; Professionals verify once for $5 ($0/mo free for life).</p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
-          <Link href="/signup/employer" className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold transition-colors shadow-md">Verify Organization ($25) →</Link>
+          <Link href="/signup/employer" className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold transition-colors shadow-md">Try Practice Mode ($0) →</Link>
           <Link href="/signup/professional" className="px-5 py-3 rounded-xl bg-[#0077D4] hover:bg-[#0284C7] text-white text-xs sm:text-sm font-extrabold transition-colors shadow-md">Verify Once ($5) →</Link>
           <Link href="/employer-pricing" className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-slate-200 hover:text-white text-xs sm:text-sm font-extrabold border border-slate-700 transition-colors">Employer Pricing →</Link>
           <Link href="/professional-pricing" className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-slate-200 hover:text-white text-xs sm:text-sm font-extrabold border border-slate-700 transition-colors">Professional Pricing →</Link>
