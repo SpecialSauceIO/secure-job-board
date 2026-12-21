@@ -93,7 +93,7 @@ export default function EmployerTalentShieldPage() {
     setMinting(false)
 
     if (res.error || !res.token || !res.record) {
-      setErrorMsg(res.error || 'Could not create Verified Hiring Bridge link.')
+      setErrorMsg(res.error || 'Could not create direct ATS role link.')
       return
     }
 
@@ -133,7 +133,7 @@ export default function EmployerTalentShieldPage() {
   }
 
   const buildReadyToSendMessage = (url: string) => {
-    return `Apply directly through our Verified Hiring Bridge on SpecialSauce.io (The World's First Secured Workforce Ecosystem). Complete a quick Real-Person ID check ($0 cost to you) and check your TrueFit Score™ alignment here: ${url}`
+    return `Apply directly through our SpecialSauce.io ATS role link (The World's First Secured Workforce Ecosystem). Complete a quick Real-Person ID check ($0 cost to you) and check your TrueFit Score™ alignment here: ${url}`
   }
 
   const copyText = async (text: string, which: 'url' | 'dm') => {
@@ -172,21 +172,21 @@ export default function EmployerTalentShieldPage() {
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <span className="inline-flex items-center gap-2 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-500/30 px-3 py-1 text-xs font-semibold text-sky-800 dark:text-sky-300">
-            🛡️ Verified Hiring Bridge • Included on Starter, Growth &amp; Enterprise
+            🛡️ Direct ATS Role Links • Included With Every Active Role
           </span>
           <Link
             href="/dashboard/hiring-bridge"
             className="text-xs font-medium text-[#0077D4] dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 hover:underline transition-colors"
           >
-            How Verified Hiring Bridge works →
+            How direct ATS role links work →
           </Link>
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
-          Verified Hiring Bridge
+          Direct ATS Role Links
         </h1>
         <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
-          Drop a Verified Hiring Bridge link on your careers page, LinkedIn post, or external listing—or send it directly to a standout person. Qualified external applicants complete a quick Real-Person ID check at $0 cost up to your role&apos;s included cap (10 on Founding Launch, or 25/50/100 per role on paid plans) and clear your 40%+ TrueFit Score™ before reaching your Inbound Applications.
+          Drop a direct ATS role link on your company careers page, LinkedIn post, or external listing—or send it directly to a standout person. Qualified external applicants clear your 40%+ TrueFit Score™ before using one of your role&apos;s 25 included Applicant ID Checks (expandable via rollover Applicant ID Check Packs).
         </p>
 
         <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -248,7 +248,7 @@ export default function EmployerTalentShieldPage() {
               Complete 3/3 Organization & Admin ID Verification First
             </p>
             <p className="mt-1 text-xs sm:text-sm text-amber-800 dark:text-amber-300">
-              Verify your corporate domain, Federal EIN / State of Incorporation, and Admin Real-Person ID on Company Profile before issuing Verified Hiring Bridge links.
+              Verify your corporate domain, Federal EIN / State of Incorporation, and Admin Real-Person ID on Company Profile before issuing direct ATS role links.
             </p>
           </div>
           <Link
@@ -264,10 +264,10 @@ export default function EmployerTalentShieldPage() {
         <div className="rounded-2xl border border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="text-sm font-bold text-sky-950 dark:text-sky-200">
-              Activate a Base Membership to Issue Verified Hiring Bridge Links
+              Activate Base Workspace to Issue Direct ATS Role Links
             </p>
             <p className="mt-1 text-xs sm:text-sm text-sky-900 dark:text-sky-300">
-              Publish a live Protected Role or activate Starter ($299/mo · 2 Active Roles), Growth ($599/mo · 5 Active Roles), or Enterprise ($999/mo · 15 Active Roles) in Membership &amp; Plan Settings to issue Verified Hiring Bridge links.
+              Activate your $99/mo Base Workspace and publish a live Active Open Role (+$99/30 days) in Membership &amp; Plan Settings to issue direct ATS role links.
             </p>
           </div>
           <Link
@@ -286,7 +286,7 @@ export default function EmployerTalentShieldPage() {
               Publish an Active Protected Role First
             </p>
             <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-              Verified Hiring Bridge links attach to a live published Protected Role so Special Sauce can run verified 40%+ TrueFit™ scoring.
+              Direct ATS role links attach to a live published Protected Role so Special Sauce can run verified 40%+ TrueFit™ scoring.
             </p>
           </div>
           <Link
@@ -310,7 +310,7 @@ export default function EmployerTalentShieldPage() {
       >
         <div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-            Generate a Verified Hiring Bridge Link
+            Generate a Direct ATS Role Link
           </h2>
           <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
             Attach a shareable ss_inv_ link to any active Protected Role. Uses 0 Employer outbound credits—verified applicants land directly in Inbound Applications.
@@ -389,7 +389,7 @@ export default function EmployerTalentShieldPage() {
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
-                ✅ Verified Hiring Bridge Link Ready ({freshRoleTitle})
+                ✅ Direct ATS Role Link Ready ({freshRoleTitle})
               </p>
               <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5">
                 Copy this link or ready-to-send message now—raw tokens are not stored in plain text once you leave this page.
@@ -445,7 +445,7 @@ export default function EmployerTalentShieldPage() {
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-            Issued Verified Hiring Bridge Links
+            Issued Direct ATS Role Links
           </h2>
           <div className="flex flex-wrap gap-1.5">
             {(
@@ -474,11 +474,11 @@ export default function EmployerTalentShieldPage() {
 
         {loading ? (
           <p className="text-sm text-slate-500 dark:text-slate-400 py-6 text-center">
-            Loading Verified Hiring Bridge ledger...
+            Loading direct ATS role links...
           </p>
         ) : filteredLinks.length === 0 ? (
           <p className="text-sm text-slate-500 dark:text-slate-400 py-6 text-center">
-            No Verified Hiring Bridge links in this filter yet.
+            No direct ATS role links in this filter yet.
           </p>
         ) : (
           <div className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -503,7 +503,7 @@ export default function EmployerTalentShieldPage() {
                         {item.status === 'revoked' ? 'retired' : item.status}
                       </span>
                       <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                        Verified Hiring Bridge
+                        Direct ATS Role Link
                       </span>
                       <span className="text-sm font-semibold text-slate-900 dark:text-white">
                         {item.job_title || 'Protected Role'}

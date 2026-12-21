@@ -18,13 +18,8 @@ export default function EmployerSignupPage({
   searchParams: Promise<{ message?: string; plan?: string; step?: string; next?: string; code?: string }>
 }) {
   const resolvedParams = use(searchParams)
-  const rawCode = (resolvedParams.code || '').trim().toUpperCase()
-  const partnerCode = rawCode.startsWith('SS-EMP-') || rawCode.startsWith('SS-PRO-') ? rawCode : ''
-  const rawNextStr = typeof resolvedParams.next === 'string' ? resolvedParams.next.trim() : ''
-  const partnerEnrollNext =
-    rawNextStr.startsWith('/partners/enroll') || rawNextStr.startsWith('/dashboard/partner')
-      ? rawNextStr
-      : ''
+  const partnerCode = ''
+  const partnerEnrollNext = ''
   const selectedPlan =
     resolvedParams.plan === 'employer_base' ||
     resolvedParams.plan === 'employer_base_plus_role' ||

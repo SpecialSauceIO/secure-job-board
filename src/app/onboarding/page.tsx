@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { PublicHeader } from '@/components/PublicHeader'
 import { PublicFooter } from '@/components/PublicFooter'
 import OnboardingPlanStep from '@/components/OnboardingPlanStep'
-import InstitutionalCodeRedeemCard from '@/components/InstitutionalCodeRedeemCard'
+import GiftVoucherRedeemCard from '@/components/GiftVoucherRedeemCard'
 import {
   activateSandboxCandidateTier,
   activateSandboxEmployerTier,
@@ -27,7 +27,7 @@ export default function OnboardingPage() {
   const [email, setEmail] = useState<string>('')
   const [selectedPlan, setSelectedPlan] = useState<string>('')
   const [alreadyPaid, setAlreadyPaid] = useState(false)
-  const [partnerCode, setPartnerCode] = useState<string>('')
+  const [giftCode, setGiftCode] = useState<string>('')
   const [pendingBridgePath, setPendingBridgePath] = useState<string | null>(null)
   const [showLocalQaUnlock, setShowLocalQaUnlock] = useState(
     process.env.NODE_ENV === 'development'
@@ -128,18 +128,17 @@ export default function OnboardingPage() {
       if (active) setRole(resolvedRole)
 
       const params = new URLSearchParams(window.location.search)
-      const urlCode = (params.get('code') || '').trim().toUpperCase()
-      let resolvedPartnerCode =
-        urlCode.startsWith('SS-PRO-') || urlCode.startsWith('SS-EMP-') ? urlCode : ''
-      if (!resolvedPartnerCode && typeof window !== 'undefined') {
+      const urlGift = (params.get('gift') || '').trim().toUpperCase()
+      let resolvedGiftCode = urlGift.startsWith('SS-GIFT-') ? urlGift : ''
+      if (!resolvedGiftCode && typeof window !== 'undefined') {
         try {
-          const savedCode = (window.sessionStorage.getItem('ss_institutional_code') || '').trim().toUpperCase()
-          if (savedCode.startsWith('SS-PRO-') || savedCode.startsWith('SS-EMP-')) {
-            resolvedPartnerCode = savedCode
+          const savedGift = (window.sessionStorage.getItem('ss_gift_voucher_code') || '').trim().toUpperCase()
+          if (savedGift.startsWith('SS-GIFT-')) {
+            resolvedGiftCode = savedGift
           }
         } catch {}
       }
-      if (resolvedPartnerCode && active) setPartnerCode(resolvedPartnerCode)
+      if (resolvedGiftCode && active) setGiftCode(resolvedGiftCode)
       const billingStatus = params.get('billing')
       const planParam = (params.get('plan') || '').trim().toLowerCase()
       if (active && !billingStatus && planParam) setSelectedPlan(planParam)
@@ -273,10 +272,10 @@ export default function OnboardingPage() {
                 <div className="rounded-2xl border border-emerald-500/50 bg-emerald-950/45 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
                   <div className="space-y-1">
                     <span className="inline-flex items-center rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
-                      Verified Hiring Bridge · $0 Employer-Sponsored Check
+                      Direct ATS Application · Employer-Covered ID Check
                     </span>
                     <p className="text-sm sm:text-base font-bold text-white">
-                      Applying via an Employer&apos;s Verified Hiring Bridge?
+                      Applying via an Employer&apos;s Direct ATS Role Link?
                     </p>
                     <p className="text-xs sm:text-sm text-slate-300">
                       You do not need to select a paid plan here. Return directly to your role to check 40%+ TrueFit™ alignment and unlock your $0 Employer-Sponsored Real-Person ID check.
@@ -312,16 +311,15 @@ export default function OnboardingPage() {
                 </div>
               </div>
             )}
-            {!alreadyPaid && (
+            {role === 'candidate' && !alreadyPaid && (
               <div className="max-w-5xl mx-auto">
-                <InstitutionalCodeRedeemCard
-                  mode={role === 'employer' ? 'emp' : 'pro'}
-                  initialCode={partnerCode}
-                  onRedeemed={(payload) => {
-                    setAlreadyPaid(true)
-                    if (payload.kind === 'emp') {
-                      window.location.href = '/dashboard/employer/organization'
+                <GiftVoucherRedeemCard
+                  initialCode={giftCode}
+                  onRedeemed={() => {
+                    if (typeof window !== 'undefined') {
+                      try { window.sessionStorage.removeItem('ss_gift_voucher_code') } catch {}
                     }
+                    setAlreadyPaid(true)
                   }}
                 />
               </div>

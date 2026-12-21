@@ -78,7 +78,7 @@ export default function VerifyButton() {
               href="/dashboard/membership"
               className="mt-1.5 inline-flex items-center font-extrabold text-rose-800 underline hover:text-rose-950"
             >
-              View Professional Plans ($5 One-Time Explorer · $12/mo Pro · $19/mo Prestige) →
+              Verify Once ($5) · $0/mo Free for Life →
             </Link>
           )}
         </div>

@@ -1052,7 +1052,9 @@ export function CandidateJobFeed({
                   <div className="p-3.5 rounded-xl text-xs font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-rose-50 text-rose-700 border border-rose-300">
                     <span>{cardFeedback.text}</span>
                     <div className="flex items-center gap-2 shrink-0">
-                      {!cardFeedback.text.includes('Membership & Plan Settings') && !cardFeedback.text.includes('Membership & Billing') && (
+                      {!cardFeedback.text.includes('Membership & Plan Settings') &&
+                        !cardFeedback.text.includes('Membership & Billing') &&
+                        !cardFeedback.text.includes('Unlock full ecosystem access') && (
                         <button
                           type="button"
                           onClick={() => handleAnalyzeFit(jobId)}
@@ -1061,12 +1063,16 @@ export function CandidateJobFeed({
                           ↻ Recalculate TrueFit Score™
                         </button>
                       )}
-                      {(cardFeedback.text.includes('Membership & Plan Settings') || cardFeedback.text.includes('Membership & Billing')) && (
+                      {(cardFeedback.text.includes('Membership & Plan Settings') ||
+                        cardFeedback.text.includes('Membership & Billing') ||
+                        cardFeedback.text.includes('Unlock full ecosystem access')) && (
                         <Link
                           href="/dashboard/membership"
-                          className="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-extrabold hover:bg-indigo-600 transition-colors text-center"
+                          className="px-3.5 py-1.5 rounded-lg bg-[#0077D4] text-white text-xs font-extrabold hover:bg-sky-600 transition-colors text-center"
                         >
-                          Verify & Start for $5 →
+                          {cardFeedback.text.includes('Unlock full ecosystem access')
+                            ? 'Unlock Full Ecosystem ($5) →'
+                            : 'Verify & Start for $5 →'}
                         </Link>
                       )}
                     </div>

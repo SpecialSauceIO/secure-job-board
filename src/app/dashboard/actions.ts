@@ -9,6 +9,12 @@ import {
 import { appendJobChannelAttributionEvent } from '@/app/dashboard/employer-ats-wave3-actions'
 import { isServerBlockedEmployerDomain } from '@/lib/server/employer-domain-gate'
 import { sanitizePreferredName } from '@/lib/preferred-name'
+import {
+  ECOSYSTEM_ACTIVATION_REQUIRED_MESSAGE,
+  buildFrozenResumeSnapshot,
+  canAccessEmployerInEcosystem,
+  extractEcosystemScope,
+} from '@/lib/ecosystem-scope'
 import { createClient } from '@/utils/supabase/server'
 import { createClient as createSupabaseAdminClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
@@ -623,6 +629,8 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
   daysRemaining: number
   trialExpired: boolean
   verifyCreditEligible?: boolean
+  isEmployerScoped?: boolean
+  sponsoredOrgIds?: string[]
   isInstitutionalSponsored?: boolean
   sponsoredOrgName?: string
   sponsoredUntil?: string
@@ -641,7 +649,7 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
   if (!targetUserId) {
     return {
       tier: 'free',
-      label: 'Unverified Account ($5 One-Time Direct ID Check or $0 via Employer Link)',
+      label: 'Unverified Account ($5 One-Time ID Check)',
       canApply: false,
       appsUsed: 0,
       freeAppsRemaining: 0,
@@ -747,7 +755,23 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
     }
   }
 
-  // Unified Verified Professional ($5 One-Time Direct ID Check or $0 via Employer Link -> $0/mo Free for Life)
+  // Unified Verified Professional ($5 One-Time ID Check or $5 Career Gift -> $0/mo Lifetime Access)
+  const ecosystemScope = extractEcosystemScope(profile?.structured_skills)
+  if (isProfileIdVerified && ecosystemScope.isEmployerScoped) {
+    return {
+      tier: 'explorer',
+      label: 'ID Verified (Employer-Scoped) · Activate Full Ecosystem ($5)',
+      canApply: false,
+      appsUsed: totalOutboundApps || 0,
+      freeAppsRemaining: 0,
+      daysRemaining: 30,
+      trialExpired: false,
+      verifyCreditEligible: false,
+      isEmployerScoped: true,
+      sponsoredOrgIds: ecosystemScope.sponsoredOrgIds,
+    }
+  }
+
   if (rawPlan === 'explorer' || isProfileIdVerified) {
     return {
       tier: 'explorer',
@@ -758,18 +782,21 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
       daysRemaining: 30,
       trialExpired: false,
       verifyCreditEligible: false,
+      isEmployerScoped: false,
+      sponsoredOrgIds: ecosystemScope.sponsoredOrgIds,
     }
   }
 
   // Default for newly registered/unverified professionals before completing ID verification
   return {
     tier: 'free',
-    label: 'Unverified Account ($5 One-Time Direct ID Check or $0 via Employer Link)',
+    label: 'Unverified Account ($5 One-Time ID Check)',
     canApply: false,
     appsUsed: totalOutboundApps || 0,
     freeAppsRemaining: 0,
     daysRemaining: 0,
     trialExpired: true,
+    isEmployerScoped: false,
   }
 }
 
@@ -834,6 +861,9 @@ export async function activateSandboxCandidateTier(
     _ss_meta: true,
     plan: normalizedMode,
     verifiedExplorerPaid: !isFreeReset,
+    ecosystemScope: isFreeReset ? undefined : 'full',
+    ecosystemActivated: !isFreeReset,
+    ...(isFreeReset ? {} : { ecosystemActivatedAt: new Date().toISOString() }),
     firstMonthCreditUsed: isFreeReset
       ? false
       : Boolean(
@@ -857,9 +887,12 @@ export async function activateSandboxCandidateTier(
   if (normalizedMode === 'free') {
     updatePayload.is_verified = false
     updatePayload.identity_verified = false
-  } else if (isFounderAdminEmail(user.email) && !stripeSessionId) {
-    updatePayload.is_verified = true
-    updatePayload.identity_verified = true
+  } else {
+    updatePayload.is_discoverable = true
+    if (isFounderAdminEmail(user.email) && !stripeSessionId) {
+      updatePayload.is_verified = true
+      updatePayload.identity_verified = true
+    }
   }
 
   const { error } = await sbAdmin
@@ -2499,10 +2532,10 @@ export async function applyBlind(formData: FormData) {
   }
 
   const candidateTier = await resolveCandidateTierInfo(user.id)
-  if (!candidateTier.canApply) {
+  if (!candidateTier.canApply && !candidateTier.isEmployerScoped) {
     return {
       error:
-        'ID Verification Required: Complete your one-time $5 Stripe ID check (or $0 via an Employer Hiring Bridge link) on Membership & Plan Settings to unlock free-for-life 40%+ TrueFit™ Protected Applications.',
+        'ID Verification Required: Complete your one-time $5 Stripe ID check (or redeem a $5 Career Gift code) on Membership & Plan Settings to unlock lifetime 40%+ TrueFit™ Protected Applications.',
     }
   }
 
@@ -2555,6 +2588,14 @@ export async function applyBlind(formData: FormData) {
 
   if (!jobInfo || !jobInfo.is_active) {
     return { error: 'This role is no longer active.' }
+  }
+
+  // Enforce single-employer $0 Bridge scope: block cross-employer applications until $5 / SS-GIFT activation
+  if (
+    candidateTier.isEmployerScoped &&
+    !canAccessEmployerInEcosystem(profile?.structured_skills, jobInfo.organization_id)
+  ) {
+    return { error: ECOSYSTEM_ACTIVATION_REQUIRED_MESSAGE }
   }
 
   const jobMeta = extractJobMeta(jobInfo.structured_requirements, jobInfo)
@@ -2652,6 +2693,7 @@ export async function applyBlind(formData: FormData) {
     bridge_gate_mode: roleBridgeMeta.bridge_gate_mode,
     legal_name_match_status: legalNameMatchStatus,
     legal_name_match_label: legalNameMatchLabel,
+    frozen_resume_snapshot: buildFrozenResumeSnapshot(profile, visibleSkillsForGate),
   }
 
   const { data: existingApp } = await supabase
@@ -3899,7 +3941,7 @@ export async function respondToConnectionRequest(applicationId: string, decision
   if (!hasActiveCandidatePlan) {
     return {
       error:
-        'Verification Pass Required: Please activate Explorer ($5 One-Time · $0/mo Forever), Professional ($12/mo), or Prestige ($19/mo) on Plans & Billing before accepting Professional Invitations.',
+        'ID Verification Required: Complete your one-time $5 Stripe ID check ($0/mo free for life) on Membership & Plan Settings before accepting Professional Invitations.',
     }
   }
 
@@ -5532,7 +5574,7 @@ export async function createStructuredJob(formData: FormData) {
       const inv = tierInfo.rolePasses
       if (inv.totalPasses < overflowSlotsToConsume) {
         return {
-          error: `Active Protected Role Limit Reached (${Math.min(currentActiveSlotsUsed, tierInfo.maxActiveJobs)}/${tierInfo.maxActiveJobs} Included Active Roles in Use): Your ${tierInfo.label} includes up to ${tierInfo.maxActiveJobs} concurrent Active Protected Roles. Close an active role, upgrade your plan, or add ${overflowSlotsToConsume === 1 ? 'an Extra Protected Role Slot ($199 flat add-on)' : `${overflowSlotsToConsume} Extra Protected Role Slots ($199 each)`} to publish this role.`,
+          error: `Active Open Role Cycle Required: Activate an Open Role Cycle ($99 / 30-day cycle, includes 25 Sponsored ID Checks) in Membership & Plan Settings to publish this role.`,
         }
       }
       assignedRoleSlotTag = 'extra_role_slot'
@@ -6102,6 +6144,9 @@ export async function searchCandidates(
 
   const allMappedCandidates = (data || [])
     .filter((candidate) => {
+      if (!canAccessEmployerInEcosystem(candidate.structured_skills, member.organization_id)) {
+        return false
+      }
       const proBridgeMeta = extractProfessionalBridgeMeta(candidate.structured_skills)
       return !isProfessionalInSponsorExclusivity(proBridgeMeta, member.organization_id)
     })
@@ -8922,7 +8967,7 @@ export async function submitSupportTicket(formData: FormData) {
   if (!isPaidSub && !isOneWayTelemetryCategory) {
     return {
       error:
-        '1-on-1 Live Support Tickets require an active monthly plan (Professional $12/mo, Prestige $19/mo, or Employer Base Workspace $99/mo). Explorer ($0/mo) and Verification Pass ($0/mo Practice Mode) members may use the Knowledge Base FAQs or submit a 1-Way Bug Report / Feature Request.',
+        '1-on-1 Live Support Tickets require an active monthly Employer Base Workspace ($99/mo). Verified Professional ($0/mo) and Practice Mode ($0/mo) members may use the Knowledge Base FAQs or submit a 1-Way Bug Report / Feature Request.',
     }
   }
 
@@ -10133,7 +10178,7 @@ export async function submitEmployerAirlockInvitationAction(params: {
   const credits = Number(orgObj?.connection_credits || 0)
   const totalSent = Number(orgObj?.total_requests_sent || 0)
   if (tierInfo.tier === 'free' || credits < 1) {
-    return { error: 'Active Base Membership Required: Activate Starter ($299/mo), Growth ($599/mo), or Enterprise ($999/mo) — your $25 verification fee is 100% credited toward Month 1 — to send Protected Role invitations.' }
+    return { error: 'Active Base Workspace Required: Activate Employer Base Workspace ($99/mo · Unlimited Team Seats) to send Protected Role invitations.' }
   }
 
   const { data: rawJob } = await db
@@ -11223,7 +11268,7 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
   }
   if (getJobSponsoredVerificationStatus(rawJob).remaining <= 0) {
     return {
-      error: 'This Protected Role has reached its Employer-Sponsored ID Verification cap. You can still join with the one-time $5 Explorer Verification ($0/mo forever, 100% credited toward Month 1).',
+      error: 'This Protected Role has reached its Employer-Sponsored ID Verification cap. You can still verify directly with a one-time $5 ID check ($0/mo free for life).',
     }
   }
 
@@ -12454,6 +12499,7 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
     legal_name_match_label: legalNameMatchLabel,
     ...(identityFastPassOnly ? { identity_fast_pass_only: true } : {}),
     ...(cleanNote ? { candidate_note: cleanNote } : {}),
+    frozen_resume_snapshot: buildFrozenResumeSnapshot(memberProfile, visibleSkills),
     _ss_meta: {
       ats_stage: 'verified_shortlist',
       channel_source: normalizeChannelTag(params.channelSource),

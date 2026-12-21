@@ -793,7 +793,7 @@ export default function SupportCenterClient({
                           </select>
                           {canUploadAttachments === false && (
                             <p className="mt-1.5 text-[11px] font-medium text-slate-600 leading-relaxed">
-                              Explorer ($0/mo) includes 1-way Bug Reports &amp; Feature Requests directly to our engineering team. 1-on-1 Live Support Tickets are included with active monthly plans.
+                              Verified Professional ($0/mo) accounts include 1-way Bug Reports &amp; Feature Requests directly to our engineering team. 1-on-1 Live Support Tickets are included with active monthly Employer Base Workspaces.
                             </p>
                           )}
                     </div>
@@ -1448,13 +1448,13 @@ export default function SupportCenterClient({
             {!canUploadAttachments && (
               <div className="p-6 space-y-4 bg-indigo-50/60">
                 <span className="inline-block px-2.5 py-1 rounded-md bg-indigo-100 text-indigo-800 border border-indigo-300 text-[11px] font-extrabold uppercase tracking-wider">
-                  Explorer ($0/mo) • 1-Way Stream
+                  Verified Professional ($0/mo) • 1-Way Stream
                 </span>
                 <h3 className="text-sm font-extrabold text-slate-900">
                   Need 1-on-1 Human Support?
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Explorer ($0/mo) includes self-service FAQs and 1-way bug or feature reporting to our product team. Activate a monthly plan to unlock live 2-way support tickets and file attachments.
+                  Verified Professional ($0/mo) accounts include self-service FAQs and 1-way bug or feature reporting to our product team. Active monthly Employer Base Workspaces include live 2-way support tickets and file attachments.
                 </p>
                 <Link
                   href={userRole === 'employer' ? '/dashboard/employer/membership' : '/dashboard/membership'}
@@ -1797,7 +1797,7 @@ export default function SupportCenterClient({
             <div className="relative flex-1 flex items-center gap-2">
               <input
                 type="text"
-                placeholder="Search FAQs (e.g. 2-Stage Privacy Vault, Hiring Bridge, shortlist, W-2, Stripe)..."
+                placeholder="Search FAQs (e.g. 2-Stage Privacy Vault, ATS Role Links, shortlist, W-2, Stripe)..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full px-4 py-3.5 rounded-xl border-2 border-slate-600 bg-slate-900 focus:border-indigo-400 text-base font-medium text-white placeholder:text-slate-400 transition-all"

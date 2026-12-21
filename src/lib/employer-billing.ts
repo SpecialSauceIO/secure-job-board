@@ -131,8 +131,8 @@ export const EMPLOYER_BRIDGE_TOPUP_PACKS: Record<
 > = {
   bridge_pack_25: {
     id: 'bridge_pack_25',
-    name: 'Bridge Pack 25 (+25 Rollover Sponsored ID Checks)',
-    shortLabel: 'Bridge Pack 25 ($50)',
+    name: '25 Applicant ID Check Pack (+25 Rollover ID Checks)',
+    shortLabel: '25 Check Pack ($50)',
     checks: 25,
     priceCents: 5000,
     priceFormatted: '$50',
@@ -140,12 +140,12 @@ export const EMPLOYER_BRIDGE_TOPUP_PACKS: Record<
     envVar: 'STRIPE_PRICE_BRIDGE_PACK_25',
     defaultPriceId: '',
     description:
-      '+25 non-expiring rollover Sponsored Stripe Identity Checks ($2.00/check). Assign directly to an active role or hold in your Unallocated Reserve Bucket to split across roles anytime.',
+      '+25 non-expiring rollover Applicant ID Checks ($2.00/check). Assign directly to an active role or hold in your Unallocated Reserve Bucket to split across roles anytime.',
   },
   bridge_pack_50: {
     id: 'bridge_pack_50',
-    name: 'Bridge Pack 50 (+50 Rollover Sponsored ID Checks)',
-    shortLabel: 'Bridge Pack 50 ($95)',
+    name: '50 Applicant ID Check Pack (+50 Rollover ID Checks)',
+    shortLabel: '50 Check Pack ($95)',
     checks: 50,
     priceCents: 9500,
     priceFormatted: '$95',
@@ -153,12 +153,12 @@ export const EMPLOYER_BRIDGE_TOPUP_PACKS: Record<
     envVar: 'STRIPE_PRICE_BRIDGE_PACK_50',
     defaultPriceId: '',
     description:
-      '+50 non-expiring rollover Sponsored Stripe Identity Checks ($1.90/check). Assign directly to an active role or hold in your Unallocated Reserve Bucket to split across roles anytime.',
+      '+50 non-expiring rollover Applicant ID Checks ($1.90/check). Assign directly to an active role or hold in your Unallocated Reserve Bucket to split across roles anytime.',
   },
   bridge_pack_150: {
     id: 'bridge_pack_150',
-    name: 'Bridge Pack 150 (+150 Rollover Sponsored ID Checks)',
-    shortLabel: 'Bridge Pack 150 ($270)',
+    name: '150 Applicant ID Check Pack (+150 Rollover ID Checks)',
+    shortLabel: '150 Check Pack ($270)',
     checks: 150,
     priceCents: 27000,
     priceFormatted: '$270',
@@ -166,7 +166,7 @@ export const EMPLOYER_BRIDGE_TOPUP_PACKS: Record<
     envVar: 'STRIPE_PRICE_BRIDGE_PACK_150',
     defaultPriceId: '',
     description:
-      '+150 non-expiring rollover Sponsored Stripe Identity Checks ($1.80/check). Assign directly to an active role or hold in your Unallocated Reserve Bucket to split across roles anytime.',
+      '+150 non-expiring rollover Applicant ID Checks ($1.80/check). Assign directly to an active role or hold in your Unallocated Reserve Bucket to split across roles anytime.',
   },
 }
 

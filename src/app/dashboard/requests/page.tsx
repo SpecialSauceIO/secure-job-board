@@ -395,7 +395,7 @@ export default function CandidateRequestsInboxPage() {
             </div>
             <p className="text-xs sm:text-sm text-amber-950 dark:text-amber-200/90 font-medium leading-relaxed">
               {!hasActivePlan
-                ? 'Complete your $5 one-time ID verification to unlock Explorer ($0/mo forever) and accept employer invitations.'
+                ? 'Complete your $5 one-time ID verification ($0/mo free for life) to accept employer invitations.'
                 : 'Your plan is active! Complete your 60-second Stripe ID check on your Dashboard to accept invitations and message employers.'}
             </p>
           </div>

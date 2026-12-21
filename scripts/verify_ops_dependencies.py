@@ -118,17 +118,17 @@ route_leaks = []
 for df in dash_files:
     if df.exists():
         content = df.read_text()
-        for m in re.finditer(r"<(?:Link|a)\b[^>]*href=[\"\x27](/pricing|/security|/workflows|/how-it-works|/inbound-shield|/talent-shield|/hiring-bridge|/w2-hiring|/signup[^\"\x27]*)[\"\x27][^>]*>", content, re.DOTALL):
+        for m in re.finditer(r"<(?:Link|a)\b[^>]*href=[\"\x27](/pricing|/employer-pricing|/professional-pricing|/security|/workflows|/how-it-works|/inbound-shield|/talent-shield|/hiring-bridge|/w2-hiring|/signup[^\"\x27]*)[\"\x27][^>]*>", content, re.DOTALL):
             tag = " ".join(m.group(0).split())
             if "isDashboard" not in tag:
                 route_leaks.append(str(df.relative_to(job_repo)) + ": " + tag[:80])
         for line_no, line in enumerate(content.splitlines(), 1):
-            if "href=" in line and any(pub in line for pub in ["\"/about\"", "\"/pricing\"", "\"/security\"", "\"/workflows\"", "\"/how-it-works\"", "\"/inbound-shield\"", "\"/talent-shield\"", "\"/hiring-bridge\"", "\"/w2-hiring\"", "\"/signup\"", "\x27/about\x27", "\x27/pricing\x27", "\x27/security\x27", "\x27/workflows\x27", "\x27/how-it-works\x27", "\x27/inbound-shield\x27", "\x27/talent-shield\x27", "\x27/hiring-bridge\x27", "\x27/w2-hiring\x27", "\x27/signup\x27"]):
+            if "href=" in line and any(pub in line for pub in ["\"/about\"", "\"/pricing\"", "\"/employer-pricing\"", "\"/professional-pricing\"", "\"/security\"", "\"/workflows\"", "\"/how-it-works\"", "\"/inbound-shield\"", "\"/talent-shield\"", "\"/hiring-bridge\"", "\"/w2-hiring\"", "\"/signup\"", "\x27/about\x27", "\x27/pricing\x27", "\x27/employer-pricing\x27", "\x27/professional-pricing\x27", "\x27/security\x27", "\x27/workflows\x27", "\x27/how-it-works\x27", "\x27/inbound-shield\x27", "\x27/talent-shield\x27", "\x27/hiring-bridge\x27", "\x27/w2-hiring\x27", "\x27/signup\x27"]):
                 if "isDashboard ?" not in line and not line.strip().startswith("//"):
                     route_leaks.append(str(df.relative_to(job_repo)) + ":" + str(line_no))
 check(
     len(route_leaks) == 0,
-    "Tab 7: Zero dashboard-to-public route leaks (/about, /pricing, /security, /workflows, /inbound-shield, /talent-shield, /w2-hiring, /signup)",
+    "Tab 7: Zero dashboard-to-public route leaks (/about, /pricing, /employer-pricing, /professional-pricing, /security, /workflows, /inbound-shield, /talent-shield, /w2-hiring, /signup)",
     "Found unguarded public links in dashboard: " + ", ".join(route_leaks[:5])
 )
 
@@ -222,7 +222,7 @@ required_12_sensors = [
     "workflow_employer_onboarding_pass",
     "workflow_dashboard_auth_and_support_gating",
     "workflow_ops_inbound_outbound_email_bridge",
-    "workflow_institutional_partner_integrity",
+    "workflow_gift_voucher_ledger_integrity",
 ]
 missing_sensors = [sid for sid in required_12_sensors if sid not in ops_health_txt]
 ops_health_invariants_ok = all(
@@ -245,7 +245,7 @@ dash_12_ok = (
 )
 check(
     len(missing_sensors) == 0 and ops_health_invariants_ok and dash_12_ok,
-    "Tab 10b: 12-Sensor Live Telemetry (7 Core + WF1-WF5 Institutional Partner Integrity), 45m Gmail heartbeat, System_Outage updated_at, error_logs & Option A LiveTelemetryDashboard verified",
+    "Tab 10b: 12-Sensor Live Telemetry (7 Core + WF1-WF5 $5 Gift Voucher Ledger Integrity), 45m Gmail heartbeat, System_Outage updated_at, error_logs & Option A LiveTelemetryDashboard verified",
     f"missing_sensors={missing_sensors} | ops_health_invariants_ok={ops_health_invariants_ok} | dash_12_ok={dash_12_ok}",
 )
 
@@ -253,7 +253,6 @@ check(
 next_cfg_txt = (job_repo / "next.config.ts").read_text()
 required_canonical_pages = [
     "src/app/signup/professional/page.tsx",
-    "src/app/hiring-bridge/page.tsx",
     "src/app/hiring-bridge/[token]/page.tsx",
     "src/app/how-it-works/page.tsx",
     "src/app/dashboard/hiring-bridge/page.tsx",

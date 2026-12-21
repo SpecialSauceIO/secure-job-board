@@ -15,7 +15,7 @@ interface CycleNode {
 
 const EMPLOYER_CYCLE: CycleNode[] = [
   { num: "01", label: "Publish Role", sub: "Set Pay & Skills", cx: 340, cy: 62 },
-  { num: "02", label: "Hiring Bridge", sub: "Bring Outside Leads", cx: 526, cy: 197 },
+  { num: "02", label: "ATS Role Links", sub: "Bring Outside Leads", cx: 526, cy: 197 },
   { num: "03", label: "Chat with Talent", sub: "Qualified Matches", cx: 455, cy: 416 },
   { num: "04", label: "Interview & Vet", sub: "Resume Unlocked", cx: 225, cy: 416 },
   { num: "05", label: "Hire Directly", sub: "Your Own HR Stack", cx: 154, cy: 197 },

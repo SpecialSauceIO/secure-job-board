@@ -5,8 +5,8 @@ export function PublicFooter() {
   return (
     <footer className="bg-[#050a18] border-t border-slate-800/90 text-slate-300 pt-14 pb-12 sm:pt-16 sm:pb-14 px-5 sm:px-6 md:px-10 w-full overflow-hidden">
       <div className="max-w-7xl mx-auto">
-        {/* Upper Architectural Grid: Brand & Corporate HQ + 4 Side-by-Side Link Columns (2x2 on mobile/tablet, 5-col single row on desktop) */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr_1fr_1fr_1fr] gap-10 lg:gap-8">
+        {/* Upper Architectural Grid: Brand & Corporate HQ + 3 Side-by-Side Link Columns (4-col single row on desktop) */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr_1fr_1fr] gap-10 lg:gap-8">
           {/* Column 1: Brand & Headquarters (logo offset matches 14-15px transparent left PNG padding) */}
           <div className="space-y-3.5">
             <Link
@@ -35,8 +35,8 @@ export function PublicFooter() {
             </div>
           </div>
 
-          {/* Columns 2–5: 2x2 grid on mobile/tablet, flattened into columns 2–5 on lg+ via lg:contents */}
-          <div className="grid grid-cols-2 gap-8 sm:gap-10 lg:contents">
+          {/* Columns 2–4: grid on mobile/tablet, flattened into columns 2–4 on lg+ via lg:contents */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 sm:gap-10 lg:contents">
             {/* Column 2: Employers */}
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
@@ -49,17 +49,12 @@ export function PublicFooter() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/pricing#employers" className="hover:text-white transition-colors whitespace-nowrap">
-                    Plans &amp; Pricing
+                  <Link href="/employer-pricing" className="hover:text-white transition-colors whitespace-nowrap">
+                    Employer Pricing
                   </Link>
                 </li>
                 <li>
-                  <Link href="/hiring-bridge" className="hover:text-white transition-colors whitespace-nowrap">
-                    Verified Hiring Bridge
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/signup/employer" className="text-emerald-400 hover:text-emerald-300 transition-colors whitespace-nowrap">
+                  <Link href="/signup/employer" className="hover:text-white transition-colors whitespace-nowrap">
                     Practice Mode ($0)
                   </Link>
                 </li>
@@ -78,8 +73,8 @@ export function PublicFooter() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/pricing#professionals" className="hover:text-white transition-colors whitespace-nowrap">
-                    Plans &amp; Pricing
+                  <Link href="/professional-pricing" className="hover:text-white transition-colors whitespace-nowrap">
+                    Professional Pricing
                   </Link>
                 </li>
                 <li>
@@ -88,43 +83,19 @@ export function PublicFooter() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/signup/professional" className="text-sky-400 hover:text-sky-300 transition-colors whitespace-nowrap">
-                    Start Explorer ($5)
+                  <Link href="/signup/professional" className="hover:text-white transition-colors whitespace-nowrap">
+                    Verify Once ($5)
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/gift" className="hover:text-white transition-colors whitespace-nowrap">
+                    Give a $5 Career Gift
                   </Link>
                 </li>
               </ul>
             </div>
 
-            {/* Column 4: Partners */}
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
-                Partners
-              </h3>
-              <ul className="space-y-3 text-sm font-medium text-slate-400">
-                <li>
-                  <Link href="/partners#how-it-works" className="hover:text-white transition-colors whitespace-nowrap">
-                    How It Works
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/partners#packages" className="hover:text-white transition-colors whitespace-nowrap">
-                    Plans &amp; Pricing
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/partners/compliance" className="hover:text-white transition-colors whitespace-nowrap">
-                    FERPA &amp; Procurement
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/partners/enroll" className="text-amber-400 hover:text-amber-300 transition-colors whitespace-nowrap">
-                    Enroll Institution
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Column 5: Ecosystem & Trust */}
+            {/* Column 4: Ecosystem & Trust */}
             <div>
               <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
                 Ecosystem &amp; Trust

@@ -9,7 +9,7 @@ export default function InboundShieldGuideView({
     <div className="space-y-10">
       <section className="bg-slate-900 text-white rounded-2xl border border-slate-800 p-6 sm:p-10 space-y-5 shadow-lg">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold uppercase tracking-wider w-fit">
-          Personal Inbound Shield • Included Starting in Explorer ($0/mo)
+          Personal Inbound Shield • Included for All Verified Professionals ($0/mo)
         </div>
         <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
           Make Cold Recruiters Verify the Role &amp; Pay Before You Share Your Resume or Time.
@@ -21,7 +21,7 @@ export default function InboundShieldGuideView({
           <Link href={isDashboard ? "/dashboard/shield" : "/signup/professional"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition-colors">
             {isDashboard ? "Open Personal Inbound Shield →" : "Get Verified ($5 Once · $0/mo Explorer) →"}
           </Link>
-          <Link href={isDashboard ? "/dashboard/billing" : "/pricing"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-sm transition-colors">
+          <Link href={isDashboard ? "/dashboard/membership" : "/professional-pricing"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-sm transition-colors">
             {isDashboard ? "Back to Membership & Plan Settings" : "Compare Professional Plans"}
           </Link>
         </div>

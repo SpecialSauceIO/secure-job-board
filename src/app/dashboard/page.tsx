@@ -39,7 +39,6 @@ import {
   isProfessionalAvailabilityFresh,
   listEmployerTalentShieldLinks,
 } from '@/lib/inbound-shield'
-import { getInstitutionalBlocksForUser } from '@/lib/institutional-blocks'
 import {
   evaluateStripeSessionLegalNameMatch,
   mergeLegalNameMatchIntoStructuredSkills,
@@ -237,17 +236,9 @@ export default async function DashboardPage({
   // ROLE SELECTION INTERCEPTOR
   // ============================================================================
   if (!profile?.role) {
-    const partnerBlocks = await getInstitutionalBlocksForUser({
-      userId: user.id,
-      userEmail: user.email,
-    }).catch(() => [])
-    if (partnerBlocks.length > 0) {
-      redirect('/dashboard/partner')
-    }
-
     return (
       <div className="min-h-[80vh] flex items-center justify-center p-2 sm:p-6">
-        <div className="max-w-5xl w-full bg-[#0b1220] rounded-3xl shadow-2xl border border-slate-800 overflow-hidden">
+        <div className="max-w-4xl w-full bg-[#0b1220] rounded-3xl shadow-2xl border border-slate-800 overflow-hidden">
           <div className="p-6 sm:p-10 text-center bg-[#0f172a] border-b border-slate-800 text-white">
             <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 mb-3">
               The World&apos;s First Secured Workforce Ecosystem™
@@ -261,7 +252,7 @@ export default async function DashboardPage({
           </div>
 
           <div className="p-5 sm:p-8 bg-[#0b1220]">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <form action={setRole} className="contents">
                 <button
                   type="submit"
@@ -331,38 +322,6 @@ export default async function DashboardPage({
                   </div>
                 </button>
               </form>
-
-              <Link
-                href="/dashboard/partner/enroll"
-                className="group relative p-5 sm:p-7 border border-slate-800 bg-[#0f172a]/80 rounded-2xl hover:border-amber-400/60 hover:bg-[#0f172a] transition-all text-left shadow-sm hover:shadow-md flex flex-col justify-between"
-              >
-                <div>
-                  <div className="w-12 h-12 bg-amber-500/15 border border-amber-500/30 text-amber-300 rounded-xl flex items-center justify-center mb-5">
-                    <svg
-                      className="w-6 h-6"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"
-                      ></path>
-                    </svg>
-                  </div>
-                  <h3 className="text-xl font-bold text-white mb-2">
-                    I&apos;m a Workforce or Education Partner
-                  </h3>
-                  <p className="text-sm text-slate-400 leading-relaxed">
-                    Purchase sponsored 90-day Professional seat blocks and Founding Employer Passes with FERPA and WIOA aggregate telemetry.
-                  </p>
-                </div>
-                <div className="mt-5 text-xs font-extrabold text-amber-300">
-                  Enroll Institutional Seat Block →
-                </div>
-              </Link>
             </div>
           </div>
         </div>

@@ -64,14 +64,14 @@ const DEFENSE_LAYERS: ReadonlyArray<DefenseLayerStage> = [
     nodeX: 290,
     standard: {
       subtitle: "Blocks bots, low-ball pay, and mismatched outreach automatically",
-      enters: "Inbound Employer invitations, Protected Applications, and Verified Hiring Bridge applicants.",
+      enters: "Inbound Employer invitations, Protected Applications, and direct ATS role link applicants.",
       protection: "Enforces a 40%+ TrueFit Score™ floor and checks your minimum pay and work-model dealbreakers first.",
       neverLeaks: "Your private compensation floor stays hidden while below-threshold spam is stopped at the gate.",
       footerBadge: "40%+ TrueFit™ Floor • Hard Dealbreaker Filter",
     },
     technical: {
       subtitle: "Deterministic 5-pillar TrueFit™ v2.2 & Pre-Stripe Bridge gate",
-      enters: "Outbound invitation requests, Protected Role searches, and external ss_inv_ Hiring Bridge traffic.",
+      enters: "Outbound invitation requests, Protected Role searches, and external ATS role link traffic.",
       protection: "Server-side pre-flight validation evaluates pay floor, work model, and 5-pillar skill/tenure alignment.",
       neverLeaks: "Exact minimum compensation thresholds remain server-isolated and are never exposed in client payloads.",
       footerBadge: "TrueFit™ v2.2 • Server-Side Pre-Flight Gate",

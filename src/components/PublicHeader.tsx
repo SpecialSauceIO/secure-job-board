@@ -11,31 +11,12 @@ export function PublicHeader({
 }) {
   const pathname = usePathname()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [openDropdown, setOpenDropdown] = useState<'about' | 'solutions' | null>(null)
-  const [urlContext, setUrlContext] = useState({ tab: '', hash: '' })
+  const [openDropdown, setOpenDropdown] = useState<'about' | 'employers' | 'professionals' | null>(null)
   const navRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     setMobileMenuOpen(false)
     setOpenDropdown(null)
-  }, [pathname])
-
-  useEffect(() => {
-    const syncUrlContext = () => {
-      if (typeof window === 'undefined') return
-      const params = new URLSearchParams(window.location.search)
-      setUrlContext({
-        tab: params.get('tab') || '',
-        hash: window.location.hash || '',
-      })
-    }
-    syncUrlContext()
-    window.addEventListener('hashchange', syncUrlContext)
-    window.addEventListener('popstate', syncUrlContext)
-    return () => {
-      window.removeEventListener('hashchange', syncUrlContext)
-      window.removeEventListener('popstate', syncUrlContext)
-    }
   }, [pathname])
 
   useEffect(() => {
@@ -65,24 +46,16 @@ export function PublicHeader({
   ]
 
   const employerLinks = [
-    { href: '/how-it-works?tab=employer', label: 'How It Works', sub: '5-step direct-hire guide' },
-    { href: '/pricing#employers', label: 'Plans & Pricing', sub: 'Role slots, team seats & tier details' },
-    { href: '/hiring-bridge', label: 'Verified Hiring Bridge', sub: 'Filter external links & leads' },
-    { href: '/signup/employer', label: 'Interactive Practice Mode ($0)', sub: 'Work-Domain Email · No Card', cta: true },
+    { href: '/employer-pricing', label: 'Employer Pricing', sub: '$0 Practice Mode · $99/mo Base + $99/role' },
+    { href: '/workflows', label: 'Employer Workflows', sub: '5-step direct-hire & ATS guide' },
+    { href: '/signup/employer', label: 'Start Practice Mode ($0)', sub: 'Explore pre-filled ATS workspace with work email', cta: true },
   ]
 
   const professionalLinks = [
-    { href: '/how-it-works?tab=professional', label: 'How It Works', sub: '5-step privacy-first guide' },
-    { href: '/pricing#professionals', label: 'Plans & Pricing', sub: 'Explorer, Pro & Prestige plan details' },
-    { href: '/security', label: '2-Stage Privacy Vault', sub: 'Anonymous matching & ID shield' },
-    { href: '/signup/professional', label: 'Start Explorer ($5)', sub: 'Verify once · $0/mo forever', cta: true },
-  ]
-
-  const partnerLinks = [
-    { href: '/partners#how-it-works', label: 'How It Works', sub: 'Sponsored seats & Employer Passes' },
-    { href: '/partners#packages', label: 'Plans & Pricing', sub: 'Seat blocks, pass packs & tier details' },
-    { href: '/partners/compliance', label: 'FERPA & Procurement', sub: 'Privacy, WIOA & P-Card guide' },
-    { href: '/partners/enroll', label: 'Enroll Institution', sub: 'Self-serve block checkout', cta: true },
+    { href: '/professional-pricing', label: 'Professional Pricing', sub: '$5 one-time ID check · $0/mo free for life' },
+    { href: '/gift', label: 'Give a $5 Career Gift', sub: 'Give the $5 career gift that lasts a lifetime' },
+    { href: '/how-it-works', label: 'How Protection Works', sub: '2-Stage Privacy Handshake & merit-based visibility' },
+    { href: '/signup/professional', label: 'Verify Once ($5)', sub: 'Unlock uncapped 40%+ TrueFit™ Protected Applications', cta: true },
   ]
 
   const isActive = (href: string, exact?: boolean) => {
@@ -95,26 +68,17 @@ export function PublicHeader({
     pathname === '/security' ||
     pathname === '/faq'
 
-  const isHowItWorks = pathname === '/how-it-works' || pathname === '/workflows'
-  const isPricing = pathname === '/pricing'
-
   const isEmployerActive =
-    pathname === '/hiring-bridge' ||
-    pathname === '/signup/employer' ||
-    (isHowItWorks && urlContext.tab !== 'professional') ||
-    (isPricing && urlContext.hash !== '#professionals')
+    pathname === '/employer-pricing' ||
+    pathname === '/workflows' ||
+    pathname === '/signup/employer'
 
   const isProfessionalActive =
-    pathname === '/signup/professional' ||
-    (isHowItWorks && urlContext.tab === 'professional') ||
-    (isPricing && urlContext.hash === '#professionals')
-
-  const isPartnersActive =
-    pathname === '/partners' ||
-    pathname?.startsWith('/partners/') ||
-    pathname === '/signup/partner'
-
-  const isSolutionsActive = isEmployerActive || isProfessionalActive || isPartnersActive
+    pathname === '/professional-pricing' ||
+    pathname === '/gift' ||
+    pathname?.startsWith('/gift/') ||
+    pathname === '/how-it-works' ||
+    pathname === '/signup/professional'
 
   return (
     <nav
@@ -123,38 +87,43 @@ export function PublicHeader({
         fixed ? 'fixed top-0 left-0 right-0' : 'sticky top-0'
       } z-40 bg-[#070d1f]/90 backdrop-blur-md border-b border-slate-800/90`}
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-6 md:px-10 h-20 sm:h-24 flex items-center justify-between gap-4">
-        {/* LEFT: Clickable Full-Size Logo */}
+      <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-10 h-20 sm:h-24 flex items-center justify-between gap-4">
+        {/* ZONE 1 (LEFT): Full-Size Brand Logo */}
         <div className="flex items-center min-w-0 shrink-0">
           <Link
             href="/"
-            className="flex items-center hover:opacity-90 transition-opacity focus:outline-none"
+            data-header-zone="logo"
+            className="flex items-center hover:opacity-90 transition-opacity focus:outline-none shrink-0"
           >
             <img
               src="/logo.png?v=20261024"
               alt="specialsauce.io Logo"
               width={420}
               height={105}
-              className="h-11 sm:h-15 md:h-[68px] w-auto max-w-[220px] sm:max-w-none object-contain"
+              className="h-11 sm:h-14 lg:h-[60px] xl:h-[64px] w-auto max-w-[210px] sm:max-w-none object-contain"
             />
           </Link>
         </div>
 
-        {/* CENTERED IN AVAILABLE SPACE: Restored Original Tagline (Desktop xl+) */}
-        <div className="hidden xl:flex items-center justify-center gap-3 mx-auto px-2 pointer-events-none shrink-0">
-          <span className="h-5 w-px bg-slate-700"></span>
-          <p className="text-[11px] font-semibold text-slate-300 tracking-[0.12em] uppercase whitespace-nowrap">
-            THE WORLD&apos;S FIRST SECURED WORKFORCE ECOSYSTEM™
-          </p>
-          <span className="h-5 w-px bg-slate-700"></span>
+        {/* ZONE 2 (CENTER): Framed Ecosystem Tagline with Dual Vertical Dividers */}
+        <div className="hidden xl:flex flex-1 items-center justify-center px-4 min-w-0 pointer-events-none">
+          <div
+            data-header-zone="tagline"
+            className="inline-flex items-center border-x border-slate-800 px-4 xl:px-5 py-1 shrink-0"
+          >
+            <p className="text-[11px] font-semibold text-slate-300 tracking-[0.11em] uppercase whitespace-nowrap">
+              THE WORLD&apos;S FIRST SECURED WORKFORCE ECOSYSTEM™
+            </p>
+          </div>
         </div>
 
-        {/* RIGHT (Desktop md+): Spacious Single-Row Home, About, Solutions (3-Col Mega) & Sign In */}
+        {/* ZONE 3 (RIGHT): Uniform Nav (Home · About · Employers · Professionals) | Sign In */}
         <div className="hidden md:flex items-center shrink-0 flex-nowrap">
-          <div className="flex items-center gap-5 lg:gap-6 flex-nowrap">
+          <div className="flex items-center gap-1.5 xl:gap-2 flex-nowrap">
             <Link
               href="/"
-              className={`text-sm font-bold transition-colors whitespace-nowrap ${
+              data-header-nav="Home"
+              className={`inline-flex items-center px-3 py-2 text-sm font-bold transition-colors whitespace-nowrap rounded-lg ${
                 pathname === '/'
                   ? 'text-sky-400'
                   : 'text-slate-300 hover:text-white'
@@ -171,10 +140,11 @@ export function PublicHeader({
             >
               <button
                 type="button"
+                data-header-nav="About"
                 onClick={() => setOpenDropdown((prev) => (prev === 'about' ? null : 'about'))}
                 aria-expanded={openDropdown === 'about'}
                 aria-haspopup="menu"
-                className={`inline-flex items-center gap-1 text-sm font-bold transition-colors whitespace-nowrap cursor-pointer py-2 ${
+                className={`inline-flex items-center gap-1 px-3 py-2 text-sm font-bold transition-colors whitespace-nowrap cursor-pointer rounded-lg ${
                   openDropdown === 'about' || isAboutActive
                     ? 'text-sky-400'
                     : 'text-slate-300 hover:text-sky-400'
@@ -215,27 +185,28 @@ export function PublicHeader({
               )}
             </div>
 
-            {/* Consolidated 3-Column Solutions Mega-Dropdown */}
+            {/* Employers Dropdown */}
             <div
               className="relative"
-              onMouseEnter={() => setOpenDropdown('solutions')}
-              onMouseLeave={() => setOpenDropdown((prev) => (prev === 'solutions' ? null : prev))}
+              onMouseEnter={() => setOpenDropdown('employers')}
+              onMouseLeave={() => setOpenDropdown((prev) => (prev === 'employers' ? null : prev))}
             >
               <button
                 type="button"
-                onClick={() => setOpenDropdown((prev) => (prev === 'solutions' ? null : 'solutions'))}
-                aria-expanded={openDropdown === 'solutions'}
+                data-header-nav="Employers"
+                onClick={() => setOpenDropdown((prev) => (prev === 'employers' ? null : 'employers'))}
+                aria-expanded={openDropdown === 'employers'}
                 aria-haspopup="menu"
-                className={`inline-flex items-center gap-1 text-sm font-bold transition-colors whitespace-nowrap cursor-pointer py-2 ${
-                  openDropdown === 'solutions' || isSolutionsActive
+                className={`inline-flex items-center gap-1 px-3 py-2 text-sm font-bold transition-colors whitespace-nowrap cursor-pointer rounded-lg ${
+                  openDropdown === 'employers' || isEmployerActive
                     ? 'text-emerald-400'
                     : 'text-slate-300 hover:text-emerald-400'
                 }`}
               >
-                <span>Solutions</span>
+                <span>Employers</span>
                 <svg
                   className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                    openDropdown === 'solutions' ? 'rotate-180' : ''
+                    openDropdown === 'employers' ? 'rotate-180' : ''
                   }`}
                   fill="none"
                   stroke="currentColor"
@@ -245,155 +216,124 @@ export function PublicHeader({
                 </svg>
               </button>
 
-              {openDropdown === 'solutions' && (
-                <div
-                  role="menu"
-                  className="absolute right-0 top-full pt-2 w-[720px] lg:w-[820px] max-w-[calc(100vw-2rem)] z-50"
+              {openDropdown === 'employers' && (
+                <div role="menu" className="absolute right-0 top-full pt-2 w-80 z-50">
+                  <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-2 shadow-2xl space-y-0.5">
+                    {employerLinks
+                      .filter((item) => !item.cta)
+                      .map((item) => (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          role="menuitem"
+                          onClick={() => setOpenDropdown(null)}
+                          className="flex flex-col px-3 py-2.5 rounded-lg hover:bg-slate-800/80 transition-colors"
+                        >
+                          <span className={`text-sm font-bold ${isActive(item.href) ? 'text-emerald-400' : 'text-white'}`}>
+                            {item.label}
+                          </span>
+                          <span className="text-xs font-medium text-slate-400">{item.sub}</span>
+                        </Link>
+                      ))}
+                    {employerLinks
+                      .filter((item) => item.cta)
+                      .map((item) => (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          role="menuitem"
+                          onClick={() => setOpenDropdown(null)}
+                          className="mt-1.5 pt-2.5 border-t border-slate-800 flex items-center justify-between px-3 py-2 rounded-lg hover:bg-slate-800/80 transition-colors"
+                        >
+                          <div>
+                            <div className="text-sm font-extrabold text-emerald-400">{item.label}</div>
+                            <div className="text-xs font-medium text-slate-400">{item.sub}</div>
+                          </div>
+                          <span className="text-sm font-black text-emerald-400">→</span>
+                        </Link>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Professionals Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => setOpenDropdown('professionals')}
+              onMouseLeave={() => setOpenDropdown((prev) => (prev === 'professionals' ? null : prev))}
+            >
+              <button
+                type="button"
+                data-header-nav="Professionals"
+                onClick={() => setOpenDropdown((prev) => (prev === 'professionals' ? null : 'professionals'))}
+                aria-expanded={openDropdown === 'professionals'}
+                aria-haspopup="menu"
+                className={`inline-flex items-center gap-1 px-3 py-2 text-sm font-bold transition-colors whitespace-nowrap cursor-pointer rounded-lg ${
+                  openDropdown === 'professionals' || isProfessionalActive
+                    ? 'text-sky-400'
+                    : 'text-slate-300 hover:text-sky-400'
+                }`}
+              >
+                <span>Professionals</span>
+                <svg
+                  className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                    openDropdown === 'professionals' ? 'rotate-180' : ''
+                  }`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
                 >
-                  <div className="rounded-2xl border border-slate-800 bg-[#0b1220] p-4 lg:p-5 shadow-2xl grid grid-cols-3 gap-4">
-                    {/* Column 1: Employers */}
-                    <div className="rounded-xl border border-slate-800/80 bg-[#0f172a]/70 p-3 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center gap-2 px-2.5 pb-2.5 mb-1.5 border-b border-slate-800">
-                          <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
-                          <span className="text-[11px] font-black uppercase tracking-wider text-emerald-400">
-                            Employers
-                          </span>
-                        </div>
-                        <div className="space-y-0.5">
-                          {employerLinks
-                            .filter((item) => !item.cta)
-                            .map((item) => (
-                              <Link
-                                key={item.href}
-                                href={item.href}
-                                role="menuitem"
-                                onClick={() => setOpenDropdown(null)}
-                                className="flex flex-col px-2.5 py-2 rounded-lg hover:bg-slate-800/80 transition-colors"
-                              >
-                                <span className="text-sm font-bold text-white">{item.label}</span>
-                                <span className="text-xs font-medium text-slate-400">{item.sub}</span>
-                              </Link>
-                            ))}
-                        </div>
-                      </div>
-                      {employerLinks
-                        .filter((item) => item.cta)
-                        .map((item) => (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            role="menuitem"
-                            onClick={() => setOpenDropdown(null)}
-                            className="mt-2 pt-2.5 border-t border-slate-800 flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-slate-800/80 transition-colors"
-                          >
-                            <div>
-                              <div className="text-sm font-extrabold text-emerald-400">{item.label}</div>
-                              <div className="text-xs font-medium text-slate-400">{item.sub}</div>
-                            </div>
-                            <span className="text-sm font-black text-emerald-400">→</span>
-                          </Link>
-                        ))}
-                    </div>
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
 
-                    {/* Column 2: Professionals */}
-                    <div className="rounded-xl border border-slate-800/80 bg-[#0f172a]/70 p-3 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center gap-2 px-2.5 pb-2.5 mb-1.5 border-b border-slate-800">
-                          <span className="h-2 w-2 rounded-full bg-sky-400 shrink-0" />
-                          <span className="text-[11px] font-black uppercase tracking-wider text-sky-400">
-                            Professionals
+              {openDropdown === 'professionals' && (
+                <div role="menu" className="absolute right-0 top-full pt-2 w-80 z-50">
+                  <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-2 shadow-2xl space-y-0.5">
+                    {professionalLinks
+                      .filter((item) => !item.cta)
+                      .map((item) => (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          role="menuitem"
+                          onClick={() => setOpenDropdown(null)}
+                          className="flex flex-col px-3 py-2.5 rounded-lg hover:bg-slate-800/80 transition-colors"
+                        >
+                          <span className={`text-sm font-bold ${isActive(item.href) ? 'text-sky-400' : 'text-white'}`}>
+                            {item.label}
                           </span>
-                        </div>
-                        <div className="space-y-0.5">
-                          {professionalLinks
-                            .filter((item) => !item.cta)
-                            .map((item) => (
-                              <Link
-                                key={item.href}
-                                href={item.href}
-                                role="menuitem"
-                                onClick={() => setOpenDropdown(null)}
-                                className="flex flex-col px-2.5 py-2 rounded-lg hover:bg-slate-800/80 transition-colors"
-                              >
-                                <span className="text-sm font-bold text-white">{item.label}</span>
-                                <span className="text-xs font-medium text-slate-400">{item.sub}</span>
-                              </Link>
-                            ))}
-                        </div>
-                      </div>
-                      {professionalLinks
-                        .filter((item) => item.cta)
-                        .map((item) => (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            role="menuitem"
-                            onClick={() => setOpenDropdown(null)}
-                            className="mt-2 pt-2.5 border-t border-slate-800 flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-slate-800/80 transition-colors"
-                          >
-                            <div>
-                              <div className="text-sm font-extrabold text-sky-400">{item.label}</div>
-                              <div className="text-xs font-medium text-slate-400">{item.sub}</div>
-                            </div>
-                            <span className="text-sm font-black text-sky-400">→</span>
-                          </Link>
-                        ))}
-                    </div>
-
-                    {/* Column 3: Partners */}
-                    <div className="rounded-xl border border-slate-800/80 bg-[#0f172a]/70 p-3 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center gap-2 px-2.5 pb-2.5 mb-1.5 border-b border-slate-800">
-                          <span className="h-2 w-2 rounded-full bg-amber-300 shrink-0" />
-                          <span className="text-[11px] font-black uppercase tracking-wider text-amber-300">
-                            Partners
-                          </span>
-                        </div>
-                        <div className="space-y-0.5">
-                          {partnerLinks
-                            .filter((item) => !item.cta)
-                            .map((item) => (
-                              <Link
-                                key={item.href}
-                                href={item.href}
-                                role="menuitem"
-                                onClick={() => setOpenDropdown(null)}
-                                className="flex flex-col px-2.5 py-2 rounded-lg hover:bg-slate-800/80 transition-colors"
-                              >
-                                <span className="text-sm font-bold text-white">{item.label}</span>
-                                <span className="text-xs font-medium text-slate-400">{item.sub}</span>
-                              </Link>
-                            ))}
-                        </div>
-                      </div>
-                      {partnerLinks
-                        .filter((item) => item.cta)
-                        .map((item) => (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            role="menuitem"
-                            onClick={() => setOpenDropdown(null)}
-                            className="mt-2 pt-2.5 border-t border-slate-800 flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-slate-800/80 transition-colors"
-                          >
-                            <div>
-                              <div className="text-sm font-extrabold text-amber-300">{item.label}</div>
-                              <div className="text-xs font-medium text-slate-400">{item.sub}</div>
-                            </div>
-                            <span className="text-sm font-black text-amber-300">→</span>
-                          </Link>
-                        ))}
-                    </div>
+                          <span className="text-xs font-medium text-slate-400">{item.sub}</span>
+                        </Link>
+                      ))}
+                    {professionalLinks
+                      .filter((item) => item.cta)
+                      .map((item) => (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          role="menuitem"
+                          onClick={() => setOpenDropdown(null)}
+                          className="mt-1.5 pt-2.5 border-t border-slate-800 flex items-center justify-between px-3 py-2 rounded-lg hover:bg-slate-800/80 transition-colors"
+                        >
+                          <div>
+                            <div className="text-sm font-extrabold text-sky-400">{item.label}</div>
+                            <div className="text-xs font-medium text-slate-400">{item.sub}</div>
+                          </div>
+                          <span className="text-sm font-black text-sky-400">→</span>
+                        </Link>
+                      ))}
                   </div>
                 </div>
               )}
             </div>
           </div>
 
-          <div className="ml-5 lg:ml-6 pl-5 lg:pl-6 border-l border-slate-800/80 shrink-0">
+          <div className="ml-2 xl:ml-3 shrink-0">
             <Link
               href="/login"
+              data-header-nav="Sign In"
               className="inline-flex items-center px-4 py-2 rounded-xl border border-slate-700 bg-slate-900/80 hover:bg-slate-800 hover:border-sky-400/60 text-slate-200 hover:text-white text-sm font-bold transition-all shadow-2xs whitespace-nowrap"
             >
               Sign In
@@ -401,7 +341,7 @@ export function PublicHeader({
           </div>
         </div>
 
-        {/* RIGHT (Mobile < md): Only the Square Hamburger Menu Button so nothing is clipped */}
+        {/* RIGHT (Mobile < md): Hamburger Menu Button */}
         <div className="flex md:hidden items-center shrink-0">
           <button
             type="button"
@@ -423,10 +363,9 @@ export function PublicHeader({
         </div>
       </div>
 
-      {/* COLLAPSIBLE MOBILE NAVIGATION DRAWER (< md) */}
+      {/* COLLAPSIBLE MOBILE NAVIGATION DRAWER (< md): Home · About · Employers · Professionals + Sign In */}
       {mobileMenuOpen && (
         <div className="md:hidden max-h-[calc(100vh-5rem)] overflow-y-auto border-t border-slate-800 bg-[#0b1220] px-5 pt-4 pb-6 space-y-4 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-150">
-          {/* Primary Sign In Action inside Hamburger Menu */}
           <Link
             href="/login"
             onClick={() => setMobileMenuOpen(false)}
@@ -451,9 +390,8 @@ export function PublicHeader({
             </Link>
           </div>
 
-          {/* Grouped About Section */}
           <div className="border-t border-slate-800 pt-3">
-            <div className="px-2 pb-1.5 text-[11px] font-black uppercase tracking-wider text-sky-400">
+            <div className="px-2 pb-1.5 text-[11px] font-black uppercase tracking-wider text-slate-400">
               About
             </div>
             {aboutLinks.map((item) => (
@@ -471,68 +409,42 @@ export function PublicHeader({
             ))}
           </div>
 
-          {/* Grouped Solutions Header + 3 Sub-Sections (Employers, Professionals, Partners) */}
-          <div className="border-t border-slate-800 pt-3 space-y-3">
-            <div className="px-2 text-[11px] font-black uppercase tracking-widest text-slate-400">
-              Solutions
+          <div className="border-t border-slate-800 pt-3">
+            <div className="px-2 pb-1.5 text-[11px] font-black uppercase tracking-wider text-emerald-400">
+              Employers
             </div>
+            {employerLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center justify-between px-2 py-2 rounded-lg hover:bg-slate-800/70 text-sm transition-colors ${
+                  item.cta ? 'font-extrabold text-emerald-400' : 'font-semibold text-slate-200 hover:text-white'
+                }`}
+              >
+                <span>{item.label}</span>
+                <span className={item.cta ? 'text-xs text-emerald-400' : 'text-xs text-slate-500'}>→</span>
+              </Link>
+            ))}
+          </div>
 
-            <div>
-              <div className="px-2 pb-1 text-[11px] font-black uppercase tracking-wider text-emerald-400">
-                Employers
-              </div>
-              {employerLinks.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between px-2 py-2 rounded-lg hover:bg-slate-800/70 text-sm transition-colors ${
-                    item.cta ? 'font-extrabold text-emerald-400' : 'font-semibold text-slate-200 hover:text-white'
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  <span className={item.cta ? 'text-xs text-emerald-400' : 'text-xs text-slate-500'}>→</span>
-                </Link>
-              ))}
+          <div className="border-t border-slate-800 pt-3">
+            <div className="px-2 pb-1.5 text-[11px] font-black uppercase tracking-wider text-sky-400">
+              Professionals
             </div>
-
-            <div className="border-t border-slate-800/70 pt-2.5">
-              <div className="px-2 pb-1 text-[11px] font-black uppercase tracking-wider text-sky-400">
-                Professionals
-              </div>
-              {professionalLinks.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between px-2 py-2 rounded-lg hover:bg-slate-800/70 text-sm transition-colors ${
-                    item.cta ? 'font-extrabold text-sky-400' : 'font-semibold text-slate-200 hover:text-white'
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  <span className={item.cta ? 'text-xs text-sky-400' : 'text-xs text-slate-500'}>→</span>
-                </Link>
-              ))}
-            </div>
-
-            <div className="border-t border-slate-800/70 pt-2.5">
-              <div className="px-2 pb-1 text-[11px] font-black uppercase tracking-wider text-amber-300">
-                Partners
-              </div>
-              {partnerLinks.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between px-2 py-2 rounded-lg hover:bg-slate-800/70 text-sm transition-colors ${
-                    item.cta ? 'font-extrabold text-amber-300' : 'font-semibold text-slate-200 hover:text-white'
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  <span className={item.cta ? 'text-xs text-amber-300' : 'text-xs text-slate-500'}>→</span>
-                </Link>
-              ))}
-            </div>
+            {professionalLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center justify-between px-2 py-2 rounded-lg hover:bg-slate-800/70 text-sm transition-colors ${
+                  item.cta ? 'font-extrabold text-sky-400' : 'font-semibold text-slate-200 hover:text-white'
+                }`}
+              >
+                <span>{item.label}</span>
+                <span className={item.cta ? 'text-xs text-sky-400' : 'text-xs text-slate-500'}>→</span>
+              </Link>
+            ))}
           </div>
         </div>
       )}

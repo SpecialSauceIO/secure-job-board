@@ -602,7 +602,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                     href="/dashboard/employer/membership"
                     className="rounded-xl border border-slate-700 bg-[#0f172a] px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white"
                   >
-                    Buy Bridge Pack →
+                    Buy ID Check Pack →
                   </Link>
                   <button
                     type="submit"
@@ -616,13 +616,13 @@ export default function EmployerAtsRolesWorkspaceClient({
             ) : (
               <div className="space-y-3">
                 <p className="text-xs text-slate-400">
-                  Your Unallocated Reserve Bucket is currently 0. Purchase a Bridge Pack ($50 / $95 / $270) in Membership &amp; Billing to assign extra checks directly to this role or split across roles.
+                  Your Unallocated Reserve Bucket is currently 0. Purchase an Applicant ID Check Pack ($50 / $95 / $270) in Membership &amp; Billing to assign extra checks directly to this role or split across roles.
                 </p>
                 <Link
                   href="/dashboard/employer/membership"
                   className="block w-full text-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-white"
                 >
-                  Open Reserve &amp; Bridge Packs →
+                  Open Reserve &amp; ID Check Packs →
                 </Link>
               </div>
             )}

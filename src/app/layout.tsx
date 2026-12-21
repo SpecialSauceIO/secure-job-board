@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { cookies } from "next/headers";
+import Script from "next/script";
 import "./globals.css"
 import { Suspense } from "react"
 import MarketingPixels from "@/components/MarketingPixels";
@@ -66,36 +67,32 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased ${serverDarkClass}`.trim()}
     >
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  var isDash = window.location.pathname.indexOf('/dashboard') === 0;
-                  if (!isDash) {
-                    document.documentElement.classList.add('dark');
-                  } else {
-                    var saved = localStorage.getItem('ss_theme');
-                    if (!saved) {
-                      var match = document.cookie.match(/(?:^|; )ss_theme=([^;]*)/);
-                      if (match) saved = decodeURIComponent(match[1]);
-                    }
-                    if (saved === 'light') {
-                      document.documentElement.classList.remove('dark');
-                    } else {
-                      document.documentElement.classList.add('dark');
-                    }
-                  }
-                } catch (e) {
-                  document.documentElement.classList.add('dark');
-                }
-              })();
-            `,
-          }}
-        />
-      </head>
       <body className="min-h-full flex flex-col">
+        <Script id="ss-theme-init" strategy="beforeInteractive">
+          {`
+            (function() {
+              try {
+                var isDash = window.location.pathname.indexOf('/dashboard') === 0;
+                if (!isDash) {
+                  document.documentElement.classList.add('dark');
+                } else {
+                  var saved = localStorage.getItem('ss_theme');
+                  if (!saved) {
+                    var match = document.cookie.match(/(?:^|; )ss_theme=([^;]*)/);
+                    if (match) saved = decodeURIComponent(match[1]);
+                  }
+                  if (saved === 'light') {
+                    document.documentElement.classList.remove('dark');
+                  } else {
+                    document.documentElement.classList.add('dark');
+                  }
+                }
+              } catch (e) {
+                document.documentElement.classList.add('dark');
+              }
+            })();
+          `}
+        </Script>
         {children}
         <ThemeToggle />
         <Suspense fallback={null}>

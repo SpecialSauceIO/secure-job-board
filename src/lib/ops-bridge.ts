@@ -638,6 +638,102 @@ export interface QaBypassAccount {
   updated_at: string
 }
 
+export interface GiftVoucherRecord {
+  code: string
+  amount_cents: 500
+  status: "available" | "redeemed" | "revoked"
+  buyer_email: string
+  buyer_name: string | null
+  stripe_checkout_session_id: string
+  stripe_payment_intent_id: string | null
+  purchased_at: string
+  expires_at: null
+  redeemed_by_user_id: string | null
+  redeemed_at: string | null
+}
+
+const GIFT_VOUCHER_STATUS_RANK: Record<GiftVoucherRecord["status"], number> = {
+  available: 0,
+  redeemed: 1,
+  revoked: 2,
+}
+
+export function normalizeGiftVoucherRecord(raw: any): GiftVoucherRecord | null {
+  if (!raw || typeof raw !== "object") return null
+  const code = String(raw.code || "").trim().toUpperCase()
+  if (!code) return null
+  const status: GiftVoucherRecord["status"] =
+    raw.status === "revoked"
+      ? "revoked"
+      : raw.status === "redeemed"
+        ? "redeemed"
+        : "available"
+  return {
+    code,
+    amount_cents: 500,
+    status,
+    buyer_email: String(raw.buyer_email || "").trim().toLowerCase(),
+    buyer_name: raw.buyer_name ? String(raw.buyer_name).trim() : null,
+    stripe_checkout_session_id: String(raw.stripe_checkout_session_id || "").trim(),
+    stripe_payment_intent_id: raw.stripe_payment_intent_id
+      ? String(raw.stripe_payment_intent_id).trim()
+      : null,
+    purchased_at: String(raw.purchased_at || new Date(0).toISOString()),
+    expires_at: null,
+    redeemed_by_user_id: raw.redeemed_by_user_id
+      ? String(raw.redeemed_by_user_id).trim()
+      : null,
+    redeemed_at: raw.redeemed_at ? String(raw.redeemed_at) : null,
+  }
+}
+
+export function mergeGiftVouchers(
+  listA?: any[] | null,
+  listB?: any[] | null
+): GiftVoucherRecord[] {
+  const byCode = new Map<string, GiftVoucherRecord>()
+  const upsert = (raw: any) => {
+    const next = normalizeGiftVoucherRecord(raw)
+    if (!next) return
+    const prev = byCode.get(next.code)
+    if (!prev) {
+      byCode.set(next.code, next)
+      return
+    }
+    const prevRank = GIFT_VOUCHER_STATUS_RANK[prev.status] ?? 0
+    const nextRank = GIFT_VOUCHER_STATUS_RANK[next.status] ?? 0
+    const win =
+      nextRank > prevRank
+        ? next
+        : prevRank > nextRank
+          ? prev
+          : new Date(next.redeemed_at || next.purchased_at || 0).getTime() >=
+              new Date(prev.redeemed_at || prev.purchased_at || 0).getTime()
+            ? next
+            : prev
+    const lose = win === next ? prev : next
+    byCode.set(next.code, {
+      ...lose,
+      ...win,
+      amount_cents: 500,
+      expires_at: null,
+      buyer_email: win.buyer_email || lose.buyer_email,
+      buyer_name: win.buyer_name || lose.buyer_name || null,
+      stripe_checkout_session_id:
+        win.stripe_checkout_session_id || lose.stripe_checkout_session_id,
+      stripe_payment_intent_id:
+        win.stripe_payment_intent_id || lose.stripe_payment_intent_id || null,
+      redeemed_by_user_id: win.redeemed_by_user_id || lose.redeemed_by_user_id || null,
+      redeemed_at: win.redeemed_at || lose.redeemed_at || null,
+    })
+  }
+  for (const item of listA || []) upsert(item)
+  for (const item of listB || []) upsert(item)
+  return Array.from(byCode.values()).sort(
+    (a, b) => new Date(b.purchased_at || 0).getTime() - new Date(a.purchased_at || 0).getTime()
+  )
+}
+
 export function normalizeQaBypassAccount(raw: any): QaBypassAccount | null {
   const email = String(raw?.email || "").trim().toLowerCase()
   if (!email || !email.includes("@")) return null
@@ -895,12 +991,14 @@ export async function loadMergedOpsVault(
     work_items: any[]
     behavioral_flags: any[]
     institutional_blocks: InstitutionalBlock[]
+    gift_vouchers: GiftVoucherRecord[]
     qa_bypass_accounts: QaBypassAccount[]
     monitor_meta: Record<string, any>
   } = {
     work_items: [],
     behavioral_flags: [],
     institutional_blocks: [],
+    gift_vouchers: [],
     qa_bypass_accounts: [],
     monitor_meta: {},
   }
@@ -965,6 +1063,13 @@ export async function loadMergedOpsVault(
               parsed.monitor_meta.qa_bypass_accounts
             )
           )
+          const mergedGiftVouchers = mergeGiftVouchers(
+            mergedMeta.gift_vouchers,
+            mergeGiftVouchers(
+              parsed.gift_vouchers,
+              parsed.monitor_meta.gift_vouchers
+            )
+          )
           mergedMeta = {
             ...mergedMeta,
             ...parsed.monitor_meta,
@@ -972,6 +1077,7 @@ export async function loadMergedOpsVault(
             ...(bestHm ? { last_health_matrix_at: bestHm } : {}),
             founding_employer_offer: mergedOffer,
             institutional_blocks: mergedInstitutionalBlocks,
+            gift_vouchers: mergedGiftVouchers,
             qa_bypass_accounts: mergedQaBypass,
           }
           } else {
@@ -981,6 +1087,15 @@ export async function loadMergedOpsVault(
                 institutional_blocks: mergeInstitutionalBlocks(
                   mergedMeta.institutional_blocks,
                   parsed.institutional_blocks
+                ),
+              }
+            }
+            if (Array.isArray(parsed?.gift_vouchers)) {
+              mergedMeta = {
+                ...mergedMeta,
+                gift_vouchers: mergeGiftVouchers(
+                  mergedMeta.gift_vouchers,
+                  parsed.gift_vouchers
                 ),
               }
             }
@@ -1053,11 +1168,16 @@ export async function loadMergedOpsVault(
       mergedMeta?.institutional_blocks,
       null
     )
+    const normalizedGiftVouchers = mergeGiftVouchers(
+      mergedMeta?.gift_vouchers,
+      null
+    )
     const normalizedQaBypass = mergeQaBypassAccounts(
       mergedMeta?.qa_bypass_accounts,
       null
     )
     vault.institutional_blocks = normalizedInstitutionalBlocks
+    vault.gift_vouchers = normalizedGiftVouchers
     vault.qa_bypass_accounts = normalizedQaBypass
     vault.monitor_meta = {
       ...mergedMeta,
@@ -1066,6 +1186,7 @@ export async function loadMergedOpsVault(
         null
       ),
       institutional_blocks: normalizedInstitutionalBlocks,
+      gift_vouchers: normalizedGiftVouchers,
       qa_bypass_accounts: normalizedQaBypass,
     }
   } catch {}
@@ -1079,6 +1200,7 @@ export async function saveMergedOpsVault(
     work_items: any[]
     behavioral_flags: any[]
     institutional_blocks?: InstitutionalBlock[]
+    gift_vouchers?: GiftVoucherRecord[]
     qa_bypass_accounts?: QaBypassAccount[]
     monitor_meta?: Record<string, any>
   }
@@ -1145,7 +1267,18 @@ export async function saveMergedOpsVault(
             localMeta.qa_bypass_accounts
           )
         )
+        const mergedGiftVouchers = mergeGiftVouchers(
+          mergeGiftVouchers(
+            currentParsed.gift_vouchers,
+            remoteMeta.gift_vouchers
+          ),
+          mergeGiftVouchers(
+            vault.gift_vouchers,
+            localMeta.gift_vouchers
+          )
+        )
         vault.institutional_blocks = mergedBlocks
+        vault.gift_vouchers = mergedGiftVouchers
         vault.qa_bypass_accounts = mergedQaBypass
         vault.monitor_meta = {
           ...remoteMeta,
@@ -1157,6 +1290,7 @@ export async function saveMergedOpsVault(
             localMeta.founding_employer_offer
           ),
           institutional_blocks: mergedBlocks,
+          gift_vouchers: mergedGiftVouchers,
           qa_bypass_accounts: mergedQaBypass,
         }
       }
@@ -1167,15 +1301,21 @@ export async function saveMergedOpsVault(
       vault.institutional_blocks,
       vault.monitor_meta?.institutional_blocks
     )
+    const syncedGiftVouchers = mergeGiftVouchers(
+      vault.gift_vouchers,
+      vault.monitor_meta?.gift_vouchers
+    )
     const syncedQaBypass = mergeQaBypassAccounts(
       vault.qa_bypass_accounts,
       vault.monitor_meta?.qa_bypass_accounts
     )
     vault.institutional_blocks = syncedBlocks
+    vault.gift_vouchers = syncedGiftVouchers
     vault.qa_bypass_accounts = syncedQaBypass
     vault.monitor_meta = {
       ...(vault.monitor_meta || {}),
       institutional_blocks: syncedBlocks,
+      gift_vouchers: syncedGiftVouchers,
       qa_bypass_accounts: syncedQaBypass,
     }
   }

@@ -25,7 +25,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/signup/candidate", destination: "/signup/professional", permanent: true }, // DO NOT serve legacy signup path
-      { source: "/talent-shield", destination: "/hiring-bridge", permanent: true },
+      { source: "/talent-shield", destination: "/employer-pricing", permanent: true },
       { source: "/shield/:token", destination: "/hiring-bridge/:token", permanent: true },
       { source: "/workflows", destination: "/how-it-works", permanent: true },
       { source: "/inbound-shield", destination: "/how-it-works?tab=professional", permanent: true },

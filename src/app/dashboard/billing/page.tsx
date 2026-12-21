@@ -11,7 +11,7 @@ import {
   resolveCandidateTierInfo,
   activateSandboxCandidateTier,
 } from '@/app/dashboard/actions'
-import InstitutionalCodeRedeemCard from '@/components/InstitutionalCodeRedeemCard'
+import GiftVoucherRedeemCard from '@/components/GiftVoucherRedeemCard'
 
 export default function CandidateBillingPage() {
   const router = useRouter()
@@ -24,6 +24,8 @@ export default function CandidateBillingPage() {
     daysRemaining: number
     trialExpired: boolean
     verifyCreditEligible?: boolean
+    isEmployerScoped?: boolean
+    sponsoredOrgIds?: string[]
   } | null>(null)
   const [isVerified, setIsVerified] = useState(false)
   const [legalName, setLegalName] = useState<string | null>(null)
@@ -69,8 +71,8 @@ export default function CandidateBillingPage() {
       resolveCandidateTierInfo(user.id),
     ])
 
-    if (profile?.role !== 'candidate' && profile?.role !== 'employer') {
-      router.replace('/dashboard/partner')
+    if (profile?.role === 'employer') {
+      router.replace('/dashboard/employer/membership')
       return
     }
 
@@ -142,7 +144,9 @@ export default function CandidateBillingPage() {
         if (res?.tierInfo) setTierInfo(res.tierInfo)
         setFeedback({
           type: 'success',
-          text: 'Payment Confirmed: Your one-time $5 verification pass is active. Complete your quick Stripe ID check to unlock $0/mo free-for-life access.',
+          text: isVerified
+            ? 'Full Ecosystem Access Unlocked: Your existing Verified ID Shield is now active across every Employer and Protected Role—no second ID scan required.'
+            : 'Payment Confirmed: Your one-time $5 verification pass is active. Complete your quick Stripe ID check to unlock $0/mo lifetime access.',
         })
         loadCandidateBillingState()
       })
@@ -260,8 +264,10 @@ export default function CandidateBillingPage() {
     setIsProcessing(false)
   }
 
+  const isEmployerScoped = Boolean(tierInfo?.isEmployerScoped)
   const isPassPaidOrVerified =
-    isVerified || Boolean(tierInfo?.tier && tierInfo.tier !== 'free')
+    (isVerified && !isEmployerScoped) ||
+    Boolean(tierInfo?.tier && tierInfo.tier !== 'free' && !isEmployerScoped)
 
   return (
     <div className="max-w-5xl mx-auto py-3 space-y-8">
@@ -272,7 +278,7 @@ export default function CandidateBillingPage() {
             Membership &amp; Verification Status
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Verify once ($5 direct or $0 via an Employer link) and enjoy $0/mo free-for-life access with equal merit-based visibility.
+            Verify once for $5 (or redeem a $5 Career Gift code) and enjoy $0/mo lifetime access with equal merit-based visibility.
           </p>
         </div>
 
@@ -301,6 +307,33 @@ export default function CandidateBillingPage() {
           </Link>
         </div>
       </header>
+
+      {/* Employer-Application-Scoped Unlock Callout (Already ID-Verified, Zero Second ID Scan) */}
+      {!isLoading && isVerified && isEmployerScoped && (
+        <div className="p-6 rounded-2xl border border-sky-500/50 bg-[#0b1220] text-white shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-black uppercase tracking-wider">
+              🛡️ Identity Already Verified · Employer-Scoped
+            </div>
+            <h2 className="text-base sm:text-lg font-black text-white">
+              Unlock Full Ecosystem Access for $5 — No Second ID Scan Required
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+              Your identity is already verified. Unlock full ecosystem access to every Employer and Protected Role for a one-time $5 activation (or redeem a $5 Career Gift code)—no second ID scan required.
+            </p>
+          </div>
+          <div className="shrink-0">
+            <button
+              type="button"
+              disabled={isProcessing}
+              onClick={handleStripeCandidateCheckout}
+              className="px-5 py-3 rounded-xl bg-[#0077D4] hover:bg-sky-500 text-white text-xs sm:text-sm font-black transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+            >
+              {isProcessing ? 'Opening Stripe...' : 'Unlock Full Ecosystem ($5) →'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Step 2 Verification Callout for Paid-Not-Yet-ID-Checked Professionals */}
       {!isLoading && isPassPaidOrVerified && !isVerified && (
@@ -361,15 +394,6 @@ export default function CandidateBillingPage() {
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               Every verified Professional gets uncapped 40%+ TrueFit™ Protected Applications, equal merit-based Talent Directory visibility with zero paid spotlight boosting, and unlimited inbound Employer invitations—with zero monthly subscription fees.
             </p>
-            {(tierInfo as any)?.isInstitutionalSponsored && (
-              <div className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2 text-xs text-sky-200">
-                <span className="font-extrabold text-sky-300">
-                  Sponsored by {(tierInfo as any)?.sponsoredOrgName}
-                </span>
-                <span>•</span>
-                <span>Verified Shield active at $0/mo forever</span>
-              </div>
-            )}
           </div>
 
           {/* Live Status Box */}
@@ -379,6 +403,15 @@ export default function CandidateBillingPage() {
             </span>
             {isLoading ? (
               <div className="h-6 w-40 bg-slate-700 rounded animate-pulse" />
+            ) : isVerified && isEmployerScoped ? (
+              <>
+                <div className="text-base font-black text-sky-300">
+                  ID Verified (Employer-Scoped)
+                </div>
+                <p className="text-xs text-slate-300">
+                  Unlock all Employers for $5 once (no second ID scan)
+                </p>
+              </>
             ) : isVerified ? (
               <>
                 <div className="text-base font-black text-emerald-300">
@@ -406,19 +439,19 @@ export default function CandidateBillingPage() {
                   Unverified Account
                 </div>
                 <p className="text-xs text-slate-300">
-                  Verify once ($5 direct or $0 via Employer link)
+                  Verify once for $5 (or redeem a $5 Career Gift)
                 </p>
               </>
             )}
           </div>
         </div>
 
-        {/* Institutional Partner Code Disclosure (Untouched Partner Flow) */}
-        {!isVerified && !(tierInfo as any)?.isInstitutionalSponsored && (
-          <InstitutionalCodeRedeemCard
-            mode="pro"
+        {/* $5 Career Gift Voucher Redemption (Unverified or Employer-Scoped Professionals Only) */}
+        {!isLoading && (!isVerified || isEmployerScoped) && !isPassPaidOrVerified && (
+          <GiftVoucherRedeemCard
             onRedeemed={() => {
-              window.location.reload()
+              loadCandidateBillingState()
+              router.refresh()
             }}
           />
         )}
@@ -427,11 +460,8 @@ export default function CandidateBillingPage() {
         <div className="rounded-2xl border-2 border-[#0077D4] bg-[#0f172a] text-white p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-4 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
-                $0 Employer-Sponsored via Hiring Bridge
-              </span>
               <span className="px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/35 text-sky-300 text-[11px] font-extrabold uppercase tracking-wider">
-                $5 One-Time Direct Entry
+                $5 One-Time Verification · $0/mo Forever
               </span>
             </div>
 
@@ -453,10 +483,21 @@ export default function CandidateBillingPage() {
           </div>
 
           <div className="shrink-0 w-full lg:w-64">
-            {isVerified ? (
+            {isVerified && !isEmployerScoped ? (
               <div className="w-full py-3 px-4 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold text-center">
                 ✓ Verified Professional Active ($0/mo Forever)
               </div>
+            ) : isVerified && isEmployerScoped ? (
+              <button
+                type="button"
+                disabled={isProcessing}
+                onClick={handleStripeCandidateCheckout}
+                className="w-full py-3.5 px-5 rounded-xl bg-[#0077D4] hover:bg-sky-500 text-white text-xs sm:text-sm font-black transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+              >
+                {isProcessing
+                  ? 'Opening Stripe...'
+                  : 'Unlock Full Ecosystem ($5) →'}
+              </button>
             ) : isPassPaidOrVerified ? (
               <div className="flex justify-center">
                 <VerifyButton />

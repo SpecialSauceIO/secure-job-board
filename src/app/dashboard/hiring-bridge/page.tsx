@@ -4,9 +4,9 @@ import { createClient } from "@/utils/supabase/server"
 import TalentShieldGuideView from "@/components/TalentShieldGuideView"
 
 export const metadata = {
-  title: "Verified Hiring Bridge Guide | SpecialSauce.io",
+  title: "Direct ATS Role Links Guide | SpecialSauce.io",
   description:
-    "How to vet external talent leads and inbound messages using single-use Verified Hiring Bridge links.",
+    "How to share direct ATS role links and vet external applicants with automatic 40%+ TrueFit™ screening.",
 }
 
 export default async function DashboardHiringBridgeGuidePage() {
@@ -34,7 +34,7 @@ export default async function DashboardHiringBridgeGuidePage() {
             href="/dashboard/employer/hiring-bridge"
             className="text-emerald-600 dark:text-emerald-400 font-bold text-sm inline-flex items-center gap-1 hover:text-emerald-700 dark:hover:text-emerald-300"
           >
-            Open Verified Hiring Bridge →
+            Open ATS Role Links →
           </Link>
         </div>
         <TalentShieldGuideView isDashboard={true} />

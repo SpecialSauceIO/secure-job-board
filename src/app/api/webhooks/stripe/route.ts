@@ -8,6 +8,10 @@ import {
   markInstitutionalProIdentityVerified,
 } from '@/lib/institutional-blocks'
 import {
+  mintGiftVouchersIdempotent,
+  sendGiftVoucherBuyerEmail,
+} from '@/lib/gift-vouchers'
+import {
   evaluateStripeSessionLegalNameMatch,
   extractVerifiedLegalNameFromStripeSession,
   mergeLegalNameMatchIntoStructuredSkills,
@@ -222,6 +226,68 @@ export async function POST(req: Request) {
     ) {
       return NextResponse.json({ received: true, ignored: 'unpaid_session' })
     }
+    const checkoutType = String(session.metadata?.checkout_type || '').trim()
+    if (checkoutType === 'gift_voucher') {
+      if (session.payment_status !== 'paid') {
+        return NextResponse.json({ received: true, ignored: 'unpaid_gift_voucher' })
+      }
+      const qty = Math.max(1, Number(session.metadata?.quantity || 1))
+      const buyerEmail = String(
+        session.metadata?.buyer_email ||
+          session.customer_details?.email ||
+          session.customer_email ||
+          ''
+      )
+        .trim()
+        .toLowerCase()
+      const buyerName = String(session.metadata?.buyer_name || '').trim() || null
+      const paymentIntentId =
+        typeof session.payment_intent === 'string'
+          ? session.payment_intent
+          : (session.payment_intent as any)?.id || null
+
+      const mintRes = await mintGiftVouchersIdempotent({
+        stripeCheckoutSessionId: session.id,
+        stripePaymentIntentId: paymentIntentId,
+        quantity: qty,
+        buyerEmail,
+        buyerName,
+      })
+
+      if (mintRes.ok && !mintRes.alreadyMinted && mintRes.vouchers.length > 0) {
+        await sendGiftVoucherBuyerEmail({
+          buyerEmail,
+          buyerName,
+          vouchers: mintRes.vouchers,
+        })
+        await sendRealtimeOpsAlert({
+          subject: `🎁 [$5 CAREER GIFT VOUCHERS MINTED] ${mintRes.vouchers.length} × $5 ($${(mintRes.vouchers.length * 5).toFixed(2)}) — ${buyerEmail}`,
+          badge: '$5 Career Gift Vouchers',
+          headline: 'New $5 Career Gift Voucher Purchase Fulfilled',
+          details: [
+            { label: 'Buyer Email', value: buyerEmail },
+            { label: 'Buyer Name', value: buyerName || 'Not provided' },
+            { label: 'Quantity', value: `${mintRes.vouchers.length} voucher(s) ($${(mintRes.vouchers.length * 5).toFixed(2)})` },
+            { label: 'Codes Minted', value: mintRes.vouchers.map((v) => v.code).join(', ') },
+            { label: 'Stripe Session', value: session.id },
+          ],
+        })
+      }
+
+      await recordHandshakeTelemetry({
+        handshakeId: 'stripe_webhook_receiver',
+        label: `Stripe Webhook (${event.type} · gift_voucher)`,
+        platformArea: 'Billing, Subscriptions & Credits',
+        ok: mintRes.ok,
+      })
+      return NextResponse.json({
+        received: true,
+        checkout_type: 'gift_voucher',
+        minted: mintRes.vouchers.length,
+        alreadyMinted: mintRes.alreadyMinted,
+      })
+    }
+
     const checkoutKind = String(session.metadata?.checkout_kind || '').trim()
     if (checkoutKind === 'institutional_block') {
       const blockId = String(session.metadata?.block_id || session.client_reference_id || '').trim()
@@ -331,7 +397,7 @@ export async function POST(req: Request) {
       if (userId) {
         const { data: profile } = await supabaseAdmin
           .from('profiles')
-          .select('structured_skills')
+          .select('structured_skills, identity_verified, is_verified')
           .eq('id', userId)
           .maybeSingle()
 
@@ -344,18 +410,23 @@ export async function POST(req: Request) {
         const rawSkills = Array.isArray(profile?.structured_skills) ? profile.structured_skills : []
         const existingMeta = rawSkills.find((item: any) => item && typeof item === 'object' && item._ss_meta) || {}
         const filtered = rawSkills.filter((item: any) => !(item && typeof item === 'object' && item._ss_meta))
+        const alreadyIdVerified = Boolean(profile?.identity_verified === true || profile?.is_verified === true)
+        const nowIso = new Date().toISOString()
         const newMeta = {
           ...existingMeta,
           _ss_meta: true,
           plan: normalizedPlan,
           verifiedExplorerPaid: true,
+          ecosystemScope: 'full',
+          ecosystemActivated: true,
+          ecosystemActivatedAt: nowIso,
           firstMonthCreditUsed: Boolean(
             existingMeta.firstMonthCreditUsed ||
               normalizedPlan === 'professional' ||
               normalizedPlan === 'prestige' ||
               session.metadata?.firstMonthCreditUsed === 'true'
           ),
-          trialStart: new Date().toISOString(),
+          trialStart: nowIso,
           trialBaselineApps: normalizedPlan === 'professional' ? currentApps || 0 : 0,
           stripeCustomerId: typeof session.customer === 'string' ? session.customer : existingMeta.stripeCustomerId,
           stripeSubscriptionId: typeof session.subscription === 'string' ? session.subscription : existingMeta.stripeSubscriptionId,
@@ -363,7 +434,10 @@ export async function POST(req: Request) {
 
         const { error } = await supabaseAdmin
           .from('profiles')
-          .update({ structured_skills: [...filtered, newMeta] })
+          .update({
+            structured_skills: [...filtered, newMeta],
+            ...(alreadyIdVerified ? { is_discoverable: true } : {}),
+          })
           .eq('id', userId)
 
         if (error) console.error('Database Update Error (Professional Plan):', error)
@@ -1014,6 +1088,7 @@ export async function POST(req: Request) {
       const sponsoredJobId = String(session.metadata?.sponsoredJobId || '').trim()
       let nextStructuredSkills: any[] | null = null
 
+      let isEmployerScopedBridge = false
       if (!isEmployerRole && sponsoredByOrgId) {
         if (sponsoredJobId) {
           await consumeJobSponsoredVerification(supabaseAdmin, sponsoredJobId)
@@ -1023,12 +1098,27 @@ export async function POST(req: Request) {
         const rawSkills = Array.isArray((existingProfile as any)?.structured_skills) ? (existingProfile as any).structured_skills : []
         const existingMeta = rawSkills.find((item: any) => item && typeof item === 'object' && item._ss_meta) || {}
         const filtered = rawSkills.filter((item: any) => !(item && typeof item === 'object' && item._ss_meta))
+        const alreadyFullEcosystem = Boolean(
+          existingMeta.ecosystemActivated === true ||
+            existingMeta.ecosystemScope === 'full' ||
+            existingMeta.gift_voucher_code ||
+            existingMeta.stripeSubscriptionId ||
+            ['professional', 'prestige', 'pro'].includes(String(existingMeta.plan || '').toLowerCase())
+        )
+        const prevOrgIds = Array.isArray(existingMeta.sponsoredOrgIds)
+          ? existingMeta.sponsoredOrgIds.map(String)
+          : []
+        const mergedOrgIds = Array.from(new Set([...prevOrgIds, sponsoredByOrgId]))
+        isEmployerScopedBridge = !alreadyFullEcosystem
         const sponsoredMeta = {
           ...existingMeta,
           _ss_meta: true,
           plan: existingMeta.plan || 'explorer',
-          verifiedExplorerPaid: true,
+          verifiedExplorerPaid: alreadyFullEcosystem,
+          ecosystemScope: alreadyFullEcosystem ? 'full' : 'employer_scoped',
+          ecosystemActivated: alreadyFullEcosystem,
           sponsoredByOrgId,
+          sponsoredOrgIds: mergedOrgIds,
         }
         nextStructuredSkills = [...filtered, sponsoredMeta]
       }
@@ -1115,7 +1205,7 @@ export async function POST(req: Request) {
         .update({
           identity_verified: true,
           is_verified: true,
-          ...(isEmployerRole ? {} : { is_discoverable: true }),
+          ...(isEmployerRole ? {} : { is_discoverable: !isEmployerScopedBridge }),
           ...(recheckVerifiedLegalName ? { full_name: recheckVerifiedLegalName } : {}),
           ...(nextStructuredSkills ? { structured_skills: nextStructuredSkills } : {}),
         })

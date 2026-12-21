@@ -189,7 +189,7 @@ export default function InboundShieldPage() {
               One-Time $5 Verification Required
             </h2>
             <p className="mt-1 text-sm text-amber-900/90 dark:text-amber-200/80">
-              Complete your one-time $5 Explorer ID verification ($0/mo forever, and 100% credited toward Month 1 if you ever upgrade) to generate Inbound Shield links.
+              Complete your one-time $5 ID verification ($0/mo free for life) to generate Inbound Shield links.
             </p>
           </div>
           <Link

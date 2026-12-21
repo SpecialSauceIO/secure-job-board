@@ -17,16 +17,12 @@ export default function DashboardNav({
   role,
   userEmail,
   tierLabel,
-  hasPartnerBlocks = false,
-  isPartnerOnly = false,
   initialStatusBanner,
   signOutAction,
 }: {
   role: 'candidate' | 'employer' | null
   userEmail: string
   tierLabel?: string
-  hasPartnerBlocks?: boolean
-  isPartnerOnly?: boolean
   initialStatusBanner?: SystemStatusBanner | null
   signOutAction: () => Promise<void>
 }) {
@@ -183,10 +179,6 @@ export default function DashboardNav({
     setMobileNavOpen(false)
   }, [pathname])
 
-  const partnerLink: Array<{ href: string; label: string; exact?: boolean }> = hasPartnerBlocks
-    ? [{ href: '/dashboard/partner', label: 'Partner Blocks' }]
-    : []
-
   const candidateLinks = [
     { href: '/dashboard', label: 'Overview', exact: true },
     { href: '/dashboard/roles', label: 'Find Roles' },
@@ -194,7 +186,6 @@ export default function DashboardNav({
     { href: '/dashboard/applications', label: 'My Applications' },
     { href: '/dashboard/invitations', label: 'Professional Invitations' },
     { href: '/dashboard/profile', label: 'My Profile' },
-    ...partnerLink,
     { href: '/dashboard/support', label: 'Support' },
   ]
 
@@ -206,33 +197,23 @@ export default function DashboardNav({
     { href: '/dashboard/employer/company', label: 'Company & Portal' },
     { href: '/dashboard/employer/reporting', label: 'Reporting' },
     { href: '/dashboard/support', label: 'KB & Support' },
-    ...partnerLink,
   ]
 
-  const navLinks = isPartnerOnly
-    ? [
-        { href: '/dashboard/partner', label: 'Partner Dashboard', exact: true },
-        { href: '/dashboard/partner/enroll', label: 'Add Seat Block' },
-        { href: '/dashboard/support', label: 'Support' },
-      ]
-    : role === 'employer'
-    ? employerLinks
-    : role === 'candidate'
-    ? candidateLinks
-    : [
-        { href: '/dashboard', label: 'Dashboard', exact: true },
-        ...partnerLink,
-        { href: '/dashboard/support', label: 'Support' },
-      ]
+  const navLinks =
+    role === 'employer'
+      ? employerLinks
+      : role === 'candidate'
+        ? candidateLinks
+        : [
+            { href: '/dashboard', label: 'Dashboard', exact: true },
+            { href: '/dashboard/support', label: 'Support' },
+          ]
 
-  const billingHref = isPartnerOnly
-    ? '/dashboard/partner'
-    : role === 'employer'
-    ? '/dashboard/employer/membership'
-    : '/dashboard/membership'
-  const billingLabel = isPartnerOnly
-    ? 'Partner Blocks & Packages'
-    : 'Membership & Plan Settings'
+  const billingHref =
+    role === 'employer'
+      ? '/dashboard/employer/membership'
+      : '/dashboard/membership'
+  const billingLabel = 'Membership & Plan Settings'
 
   const effectivePath = optimisticPath || pathname
   const isActive = (href: string, exact?: boolean) => {
@@ -293,7 +274,7 @@ export default function DashboardNav({
           {/* LEFT: Clickable Full-Size Logo */}
           <div className="flex items-center min-w-0">
             <Link
-              href={isPartnerOnly ? '/dashboard/partner' : '/dashboard'}
+              href="/dashboard"
               className="flex items-center hover:opacity-90 transition-opacity focus:outline-none"
             >
               <img

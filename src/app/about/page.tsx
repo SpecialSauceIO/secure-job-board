@@ -186,7 +186,7 @@ export default function AboutPage() {
                   href="/signup/professional"
                   className="px-5 py-3 rounded-xl bg-[#0077D4] hover:bg-[#0284C7] text-white text-sm font-extrabold transition-colors"
                 >
-                  Start Explorer ($5) →
+                  Verify Once ($5) →
                 </Link>
                 <Link
                   href="/how-it-works"

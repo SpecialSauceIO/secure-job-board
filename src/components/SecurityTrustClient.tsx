@@ -54,7 +54,7 @@ const STANDARD_PILLARS = [
     bullets: [
       "The Introduction: Opens private chat showing the verified company name and only your First Name + Last Initial.",
       "The Conversation: Shares your PDF resume and contact info only when you click Release Resume & Contact Vault.",
-      "Verified Hiring Bridge: Screens external LinkedIn and careers-page leads with real-person ID checks and 40%+ TrueFit™.",
+      "Direct ATS Role Links: Screens external LinkedIn and Careers Portal leads with real-person ID checks and 40%+ TrueFit™.",
     ],
   },
   {
@@ -66,7 +66,7 @@ const STANDARD_PILLARS = [
     bullets: [
       "Professionals: Verified directly by Stripe Identity; we store only a simple verified confirmation.",
       "Employers: Verified via corporate domain, Federal EIN, and admin Stripe Identity before publishing roles.",
-      "Institutional Partners (FERPA & WIOA): Sponsors audit seat claims and aggregate outcomes only—resumes, messages, and pay preferences stay strictly private.",
+      "Zero Raw Document Storage: Government IDs, selfies, and SSNs never touch SpecialSauce.io servers.",
     ],
   },
   {
@@ -435,8 +435,11 @@ export function SecurityTrustClient() {
             <Link href="/signup/professional" className="px-5 py-3 rounded-xl bg-[#0077D4] text-white text-sm font-extrabold text-center hover:bg-sky-500 transition-colors">
               Join as Professional ($5) →
             </Link>
-            <Link href="/pricing" className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white border border-slate-700 text-sm font-extrabold text-center transition-colors">
-              View Pricing →
+            <Link href="/employer-pricing" className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white border border-slate-700 text-sm font-extrabold text-center transition-colors">
+              Employer Pricing →
+            </Link>
+            <Link href="/professional-pricing" className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-white border border-slate-700 text-sm font-extrabold text-center transition-colors">
+              Professional Pricing →
             </Link>
           </div>
         </div>

@@ -1120,7 +1120,7 @@ export default function EmployerJobsTableClient({
                                 type="button"
                                 disabled={buyingPassId !== null}
                                 onClick={handleBuyExtraSlotFromJobs}
-                                title="All included plan slots are active. Add a $199 Extra Protected Role Slot or close another active role to reopen."
+                                title="Activate a $99 Active Open Role cycle in Membership & Plan Settings to reopen this role."
                                 className="px-3 py-1.5 text-xs font-extrabold text-[#0077D4] dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-500/30 rounded-lg hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors cursor-pointer disabled:opacity-50"
                               >
                                 {buyingPassId ? 'Opening...' : '+ Add Extra Slot ($199) to Reopen'}
@@ -1192,7 +1192,7 @@ export default function EmployerJobsTableClient({
 
             <div className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/60 dark:bg-rose-950/35 p-3 text-xs text-slate-700 dark:text-slate-200 space-y-1.5">
               <p>
-                Deleting this Protected Role permanently removes it from your Protected Roles table, automatically retires any open Verified Hiring Bridge links tied to it, and clears its archived application threads.
+                Deleting this Protected Role permanently removes it from your Protected Roles table, automatically retires any open ATS role links tied to it, and clears its archived application threads.
               </p>
               {pendingRoleDelete.rolePassTier === 'founding_launch' && (
                 <p className="rounded-lg border border-amber-500/40 bg-amber-950/40 p-2.5 font-bold text-amber-200">
@@ -1355,7 +1355,7 @@ export default function EmployerJobsTableClient({
                     Publish {pendingDraftPublish.title} Live (30 Days)
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    Verified Ecosystem Professionals apply unlimited at $0, and external Verified Hiring Bridge applicants verify free up to your role&apos;s sponsored cap.
+                    Verified Ecosystem Professionals apply unlimited at $0, and external ATS role link applicants verify free up to your role&apos;s included ID check cap.
                   </p>
                 </div>
                 <button
@@ -1381,7 +1381,7 @@ export default function EmployerJobsTableClient({
                     All {maxActiveJobs} Included Plan Slots Are Currently Active
                   </p>
                   <p className="text-xs text-amber-900 dark:text-amber-300 leading-relaxed">
-                    Close an active role to free a plan slot, or add {shortfall === 1 ? '1 Extra Protected Role Slot ($199)' : `${shortfall} Extra Protected Role Slots ($199 each)`} below to publish this draft immediately.
+                    Activate a $99 Active Open Role cycle (30 days · 25 Sponsored ID Checks) in Membership &amp; Plan Settings to publish this draft immediately.
                   </p>
                   <button
                     type="button"

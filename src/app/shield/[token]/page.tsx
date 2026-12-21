@@ -763,7 +763,7 @@ export default function PublicInboundShieldAirlockPage() {
                   ? `Finalizing & delivering your Verified Dossier to ${orgName}...`
                   : identitySyncing
                     ? 'Confirming your Real-Person ID check and preparing your Verified Dossier...'
-                    : 'Checking Verified Hiring Bridge link...'}
+                    : 'Checking direct ATS role link...'}
               </p>
             </div>
           ) : profRedeemSuccess ? (
@@ -817,7 +817,7 @@ export default function PublicInboundShieldAirlockPage() {
                 This Protected Role link is no longer active.
               </h1>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                SpecialSauce.io Verified Hiring Bridge links are time-limited and tied to active Protected Roles. Once expired or retired by the verified Employer, the link closes permanently.
+                SpecialSauce.io direct ATS role links are tied to active Protected Roles. Once expired or closed by the verified Employer, the link closes permanently.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link
@@ -838,11 +838,11 @@ export default function PublicInboundShieldAirlockPage() {
             <div className="rounded-2xl border border-slate-800 bg-[#0b1220] p-6 sm:p-10 shadow-2xl space-y-6">
               <div className="space-y-3">
                 <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 border border-emerald-400/35 px-3 py-1 text-xs font-semibold text-emerald-300">
-                  🛡️ SpecialSauce.io Verified Hiring Bridge •{' '}
+                  🛡️ SpecialSauce.io Direct ATS Application •{' '}
                   {isDmGate ? 'Verified Hiring-Manager Gate' : 'Verified Protected Role Invitation'}
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                  Verified Hiring Bridge — Real-Person &amp; Role Alignment Check
+                  Direct ATS Application — Real-Person &amp; Role Alignment Check
                 </h1>
                 <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
                   Complete your $0 employer-sponsored check to deliver your Verified Dossier directly to the hiring team and activate your reusable SpecialSauce Verified Shield.
@@ -898,7 +898,7 @@ export default function PublicInboundShieldAirlockPage() {
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                       {profCtx.isIdVerified
                         ? 'Explore stronger Protected Role matches in your workspace, stay discoverable behind our 2-Stage Privacy Vault, and receive unlimited direct invitations from verified employers.'
-                        : 'Verify once with our $5 Explorer Verification ($0/mo forever — 100% credited toward Month 1 if you ever upgrade). Appear in Employer Search, receive unlimited direct employer invitations, and check TrueFit™ alignment across open Protected Roles.'}
+                        : 'Verify once for $5 ($0/mo free for life). Appear in Employer Search, receive unlimited direct employer invitations, and submit uncapped 40%+ TrueFit™ Protected Applications.'}
                     </p>
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       <Link
@@ -913,7 +913,7 @@ export default function PublicInboundShieldAirlockPage() {
                       >
                         {profCtx.isIdVerified
                           ? 'View Membership & Plan Settings →'
-                          : 'Verify Once for $5 Explorer ($0/mo Forever) →'}
+                          : 'Verify Once ($5) · Free for Life →'}
                       </Link>
                       <Link
                         href="/dashboard"
@@ -955,13 +955,13 @@ export default function PublicInboundShieldAirlockPage() {
                     ✓ Employer Link Preview Active
                   </p>
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    You are viewing this Verified Hiring Bridge link while signed in with an Employer account. Unverified applicants complete a 40%+ TrueFit™ alignment check first (one attempt per role) before unlocking a $0 Employer-Sponsored ID check—so unqualified applicants never consume your sponsored allowance.
+                    You are viewing this direct ATS role link while signed in with an Employer account. Unverified applicants complete a 40%+ TrueFit™ alignment check first (one attempt per role) before unlocking a $0 Employer-covered ID check—so unqualified applicants never consume your role&apos;s included ID check allowance.
                   </p>
                   <Link
                     href="/dashboard/employer/hiring-bridge"
                     className="inline-flex items-center text-xs sm:text-sm font-semibold text-emerald-400 hover:text-emerald-300 hover:underline"
                   >
-                    ← Back to Verified Hiring Bridge
+                    ← Back to ATS Role Links
                   </Link>
                 </div>
               ) : !profCtx.isIdVerified ? (
@@ -1527,7 +1527,7 @@ export default function PublicInboundShieldAirlockPage() {
               This verification link is no longer active.
             </h1>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              SpecialSauce.io Verified Hiring Bridge links are time-limited and tied to active Protected Roles. Legacy personal recruiter links have been retired, and expired or retired links close permanently while revealing zero member details.
+              SpecialSauce.io direct ATS role links are tied to active Protected Roles. Expired or closed links close permanently while revealing zero member details.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
@@ -1564,7 +1564,7 @@ export default function PublicInboundShieldAirlockPage() {
                   1. Verify Organization
                 </p>
                 <p className="mt-1 text-xs text-slate-300">
-                  Confirm your corporate domain, business entity, and real-person admin ID ($25 verification fee, 100% credited toward Month 1 upon subscribing).
+                  Confirm your corporate domain, business entity, and real-person admin ID inside your Base Workspace ($99/mo · Verification Included).
                 </p>
               </div>
               <div className="rounded-xl bg-[#0f172a] border border-slate-800 p-4">
@@ -1665,7 +1665,7 @@ export default function PublicInboundShieldAirlockPage() {
                           href="/dashboard/employer/membership"
                           className="inline-flex items-center justify-center rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-semibold text-white transition"
                         >
-                          Activate Plan ($25 Fee 100% Credited Toward Month 1) →
+                          Activate Base Workspace ($99/mo) →
                         </Link>
                       )}
                     </div>

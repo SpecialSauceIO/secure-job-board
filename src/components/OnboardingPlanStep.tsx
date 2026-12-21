@@ -99,7 +99,7 @@ export default function OnboardingPlanStep({
         <p className="mt-2 text-sm text-slate-400 max-w-xl mx-auto">
           {role === 'employer'
             ? 'Explore at $0 in Interactive Practice Mode, or activate your $99/mo Base Workspace with verification included.'
-            : 'Complete your one-time $5 Stripe ID check (or $0 via an Employer link) for $0/mo free-for-life access—no monthly subscriptions, no paid spotlight tiers.'}
+            : 'Complete your one-time $5 Stripe ID check for $0/mo lifetime access—no monthly subscriptions and equal merit-based visibility.'}
         </p>
         {userEmail && (
           <p className="mt-1.5 text-xs text-slate-400">
@@ -152,7 +152,7 @@ export default function OnboardingPlanStep({
               <h3 className="mt-1.5 text-2xl font-extrabold text-white">One-Time Direct ID Verification</h3>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="text-3xl font-black text-white">$5</span>
-                <span className="text-xs text-slate-400">one-time ID check · $0/mo forever (or $0 via Employer Hiring Bridge)</span>
+                <span className="text-xs text-slate-400">one-time ID check · $0/mo forever</span>
               </div>
               <ul className="mt-5 space-y-2.5 text-sm text-slate-200 border-t border-slate-800 pt-4">
                 <li className="text-emerald-300 font-semibold">✓ 1-Time Government ID &amp; Selfie Check via Stripe Identity</li>

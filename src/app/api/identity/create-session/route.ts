@@ -513,7 +513,43 @@ export async function PUT() {
         }
 
         let nextStructuredSkills: any[] | null = null
+        let isEmployerScopedBridge = false
         if (!isEmployerRole) {
+          const sponsoredByOrgIdMeta = String(matchedSession?.metadata?.sponsoredByOrgId || '').trim()
+          let baseSkills = Array.isArray(existingProf?.structured_skills)
+            ? existingProf.structured_skills
+            : []
+          if (sponsoredByOrgIdMeta) {
+            const existingMeta =
+              baseSkills.find((s: any) => s && typeof s === 'object' && s._ss_meta === true) || {}
+            const filteredBase = baseSkills.filter(
+              (s: any) => !(s && typeof s === 'object' && s._ss_meta === true)
+            )
+            const alreadyFullEcosystem = Boolean(
+              existingMeta.ecosystemActivated === true ||
+                existingMeta.ecosystemScope === 'full' ||
+                existingMeta.gift_voucher_code ||
+                existingMeta.stripeSubscriptionId ||
+                ['professional', 'prestige', 'pro'].includes(String(existingMeta.plan || '').toLowerCase())
+            )
+            const prevOrgIds = Array.isArray(existingMeta.sponsoredOrgIds)
+              ? existingMeta.sponsoredOrgIds.map(String)
+              : []
+            isEmployerScopedBridge = !alreadyFullEcosystem
+            baseSkills = [
+              ...filteredBase,
+              {
+                ...existingMeta,
+                _ss_meta: true,
+                plan: existingMeta.plan || 'explorer',
+                verifiedExplorerPaid: alreadyFullEcosystem,
+                ecosystemScope: alreadyFullEcosystem ? 'full' : 'employer_scoped',
+                ecosystemActivated: alreadyFullEcosystem,
+                sponsoredByOrgId: sponsoredByOrgIdMeta,
+                sponsoredOrgIds: Array.from(new Set([...prevOrgIds, sponsoredByOrgIdMeta])),
+              },
+            ]
+          }
           const submittedFullName =
             existingProf?.full_name ||
             (user.user_metadata?.full_name as string | undefined) ||
@@ -525,7 +561,7 @@ export async function PUT() {
             submittedFullName
           )
           nextStructuredSkills = mergeLegalNameMatchIntoStructuredSkills(
-            existingProf?.structured_skills,
+            baseSkills,
             nameMatch.status
           )
         }
@@ -534,7 +570,7 @@ export async function PUT() {
           .update({
             identity_verified: true,
             is_verified: true,
-            ...(isEmployerRole ? {} : { is_discoverable: true }),
+            ...(isEmployerRole ? {} : { is_discoverable: !isEmployerScopedBridge }),
             ...(nextStructuredSkills ? { structured_skills: nextStructuredSkills } : {}),
           })
           .eq("id", user.id)

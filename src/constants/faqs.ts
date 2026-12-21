@@ -37,7 +37,7 @@ export const SECURITY_ARCHITECTURE_DATA = {
     {
       title: 'Payment Cards & Plan Billing (Handled by Stripe)',
       detail:
-        'All payments for Professional one-time direct ID verification ($5 once · $0/mo free for life, or $0 via an Employer link) and Employer plans ($99/mo Base Workspace with Verification Included & Unlimited Team Seats, +$99 per Active Open Role 30-day cycle, and optional $50 / $95 / $270 role-targeted rollover Bridge Packs) are processed securely by Stripe Checkout. Employers explore free in $0 Interactive Practice Mode with a company work-domain email (no card required).',
+        'All payments for Professional one-time ID verification ($5 once · $0/mo free for life) and Employer plans ($99/mo Base Workspace with Verification Included & Unlimited Team Seats, +$99 per Active Open Role 30-day cycle, and optional $50 / $95 / $270 role-targeted rollover Applicant ID Check Packs) are processed securely by Stripe Checkout. Employers explore free in $0 Interactive Practice Mode with a company work-domain email (no card required).',
     },
   ],
   platformStoredItems: [
@@ -113,7 +113,7 @@ export const TECHNICAL_SECURITY_ARCHITECTURE_DATA = {
     {
       title: "Payment Cards, ACH & Billing Details (PCI-DSS Level 1)",
       detail:
-        "All Employer Base Workspace payments ($99/mo with Verification Included & Unlimited Team Seats), Active Open Role cycles (+$99 per 30-day cycle with 25 pre-gated Sponsored Stripe ID Checks), optional role-targeted rollover Bridge Packs ($50 / $95 / $270), and Professional one-time direct ID verification ($5 once \u00b7 $0/mo free for life) are tokenized directly inside Stripe Checkout.",
+        "All Employer Base Workspace payments ($99/mo with Verification Included & Unlimited Team Seats), Active Open Role cycles (+$99 per 30-day cycle with 25 included Applicant ID Checks), optional role-targeted rollover Applicant ID Check Packs ($50 / $95 / $270), and Professional one-time direct ID verification ($5 once \u00b7 $0/mo free for life) are tokenized directly inside Stripe Checkout.",
     },
   ],
   platformStoredItems: [
@@ -138,9 +138,9 @@ export const TECHNICAL_SECURITY_ARCHITECTURE_DATA = {
         "To eliminate ghost roles and bulk resume scraping, all job listings enforce a hard 30-day TTL unless manually renewed by the employer. Employer accounts are also rate-limited at a maximum of 5 unmessaged unlocked threads at a time.",
     },
     {
-      title: "Zero Raw ID Custody & Seat License Roster Reporting (FERPA & WIOA)",
+      title: "Zero Raw ID Custody & Private Resume Vault Isolation",
       detail:
-        "Special Sauce Solutions LLC never persists raw driver's license images, passport scans, selfie biometrics, or Social Security Numbers on SpecialSauce.io infrastructure—identity verification executes strictly at the perimeter inside Stripe Identity. Sponsoring institutional portals provide license stewardship (participant email / employer domain roster, code rotation, domain locks, and revoke/restore controls) plus aggregate hiring-handshake counts, while Private Resume Vault files, confidential messages, job application transcripts, and salary preferences remain strictly isolated and inaccessible to sponsors.",
+        "Special Sauce Solutions LLC never persists raw driver's license images, passport scans, selfie biometrics, or Social Security Numbers on SpecialSauce.io infrastructure—identity verification executes strictly at the perimeter inside Stripe Identity. Private Resume Vault files, confidential messages, job application transcripts, and salary preferences remain strictly isolated until a Professional explicitly releases them in Stage 2.",
     },
   ],
   copyPasteSecurityBrief: `====================================================================
@@ -155,7 +155,7 @@ SPECIAL SAUCE \u2014 TECHNICAL SECURITY, CRYPTOGRAPHY & STRIPE COMPLIANCE BRIEF
 
 2. ISOLATED INSIDE STRIPE (PCI-DSS LEVEL 1 & SOC 2 TYPE II):
 - Biometric Identity Verification (Stripe Identity): Government IDs and live selfie checks for Professionals and Employer Account Admins are captured over TLS 1.3 and encrypted (AES-256) directly inside Stripe\u2019s isolated vault. Special Sauce stores only a boolean identity_verified flag.
-- Subscription & Billing Data (Stripe Checkout): All payment methods for Employer Base Workspace ($99/mo with Verification Included & Unlimited Team Seats), Active Open Roles (+$99 / 30-day cycle), optional role-targeted rollover Bridge Packs ($50/$95/$270), and Professional one-time direct ID verification ($5 once \u00b7 $0/mo free for life) are tokenized and vaulted exclusively by Stripe.
+- Subscription & Billing Data (Stripe Checkout): All payment methods for Employer Base Workspace ($99/mo with Verification Included & Unlimited Team Seats), Active Open Roles (+$99 / 30-day cycle), optional role-targeted rollover Applicant ID Check Packs ($50/$95/$270), and Professional one-time direct ID verification ($5 once \u00b7 $0/mo free for life) are tokenized and vaulted exclusively by Stripe.
 
 3. 3-PILLAR EMPLOYER ANTI-HARVESTING GATE:
 - Pillar 1 (Domain & 90-Day RDAP Age Check): Work-email or DNS TXT verification paired with live DNS MX validation and automated IANA/RDAP lookup blocking domains registered <90 days ago.
@@ -199,7 +199,7 @@ export const PLAYBOOK_GUIDES: Record<'employer' | 'candidate', PlaybookGuide> = 
         step: 'Step 4',
         title: 'Screen External Leads & Search Verified Talent',
         description:
-          'Share Verified Hiring Bridge links on LinkedIn or your careers page, and send $0 single-profile 40%+ TrueFit™ outreach from Ecosystem Search while a role is open.',
+          'Share direct ATS role links on LinkedIn or your Company Careers Portal, and send $0 single-profile 40%+ TrueFit™ outreach from Ecosystem Search while a role is open.',
       },
       {
         step: 'Step 5',
@@ -216,7 +216,7 @@ SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
 - Step 1 ($0 Interactive Practice Mode): Sign up with your company work email (no card) to explore pre-filled sample data and save up to 5 role drafts.
 - Step 2 ($99/mo Base Workspace): Verification included (domain, EIN, admin Stripe ID), Unlimited Team Seats ($0/user), live Careers Portal, Reporting Studio, and On-File Archive.
 - Step 3 (+$99 Active Open Role): 30-day active cycle with 25 Sponsored Stripe ID Checks and $0 single-profile 40%+ TrueFit™ outreach. Close anytime to stop renewal.
-- Step 4 (Role-Targeted Bridge Packs): Optional +25 ($50), +50 ($95), or +150 ($270) checks held in your Unallocated Reserve Bucket or assigned per role; unused paid checks return to reserve on role close.
+- Step 4 (Applicant ID Check Packs): Optional +25 ($50), +50 ($95), or +150 ($270) checks held in your Unallocated Reserve Bucket or assigned per role; unused paid checks return to reserve on role close.
 - Step 5 (Hire Directly): Signed W-2 Offer / 1099 Engagement Summary + 1-Click Ready-for-Payroll New Hire Packet with $0 commission.
 ====================================================================`,
   },
@@ -231,7 +231,7 @@ SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
         step: 'Step 1',
         title: 'Verify Once ($5 Direct or $0 via Employer Link)',
         description:
-          'Complete your one-time Stripe ID check ($0 via any Employer Careers Portal or Verified Hiring Bridge link, or $5 directly) to unlock $0/mo free-for-life access—including your Verified Shield, equal merit-based visibility, and uncapped 40%+ TrueFit™ Protected Applications.',
+          'Complete your one-time $5 Stripe ID check to unlock $0/mo free-for-life access—including your Verified Shield, equal merit-based visibility, and uncapped 40%+ TrueFit™ Protected Applications.',
       },
       {
         step: 'Step 2',
@@ -268,9 +268,8 @@ SPECIAL SAUCE — PROFESSIONAL QUICK-START GUIDE
 - The Conversation (One-Click Release): Your full name, email, and PDF resume remain private until you click "Release Resume & Contact Vault."
 
 2. VERIFIED PROFESSIONAL ACCESS ($5 ONCE, FREE FOR LIFE):
-- $0 Employer-Sponsored Entry: Apply via any Employer Careers Portal or Verified Hiring Bridge link and the Employer covers your Stripe ID check at $0.
-- $5 One-Time Direct ID Check: Join SpecialSauce.io directly with a single $5 verification fee.
-- $0/mo Free for Life: Uncapped 40%+ TrueFit™ Protected Applications, equal merit-based visibility in Employer Search (no paid boosting), and unlimited inbound employer invitations.
+- $5 One-Time ID Check: Verify your identity once (or redeem a $5 Career Gift code) to unlock full ecosystem access.
+- $0/mo Free for Life: Uncapped 40%+ TrueFit™ Protected Applications, equal merit-based visibility in Employer Search, and unlimited inbound employer invitations.
 (Updating your verified legal name later—such as after marriage or a legal name change—requires a new $5 government ID check with your updated ID.)
 ====================================================================`,
   },
@@ -350,7 +349,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'What does the $5 one-time Professional verification include, and are there any monthly fees?',
     answer:
-      'There are zero monthly fees for Professionals. Join at $0 through an Employer Careers Portal or Verified Hiring Bridge link, or pay a one-time $5 direct ID check—both unlock $0/mo free-for-life access including uncapped 40%+ TrueFit™ Protected Applications, equal merit-based Employer Search visibility (no paid boosting), and unlimited inbound invitations. Updating your verified legal name later (such as after marriage or a legal name change) requires a new $5 government ID check with your updated ID.',
+      'There are zero monthly fees for Professionals. Complete a one-time $5 Stripe ID check to unlock $0/mo free-for-life access including uncapped 40%+ TrueFit™ Protected Applications, equal merit-based Employer Search visibility (no paid boosting), and unlimited inbound invitations. Updating your verified legal name later (such as after marriage or a legal name change) requires a new $5 government ID check with your updated ID.',
   },
 
   // ------------------------------------------------------------------
@@ -399,7 +398,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How does the flat-access $0 Interactive Practice Mode -> $99/mo Base Workspace + $99/Active Role model work?',
     answer:
-      'Start free in $0 Interactive Practice Mode with a work-domain email (no card). Go live with $99/mo Base Workspace (Verification Included, Unlimited Team Seats at $0/user, Careers Portal, Reporting Studio, On-File Archive, $0 hiring commission), and add +$99 per 30-day Active Open Role (25 Sponsored ID Checks + $0 single-profile 40%+ TrueFit™ outreach). Closing a role stops renewal immediately and returns unused Bridge Pack checks ($50/$95/$270) to your Unallocated Reserve Bucket.',
+      'Start free in $0 Interactive Practice Mode with a work-domain email (no card). Go live with $99/mo Base Workspace (Verification Included, Unlimited Team Seats at $0/user, Careers Portal, Reporting Studio, On-File Archive, $0 hiring commission), and add +$99 per 30-day Active Open Role (25 Included Applicant ID Checks + $0 single-profile 40%+ TrueFit™ outreach). Closing a role stops renewal immediately and returns unused Applicant ID Check Pack credits ($50/$95/$270) to your Unallocated Reserve Bucket.',
   },
   {
     id: 'e5',
@@ -478,9 +477,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     target: 'employer',
     category: 'Connecting with Professionals',
     question:
-      'How does Verified Hiring Bridge work for external sourcing and inbound leads?',
+      'How do shareable ATS role links work for external sourcing and inbound leads?',
     answer:
-      'Share a role’s Verified Hiring Bridge link on LinkedIn, your careers page, or direct messages. External applicants clear Pre-ID logistics and 40%+ TrueFit™ before running a $0 Employer-Sponsored Stripe ID check. Each $99 Active Role includes 25 Sponsored ID Checks, expandable via role-targeted rollover Bridge Packs ($50/+25, $95/+50, $270/+150), while already-verified Ecosystem Professionals always apply at $0.',
+      'Share an active role’s direct ATS link or your branded Company Careers Portal link on LinkedIn, Indeed, your company site, or direct messages. External applicants clear Pre-ID logistics and 40%+ TrueFit™ before using one of your 25 included Applicant ID Checks (expandable via role-targeted rollover Applicant ID Check Packs: $50/+25, $95/+50, $270/+150), while already-verified Ecosystem Professionals always apply at $0.',
   },
   {
     id: 'e10',
@@ -557,9 +556,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     target: 'employer',
     category: 'Connecting with Professionals',
     question:
-      'Do Verified Hiring Bridge links cost Invitation Credits upfront, and what happens if someone scores below 40% TrueFit™?',
+      'Do shareable ATS role links cost credits upfront, and what happens if someone scores below 40% TrueFit™?',
     answer:
-      'Zero upfront cost. External applicants clear Pre-ID logistics and 40%+ TrueFit™ before using any of your 25 included Sponsored ID Checks (or $50/$95/$270 rollover Bridge Packs). Below-40% applicants are blocked at 0 checks used and can still verify directly for $5 once ($0/mo free for life); already-verified Ecosystem Professionals always apply at $0.',
+      'Zero upfront cost. External applicants clear Pre-ID logistics and 40%+ TrueFit™ before using any of your 25 included Applicant ID Checks (or $50/$95/$270 rollover Applicant ID Check Packs). Below-40% applicants are blocked at 0 checks used; already-verified Ecosystem Professionals always apply at $0.',
   },
   {
     id: 'e16',
@@ -568,7 +567,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'When can we permanently delete a role listing, and why are some roles locked from deletion?',
     answer:
-      'From "Manage Roles," you can permanently delete draft or closed listings via the checkbox-gated "Delete Role" modal, which automatically retires any open Verified Hiring Bridge links tied to that role. To protect compliance and active Professionals, deletion is automatically locked whenever a role has an active W-2 engagement, unreturned company hardware, or inbound applicants still waiting for a response.',
+      'From "Manage Roles," you can permanently delete draft or closed listings via the checkbox-gated "Delete Role" modal, which automatically retires any open ATS role links tied to that role. To protect compliance and active Professionals, deletion is automatically locked whenever a role has an active W-2 engagement, unreturned company hardware, or inbound applicants still waiting for a response.',
   },
   {
     id: 'e17',

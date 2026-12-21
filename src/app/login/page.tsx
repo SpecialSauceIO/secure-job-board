@@ -31,10 +31,7 @@ function LoginContent() {
   const planParam = (searchParams.get('plan') || '').trim().toLowerCase()
   const nextParam = (searchParams.get('next') || '').trim()
   const urlBridgeNext = sanitizeBridgeReturnPath(nextParam) || ''
-  const safeInternalNext =
-    nextParam.startsWith('/partners/enroll') || nextParam.startsWith('/dashboard/partner')
-      ? nextParam
-      : ''
+  const safeInternalNext = ''
   const [storedBridgeNext, setStoredBridgeNext] = useState<string>(urlBridgeNext)
   const [dismissedBridge, setDismissedBridge] = useState(false)
   const effectiveBridgeNext = dismissedBridge ? '' : urlBridgeNext || storedBridgeNext

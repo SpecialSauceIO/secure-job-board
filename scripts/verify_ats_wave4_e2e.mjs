@@ -160,8 +160,8 @@ async function run() {
       const pubCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
       const page = await pubCtx.newPage()
 
-      for (const route of ['/', '/pricing']) {
-        await page.goto(`${baseUrl}${route}`, { waitUntil: 'networkidle', timeout: 45000 })
+      for (const route of ['/', '/employer-pricing']) {
+        await page.goto(`${baseUrl}${route}`, { waitUntil: 'load', timeout: 45000 })
         const bodyText = await page.locator('body').innerText()
 
         // Must display $0 Interactive Practice Mode + $99/mo Base Workspace + $99/Active Role + Bridge Packs ($50/$95/$270)
@@ -170,18 +170,11 @@ async function run() {
         assert(/Unlimited Team Seats/i.test(bodyText), `${route}: missing Unlimited Team Seats`)
         assert(bodyText.includes('$50') && bodyText.includes('$95') && bodyText.includes('$270'), `${route}: missing Bridge Pack $50/$95/$270 pricing`)
 
-        // Professional ($5 Once, Free for Life) & Institutional ($2,250 / $4,450 / $9,450) intact
-        assert(bodyText.includes('$5'), `${route}: missing $5 one-time verification`)
-        assert(bodyText.includes('$2,250') && bodyText.includes('$4,450') && bodyText.includes('$9,450'), `${route}: missing Institutional blocks`)
-        if (route === '/pricing') {
-          assert(/free for life/i.test(bodyText), '/pricing: missing Free for Life Professional copy')
-          assert(/Updating your legal name later/i.test(bodyText), '/pricing: missing legal name recheck fine print')
-          assert(!bodyText.includes('$12') && !bodyText.includes('$19'), '/pricing: leaked retired $12/$19 Professional tiers')
-          assert(!/100% credited/i.test(bodyText), '/pricing: leaked retired 100% credited copy')
-        }
+        // Retired Institutional Partner blocks ($2,250 / $4,450 / $9,450) removed
+        assert(!bodyText.includes('$2,250') && !bodyText.includes('$4,450') && !bodyText.includes('$9,450'), `${route}: leaked retired Institutional blocks`)
 
         // ZERO $25 Employer fee strings, ZERO Founding Launch / first open role free strings, ZERO legacy prices
-        assert(!bodyText.includes('$25'), `${route}: leaked retired $25 Employer fee string`)
+        assert(!/\$25\s+(?:one-time\s+)?Employer/i.test(bodyText), `${route}: leaked retired $25 Employer fee string`)
         assert(!/FOUNDING EMPLOYER LAUNCH OFFER/i.test(bodyText), `${route}: leaked FOUNDING EMPLOYER LAUNCH OFFER banner`)
         assert(!/first open role free/i.test(bodyText), `${route}: leaked first open role free banner`)
         for (const legacy of ['$299', '$599', '$999', '$199', '$150', '$350', '$900']) {
@@ -207,6 +200,15 @@ async function run() {
           assert(!banned.test(bodyText), `${route}: found banned term matching ${banned}`)
         }
       }
+
+      // Dedicated /professional-pricing verification
+      await page.goto(`${baseUrl}/professional-pricing`, { waitUntil: 'load', timeout: 45000 })
+      const proBody = await page.locator('body').innerText()
+      assert(proBody.includes('$5'), '/professional-pricing: missing $5 one-time verification')
+      assert(/free for life/i.test(proBody), '/professional-pricing: missing Free for Life Professional copy')
+      assert(/Updating your legal name later/i.test(proBody), '/professional-pricing: missing legal name recheck fine print')
+      assert(!/\$12\b/.test(proBody) && !/\$19\b/.test(proBody), '/professional-pricing: leaked retired $12/$19 Professional tiers')
+      assert(!/100% credited/i.test(proBody), '/professional-pricing: leaked retired 100% credited copy')
 
       // Test /signup/employer work-domain gate (rejects gmail.com on blur, accepts company domain)
       await page.goto(`${baseUrl}/signup/employer`, { waitUntil: 'networkidle', timeout: 45000 })

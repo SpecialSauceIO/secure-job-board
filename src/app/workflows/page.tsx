@@ -75,7 +75,7 @@ export default function WorkflowsPage() {
                 🛡️ Security &amp; Privacy →
               </Link>
               <Link
-                href={activeTab === "employer" ? "/pricing#employers" : "/pricing#professionals"}
+                href={activeTab === "employer" ? "/employer-pricing" : "/professional-pricing"}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 text-xs sm:text-sm font-extrabold transition-colors"
               >
                 View Plans &amp; Pricing
@@ -100,7 +100,7 @@ export default function WorkflowsPage() {
                 Ready to Try Special Sauce?
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed">
-                Employers explore at $0 in Interactive Practice Mode (no card). Professionals verify once for $5 ($0/mo Explorer forever).
+                Employers explore at $0 in Interactive Practice Mode (no card). Professionals verify once for $5 ($0/mo free for life).
               </p>
             </div>
             <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-1">
@@ -114,10 +114,10 @@ export default function WorkflowsPage() {
                 href="/signup/professional"
                 className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#0077D4] hover:bg-[#0284C7] text-white font-extrabold text-sm transition-colors shadow-md"
               >
-                Start Explorer ($5) →
+                Verify Once ($5) →
               </Link>
               <Link
-                href={activeTab === "employer" ? "/pricing#employers" : "/pricing#professionals"}
+                href={activeTab === "employer" ? "/employer-pricing" : "/professional-pricing"}
                 className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 text-sm font-extrabold transition-colors"
               >
                 Compare Plans &amp; Pricing →

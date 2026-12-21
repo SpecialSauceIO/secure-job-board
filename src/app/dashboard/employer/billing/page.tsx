@@ -20,9 +20,8 @@ import {
   isPaidEmployerWorkspaceTier,
 } from '@/lib/employer-billing'
 import { extractRoleAtsMeta } from '@/lib/employer-ats'
-import InstitutionalCodeRedeemCard from '@/components/InstitutionalCodeRedeemCard'
 
-type BillingAccordionKey = 'workspace' | 'roles' | 'bridge_packs' | 'sponsor_code'
+type BillingAccordionKey = 'workspace' | 'roles' | 'bridge_packs'
 
 interface ActiveRoleBillingRow {
   id: string
@@ -208,7 +207,7 @@ export default function EmployerBillingPage() {
             type: 'success',
             text:
               res?.message ||
-              'Bridge Pack Confirmed: Sponsored Stripe ID Checks added to your workspace.',
+              'Applicant ID Check Pack Confirmed: Extra applicant ID checks added to your workspace.',
           })
         }
         loadBillingState()
@@ -766,10 +765,10 @@ export default function EmployerBillingPage() {
         >
           <div className="min-w-0">
             <div className="text-sm font-extrabold text-white">
-              3. Sponsored ID Check Reserve &amp; Bridge Packs
+              3. Applicant ID Check Reserve &amp; Packs
             </div>
             <div className="text-xs text-slate-400 truncate mt-0.5">
-              Unallocated Reserve Bucket: {unallocatedReserve} paid checks ready to assign · Bridge Pack 25 ($50), 50 ($95), 150 ($270).
+              Unallocated Reserve Bucket: {unallocatedReserve} paid checks ready to assign · 25 Checks ($50), 50 Checks ($95), 150 Checks ($270).
             </div>
           </div>
           <span className="shrink-0 rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-[11px] font-bold text-slate-300">
@@ -924,7 +923,7 @@ export default function EmployerBillingPage() {
                         {pack.priceFormatted}
                       </div>
                       <div className="text-xs font-bold text-slate-300 mt-0.5">
-                        +{pack.checks} Rollover Sponsored Checks
+                        +{pack.checks} Rollover Applicant ID Checks
                       </div>
                     </div>
                     <button
@@ -941,37 +940,6 @@ export default function EmployerBillingPage() {
                 ))}
               </div>
             </div>
-          </div>
-        )}
-      </section>
-
-      {/* ACCORDION 4: Institutional Partner Sponsor Code */}
-      <section
-        data-accordion-section="sponsor_code"
-        data-open={openSection === 'sponsor_code' ? 'true' : 'false'}
-        className="rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
-      >
-        <button
-          type="button"
-          onClick={() => toggleSection('sponsor_code')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-900/50 transition cursor-pointer"
-        >
-          <div className="min-w-0">
-            <div className="text-sm font-extrabold text-white">
-              4. Institutional Partner Sponsor Code (SS-EMP)
-            </div>
-            <div className="text-xs text-slate-400 truncate mt-0.5">
-              Redeem a sponsored Institutional Workforce or Education Partner Employer workspace/role code.
-            </div>
-          </div>
-          <span className="shrink-0 rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-[11px] font-bold text-slate-300">
-            {openSection === 'sponsor_code' ? 'Collapse' : 'Expand'}
-          </span>
-        </button>
-
-        {openSection === 'sponsor_code' && (
-          <div className="px-5 pb-5 pt-3 border-t border-slate-800">
-            <InstitutionalCodeRedeemCard mode="emp" />
           </div>
         )}
       </section>

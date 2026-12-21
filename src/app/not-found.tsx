@@ -24,7 +24,7 @@ export default function NotFound() {
             <Link href="/how-it-works" className="px-5 py-2.5 rounded-xl bg-[#0f172a] border border-slate-700 hover:border-sky-500/50 text-slate-100 text-sm font-bold transition-colors">
               How It Works
             </Link>
-            <Link href="/pricing" className="px-5 py-2.5 rounded-xl bg-[#0f172a] border border-slate-800 hover:border-slate-600 text-slate-300 hover:text-white text-sm font-semibold transition-colors">
+            <Link href="/employer-pricing" className="px-5 py-2.5 rounded-xl bg-[#0f172a] border border-slate-800 hover:border-slate-600 text-slate-300 hover:text-white text-sm font-semibold transition-colors">
               View Pricing
             </Link>
           </div>

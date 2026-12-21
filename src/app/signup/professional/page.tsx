@@ -12,13 +12,11 @@ import { BRIDGE_RETURN_STORAGE_KEY, sanitizeBridgeReturnPath } from '@/lib/trust
 import Link from 'next/link'
 import { PublicHeader } from '@/components/PublicHeader'
 import { PublicFooter } from '@/components/PublicFooter'
-export default function ProfessionalSignupPage({ searchParams }: { searchParams: Promise<{ message?: string; plan?: string; step?: string; next?: string; code?: string }> }) {
+export default function ProfessionalSignupPage({ searchParams }: { searchParams: Promise<{ message?: string; plan?: string; step?: string; next?: string; gift?: string }> }) {
   const resolvedParams = use(searchParams)
   const selectedPlan = 'explorer'
-  const rawCode = (resolvedParams.code || '').trim().toUpperCase()
-  const partnerCode = rawCode.startsWith('SS-PRO-') || rawCode.startsWith('SS-EMP-') ? rawCode : ''
-  const rawNextStr = typeof resolvedParams.next === 'string' ? resolvedParams.next.trim() : ''
-  const partnerEnrollNext = rawNextStr.startsWith('/partners/enroll') || rawNextStr.startsWith('/dashboard/partner') ? rawNextStr : ''
+  const rawGift = (resolvedParams.gift || '').trim().toUpperCase()
+  const initialGiftCode = rawGift.startsWith('SS-GIFT-') ? rawGift : ''
   const urlNextPath = sanitizeBridgeReturnPath(resolvedParams.next) || ''
   const [bridgeNextPath, setBridgeNextPath] = useState<string>(urlNextPath)
   const effectiveBridgeNext = urlNextPath || bridgeNextPath
@@ -28,6 +26,8 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [showGiftInput, setShowGiftInput] = useState(Boolean(initialGiftCode))
+  const [giftCode, setGiftCode] = useState(initialGiftCode)
   const [otpCode, setOtpCode] = useState('')
   const [maskedEmail, setMaskedEmail] = useState('')
   const [routedToFallback, setRoutedToFallback] = useState(false)
@@ -60,8 +60,8 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
         }
       }
 
-      if (partnerCode && typeof window !== 'undefined') {
-        try { window.sessionStorage.setItem('ss_institutional_code', partnerCode) } catch {}
+      if (initialGiftCode && typeof window !== 'undefined') {
+        try { window.sessionStorage.setItem('ss_gift_voucher_code', initialGiftCode) } catch {}
       }
       if (step === 'otp' || isSubmitting) return
       const supabase = createClient()
@@ -69,19 +69,42 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
       if (error || !data?.user || !active) return
       const { data: prof } = await supabase.from('profiles').select('id').eq('id', data.user.id).maybeSingle()
       if (!prof?.id) { await supabase.auth.signOut(); return }
-      const defaultDest = partnerEnrollNext || (partnerCode ? `/onboarding?code=${encodeURIComponent(partnerCode)}` : '/onboarding')
+      const defaultDest = initialGiftCode ? `/onboarding?gift=${encodeURIComponent(initialGiftCode)}` : '/onboarding'
       router.replace(resolvedBridge || defaultDest)
     }
     syncBridgeAndSession()
     return () => { active = false }
-  }, [router, selectedPlan, step, isSubmitting, urlNextPath])
+  }, [router, selectedPlan, step, isSubmitting, urlNextPath, initialGiftCode])
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault(); setErrorMsg(''); setInfoMsg(''); setIsSubmitting(true)
     try {
-      const res = await requestAccountSignupOtp(email, password, 'professional', selectedPlan, partnerEnrollNext || effectiveBridgeNext)
+      const cleanGift = giftCode.trim().toUpperCase()
+      if (cleanGift) {
+        const valRes = await fetch(`/api/gift/validate?code=${encodeURIComponent(cleanGift)}`)
+        const valData = await valRes.json().catch(() => ({}))
+        if (!valRes.ok || !valData?.valid) {
+          setErrorMsg(valData?.error || 'That $5 Career Gift Voucher code is invalid or already redeemed.')
+          setIsSubmitting(false)
+          return
+        }
+        if (typeof window !== 'undefined') {
+          try { window.sessionStorage.setItem('ss_gift_voucher_code', cleanGift) } catch {}
+        }
+      }
+      const res = await requestAccountSignupOtp(email, password, 'professional', selectedPlan, effectiveBridgeNext)
       if (!res.success) { setErrorMsg(res.error || 'Unable to send verification code.'); setIsSubmitting(false); return }
       if ((res as any).bypassedOtp) {
-        const dest = partnerEnrollNext || (partnerCode ? `/onboarding?code=${encodeURIComponent(partnerCode)}` : ((res as any).redirectTo || effectiveBridgeNext || '/onboarding'))
+        if (cleanGift) {
+          await fetch('/api/gift/redeem', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: cleanGift }),
+          }).catch(() => {})
+          if (typeof window !== 'undefined') {
+            try { window.sessionStorage.removeItem('ss_gift_voucher_code') } catch {}
+          }
+        }
+        const dest = (res as any).redirectTo || effectiveBridgeNext || '/onboarding'
         window.location.assign(dest)
         return
       }
@@ -93,8 +116,18 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
     try {
       const res = await verifyAccountSignupOtp(otpCode, effectiveBridgeNext)
       if (!res.success) { setErrorMsg(res.error || 'Invalid 6-digit verification code.'); setIsSubmitting(false); return }
-      const fallbackDest = partnerEnrollNext || (partnerCode ? `/onboarding?code=${encodeURIComponent(partnerCode)}` : '/onboarding')
-      const destination = partnerEnrollNext || (partnerCode ? `/onboarding?code=${encodeURIComponent(partnerCode)}` : (res.redirectTo || effectiveBridgeNext || fallbackDest))
+      const cleanGift = giftCode.trim().toUpperCase()
+      if (cleanGift) {
+        const redeemRes = await fetch('/api/gift/redeem', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: cleanGift }),
+        }).catch(() => null)
+        if (redeemRes?.ok && typeof window !== 'undefined') {
+          try { window.sessionStorage.removeItem('ss_gift_voucher_code') } catch {}
+        }
+      }
+      const destination = res.redirectTo || effectiveBridgeNext || '/onboarding'
       router.replace(destination)
       router.refresh()
     } catch { setErrorMsg('Network error verifying code.'); setIsSubmitting(false) }
@@ -143,6 +176,33 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
                     <button type="button" onClick={() => setShowPassword((prev: boolean) => !prev)} className="absolute inset-y-0 right-0 pr-3 flex items-center text-xs font-extrabold text-slate-400 hover:text-sky-400 cursor-pointer">{showPassword ? 'Hide' : 'Show'}</button>
                   </div>
                 </div>
+                {!isBridgeMode && (
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowGiftInput((prev) => !prev)}
+                      className="text-xs font-extrabold text-amber-300 hover:text-amber-200 cursor-pointer"
+                    >
+                      {showGiftInput ? 'Hide $5 Gift Code' : 'Have a $5 Gift Code?'}
+                    </button>
+                    {showGiftInput && (
+                      <div className="mt-2 space-y-1.5">
+                        <input
+                          id="gift-code"
+                          name="giftCode"
+                          type="text"
+                          value={giftCode}
+                          onChange={(e) => setGiftCode(e.target.value.toUpperCase())}
+                          placeholder="SS-GIFT-XXXX-XXXX"
+                          className="block w-full rounded-xl border border-slate-700 bg-[#0f172a] px-3.5 py-2.5 font-mono text-sm text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                        />
+                        <p className="text-[11px] text-slate-400">
+                          Waives the $5 fee upon account creation—live Government ID + selfie verification is still required.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
               <div className="pt-2">
                 <button type="submit" disabled={isSubmitting} className={`w-full flex justify-center items-center rounded-xl px-4 py-3 text-sm font-extrabold text-white shadow-sm transition-all cursor-pointer disabled:opacity-60 ${isBridgeMode ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-[#0077D4] hover:bg-sky-500'}`}>
@@ -150,7 +210,9 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
                     ? 'Sending 6-Digit Verification Code...'
                     : isBridgeMode
                       ? 'Create Free Account & Continue to Role →'
-                      : 'Create Account & Verify Once ($5) →'}
+                      : giftCode.trim()
+                        ? 'Create Account & Apply $5 Gift Code →'
+                        : 'Create Account & Verify Once ($5) →'}
                 </button>
               </div>
               <p className="text-[11px] text-center text-slate-400 leading-relaxed">
@@ -183,7 +245,10 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
         <div className="mt-6 text-center space-y-2">
           <p className="text-xs text-slate-400">Already have an account? <Link href={effectiveBridgeNext ? `/login?next=${encodeURIComponent(effectiveBridgeNext)}` : `/login?plan=${selectedPlan}`} className="font-bold text-sky-400 hover:text-sky-300">Sign in</Link></p>
           {!isBridgeMode && (
-            <p className="text-xs text-slate-400">Hiring for your company? <Link href="/signup/employer" className="font-semibold text-emerald-400 hover:text-emerald-300 underline">Start Employer Practice Mode ($0)</Link></p>
+            <>
+              <p className="text-xs text-slate-400">Hiring for your company? <Link href="/signup/employer" className="font-semibold text-emerald-400 hover:text-emerald-300 underline">Start Employer Practice Mode ($0)</Link></p>
+              <p className="text-xs text-slate-400">Want to cover someone else&apos;s $5 ID check? <Link href="/gift" className="font-semibold text-amber-300 hover:text-amber-200 underline">Send a $5 Career Gift Voucher</Link></p>
+            </>
           )}
         </div>
       </main>

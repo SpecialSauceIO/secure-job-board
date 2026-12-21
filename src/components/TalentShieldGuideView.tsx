@@ -6,31 +6,31 @@ const CAPACITY_TILES = [
     tier: "Active Open Role",
     price: "+$99 / 30d",
     roles: "Included Per Active Role",
-    checks: "25 Pre-Gated Sponsored ID Checks",
+    checks: "25 Pre-Gated Applicant ID Checks",
     accent: "border-emerald-500/50 bg-[#08201b] text-emerald-200",
     pill: "bg-emerald-500/20 text-emerald-300",
   },
   {
-    tier: "Bridge Pack 25",
+    tier: "25 Check Pack",
     price: "$50",
     roles: "Rollover Top-Up",
-    checks: "+25 Sponsored ID Checks ($2.00/ea)",
+    checks: "+25 Applicant ID Checks ($2.00/ea)",
     accent: "border-slate-700 bg-slate-900/90 text-slate-200",
     pill: "bg-slate-800 text-sky-300",
   },
   {
-    tier: "Bridge Pack 50",
+    tier: "50 Check Pack",
     price: "$95",
     roles: "Rollover Top-Up",
-    checks: "+50 Sponsored ID Checks ($1.90/ea)",
+    checks: "+50 Applicant ID Checks ($1.90/ea)",
     accent: "border-slate-800 bg-slate-900/90 text-slate-200",
     pill: "bg-slate-800 text-emerald-300",
   },
   {
-    tier: "Bridge Pack 150",
+    tier: "150 Check Pack",
     price: "$270",
     roles: "Rollover Top-Up",
-    checks: "+150 Sponsored ID Checks ($1.80/ea)",
+    checks: "+150 Applicant ID Checks ($1.80/ea)",
     accent: "border-slate-800 bg-slate-900/90 text-slate-200",
     pill: "bg-slate-800 text-sky-300",
   },
@@ -55,7 +55,7 @@ export default function TalentShieldGuideView({
       <section className="bg-slate-900 text-white rounded-3xl border border-slate-800 p-6 sm:p-10 space-y-6 shadow-lg">
         <div className="space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold uppercase tracking-wider w-fit">
-            Verified Hiring Bridge • Included With Every Active Role
+            Direct ATS Role Links • Included With Every Active Role
           </div>
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight text-white max-w-4xl">
             Turn Any Job Post Into a{' '}
@@ -64,7 +64,7 @@ export default function TalentShieldGuideView({
             </span>
           </h1>
           <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-            Share your role&apos;s Hiring Bridge link on LinkedIn, your careers page, or direct messages to bring in verified humans who clear 40%+ TrueFit™—zero bot spam.
+            Share your role&apos;s direct ATS link on LinkedIn, your company careers page, or direct messages to bring in verified humans who clear 40%+ TrueFit™—zero bot spam.
           </p>
         </div>
 
@@ -85,7 +85,7 @@ export default function TalentShieldGuideView({
               ✓ Your Company Name Shown
             </span>
             <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold">
-              ✓ 25 Sponsored ID Checks / Active Role
+              ✓ 25 Included Applicant ID Checks / Active Role
             </span>
           </div>
         </div>
@@ -100,10 +100,10 @@ export default function TalentShieldGuideView({
             className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition-colors"
           >
             {isDashboard
-              ? "Open Verified Hiring Bridge →"
-              : "Try Interactive Practice Mode ($0) →"}
+              ? "Open ATS Role Links →"
+              : "Start Practice Mode ($0) →"}
           </Link>
-          <Link href={isDashboard ? "/dashboard/employer/membership" : "/pricing#employers"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-sm transition-colors">
+          <Link href={isDashboard ? "/dashboard/employer/membership" : "/employer-pricing"} className="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-sm transition-colors">
             {isDashboard ? "Back to Membership & Plan Settings" : "Compare Employer Plans"}
           </Link>
         </div>
@@ -144,7 +144,7 @@ export default function TalentShieldGuideView({
             </div>
             <h3 className="text-lg font-extrabold text-white">Your Careers Page</h3>
             <p className="text-sm text-slate-300 leading-relaxed">
-              Point your Apply button straight to your Hiring Bridge link so every website applicant arrives verified and aligned.
+              Point your Apply button straight to your direct ATS role link so every website applicant arrives verified and aligned.
             </p>
           </div>
 
@@ -196,7 +196,7 @@ export default function TalentShieldGuideView({
 
           <div className="rounded-2xl bg-emerald-950/30 border border-emerald-500/40 p-5 sm:p-6 space-y-3.5">
             <span className="inline-block px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-              Your Role's Hiring Bridge Link
+              Your Direct ATS Role Link
             </span>
             <ul className="space-y-2.5 text-sm text-slate-100 leading-relaxed">
               <li className="flex items-start gap-2.5">
@@ -205,7 +205,7 @@ export default function TalentShieldGuideView({
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="text-emerald-400 font-extrabold shrink-0">✓</span>
-                <span>Stripe photo ID check ($0 to qualified applicants; 25 included per active role + rollover Bridge Packs)</span>
+                <span>Stripe photo ID check ($0 to qualified applicants; 25 included per active role + rollover Applicant ID Check Packs)</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="text-emerald-400 font-extrabold shrink-0">✓</span>

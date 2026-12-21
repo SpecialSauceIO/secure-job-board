@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import DashboardNav from '@/components/DashboardNav'
 import { getActiveSystemStatusBanner } from '@/lib/ops-bridge'
-import { getInstitutionalBlocksForUser } from '@/lib/institutional-blocks'
 import { isPaidEmployerWorkspaceTier } from '@/lib/employer-billing'
 import {
   resolveCandidateTierInfo,
@@ -75,15 +74,6 @@ export default async function DashboardLayout({
   let tierLabel = ''
   let isEmployerPracticeMode = false
   const statusBannerPromise = getActiveSystemStatusBanner(role)
-  const partnerBlocks = await getInstitutionalBlocksForUser({
-    userId: user.id,
-    userEmail: user.email,
-  }).catch(() => [])
-  const hasPartnerBlocks = partnerBlocks.length > 0
-  const isPartnerOnly = hasPartnerBlocks && role !== 'employer' && role !== 'candidate'
-  if (isPartnerOnly) {
-    tierLabel = `Institutional Partner · ${partnerBlocks.length} ${partnerBlocks.length === 1 ? 'Seat Block' : 'Seat Blocks'}`
-  }
 
   if (role === 'employer') {
 
@@ -116,7 +106,7 @@ export default async function DashboardLayout({
   } else if (role === 'candidate') {
     const cInfo = await resolveCandidateTierInfo(user.id)
     const isCandVerified = Boolean((profile as any)?.identity_verified === true || (profile as any)?.is_verified === true)
-      if (isCandVerified === false && !hasPartnerBlocks) {
+      if (isCandVerified === false) {
         redirect('/onboarding')
       }
     tierLabel = (isCandVerified || cInfo.canApply) ? "Verified Professional · $0/mo Free for Life" : "Unverified · Complete $5 ID Check"
@@ -131,8 +121,6 @@ export default async function DashboardLayout({
         role={role}
         userEmail={user.email || ''}
         tierLabel={tierLabel}
-        hasPartnerBlocks={hasPartnerBlocks}
-        isPartnerOnly={isPartnerOnly}
         initialStatusBanner={initialStatusBanner}
         signOutAction={signOut}
       />
