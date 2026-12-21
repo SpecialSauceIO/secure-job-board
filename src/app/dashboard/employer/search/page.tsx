@@ -2,6 +2,8 @@ import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
 import EmployerTalentDirectoryClient from '@/components/EmployerTalentDirectoryClient'
 import { getEmployerOnFileArchiveDataAction } from '@/app/dashboard/employer-ats-actions'
+import { isPracticeModeEmployerOrg } from '@/lib/employer-billing'
+import { getPracticeSampleArchiveData } from '@/lib/employer-practice-samples'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,11 +19,12 @@ export default async function EmployerSearchPage() {
   let credits = 0
   let sentPitchesCount = 0
   let isOrgVerified = false
+  let isPracticeMode = true
 
   const { data: member } = await supabase
     .from('organization_members')
     .select(
-      'organization_id, organizations(connection_credits, verification_status, subscription_status, subscription_tier)'
+      'organization_id, organizations(connection_credits, verification_status, subscription_status, subscription_tier, description)'
     )
     .eq('user_id', user.id)
     .maybeSingle()
@@ -32,13 +35,14 @@ export default async function EmployerSearchPage() {
       : member.organizations
 
     credits = orgObj?.connection_credits || 0
+    isPracticeMode = isPracticeModeEmployerOrg(orgObj)
     isOrgVerified = Boolean(
       orgObj?.verification_status === 'verified' ||
         (orgObj as any)?.domain_verified === true ||
         ['active', 'verified_sandbox', 'founding_launch'].includes(
           String(orgObj?.subscription_status || '').toLowerCase()
         ) ||
-        ['explorer', 'starter', 'growth', 'enterprise'].includes(
+        ['explorer', 'employer_base', 'starter', 'growth', 'enterprise'].includes(
           String(orgObj?.subscription_tier || '').toLowerCase()
         )
     )
@@ -86,7 +90,9 @@ export default async function EmployerSearchPage() {
     }
   }
 
-  const archiveData = isOrgVerified
+  const archiveData = isPracticeMode
+    ? getPracticeSampleArchiveData()
+    : isOrgVerified
     ? await getEmployerOnFileArchiveDataAction()
     : { records: [], allRoles: [], activeOpenRoles: [], knownInterviewers: [] }
 

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import DashboardNav from '@/components/DashboardNav'
 import { getActiveSystemStatusBanner } from '@/lib/ops-bridge'
 import { getInstitutionalBlocksForUser } from '@/lib/institutional-blocks'
+import { isPaidEmployerWorkspaceTier } from '@/lib/employer-billing'
 import {
   resolveCandidateTierInfo,
   resolveEmployerTierInfo,
@@ -72,6 +73,7 @@ export default async function DashboardLayout({
   const role: 'candidate' | 'employer' | null =
     (profile?.role as 'candidate' | 'employer' | null) || null
   let tierLabel = ''
+  let isEmployerPracticeMode = false
   const statusBannerPromise = getActiveSystemStatusBanner(role)
   const partnerBlocks = await getInstitutionalBlocksForUser({
     userId: user.id,
@@ -96,39 +98,20 @@ export default async function DashboardLayout({
     }
 
     const tInfo = await resolveEmployerTierInfo(orgData)
-    const isEmpVerified = Boolean(((profile as any)?.identity_verified === true || (profile as any)?.is_verified === true) && ((orgData as any)?.verification_status === 'verified' || (orgData as any)?.domain_verified || tInfo.isFoundingLaunch || tInfo.tier !== 'free'))
-      if (isEmpVerified === false && !hasPartnerBlocks) {
-        redirect('/onboarding')
-      }
-    const shortTierMap = {
-      enterprise: "Enterprise",
-      growth: "Growth",
-      starter: "Starter",
-      free: tInfo.isFoundingLaunch
-        ? "Founding Pass ($0/mo)"
-        : isEmpVerified
-        ? "Verification Pass ($0/mo)"
-        : "Inactive",
+    const isPaidEmpWorkspace = isPaidEmployerWorkspaceTier(tInfo.tier)
+    isEmployerPracticeMode = !isPaidEmpWorkspace
+    const shortTierMap: Record<string, string> = {
+      employer_base: "Base Workspace ($99/mo)",
+      enterprise: "Base Workspace ($99/mo)",
+      growth: "Base Workspace ($99/mo)",
+      starter: "Base Workspace ($99/mo)",
+      free: "Interactive Practice Mode ($0/mo)",
     }
-    const shortLabel = shortTierMap[tInfo.tier] || tInfo.label
-    const seatText =
-      tInfo.tier === "free"
-        ? isEmpVerified
-          ? "1 Admin Seat"
-          : "Activate Membership"
-        : tInfo.maxSeats >= 100
-        ? "Unlimited Seats"
-        : `${tInfo.maxSeats} ${tInfo.maxSeats === 1 ? "Seat" : "Seats"}`
-    const empAllowance =
-      tInfo.tier === "free"
-        ? tInfo.isFoundingLaunch
-          ? tInfo.foundingRoleConsumed
-            ? `Free Role Used · ${seatText}`
-            : `1 Free Role Ready · ${seatText}`
-          : isEmpVerified
-          ? `Practice Mode · ${seatText}`
-          : "Activate Membership"
-        : `${tInfo.totalCreditsRemaining} Invitations · ${seatText}`
+    const shortLabel = shortTierMap[tInfo.tier] || "Interactive Practice Mode ($0/mo)"
+    const seatText = isPaidEmpWorkspace ? "Unlimited Seats ($0/user)" : "1 Admin Seat"
+    const empAllowance = isPaidEmpWorkspace
+      ? `${seatText} · +$99/Active Role`
+      : `Sample Workspace · ${seatText}`
     tierLabel = `${shortLabel} · ${empAllowance}`
   } else if (role === 'candidate') {
     const cInfo = await resolveCandidateTierInfo(user.id)
@@ -154,8 +137,33 @@ export default async function DashboardLayout({
         signOutAction={signOut}
       />
 
+      {/* Subtle Top Interactive Practice Mode Banner for Unpaid Employer Orgs */}
+      {isEmployerPracticeMode && (
+        <div
+          data-practice-mode-banner="true"
+          className="w-full border-b border-amber-500/30 bg-[#0b1220] px-4 sm:px-6 md:px-8 py-2.5"
+        >
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 text-xs text-slate-200">
+              <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300 shrink-0">
+                Practice Sample
+              </span>
+              <span>
+                <strong className="text-white">Interactive Practice Mode ($0)</strong> — Exploring pre-filled sample hiring data. Your own portal settings and up to 5 role drafts save automatically.
+              </span>
+            </div>
+            <Link
+              href="/dashboard/employer/membership"
+              className="shrink-0 inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-extrabold text-white transition shadow-xs"
+            >
+              Activate Live Workspace ($99/mo)
+            </Link>
+          </div>
+        </div>
+      )}
+
       {/* Main Page Content */}
-      <main className="flex-1 px-4 py-6 sm:p-6 md:p-8">{children}</main>
+      <main className="flex-1 px-4 pt-6 pb-8 sm:px-6 sm:pt-7 md:px-8 md:pt-8">{children}</main>
 
       {/* Subtle Dashboard Footer */}
       <footer className="border-t border-slate-300 bg-white py-5 px-6 sm:px-8 mt-auto w-full [overflow-anchor:none]">

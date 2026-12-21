@@ -45,7 +45,7 @@ export default function EmployerCompanyPortalClient({
   isAdminIdVerified: boolean
   einDisplay: string
   incorporationState: string
-  tier: 'free' | 'starter' | 'growth' | 'enterprise'
+  tier: 'free' | 'employer_base' | 'starter' | 'growth' | 'enterprise'
   tierLabel: string
   maxSeats: number
   initialConfig: CompanyPortalConfig
@@ -106,9 +106,9 @@ export default function EmployerCompanyPortalClient({
 
   const normalizedSlugPreview = sanitizePortalSlug(slug) || initialConfig.slug
   const seatsUsed = seats.length
-  const isUnlimitedSeats = maxSeats >= 999
-  const canAddMoreSeats =
-    seatsUsed < maxSeats && (tier === 'starter' || tier === 'growth' || tier === 'enterprise')
+  const isPaidWorkspace = tier !== 'free'
+  const isUnlimitedSeats = isPaidWorkspace || maxSeats >= 999
+  const canAddMoreSeats = isPaidWorkspace && seatsUsed < Math.max(maxSeats, 999)
   const bookedSeatsCount = seats.filter((s) =>
     Boolean(seatMap[s.email.toLowerCase()]?.bookingUrl?.trim())
   ).length
@@ -456,7 +456,7 @@ export default function EmployerCompanyPortalClient({
         {openSection === 'seats' && (
           <div className="px-5 pb-5 pt-3 border-t border-slate-800 space-y-4">
             {/* Inline Invite Teammate Row */}
-            {(tier === 'starter' || tier === 'growth' || tier === 'enterprise') ? (
+            {isPaidWorkspace ? (
               <form
                 onSubmit={handleInviteSeat}
                 className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5 flex flex-col sm:flex-row gap-2.5"
@@ -492,7 +492,7 @@ export default function EmployerCompanyPortalClient({
             ) : (
               <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5 flex items-center justify-between gap-3">
                 <p className="text-xs text-slate-300">
-                  Practice Mode includes 1 admin seat. Activate a monthly plan to invite interviewers and hiring managers.
+                  Practice Mode includes 1 admin seat. Activate your $99/mo Base Workspace to invite unlimited interviewers, hiring managers, and HR admins at $0/user.
                 </p>
                 <Link
                   href="/dashboard/employer/membership"

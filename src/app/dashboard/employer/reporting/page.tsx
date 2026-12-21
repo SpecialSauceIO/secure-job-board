@@ -14,6 +14,8 @@ import {
   normalizeChannelTag,
   parseReportingStudioConfig,
 } from '@/lib/ats-channel-attribution'
+import { isPracticeModeEmployerOrg } from '@/lib/employer-billing'
+import { getPracticeSampleReportingData } from '@/lib/employer-practice-samples'
 import EmployerReportingStudioClient, {
   ReportingPipelineRecord,
 } from '@/components/EmployerReportingStudioClient'
@@ -58,7 +60,7 @@ export default async function EmployerReportingPage() {
     await Promise.all([
       adminDb
         .from('organizations')
-        .select('id, name, domain, description')
+        .select('id, name, domain, description, subscription_status, subscription_tier')
         .eq('id', orgId)
         .maybeSingle(),
       adminDb
@@ -206,6 +208,13 @@ export default async function EmployerReportingPage() {
     title: String(j.title || 'Open Role'),
   }))
 
+  const isPracticeMode = isPracticeModeEmployerOrg(orgData)
+  const practiceSample = isPracticeMode ? getPracticeSampleReportingData() : null
+  const finalRecords = isPracticeMode && practiceSample ? practiceSample.records : studioRecords
+  const finalEvents = isPracticeMode && practiceSample ? practiceSample.events : allChannelEvents
+  const finalRoles = isPracticeMode && practiceSample ? practiceSample.roles : studioRoles
+  const finalInterviewers = isPracticeMode && practiceSample ? practiceSample.interviewers : teamInterviewers
+
   const initialStudioConfig = parseReportingStudioConfig(orgData?.description)
   const companyDisplayName = String(orgData?.name || orgData?.domain || 'Employer Workspace')
 
@@ -213,9 +222,16 @@ export default async function EmployerReportingPage() {
     <div className="max-w-6xl mx-auto py-3 space-y-6">
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-            Reporting Studio
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+              Reporting Studio
+            </h1>
+            {isPracticeMode && (
+              <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                Practice Sample
+              </span>
+            )}
+          </div>
           <p className="text-xs text-slate-400 mt-1">
             {companyDisplayName} · Auto-Tagged Channel Attribution, Front-Gate ROI &amp; Custom Insights
           </p>
@@ -238,10 +254,10 @@ export default async function EmployerReportingPage() {
       </header>
 
       <EmployerReportingStudioClient
-        records={studioRecords}
-        channelEvents={allChannelEvents}
-        roles={studioRoles}
-        teamInterviewers={teamInterviewers}
+        records={finalRecords}
+        channelEvents={finalEvents}
+        roles={finalRoles}
+        teamInterviewers={finalInterviewers}
         legacyNoiseCount={legacyNoiseCount}
         initialConfig={initialStudioConfig}
       />

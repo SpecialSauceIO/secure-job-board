@@ -37,7 +37,7 @@ export const SECURITY_ARCHITECTURE_DATA = {
     {
       title: 'Payment Cards & Plan Billing (Handled by Stripe)',
       detail:
-        'All payments for Professional plans ($5 one-time Explorer, $12/mo Professional, $19/mo Prestige) and Employer plans ($25 Employer Verification Pass, $299 / $599 / $999 Base Memberships with 2 / 5 / 15 Active Protected Roles included, $199 Extra Protected Role Slots, and $150 / $350 / $900 credit packs) are processed securely by Stripe Checkout.',
+        'All payments for Professional plans ($5 one-time Explorer, $12/mo Professional, $19/mo Prestige) and Employer plans ($99/mo Base Workspace with Verification Included & Unlimited Team Seats, +$99 per Active Open Role 30-day cycle, and optional $50 / $95 / $270 role-targeted rollover Bridge Packs) are processed securely by Stripe Checkout. Employers explore free in $0 Interactive Practice Mode with a company work-domain email (no card required).',
     },
   ],
   platformStoredItems: [
@@ -113,7 +113,7 @@ export const TECHNICAL_SECURITY_ARCHITECTURE_DATA = {
     {
       title: "Payment Cards, ACH & Billing Details (PCI-DSS Level 1)",
       detail:
-        "All Employer Base Membership payments ($299 Starter / $599 Growth / $999 Enterprise with 2 / 5 / 15 Active Protected Roles included), Extra Protected Role Slots ($199 flat add-on), Rollover Invitation Credit Top-Up Packs ($150 / $350 / $900), Employer Organization Verification ($25 one-time), and Professional Explorer ($5 one-time \u00b7 $0/mo forever), Professional ($12/mo), or Prestige ($19/mo) plans are tokenized directly inside Stripe Checkout.",
+        "All Employer Base Workspace payments ($99/mo with Verification Included & Unlimited Team Seats), Active Open Role cycles (+$99 per 30-day cycle with 25 pre-gated Sponsored Stripe ID Checks), optional role-targeted rollover Bridge Packs ($50 / $95 / $270), and Professional Explorer ($5 one-time \u00b7 $0/mo forever), Professional ($12/mo), or Prestige ($19/mo) plans are tokenized directly inside Stripe Checkout.",
     },
   ],
   platformStoredItems: [
@@ -155,7 +155,7 @@ SPECIAL SAUCE \u2014 TECHNICAL SECURITY, CRYPTOGRAPHY & STRIPE COMPLIANCE BRIEF
 
 2. ISOLATED INSIDE STRIPE (PCI-DSS LEVEL 1 & SOC 2 TYPE II):
 - Biometric Identity Verification (Stripe Identity): Government IDs and live selfie checks for Professionals and Employer Account Admins are captured over TLS 1.3 and encrypted (AES-256) directly inside Stripe\u2019s isolated vault. Special Sauce stores only a boolean identity_verified flag.
-- Subscription & Billing Data (Stripe Checkout): All payment methods for Starter, Growth & Enterprise Base Memberships ($299/$599/$999 with 2/5/15 Active Protected Roles), Extra Protected Role Slots ($199), Rollover Top-Up Packs ($150/$350/$900), Employer Verification ($25 one-time), and Explorer ($5 one-time \u00b7 $0/mo forever), Professional ($12/mo) & Prestige ($19/mo) plans are tokenized and vaulted exclusively by Stripe.
+- Subscription & Billing Data (Stripe Checkout): All payment methods for Employer Base Workspace ($99/mo with Verification Included & Unlimited Team Seats), Active Open Roles (+$99 / 30-day cycle), optional role-targeted rollover Bridge Packs ($50/$95/$270), and Explorer ($5 one-time \u00b7 $0/mo forever), Professional ($12/mo) & Prestige ($19/mo) plans are tokenized and vaulted exclusively by Stripe.
 
 3. 3-PILLAR EMPLOYER ANTI-HARVESTING GATE:
 - Pillar 1 (Domain & 90-Day RDAP Age Check): Work-email or DNS TXT verification paired with live DNS MX validation and automated IANA/RDAP lookup blocking domains registered <90 days ago.
@@ -193,7 +193,7 @@ export const PLAYBOOK_GUIDES: Record<'employer' | 'candidate', PlaybookGuide> = 
         step: 'Step 3',
         title: 'Publish Protected Roles With Upfront Pay',
         description:
-          'Publish up to 2, 5, or 15 concurrent Active Protected Roles included in your Base Membership (+$199 Extra Protected Role Slots anytime) with upfront pay bands, 40%+ TrueFit™ alignment, and verified brand trust.',
+          'Publish Active Open Roles (+$99 / 30-day cycle, stops auto-renewing immediately when closed) with upfront pay bands, 40%+ TrueFit™ alignment, 25 pre-gated Sponsored Stripe ID Checks, and verified brand trust.',
       },
       {
         step: 'Step 4',
@@ -205,7 +205,7 @@ export const PLAYBOOK_GUIDES: Record<'employer' | 'candidate', PlaybookGuide> = 
         step: 'Step 5',
         title: 'Chat Directly & Download Released Resumes',
         description:
-          'Chat with matched professionals in The Introduction. Once they click "Release Resume & Contact Vault," download their full PDF resume or auto-sync to Workday and Greenhouse (Enterprise).',
+          'Chat with matched professionals in The Introduction, issue identity-backed Signed W-2 Offer Letters or 1099 / C2C Engagement Summaries, and export 1-Click Ready-for-Payroll New Hire Packets (PDF + CSV for Gusto, QuickBooks Payroll, ADP, or Paychex).',
       },
     ],
     copyPasteText: `====================================================================
@@ -220,11 +220,10 @@ SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
 - Step 5 (Hire): Chat directly in The Introduction, then receive the full PDF resume and contact details when released by the professional.
 
 2. EMPLOYER BASE MEMBERSHIPS + EXTRA PROTECTED ROLE SLOTS:
-- Starter ($299/mo): 2 Active Protected Roles (up to 25 sponsored Bridge checks/role) | 10 Invitation Credits/mo | 2 Team Seats
-- Growth ($599/mo): 5 Active Protected Roles (up to 50 sponsored Bridge checks/role) | 35 Invitation Credits/mo | Direct Off-Platform Hiring | Up to 5 Team Seats
-- Enterprise ($999/mo): 15 Active Protected Roles (up to 100 sponsored Bridge checks/role) | 120 Invitation Credits/mo | Unlimited Seats + Workday/Greenhouse Sync
-- Extra Protected Role Slot ($199 flat add-on): Adds +1 concurrent Active Protected Role (up to 25 pre-gated Bridge checks) whenever all plan slots are active. Verified Ecosystem Professionals always apply unlimited at $0.
-- Rollover Credit Top-Up Packs: Boost (+10 Credits for $150), Surge (+25 Credits for $350), Scale (+75 Credits for $900). Never expire while active.
+- Interactive Practice Mode ($0/mo · Work-Domain Email, No Card): Explore pre-filled sample roles, pipeline dossiers, scorecards, offers, and Reporting Studio while saving your own Company Careers Portal and up to 5 role drafts.
+- Base Workspace ($99/mo · Verification Included): Company Domain + EIN + Admin ID check included, Unlimited Team Seats ($0/user), live /careers/[slug] Company Careers Portal, 24/7 Custom Reporting Studio, private On-File Archive, Ecosystem Search browsing, full signed Offer / 1099 history, and $0 Direct W-2 & 1099 / C2C Commission.
+- Active Open Role (+$99 / 30-day active hiring cycle): Live 30-day countdown timer, 25 pre-gated Sponsored Stripe ID Checks + $0 unlimited single-profile 40%+ TrueFit™ Ecosystem Search outreach while open. Closing or filling a role stops auto-renewal immediately and drops you right back to $99/mo.
+- Role-Targeted Rollover Bridge Packs: Bridge Pack 25 (+25 checks for $50), Bridge Pack 50 (+50 checks for $95), Bridge Pack 150 (+150 checks for $270). Assign directly to a role or split from your Unallocated Reserve Bucket—unused paid checks roll right back into your reserve when a role closes.
 ====================================================================`,
   },
   candidate: {
@@ -404,9 +403,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     target: 'employer',
     category: 'Plans, Role Slots & Credits',
     question:
-      'How do Employer Base Memberships, included Active Protected Roles, $199 Extra Role Slots, and credit refunds work?',
+      'How does the flat-access $0 Interactive Practice Mode -> $99/mo Base Workspace + $99/Active Role model work?',
     answer:
-      'Base Ecosystem Memberships include reusable concurrent Active Protected Roles—closing or pausing a filled role frees its plan slot right away: Starter ($299/mo: 2 Active Roles with up to 25 sponsored Bridge verifications/role, 2 seats, 10 credits/mo), Growth ($599/mo: 5 Active Roles with up to 50/role, 5 seats, 35 credits/mo), and Enterprise ($999/mo: 15 Active Roles with up to 100/role, unlimited seats, 120 credits/mo, HR sync). Whenever all included slots are active at once, add a flat $199 Extra Protected Role Slot (+1 concurrent role with up to 25 pre-gated Bridge verifications) without changing your monthly tier—while already-verified Ecosystem Professionals always apply unlimited at $0. Optional Top-Up Credit Packs (+10/$150, +25/$350, +75/$900) never expire while active, and declined invitations auto-refund.',
+      'Employers start free in $0 Interactive Practice Mode with a company work-domain email (no card required) to explore pre-filled sample roles, pipeline dossiers, scorecards, and Reporting Studio while saving their real portal and up to 5 drafts. When ready to go live, activate your $99/mo Base Workspace (Company & Admin ID Verification included, Unlimited Team Seats at $0/user, Branded Careers Portal, 24/7 Custom Reporting Studio, private On-File Archive, and $0 Direct W-2 & 1099 / C2C Commission), and add +$99 per Active Open Role (30-day cycle with live countdown timer, 25 pre-gated Sponsored Stripe ID Checks + $0 unlimited single-profile 40%+ TrueFit™ Ecosystem Search outreach while open). Closing a role halts auto-renewal immediately and rolls any unused paid Bridge Pack checks ($50/$95/$270) right back into your Unallocated Reserve Bucket.',
   },
   {
     id: 'e5',
@@ -422,9 +421,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     target: 'employer',
     category: 'Team Seats & HR Sync',
     question:
-      'How do team seats and Workday / Greenhouse sync work?',
+      'How do Unlimited Team Seats and Ready-for-Payroll New Hire Packets work?',
     answer:
-      'Starter includes 2 seats, Growth includes up to 5 seats, and Enterprise includes unlimited team and recruiter seats. On Enterprise, whenever a professional releases their resume, Special Sauce can automatically sync their PDF resume and TrueFit Score™ summary to Greenhouse or your Workday webhook, or you can export via CSV anytime.',
+      'Every $99/mo Base Workspace includes Unlimited Team Seats at $0/user with role permissions (Owner / Full Access, Interviewer, HR / Paperwork Admin) and per-seat calendar booking links. When a Professional e-signs your W-2 Offer Letter or 1099 / C2C Engagement Summary, export a 1-Click Ready-for-Payroll New Hire Packet (PDF + CSV formatted for Gusto, QuickBooks Payroll, ADP, or Paychex). SpecialSauce stops cleanly before tax forms (W-4/W-9), Form I-9 storage, SSNs, bank routing numbers, or FCRA background checks.',
   },
   {
     id: 'e7',
@@ -487,7 +486,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How does Verified Hiring Bridge work for external sourcing and inbound leads?',
     answer:
-      'Verified Hiring Bridge lets verified Employers generate Protected Role links to share on LinkedIn, GitHub, careers pages, or email—displaying your verified company brand while stopping bots and spam. External applicants first confirm pay, location, and minimum experience alignment and upload their resume to clear your 40%+ TrueFit Score™ floor before running a $0 Employer-Sponsored Stripe ID check (1 resume check attempt per role; anyone below 40% is blocked before using your sponsored ID checks and offered $5 Explorer instead). Each active role includes up to 10 free external applicant ID checks on the Founding Employer free role, or up to 25 / 50 / 100 per role on Starter / Growth / Enterprise Base Memberships (+25 on $199 Extra Protected Role Slots), while already-verified Ecosystem Professionals always apply unlimited at $0 without using your sponsored allowance.',
+      'Verified Hiring Bridge lets verified Employers generate Protected Role links to share on LinkedIn, GitHub, careers pages, or email—displaying your verified company brand while stopping bots and spam. External applicants first confirm Pre-ID logistics and upload their resume to clear your 40%+ TrueFit Score™ floor before running a $0 Employer-Sponsored Stripe ID check (1 resume check attempt per role; anyone below 40% is blocked before using your sponsored ID checks and offered $5 Explorer instead). Each $99 Active Open Role includes 25 pre-gated Sponsored Stripe ID Checks (or up to 10 on the Founding Employer launch role), plus optional rollover Bridge Packs ($50 for +25, $95 for +50, $270 for +150), while already-verified Ecosystem Professionals always apply unlimited at $0 without using your sponsored allowance.',
   },
   {
     id: 'e10',
@@ -546,9 +545,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     target: 'all',
     category: 'Account Access & Self-Service',
     question:
-      'What support is included on $0/mo tiers (Explorer, Founding Employer Launch, and Employer Verification Pass) vs. active monthly plans?',
+      'What support is included on $0/mo tiers (Explorer and Employer Interactive Practice Mode) vs. active monthly plans?',
     answer:
-      'Members on $0/mo tiers—including Explorer ($0/mo), Founding Employer Pass ($25 one-time, $0/mo), and standard Employer Verification Pass ($25 one-time, $0/mo Practice Mode)—have 24/7 access to our searchable FAQs, security architecture docs, and the 1-way product feedback stream inside Support. Active monthly subscribers (Professional, Prestige, Starter, Growth, and Enterprise) unlock 2-way 1-on-1 U.S. human support tickets directly inside the Support center with live reply notifications.',
+      'Members on $0/mo tiers—including Professional Explorer ($0/mo) and Employer Interactive Practice Mode ($0/mo)—have 24/7 access to our searchable FAQs, security architecture docs, and the 1-way product feedback stream inside Support. Active monthly subscribers (Professional $12/mo, Prestige $19/mo, and Employer Base Workspace $99/mo) unlock 2-way 1-on-1 U.S. human support tickets directly inside the Support center with live reply notifications.',
   },
   {
     id: 'c16',
@@ -566,7 +565,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Do Verified Hiring Bridge links cost Invitation Credits upfront, and what happens if someone scores below 40% TrueFit™?',
     answer:
-      'Generating and sharing Verified Hiring Bridge links for external sourcing, careers pages, or inbound message gating uses zero Invitation Credits upfront. External applicants first confirm pay, location, and minimum experience alignment and upload their resume to clear your 40%+ TrueFit Score™ floor before running a $0 Employer-Sponsored Stripe ID check (1 resume check attempt per role). If someone scores below 40% TrueFit™, alignment protection blocks their submission before using any of your sponsored ID checks—up to 10 on the Founding Employer free role, 25 / 50 / 100 per role on Starter / Growth / Enterprise, or +25 on a $199 Extra Protected Role Slot—and offers them $5 Explorer instead, while already-verified Ecosystem Professionals apply unlimited at $0. You can retire any link anytime.',
+      'Generating and sharing Verified Hiring Bridge links for external sourcing, careers pages, or inbound message gating uses zero upfront credits. External applicants first clear Pre-ID logistics and upload their resume to pass your 40%+ TrueFit Score™ floor before running a $0 Employer-Sponsored Stripe ID check (1 resume check attempt per role). If someone fails logistics or scores below 40% TrueFit™, alignment protection blocks their submission before using any of your 25 included Sponsored ID Checks (or optional $50 / $95 / $270 rollover Bridge Packs) and offers them $5 Explorer instead, while already-verified Ecosystem Professionals apply unlimited at $0. You can retire any link anytime.',
   },
   {
     id: 'e16',
@@ -582,8 +581,8 @@ export const SUPPORT_FAQS: FAQ[] = [
     target: 'employer',
     category: 'Plans, Role Slots & Credits',
     question:
-      'How does the $25 Founding Employer Launch Offer (100% credited to Month 1 + 1 free open role) work?',
+      'How does $0 Interactive Practice Mode work for Employers?',
     answer:
-      'While Founding Employer spots remain open, eligible new companies verify for the standard $25 one-time Employer Verification Pass—confirming their corporate work-email domain, 9-digit Federal EIN and state of registration, and a 60-second admin Stripe ID check—and receive 1 free open Protected Role with up to 10 free external applicant ID checks via Verified Hiring Bridge links (already-verified Special Sauce Professionals always apply unlimited at $0). Three simple rules apply: (1) the offer is limited to one claim per company across your corporate domain, Federal EIN, and admin ID; (2) your 1 free Founding role is non-reusable once closed or deleted (upgrading to Starter at $299/mo, Growth at $599/mo, or Enterprise at $999/mo unlocks 2, 5, or 15 reusable concurrent Active Protected Roles); and (3) your full $25 verification fee is 100% credited toward Month 1 when you upgrade to any paid monthly plan.',
+      'Any company with a valid work-domain email address (you@yourcompany.com) can enter Interactive Practice Mode at $0 with no credit card required. You get an interactive pre-filled sample workspace across Roles, Pipeline, Talent Directory, and Reporting Studio while saving your own Company Careers Portal and up to 5 role drafts. When you are ready to hire live, activate your $99/mo Base Workspace (verification included) and add +$99 per 30-day Active Open Role.',
   },
 ]

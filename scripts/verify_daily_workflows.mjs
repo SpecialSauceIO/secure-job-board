@@ -6,8 +6,8 @@
  *   Step 1: /api/ops-health (12 sensors: 7 core + WF1-WF5) + 45m Gmail Poller heartbeat
  *   Step 2: Professional Real-Browser Onboarding, Plan Buttons (Explorer/$5, Pro/$12, Prestige/$19),
  *           Stripe Checkout + Stripe Identity routing, immediate session expiry & /dashboard return
- *   Step 3: Employer Real-Browser Onboarding, Plan Buttons ($25 Pass/Founding, Starter/$299,
- *           Growth/$599, Enterprise/$999, Extra Role Slot/$199), Stripe Identity & /dashboard/employer return
+ *   Step 3: Employer Real-Browser Onboarding, Plan Buttons ($25 Pass/Founding, Base Workspace/$99/mo,
+ *           Workspace + First Role/$198/mo, Active Open Role/+$99, Bridge Packs $50/$95/$270), Stripe Identity & /dashboard/employer return
  *   Step 4: Institutional Partner Real-Browser Enrollment ($2,250 / $4,450 / $9,450 Stripe routing),
  *           SS-PRO (90-day -> Day-91 Explorer) & SS-EMP ($25 waiver) redemption, /dashboard/partner return
  *   Step 5: Real-Browser Workspace Containment (/dashboard/support) & Tab 5 Support Gating (FB- vs TKT-)
@@ -1971,7 +1971,7 @@ async function main() {
 
         // 3c. Employer $25 Verification Pass (wait for /api/founding-offer to settle so card doesn't swap mid-click)
         const starterReadyBtn = page
-          .getByRole('button', { name: 'Start Starter ($299/mo)', exact: false })
+          .getByRole('button', { name: 'Activate Base Workspace ($99/mo)', exact: false })
           .first()
         await gotoHydratedPage(page, `${baseUrl}/onboarding`, {
           label: 'Step 3c: Employer /onboarding load',
@@ -2156,11 +2156,10 @@ async function main() {
           state.verifiedButtons.push(`${res.label} -> ${res.host}`)
         }
 
-        // 3d. Click Starter ($299/mo), Growth ($599/mo), Enterprise ($999/mo) on /onboarding
+        // 3d. Click Base Workspace ($99/mo) and Workspace + First Role on /onboarding
         const empTiers = [
-          { label: 'Step 3d: Employer Starter ($299/mo)', btnText: 'Start Starter ($299/mo)' },
-          { label: 'Step 3d: Employer Growth ($599/mo)', btnText: 'Start Growth ($599/mo)' },
-          { label: 'Step 3d: Employer Enterprise ($999/mo)', btnText: 'Start Enterprise ($999/mo)' },
+          { label: 'Step 3d: Employer Base Workspace ($99/mo)', btnText: 'Activate Base Workspace ($99/mo)' },
+          { label: 'Step 3d: Employer Workspace + First Role', btnText: 'Start Workspace + First Role' },
         ]
 
         for (const tier of empTiers) {
@@ -2247,19 +2246,19 @@ async function main() {
           throw createNonRetryableError(`organizations starter update failed: ${starterErr.message}`)
         }
 
-        // 3g. Visit /dashboard/employer/membership and click Extra Protected Role Slot ($199)
+        // 3g. Visit /dashboard/employer/membership and click Add Active Open Role (+$99 / 30 days)
         const extraSlotBtn = page
-          .getByRole('button', { name: 'Add Extra Protected Role Slot ($199)', exact: false })
+          .getByRole('button', { name: 'Add Active Open Role ($99 / 30 days)', exact: false })
           .first()
         await gotoHydratedPage(page, `${baseUrl}/dashboard/employer/membership`, {
           label: 'Step 3g: /dashboard/employer/membership load',
-          readyText: 'Starter Plan Active',
+          readyText: 'Base Workspace Active ($99/mo)',
           readyButton: extraSlotBtn,
           timeoutMs: 30000,
           readyTimeoutMs: 25000,
         })
         const slotRes = await clickAndVerifyLiveStripeRedirect(page, {
-          label: 'Step 3g: Employer Extra Protected Role Slot ($199)',
+          label: 'Step 3g: Employer Active Open Role (+$99 / 30 days)',
           button: extraSlotBtn,
           apiPathSubstring: '/api/billing/create-checkout-session',
           expectedHost: 'checkout.stripe.com',
@@ -2289,7 +2288,7 @@ async function main() {
         await page.close()
         await empCtx.close()
 
-        return `Chromium verified /signup/employer, $25 Pass+Starter($299)+Growth($599)+Enterprise($999)+Extra Role Slot($199) -> checkout.stripe.com, Admin ID -> verify.stripe.com, return -> /dashboard/employer`
+        return `Chromium verified /signup/employer, $25 Pass+BaseWorkspace($99)+Workspace+Role+ActiveRole(+$99) -> checkout.stripe.com, Admin ID -> verify.stripe.com, return -> /dashboard/employer`
       },
       {
         onTransientTimeoutTeardown: async () => {

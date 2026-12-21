@@ -68,7 +68,7 @@ export function PublicHeader({
     { href: '/how-it-works?tab=employer', label: 'How It Works', sub: '5-step direct-hire guide' },
     { href: '/pricing#employers', label: 'Plans & Pricing', sub: 'Role slots, team seats & tier details' },
     { href: '/hiring-bridge', label: 'Verified Hiring Bridge', sub: 'Filter external links & leads' },
-    { href: '/signup/employer', label: 'Verify Organization ($25)', sub: 'Start $0/mo Practice Mode', cta: true },
+    { href: '/signup/employer', label: 'Interactive Practice Mode ($0)', sub: 'Work-Domain Email · No Card', cta: true },
   ]
 
   const professionalLinks = [

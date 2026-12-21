@@ -1,5 +1,6 @@
 'use client'
 import { requestAccountSignupOtp, verifyAccountSignupOtp } from '@/app/signup/actions'
+import { isBlockedConsumerEmailDomain } from '@/lib/employer-billing'
 import Link from 'next/link'
 import { PublicHeader } from '@/components/PublicHeader'
 import { PublicFooter } from '@/components/PublicFooter'
@@ -15,6 +16,7 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
   const selectedPlan =
     resolvedParams.plan === 'founding_launch' ||
     resolvedParams.plan === 'employer_verify' ||
+    resolvedParams.plan === 'employer_base' ||
     resolvedParams.plan === 'starter' ||
     resolvedParams.plan === 'growth' ||
     resolvedParams.plan === 'enterprise'
@@ -54,12 +56,8 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
     }
   }, [])
 
-  const isFoundingOfferDisplay = Boolean(
-    foundingOffer?.isAvailable &&
-      !['starter', 'growth', 'enterprise', 'employer_verify'].includes(selectedPlan)
-  )
-  const effectiveSignupPlan =
-    selectedPlan || (isFoundingOfferDisplay ? 'founding_launch' : '')
+  const isFoundingOfferDisplay = false
+  const effectiveSignupPlan = selectedPlan || 'practice_mode'
 
   useEffect(() => {
     if (partnerCode && typeof window !== 'undefined') {
@@ -78,10 +76,16 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
     })
   }, [router, selectedPlan, step, isSubmitting])
   const validateEmail = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value; setEmail(val); const lower = val.toLowerCase()
-    const free = ['gmail.com','yahoo.com','hotmail.com','outlook.com','aol.com','icloud.com','live.com','msn.com','protonmail.com','proton.me']
-    if (lower.includes('@') && free.includes(lower.split('@')[1])) setEmailError('Please use your corporate work email. Free providers are not allowed.')
-    else setEmailError('')
+    const val = e.target.value
+    setEmail(val)
+    const lower = val.trim().toLowerCase()
+    if (lower.includes('@') && isBlockedConsumerEmailDomain(lower)) {
+      setEmailError(
+        'Employer Interactive Practice Mode ($0, no credit card) requires a company domain email address (you@yourcompany.com).'
+      )
+    } else {
+      setEmailError('')
+    }
   }
   const handleRequestOtp = async (e: React.FormEvent) => {
     e.preventDefault(); if (emailError) return; setErrorMsg(''); setInfoMsg(''); setIsSubmitting(true)
@@ -121,33 +125,17 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
             <p className="mt-1.5 text-sm text-slate-400 font-medium">
               {step === 'otp'
                 ? `Enter the 6-digit verification code sent to ${maskedEmail || email || 'your work email'}.`
-                : selectedPlan === 'enterprise'
-                ? 'Create your work account to verify your company and start Enterprise ($999/mo).'
-                : selectedPlan === 'growth'
-                ? 'Create your work account to verify your company and start Growth ($599/mo).'
-                : selectedPlan === 'starter'
-                ? 'Create your work account to verify your company and start Starter ($299/mo).'
-                : isFoundingOfferDisplay
-                ? `Limited Founding Employer Launch Offer: Verify your company for $25 (100% credited to Month 1) · Post your first open role free + ${foundingOffer?.sponsoredBridgeChecksPerRole || 10} free applicant ID checks.`
-                : 'Verify once for $25 ($0/mo Practice Mode — 100% credited toward Month 1).'}
+                : selectedPlan === 'employer_base' || selectedPlan === 'starter' || selectedPlan === 'growth' || selectedPlan === 'enterprise'
+                ? 'Create your work-domain account to explore $0 Interactive Practice Mode and activate your $99/mo Base Workspace (Verification Included) anytime.'
+                : 'Enter Interactive Practice Mode ($0, no credit card) with your company work email—explore pre-filled sample roles, pipeline dossiers, and Reporting Studio.'}
             </p>
           </div>
           {step === 'credentials' && (
-            isFoundingOfferDisplay ? (
-              <div className="mb-6 p-4 rounded-xl bg-[#0f172a]/90 border border-amber-500/35 space-y-2.5 text-xs text-slate-300">
-                <div className="flex items-start gap-2"><span className="text-amber-400 font-black mt-0.5">✓</span><span><strong className="text-white">$25 company verification (100% credited toward Month 1):</strong> Complete our one-time business and admin ID check—your full $25 applies to Month 1 when upgrading to any monthly plan.</span></div>
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">★</span><span><strong className="text-white">Post your first open role free:</strong> Publish 1 live Protected Role—every resume is scored automatically for at least a 40% match before anyone reaches you (one-time launch role slot).</span></div>
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">{foundingOffer?.sponsoredBridgeChecksPerRole || 10} free applicant ID checks included:</strong> Share your role&apos;s custom apply link on LinkedIn or your careers page—we cover the government ID check for up to {foundingOffer?.sponsoredBridgeChecksPerRole || 10} qualified external applicants at $0.</span></div>
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Unlimited verified SpecialSauce Professionals ($0):</strong> Already-verified Ecosystem Professionals apply with no cap—connect and hire directly through your own team.</span></div>
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Practice Mode included:</strong> Save up to 5 role drafts and preview live match counts anytime before choosing a monthly plan.</span></div>
-              </div>
-            ) : (
               <div className="mb-6 p-4 rounded-xl bg-[#0f172a]/80 border border-slate-800 space-y-2.5 text-xs text-slate-300">
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">Stop Bot Floods &amp; Spam:</strong> Drop your Verified Hiring Bridge link on LinkedIn or your careers page so only ID-verified humans can apply.</span></div>
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">No More Broken ATS Filters:</strong> Every applicant is matched on real skills, pay, and work model—no great people lost to bad keyword settings.</span></div>
-                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">2, 5, or 15 Active Roles Included:</strong> Base Memberships include concurrent Active Protected Roles (+$199 Extra Role Slots anytime), unlimited verified Ecosystem applicants ($0), and direct off-platform hiring through your own HR workflow.</span></div>
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">$0 Interactive Practice Mode (No Card):</strong> Explore pre-filled sample roles, AI interview briefs, scorecards, and Reporting Studio while saving your real portal and up to 5 drafts.</span></div>
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">$99/mo Base Workspace (Verification Included):</strong> Unlimited Team Seats ($0/user), live Careers Portal, On-File Archive, and $0 Direct W-2 &amp; 1099 / C2C commission.</span></div>
+                <div className="flex items-start gap-2"><span className="text-emerald-400 font-black mt-0.5">✓</span><span><strong className="text-white">+$99 Per Active Open Role:</strong> 25 pre-gated Sponsored Stripe ID Checks per role + live 30-day countdown timer—close anytime to stop renewal immediately.</span></div>
               </div>
-            )
           )}
           {errorMsg && <div className="mb-6 p-4 bg-rose-950/50 border border-rose-500/40 text-rose-200 text-sm font-bold rounded-xl text-center">{errorMsg}</div>}
           {infoMsg && <div className="mb-6 p-4 bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 text-xs font-bold rounded-xl text-center">{infoMsg}</div>}
@@ -172,15 +160,9 @@ export default function EmployerSignupPage({ searchParams }: { searchParams: Pro
                 <button type="submit" disabled={Boolean(emailError) || isSubmitting} className={`w-full flex justify-center items-center rounded-xl px-4 py-3 text-sm font-extrabold text-white shadow-sm transition-all ${emailError || isSubmitting ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-500 cursor-pointer'}`}>
                   {isSubmitting
                     ? 'Sending 6-Digit Verification Code...'
-                    : selectedPlan === 'enterprise'
-                    ? 'Create Account & Select Enterprise ($999/mo) →'
-                    : selectedPlan === 'growth'
-                    ? 'Create Account & Select Growth ($599/mo) →'
-                    : selectedPlan === 'starter'
-                    ? 'Create Account & Select Starter ($299/mo) →'
-                    : isFoundingOfferDisplay
-                    ? 'Claim Founding Employer Pass ($25) — Post Your First Role Free →'
-                    : 'Create Employer Account ($25 Once) →'}
+                    : selectedPlan === 'employer_base' || selectedPlan === 'starter' || selectedPlan === 'growth' || selectedPlan === 'enterprise'
+                    ? 'Create Work Account & Continue →'
+                    : 'Enter Interactive Practice Mode ($0) →'}
                 </button>
               </div>
               <p className="text-[11px] text-center text-slate-400 leading-relaxed">By signing up, you agree to our <Link href="/terms" className="underline hover:text-slate-200">Terms of Service</Link> and <Link href="/privacy" className="underline hover:text-slate-200">Privacy Policy</Link>.</p>

@@ -41,6 +41,18 @@ import {
   resolveRoleSeatSummary,
   sumActiveRoleSlots,
 } from '@/constants/availability'
+import {
+  ACTIVE_ROLE_CYCLE,
+  BridgeTopUpPackId,
+  EMPLOYER_BASE_WORKSPACE,
+  EMPLOYER_BRIDGE_TOPUP_PACKS,
+  getOrgUnallocatedBridgeReserve,
+  getRoleCheckBudget,
+  isPaidEmployerWorkspaceTier,
+  parsePaidRoleCycleCreditsTag,
+  upsertBridgeReserveTag,
+} from '@/lib/employer-billing'
+import { haltActiveRoleAutoRenewal } from '@/lib/employer-billing-server'
 import { isSeasonZeroFounder } from '@/constants/gamification'
 import { autoSyncStage2VaultToEnterpriseAts } from '@/app/dashboard/ats-actions'
 import { fulfillPaidEmployerVerificationPass } from '@/lib/founding-offer-fulfillment'
@@ -960,7 +972,7 @@ export async function activateSandboxCandidateTier(
 }
 
 export async function resolveEmployerTierInfo(org: any): Promise<{
-  tier: 'free' | 'starter' | 'growth' | 'enterprise'
+  tier: 'free' | 'employer_base' | 'starter' | 'growth' | 'enterprise'
   label: string
   maxActiveJobs: number
   monthlyCredits: number
@@ -968,6 +980,8 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   planCreditsRemaining: number
   rolloverCreditsRemaining: number
   totalCreditsRemaining: number
+  bridgePackChecksRemaining: number
+  paidRoleCycleCredits: number
   rolePasses: RolePassInventory
   isFoundingLaunch: boolean
   foundingRoleConsumed: boolean
@@ -979,6 +993,8 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   const storedRollover = Math.min(totalCredits, parseRolloverCreditsTag(rawDesc))
   const computedPlanCredits = Math.max(0, totalCredits - storedRollover)
   const rolePasses = parseRolePassInventory(rawDesc)
+  const bridgePackChecksRemaining = getOrgUnallocatedBridgeReserve(org)
+  const paidRoleCycleCredits = parsePaidRoleCycleCreditsTag(rawDesc)
   const subStatusLower = String(org?.subscription_status || '').toLowerCase().trim()
   const rawTierCol = (org?.subscription_tier || '').toLowerCase().trim()
   const isFoundingLaunch =
@@ -995,6 +1011,8 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
     planCreditsRemaining: computedPlanCredits,
     rolloverCreditsRemaining: storedRollover,
     totalCreditsRemaining: totalCredits,
+    bridgePackChecksRemaining,
+    paidRoleCycleCredits,
     rolePasses,
     isFoundingLaunch,
     foundingRoleConsumed,
@@ -1002,7 +1020,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
     hasPaidVerifyDeposit,
   }
   const descMatch = rawDesc.match(
-    /\[TIER:(free|starter|growth|enterprise)\]/i
+    /\[TIER:(free|employer_base|starter|growth|enterprise)\]/i
   )
   const descTier = descMatch ? descMatch[1].toLowerCase() : ''
 
@@ -1020,11 +1038,21 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
     cookieTier ||
     rawTierCol
 
+  if (explicitTier === 'employer_base') {
+    return {
+      tier: 'employer_base',
+      label: 'Base Workspace ($99/mo · Unlimited Team Seats)',
+      maxActiveJobs: 999,
+      monthlyCredits: 0,
+      maxSeats: 999,
+      ...bucketFields,
+    }
+  }
   if (explicitTier === 'enterprise') {
     return {
       tier: 'enterprise',
-      label: 'Enterprise Ecosystem Membership ($999/mo)',
-      maxActiveJobs: INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER.enterprise,
+      label: 'Base Workspace ($99/mo · Legacy Enterprise)',
+      maxActiveJobs: 999,
       monthlyCredits: 120,
       maxSeats: 999,
       ...bucketFields,
@@ -1033,40 +1061,28 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (explicitTier === 'growth') {
     return {
       tier: 'growth',
-      label: 'Growth Ecosystem Membership ($599/mo)',
-      maxActiveJobs: INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER.growth,
+      label: 'Base Workspace ($99/mo · Legacy Growth)',
+      maxActiveJobs: 999,
       monthlyCredits: 35,
-      maxSeats: 5,
+      maxSeats: 999,
       ...bucketFields,
     }
   }
   if (explicitTier === 'starter') {
     return {
       tier: 'starter',
-      label: 'Starter Ecosystem Membership ($299/mo)',
-      maxActiveJobs: INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER.starter,
+      label: 'Base Workspace ($99/mo · Legacy Starter)',
+      maxActiveJobs: 999,
       monthlyCredits: 10,
-      maxSeats: 2,
+      maxSeats: 999,
       ...bucketFields,
     }
   }
 
   if (explicitTier === 'free') {
-    if (isFoundingLaunch) {
-      return {
-        tier: 'free',
-        label: foundingRoleConsumed
-          ? 'Founding Employer Pass (First Role Used)'
-          : 'Founding Employer Pass (1 Free Open Role)',
-        maxActiveJobs: foundingRoleConsumed ? 0 : 1,
-        monthlyCredits: 0,
-        maxSeats: 1,
-        ...bucketFields,
-      }
-    }
     return {
       tier: 'free',
-      label: (org?.verification_status === 'verified' || org?.domain_verified) ? 'Verification Pass ($0/mo)' : 'No Active Plan - Select Plan',
+      label: 'Interactive Practice Mode ($0/mo)',
       maxActiveJobs: 0,
       monthlyCredits: 0,
       maxSeats: 1,
@@ -1081,8 +1097,8 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (totalCapacity >= 50) {
     return {
       tier: 'enterprise',
-      label: 'Enterprise Ecosystem Membership ($999/mo)',
-      maxActiveJobs: INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER.enterprise,
+      label: 'Base Workspace ($99/mo · Legacy Enterprise)',
+      maxActiveJobs: 999,
       monthlyCredits: 120,
       maxSeats: 999,
       ...bucketFields,
@@ -1091,40 +1107,27 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (totalCapacity >= 20) {
     return {
       tier: 'growth',
-      label: 'Growth Ecosystem Membership ($599/mo)',
-      maxActiveJobs: INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER.growth,
+      label: 'Base Workspace ($99/mo · Legacy Growth)',
+      maxActiveJobs: 999,
       monthlyCredits: 35,
-      maxSeats: 5,
+      maxSeats: 999,
       ...bucketFields,
     }
   }
   if (credits > 0 || sent > 0) {
     return {
       tier: 'starter',
-      label: 'Starter Ecosystem Membership ($299/mo)',
-      maxActiveJobs: INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER.starter,
+      label: 'Base Workspace ($99/mo · Legacy Starter)',
+      maxActiveJobs: 999,
       monthlyCredits: 10,
-      maxSeats: 2,
-      ...bucketFields,
-    }
-  }
-
-  if (isFoundingLaunch) {
-    return {
-      tier: 'free',
-      label: foundingRoleConsumed
-        ? 'Founding Employer Pass (First Role Used)'
-        : 'Founding Employer Pass (1 Free Open Role)',
-      maxActiveJobs: foundingRoleConsumed ? 0 : 1,
-      monthlyCredits: 0,
-      maxSeats: 1,
+      maxSeats: 999,
       ...bucketFields,
     }
   }
 
   return {
     tier: 'free',
-    label: (org?.verification_status === 'verified' || org?.domain_verified) ? 'Verification Pass ($0/mo)' : 'No Active Plan - Select Plan',
+    label: 'Interactive Practice Mode ($0/mo)',
     maxActiveJobs: 0,
     monthlyCredits: 0,
     maxSeats: 1,
@@ -1147,7 +1150,7 @@ function extractPreservedRolePassTags(description?: string | null): string {
 
 export async function stripTierTag(description?: string | null): Promise<string> {
   return (description || '')
-    .replace(/\s*\[TIER:[a-z]+\]/gi, '')
+    .replace(/\s*\[TIER:[a-z_]+\]/gi, '')
     .replace(/\s*\[TOPUP:\d+\]/gi, '')
     .replace(/\s*\[EXTRA_ROLE_SLOTS:[^\]]*\]/gi, '')
     .replace(/\s*\[ROLE_PASSES:[^\]]*\]/gi, '')
@@ -5469,12 +5472,8 @@ export async function createStructuredJob(formData: FormData) {
   let overflowSlotsToConsume = 0
   let assignedSponsoredCap: number = isFoundingLaunchPublish
     ? 10
-    : tierInfo.tier === 'enterprise'
-    ? 100
-    : tierInfo.tier === 'growth'
-    ? 50
-    : EXTRA_PROTECTED_ROLE_SLOT.cap
-  let assignedRoleSlotTag = isFoundingLaunchPublish ? 'founding_launch' : 'included_tier_slot'
+    : ACTIVE_ROLE_CYCLE.sponsoredChecksIncluded
+  let assignedRoleSlotTag = isFoundingLaunchPublish ? 'founding_launch' : 'active_role_cycle'
   if (isPracticeModeDraft) {
     const { count: existingDraftCount } = await supabase
       .from('jobs')
@@ -5483,7 +5482,7 @@ export async function createStructuredJob(formData: FormData) {
     if ((existingDraftCount || 0) >= 5) {
       return {
         error:
-          'Practice Mode Draft Limit Reached: Practice Mode supports up to 5 saved role drafts. Activate Starter ($299/mo — 2 Active Protected Roles), Growth ($599/mo — 5 Active Protected Roles), or Enterprise ($999/mo — 15 Active Protected Roles) in Membership & Plan Settings to publish live Protected Roles.',
+          'Practice Mode Draft Limit Reached: Practice Mode supports up to 5 saved role drafts. Activate your $99/mo Base Workspace + $99 Active Open Role in Membership & Billing to publish live Protected Roles.',
       }
     }
   } else if (isFoundingLaunchPublish) {
@@ -5496,7 +5495,7 @@ export async function createStructuredJob(formData: FormData) {
     if (ledgerMatch?.record?.launch_role_id) {
       return {
         error:
-          'Your one-time Founding Employer Launch Protected Role has already been used. Activate Starter ($299/mo), Growth ($599/mo), or Enterprise ($999/mo) in Membership & Plan Settings to publish additional Protected Roles.',
+          'Your one-time Founding Employer Launch Protected Role has already been used. Activate your $99/mo Base Workspace + $99 Active Open Role in Membership & Billing to publish additional Protected Roles.',
       }
     }
     assignedSponsoredCap = offerCheck.sponsoredBridgeChecksPerRole || 10
@@ -6343,11 +6342,12 @@ export async function sendConnectionRequest(
   const tierInfo = await resolveEmployerTierInfo(orgObj)
   const credits = orgObj?.connection_credits || 0
   const totalSent = orgObj?.total_requests_sent || 0
+  const isFlatAccessWorkspace = isPaidEmployerWorkspaceTier(tierInfo.tier)
 
-  if (tierInfo.tier === 'free' || credits < 1) {
+  if (!isFlatAccessWorkspace) {
     return {
       error:
-        'Base Membership / Invitation Credits Required: Activate Starter ($299/mo), Growth ($599/mo), or Enterprise ($999/mo) in Membership & Plan Settings to send outbound Professional invitations.',
+        'Active Base Workspace Required: Activate your $99/mo Base Workspace with at least 1 active $99 open role in Membership & Billing for $0 unlimited single-profile 40%+ TrueFit™ Ecosystem Search outreach.',
     }
   }
 
@@ -6612,26 +6612,16 @@ export async function sendConnectionRequest(
     finalPitchId = insertedPitch?.id || ''
   }
 
-  // Two-Bucket Depletion Rule:
-  // Bucket 1 (Monthly Plan Credits) is depleted FIRST.
-  // Bucket 2 (Rollover Top-Up Credits) is only touched when Monthly Plan Credits === 0.
-  const currentRollover = Math.min(credits, parseRolloverCreditsTag(orgObj?.description))
-  const currentPlanBucket = Math.max(0, credits - currentRollover)
-  const nextRollover = currentPlanBucket > 0 ? currentRollover : Math.max(0, currentRollover - 1)
-  const nextTotalCredits = Math.max(0, credits - 1)
+  // Wave 4A Flat-Access Outreach: Active paid Base Workspace + active open role includes $0 unlimited single-profile 40%+ TrueFit outreach
+  const nextTotalCredits = isFlatAccessWorkspace ? credits : Math.max(0, credits - 1)
   const rawDesc = orgObj?.description || ''
-  const updatedDescWithTopup = /\[TOPUP:\d+\]/i.test(rawDesc)
-    ? rawDesc.replace(/\[TOPUP:\d+\]/i, `[TOPUP:${nextRollover}]`)
-    : nextRollover > 0
-    ? `${rawDesc} [TOPUP:${nextRollover}]`.trim()
-    : rawDesc
 
   await supabase
     .from('organizations')
     .update({
       connection_credits: nextTotalCredits,
       total_requests_sent: totalSent + 1,
-      description: updatedDescWithTopup,
+      description: rawDesc,
     })
     .eq('id', member.organization_id)
 
@@ -8159,7 +8149,7 @@ export async function toggleSandboxDomainVerification(
 }
 
 export async function activateSandboxEmployerTier(
-  targetTier: 'free' | 'starter' | 'growth' | 'enterprise',
+  targetTier: 'free' | 'employer_base' | 'starter' | 'growth' | 'enterprise',
   stripeSessionId?: string
 ) {
   const supabase = await createClient()
@@ -8182,7 +8172,7 @@ export async function activateSandboxEmployerTier(
     if (!orgId) {
       return { error: 'Please set up your Company Profile first.' }
     }
-    const allowedEmployerTiers = ['starter', 'growth', 'enterprise']
+    const allowedEmployerTiers = ['employer_base', 'starter', 'growth', 'enterprise']
     const check = allowedEmployerTiers.includes(targetTier)
       ? await verifyPaidStripeCheckoutSession({
           sessionId: stripeSessionId,
@@ -8296,21 +8286,27 @@ export async function activateSandboxEmployerTier(
       credits: 0,
       maxSeats: 1,
     },
+    employer_base: {
+      label: 'Base Workspace ($99/mo · Unlimited Team Seats)',
+      maxActiveJobs: 999,
+      credits: 0,
+      maxSeats: 999,
+    },
     starter: {
-      label: 'Starter Ecosystem Membership ($299/mo)',
-      maxActiveJobs: INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER.starter,
+      label: 'Base Workspace ($99/mo · Legacy Starter)',
+      maxActiveJobs: 999,
       credits: 10,
-      maxSeats: 2,
+      maxSeats: 999,
     },
     growth: {
-      label: 'Growth Ecosystem Membership ($599/mo)',
-      maxActiveJobs: INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER.growth,
+      label: 'Base Workspace ($99/mo · Legacy Growth)',
+      maxActiveJobs: 999,
       credits: 35,
-      maxSeats: 5,
+      maxSeats: 999,
     },
     enterprise: {
-      label: 'Enterprise Ecosystem Membership ($999/mo)',
-      maxActiveJobs: INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER.enterprise,
+      label: 'Base Workspace ($99/mo · Legacy Enterprise)',
+      maxActiveJobs: 999,
       credits: 120,
       maxSeats: 999,
     },
@@ -8934,7 +8930,7 @@ export async function submitSupportTicket(formData: FormData) {
   if (!isPaidSub && !isOneWayTelemetryCategory) {
     return {
       error:
-        '1-on-1 Live Support Tickets require an active monthly plan (Professional $12/mo or Prestige $19/mo, or Employer Starter/Growth/Enterprise). Explorer ($0/mo) members may use the Knowledge Base FAQs or submit a 1-Way Bug Report / Feature Request.',
+        '1-on-1 Live Support Tickets require an active monthly plan (Professional $12/mo, Prestige $19/mo, or Employer Base Workspace $99/mo). Explorer ($0/mo) and Verification Pass ($0/mo Practice Mode) members may use the Knowledge Base FAQs or submit a 1-Way Bug Report / Feature Request.',
     }
   }
 
@@ -9229,6 +9225,316 @@ export async function purchaseEmployerRolePass(
       totalPasses: nextInv.extraRoleSlots + nextInv.role_25 + nextInv.role_50 + nextInv.role_100,
     },
     message: `✓ Added 1 ${EXTRA_PROTECTED_ROLE_SLOT.shortLabel} (up to ${EXTRA_PROTECTED_ROLE_SLOT.cap} Employer-Sponsored external verifications + unlimited verified Ecosystem Professionals at $0).`,
+  }
+}
+
+export async function purchaseEmployerBridgePack(
+  packId: BridgeTopUpPackId,
+  stripeSessionId?: string,
+  targetJobId?: string
+) {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { error: 'Unauthorized' }
+
+  const pack = EMPLOYER_BRIDGE_TOPUP_PACKS[packId]
+  if (!pack) return { error: 'Invalid Bridge Pack selected.' }
+
+  const sbAdmin = getAdminSupabaseClient() || supabase
+  const { data: member } = await sbAdmin
+    .from('organization_members')
+    .select('organization_id')
+    .eq('user_id', user.id)
+    .limit(1)
+    .maybeSingle()
+
+  if (!member?.organization_id) {
+    return { error: 'Organization profile required.' }
+  }
+
+  if (!isFounderAdminEmail(user.email)) {
+    const check = await verifyPaidStripeCheckoutSession({
+      sessionId: stripeSessionId,
+      expectedOrgId: member.organization_id,
+      expectedPackId: packId,
+    })
+    if (!check.verified) {
+      return {
+        error:
+          'Security Block: Sponsored Bridge Pack fulfillment requires a verified Stripe Checkout session.',
+      }
+    }
+  }
+
+  const { data: orgObj } = await sbAdmin
+    .from('organizations')
+    .select('*')
+    .eq('id', member.organization_id)
+    .maybeSingle()
+
+  if (!orgObj) return { error: 'Organization not found.' }
+
+  const csMarker = stripeSessionId ? `[BP_CS:${stripeSessionId.slice(-12)}]` : ''
+  if (csMarker && String(orgObj.description || '').includes(csMarker)) {
+    return {
+      success: true,
+      checksAdded: pack.checks,
+      newBalance: getOrgUnallocatedBridgeReserve(orgObj),
+      message: `✓ ${pack.shortLabel} already applied to your workspace.`,
+    }
+  }
+
+  const cleanTargetJobId = String(targetJobId || '').trim()
+  if (cleanTargetJobId && cleanTargetJobId !== 'reserve') {
+    const { data: targetJob } = await sbAdmin
+      .from('jobs')
+      .select('id, title, is_active, structured_requirements')
+      .eq('id', cleanTargetJobId)
+      .eq('organization_id', member.organization_id)
+      .maybeSingle()
+    if (targetJob && targetJob.is_active === true) {
+      const rawReqs = Array.isArray(targetJob.structured_requirements) ? targetJob.structured_requirements : []
+      const existingMeta = rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
+      const otherReqs = rawReqs.filter((r: any) => !(r && typeof r === 'object' && r._ss_job_meta === true))
+      const budget = getRoleCheckBudget(targetJob)
+      const nextAssigned = budget.assignedPackChecks + pack.checks
+      await sbAdmin
+        .from('jobs')
+        .update({
+          structured_requirements: [
+            ...otherReqs,
+            {
+              ...existingMeta,
+              _ss_job_meta: true,
+              base_checks_limit: 25,
+              assigned_pack_checks: nextAssigned,
+              sponsored_cap: 25 + nextAssigned,
+            },
+          ],
+        })
+        .eq('id', targetJob.id)
+        .eq('organization_id', member.organization_id)
+
+      if (csMarker) {
+        const nextOrgDesc = `${String(orgObj.description || '')} ${csMarker}`.replace(/\s+/g, ' ').trim()
+        await sbAdmin.from('organizations').update({ description: nextOrgDesc }).eq('id', member.organization_id)
+      }
+
+      revalidatePath('/dashboard/employer/membership')
+      revalidatePath('/dashboard/employer/billing')
+      revalidatePath('/dashboard/employer/roles')
+
+      return {
+        success: true,
+        checksAdded: pack.checks,
+        newBalance: getOrgUnallocatedBridgeReserve(orgObj),
+        message: `✓ Assigned +${pack.checks} Sponsored Stripe ID Checks (${pack.shortLabel}) directly to "${targetJob.title}".`,
+      }
+    }
+  }
+
+  const prevBal = getOrgUnallocatedBridgeReserve(orgObj)
+  const nextBal = prevBal + pack.checks
+  const nextDescBase = upsertBridgeReserveTag(orgObj.description, nextBal)
+  const nextDesc = `${nextDescBase} ${csMarker}`.replace(/\s+/g, ' ').trim()
+
+  await sbAdmin
+    .from('organizations')
+    .update({
+      description: nextDesc,
+      sponsored_verifications_rollover_balance: nextBal,
+    })
+    .eq('id', member.organization_id)
+
+  revalidatePath('/dashboard/employer/membership')
+  revalidatePath('/dashboard/employer/billing')
+  revalidatePath('/dashboard/employer/roles')
+
+  return {
+    success: true,
+    checksAdded: pack.checks,
+    newBalance: nextBal,
+    message: `✓ Added +${pack.checks} Sponsored Stripe ID Checks (${pack.shortLabel}) to your Unallocated Reserve Bucket. Reserve balance: ${nextBal}.`,
+  }
+}
+
+export async function allocateBridgeReserveChecks(params: {
+  allocations: Array<{ jobId: string; addChecks: number }>
+}): Promise<{
+  ok: boolean
+  newReserveBalance?: number
+  allocatedTotal?: number
+  message?: string
+  error?: string
+}> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'Unauthorized' }
+
+  const sbAdmin = getAdminSupabaseClient() || supabase
+  const { data: member } = await sbAdmin
+    .from('organization_members')
+    .select('organization_id')
+    .eq('user_id', user.id)
+    .limit(1)
+    .maybeSingle()
+
+  if (!member?.organization_id) {
+    return { ok: false, error: 'Organization profile required.' }
+  }
+
+  const cleanAllocs = (params?.allocations || [])
+    .map((a) => ({
+      jobId: String(a?.jobId || '').trim(),
+      addChecks: Math.floor(Number(a?.addChecks) || 0),
+    }))
+    .filter((a) => a.jobId && a.addChecks > 0)
+
+  if (cleanAllocs.length === 0) {
+    return { ok: false, error: 'Enter at least 1 check to assign to an active open role.' }
+  }
+
+  const totalRequested = cleanAllocs.reduce((sum, a) => sum + a.addChecks, 0)
+
+  const { data: orgObj } = await sbAdmin
+    .from('organizations')
+    .select('id, description, sponsored_verifications_rollover_balance')
+    .eq('id', member.organization_id)
+    .maybeSingle()
+
+  if (!orgObj) return { ok: false, error: 'Organization not found.' }
+
+  const currentReserve = getOrgUnallocatedBridgeReserve(orgObj)
+  if (totalRequested > currentReserve) {
+    return {
+      ok: false,
+      error: `Allocation exceeds reserve: Requested ${totalRequested} checks, but only ${currentReserve} paid checks are available in your Unallocated Reserve Bucket.`,
+    }
+  }
+
+  const jobIds = Array.from(new Set(cleanAllocs.map((a) => a.jobId)))
+  const { data: orgJobs } = await sbAdmin
+    .from('jobs')
+    .select('id, title, is_active, structured_requirements')
+    .eq('organization_id', member.organization_id)
+    .in('id', jobIds)
+
+  const jobMap = new Map<string, any>((orgJobs || []).map((j: any) => [String(j.id), j]))
+  for (const alloc of cleanAllocs) {
+    const j = jobMap.get(alloc.jobId)
+    if (!j || j.is_active !== true) {
+      return {
+        ok: false,
+        error: 'Checks can only be assigned to active open roles belonging to your organization.',
+      }
+    }
+  }
+
+  // Deduct from Unallocated Reserve Bucket first
+  const nextReserve = Math.max(0, currentReserve - totalRequested)
+  const nextOrgDesc = upsertBridgeReserveTag(orgObj.description, nextReserve)
+  const { error: orgUpdErr } = await sbAdmin
+    .from('organizations')
+    .update({
+      description: nextOrgDesc,
+      sponsored_verifications_rollover_balance: nextReserve,
+    })
+    .eq('id', member.organization_id)
+
+  if (orgUpdErr) {
+    return { ok: false, error: orgUpdErr.message || 'Could not update reserve bucket.' }
+  }
+
+  // Apply per-role increments
+  for (const alloc of cleanAllocs) {
+    const j = jobMap.get(alloc.jobId)
+    const rawReqs = Array.isArray(j.structured_requirements) ? j.structured_requirements : []
+    const existingMeta = rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
+    const otherReqs = rawReqs.filter((r: any) => !(r && typeof r === 'object' && r._ss_job_meta === true))
+    const budget = getRoleCheckBudget(j)
+    const nextAssigned = budget.assignedPackChecks + alloc.addChecks
+    await sbAdmin
+      .from('jobs')
+      .update({
+        structured_requirements: [
+          ...otherReqs,
+          {
+            ...existingMeta,
+            _ss_job_meta: true,
+            base_checks_limit: 25,
+            assigned_pack_checks: nextAssigned,
+            sponsored_cap: 25 + nextAssigned,
+            reserve_reconciled_at: null,
+          },
+        ],
+      })
+      .eq('id', alloc.jobId)
+      .eq('organization_id', member.organization_id)
+  }
+
+  revalidatePath('/dashboard/employer/membership')
+  revalidatePath('/dashboard/employer/billing')
+  revalidatePath('/dashboard/employer/roles')
+  revalidatePath('/dashboard/employer/jobs')
+
+  return {
+    ok: true,
+    newReserveBalance: nextReserve,
+    allocatedTotal: totalRequested,
+    message: `✓ Assigned ${totalRequested} paid Sponsored ID Checks across ${cleanAllocs.length} active ${cleanAllocs.length === 1 ? 'role' : 'roles'}. Remaining reserve: ${nextReserve}.`,
+  }
+}
+
+export async function closeEmployerActiveRoleAction(jobId: string): Promise<{
+  ok: boolean
+  returnedToReserveChecks?: number
+  message?: string
+  error?: string
+}> {
+  const cleanJobId = String(jobId || '').trim()
+  if (!cleanJobId) return { ok: false, error: 'Missing role ID.' }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'Unauthorized' }
+
+  const sbAdmin = getAdminSupabaseClient() || supabase
+  const { data: member } = await sbAdmin
+    .from('organization_members')
+    .select('organization_id')
+    .eq('user_id', user.id)
+    .limit(1)
+    .maybeSingle()
+
+  if (!member?.organization_id) return { ok: false, error: 'Organization profile required.' }
+
+  const res = await haltActiveRoleAutoRenewal({
+    adminDb: sbAdmin,
+    organizationId: String(member.organization_id),
+    jobId: cleanJobId,
+  })
+
+  if (!res.ok) return { ok: false, error: 'Role not found.' }
+
+  revalidatePath('/dashboard/employer/membership')
+  revalidatePath('/dashboard/employer/billing')
+  revalidatePath('/dashboard/employer/roles')
+  revalidatePath('/dashboard/employer/jobs')
+  revalidatePath('/dashboard')
+
+  return {
+    ok: true,
+    returnedToReserveChecks: res.returnedToReserveChecks,
+    message:
+      res.returnedToReserveChecks > 0
+        ? `✓ Role closed & auto-renewal stopped. Returned ${res.returnedToReserveChecks} unused paid Sponsored ID Checks to your Unallocated Reserve Bucket.`
+        : '✓ Role closed & auto-renewal stopped immediately.',
   }
 }
 

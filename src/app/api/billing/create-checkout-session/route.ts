@@ -5,13 +5,18 @@ import { createClient } from '@/utils/supabase/server'
 import { resolveTrustedAppOrigin } from '@/lib/trusted-origin'
 import { checkEmployerFoundingEligibility } from '@/lib/founding-offer-fulfillment'
 import {
-  EXTRA_PROTECTED_ROLE_SLOT,
-  INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER,
-  PROTECTED_ROLE_PASSES,
-  ProtectedRolePassId,
-} from '@/lib/sponsored-verification'
+  ACTIVE_ROLE_CYCLE,
+  BridgeTopUpPackId,
+  EMPLOYER_BASE_WORKSPACE,
+  EMPLOYER_BRIDGE_TOPUP_PACKS,
+  isActivePaidEmployerOrg,
+} from '@/lib/employer-billing'
 
-export { EXTRA_PROTECTED_ROLE_SLOT }
+export {
+  ACTIVE_ROLE_CYCLE,
+  EMPLOYER_BASE_WORKSPACE,
+  EMPLOYER_BRIDGE_TOPUP_PACKS,
+}
 import Stripe from 'stripe'
 
 export const dynamic = 'force-dynamic'
@@ -122,151 +127,37 @@ export const CANDIDATE_SAAS_TIERS: Record<
   },
 }
 
+// Legacy export preserved for read-only backward compatibility; $25 Employer fee is retired in Wave 4C
 export const EMPLOYER_VERIFICATION_PASS = {
-  id: 'employer_verify',
-  name: 'Special Sauce - Employer Organization Verification Pass ($25 One-Time)',
-  priceCents: 2500,
-  envVar: 'STRIPE_PRICE_EMPLOYER_VERIFY_25_ONETIME',
-  defaultPriceId: 'price_1UYCkyLAill3LX5X3jDyohLy',
+  id: 'employer_practice_mode',
+  name: 'Special Sauce - Interactive Practice Mode ($0 · Work-Domain Entry)',
+  priceCents: 0,
+  envVar: '',
+  defaultPriceId: '',
   description:
-    'One-Time Organization Verification Deposit ($0/mo Practice Mode · $25 Credited Toward Month 1): Draft Protected Roles and preview verified matches before activating a monthly plan.',
+    'Retired $25 fee: Employers now enter Interactive Practice Mode at $0 with a company work-domain email and verify when activating the $99/mo Base Workspace.',
 }
 
 export const EMPLOYER_SAAS_TIERS: Record<
   string,
   {
-    id: 'starter' | 'growth' | 'enterprise'
+    id: 'employer_base'
     name: string
     priceCents: number
-    retailPriceCents: number
-    foundingEnvVar: string
-    retailEnvVar: string
-    defaultFoundingPriceId: string
-    defaultRetailPriceId: string
-    maxActiveJobs: number
-    monthlyCredits: number
+    envVar: string
+    defaultPriceId: string
     maxSeats: number
     description: string
   }
 > = {
-  starter: {
-    id: 'starter',
-    name: 'Starter Ecosystem Membership ($299/mo — Includes 2 Active Protected Roles)',
-    priceCents: 29900,
-    retailPriceCents: 29900,
-    foundingEnvVar: 'STRIPE_PRICE_EMPLOYER_STARTER_299',
-    retailEnvVar: 'STRIPE_PRICE_EMPLOYER_STARTER_299',
-    defaultFoundingPriceId: 'price_1UYCl0LAill3LX5XNQu4NTLo',
-    defaultRetailPriceId: 'price_1UYCl0LAill3LX5XNQu4NTLo',
-    maxActiveJobs: INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER.starter,
-    monthlyCredits: 10,
-    maxSeats: 2,
-    description:
-      '$299/mo Ecosystem Membership. Includes up to 2 concurrent Active Protected Roles ($199 Extra Protected Role Slot add-on for overflow), 10 monthly Accepted-Only Invitation Credits, 2-Stage Privacy Handshake contact unlock, and 2 team seats.',
-  },
-  growth: {
-    id: 'growth',
-    name: 'Growth Ecosystem Membership ($599/mo — Includes 5 Active Protected Roles)',
-    priceCents: 59900,
-    retailPriceCents: 59900,
-    foundingEnvVar: 'STRIPE_PRICE_EMPLOYER_GROWTH_599',
-    retailEnvVar: 'STRIPE_PRICE_EMPLOYER_GROWTH_599',
-    defaultFoundingPriceId: '',
-    defaultRetailPriceId: '',
-    maxActiveJobs: INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER.growth,
-    monthlyCredits: 35,
-    maxSeats: 5,
-    description:
-      '$599/mo Ecosystem Membership. Includes up to 5 concurrent Active Protected Roles ($199 Extra Protected Role Slot add-on for overflow), 35 monthly Accepted-Only Invitation Credits, 2-Stage Privacy Handshake contact unlock, and 5 team seats.',
-  },
-  enterprise: {
-    id: 'enterprise',
-    name: 'Enterprise Ecosystem Membership ($999/mo — Includes 15 Active Protected Roles & HR Sync)',
-    priceCents: 99900,
-    retailPriceCents: 99900,
-    foundingEnvVar: 'STRIPE_PRICE_EMPLOYER_ENTERPRISE_999',
-    retailEnvVar: 'STRIPE_PRICE_EMPLOYER_ENTERPRISE_999',
-    defaultFoundingPriceId: '',
-    defaultRetailPriceId: '',
-    maxActiveJobs: INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER.enterprise,
-    monthlyCredits: 120,
-    maxSeats: 999,
-    description:
-      '$999/mo Ecosystem Membership. Includes up to 15 concurrent Active Protected Roles ($199 Extra Protected Role Slot add-on for overflow), 120 monthly Accepted-Only Invitation Credits, unlimited seats, and Workday/Greenhouse sync.',
-  },
-}
-
-export const EMPLOYER_TOPUP_PACKS: Record<
-  string,
-  {
-    id: 'boost' | 'surge' | 'scale'
-    name: string
-    credits: number
-    priceCents: number
-    envVar: string
-    defaultPriceId: string
-    description: string
-  }
-> = {
-  boost: {
-    id: 'boost',
-    name: 'Boost Invitation Credit Pack (+10 Rollover Credits)',
-    credits: 10,
-    priceCents: 15000,
-    envVar: 'STRIPE_PRICE_TOPUP_BOOST',
-    defaultPriceId: 'price_1UYCl1LAill3LX5XB4E8fbpp',
-    description:
-      '+10 non-expiring Rollover Invitation Credits ($15/invite). Declined invitations are automatically refunded.',
-  },
-  topup_boost: {
-    id: 'boost',
-    name: 'Boost Invitation Credit Pack (+10 Rollover Credits)',
-    credits: 10,
-    priceCents: 15000,
-    envVar: 'STRIPE_PRICE_TOPUP_BOOST',
-    defaultPriceId: 'price_1UYCl1LAill3LX5XB4E8fbpp',
-    description:
-      '+10 non-expiring Rollover Invitation Credits ($15/invite). Declined invitations are automatically refunded.',
-  },
-  surge: {
-    id: 'surge',
-    name: 'Surge Invitation Credit Pack (+25 Rollover Credits)',
-    credits: 25,
-    priceCents: 35000,
-    envVar: 'STRIPE_PRICE_TOPUP_SURGE',
-    defaultPriceId: 'price_1UYCl2LAill3LX5Xru1LvJuh',
-    description:
-      '+25 non-expiring Rollover Invitation Credits ($14/invite). Declined invitations are automatically refunded.',
-  },
-  topup_surge: {
-    id: 'surge',
-    name: 'Surge Invitation Credit Pack (+25 Rollover Credits)',
-    credits: 25,
-    priceCents: 35000,
-    envVar: 'STRIPE_PRICE_TOPUP_SURGE',
-    defaultPriceId: 'price_1UYCl2LAill3LX5Xru1LvJuh',
-    description:
-      '+25 non-expiring Rollover Invitation Credits ($14/invite). Declined invitations are automatically refunded.',
-  },
-  scale: {
-    id: 'scale',
-    name: 'Scale Invitation Credit Pack (+75 Rollover Credits)',
-    credits: 75,
-    priceCents: 90000,
-    envVar: 'STRIPE_PRICE_TOPUP_SCALE',
-    defaultPriceId: 'price_1UYCl2LAill3LX5XeP7ZpM8C',
-    description:
-      '+75 non-expiring Rollover Invitation Credits ($12/invite). Declined invitations are automatically refunded.',
-  },
-  topup_scale: {
-    id: 'scale',
-    name: 'Scale Invitation Credit Pack (+75 Rollover Credits)',
-    credits: 75,
-    priceCents: 90000,
-    envVar: 'STRIPE_PRICE_TOPUP_SCALE',
-    defaultPriceId: 'price_1UYCl2LAill3LX5XeP7ZpM8C',
-    description:
-      '+75 non-expiring Rollover Invitation Credits ($12/invite). Declined invitations are automatically refunded.',
+  employer_base: {
+    id: 'employer_base',
+    name: EMPLOYER_BASE_WORKSPACE.name,
+    priceCents: EMPLOYER_BASE_WORKSPACE.priceCents,
+    envVar: EMPLOYER_BASE_WORKSPACE.envVar,
+    defaultPriceId: EMPLOYER_BASE_WORKSPACE.defaultPriceId,
+    maxSeats: EMPLOYER_BASE_WORKSPACE.maxSeats,
+    description: EMPLOYER_BASE_WORKSPACE.description,
   },
 }
 
@@ -536,243 +427,207 @@ export async function POST(req: Request) {
       return NextResponse.json({ url: checkoutSession.url })
     }
 
-    // 1B. EMPLOYER ONE-TIME ORGANIZATION VERIFICATION PASS ($25 — SELF-FUNDED FOUNDING OFFER ELIGIBLE)
+    // 1B. RETIRED $25 EMPLOYER VERIFICATION PASS -> $0 WORK-DOMAIN PRACTICE MODE
     if (
       rawKey === 'employer_verify' ||
       rawKey === 'verify_org' ||
       rawKey === 'employer_explorer' ||
       rawKey === 'founding_launch'
     ) {
-      const autoOrgId = await withBoundedTimeout(
-        ensureEmployerOrganizationId(supabase, user, sbAdmin),
-        DB_READ_GUARD_MS,
-        'Employer organization lookup'
+      return NextResponse.json(
+        {
+          error:
+            'The $25 Employer Verification fee has been retired. Explore Interactive Practice Mode free ($0) and activate your $99/mo Base Workspace (verification included) when ready to go live.',
+        },
+        { status: 400 }
       )
+    }
+
+    // 2. EMPLOYER ROLLOVER BRIDGE CHECK TOP-UP PACKS (BRIDGE PACK 25 $50 / 50 $95 / 150 $270)
+    const bridgePack = EMPLOYER_BRIDGE_TOPUP_PACKS[rawKey as BridgeTopUpPackId]
+    if (bridgePack) {
+      const autoOrgId = await ensureEmployerOrganizationId(supabase, user, sbAdmin)
       const member = autoOrgId ? { organization_id: autoOrgId } : null
 
       if (!member?.organization_id) {
         return NextResponse.json(
-          { error: 'Please set up your Company Profile before completing Organization Verification.' },
+          { error: 'Please set up your Company Profile before purchasing Sponsored Check Packs.' },
           { status: 400 }
         )
       }
 
-      const foundingEligibility = await withBoundedTimeout(
-        checkEmployerFoundingEligibility({
-          sbAdmin,
-          organizationId: member.organization_id,
-          userId: user.id,
-          userEmail: user.email,
-        }),
-        DB_READ_GUARD_MS,
-        'Founding eligibility check'
-      )
+      const rawTargetJobId = String(body?.targetJobId || '').trim()
+      const targetJobId =
+        rawTargetJobId && rawTargetJobId !== 'reserve' ? rawTargetJobId : ''
 
-      const catalogPriceId = EMPLOYER_VERIFICATION_PASS.priceCents >= 2500 ? resolveCanonicalPriceId(EMPLOYER_VERIFICATION_PASS.envVar, EMPLOYER_VERIFICATION_PASS.defaultPriceId) : null
+      const envPriceId = (process.env[bridgePack.envVar] || '').trim()
+      const catalogPriceId = envPriceId.startsWith('price_') ? envPriceId : ''
 
       const checkoutSession = await withBoundedTimeout(
         stripe.checkout.sessions.create({
-        mode: 'payment',
-        customer_email: user.email,
-        client_reference_id: member.organization_id,
-        metadata: {
-          audience: 'employer_verify',
-          organizationId: member.organization_id,
-          userId: user.id,
-          tierId: 'employer_verify',
-          foundingOfferEligible: foundingEligibility.eligible ? 'true' : 'false',
-          ...(foundingEligibility.domain ? { foundingDomain: foundingEligibility.domain } : {}),
-          ...(foundingEligibility.einHash ? { foundingEinHash: foundingEligibility.einHash } : {}),
-        },
-        line_items: [
-          (catalogPriceId && EMPLOYER_VERIFICATION_PASS.priceCents > 0)
-            ? { price: catalogPriceId, quantity: 1 }
-            : {
-                price_data: {
-                  currency: 'usd',
-                  unit_amount: EMPLOYER_VERIFICATION_PASS.priceCents,
-                  product_data: {
-                    tax_code: 'txcd_10103001',
-                    name: EMPLOYER_VERIFICATION_PASS.name,
-                    description: EMPLOYER_VERIFICATION_PASS.description,
+          mode: 'payment',
+          customer_email: user.email,
+          client_reference_id: member.organization_id,
+          metadata: {
+            audience: 'employer_bridge_pack',
+            organizationId: member.organization_id,
+            userId: user.id,
+            packId: bridgePack.id,
+            checksToAdd: String(bridgePack.checks),
+            ...(targetJobId ? { targetJobId } : { targetJobId: 'reserve' }),
+          },
+          line_items: [
+            catalogPriceId
+              ? { price: catalogPriceId, quantity: 1 }
+              : {
+                  price_data: {
+                    currency: 'usd',
+                    unit_amount: bridgePack.priceCents,
+                    product_data: {
+                      tax_code: 'txcd_10103001',
+                      name: bridgePack.name,
+                      description: bridgePack.description,
+                    },
                   },
+                  quantity: 1,
                 },
-                quantity: 1,
-              },
-        ],
-        allow_promotion_codes: true,
-        billing_address_collection: 'auto',
-        tax_id_collection: { enabled: true },
-        ...(EMPLOYER_VERIFICATION_PASS.priceCents > 0 ? { invoice_creation: { enabled: true } } : {}),
-        success_url: body?.fromOnboarding ? `${origin}/onboarding?billing=verify_success&session_id={CHECKOUT_SESSION_ID}` : `${origin}/dashboard/employer/membership?billing=verify_success&session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: body?.fromOnboarding ? `${origin}/onboarding?billing=cancelled` : `${origin}/dashboard/employer/membership?billing=cancelled`,
-      }),
+          ],
+          allow_promotion_codes: true,
+          billing_address_collection: 'auto',
+          tax_id_collection: { enabled: true },
+          invoice_creation: { enabled: true },
+          success_url: `${origin}/dashboard/employer/membership?billing=bridge_pack_success&pack=${bridgePack.id}${targetJobId ? `&target_job=${encodeURIComponent(targetJobId)}` : ''}&session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: body?.fromOnboarding
+            ? `${origin}/onboarding?billing=cancelled`
+            : `${origin}/dashboard/employer/membership?billing=cancelled`,
+        }),
         STRIPE_CALL_GUARD_MS,
-        'Employer Verification Checkout Session creation'
+        'Employer Bridge Pack Checkout Session creation'
       )
 
       return NextResponse.json({ url: checkoutSession.url })
     }
 
-    // 1B. EMPLOYER EXTRA PROTECTED ROLE SLOT ($199 FLAT OVERFLOW ADD-ON; LEGACY KEYS ROUTED TO $199)
-    const isExtraRoleSlotRequest =
-      ['extra_role_slot', 'extra_protected_role_slot', 'role_slot_199'].includes(rawKey) ||
-      Boolean(PROTECTED_ROLE_PASSES[rawKey as ProtectedRolePassId])
-    if (isExtraRoleSlotRequest) {
-      const autoOrgId = await ensureEmployerOrganizationId(supabase, user)
+    // 3. EMPLOYER ACTIVE OPEN ROLE (+$99 / 30-DAY ACTIVE HIRING CYCLE)
+    if (
+      rawKey === 'active_role_cycle' ||
+      rawKey === 'active_role' ||
+      rawKey === 'open_role_99'
+    ) {
+      const autoOrgId = await ensureEmployerOrganizationId(supabase, user, sbAdmin)
       const member = autoOrgId ? { organization_id: autoOrgId } : null
 
       if (!member?.organization_id) {
         return NextResponse.json(
-          { error: 'Please set up your Company Profile before purchasing an Extra Protected Role Slot.' },
+          { error: 'Please set up your Company Profile before activating an open role.' },
           { status: 400 }
         )
       }
 
       const { data: orgCheck } = await sbAdmin
         .from('organizations')
-        .select('subscription_status, subscription_tier')
+        .select('subscription_status, subscription_tier, description')
         .eq('id', member.organization_id)
         .maybeSingle()
-      const activeSubTier = String(orgCheck?.subscription_tier || '').toLowerCase()
-      const isActiveSub =
-        String(orgCheck?.subscription_status || '').toLowerCase() === 'active' &&
-        ['starter', 'growth', 'enterprise'].includes(activeSubTier)
-      if (!isActiveSub) {
+
+      if (!isActivePaidEmployerOrg(orgCheck)) {
         return NextResponse.json(
-          { error: 'Active Ecosystem Membership Required: Activate Starter ($299/mo — 2 Active Roles), Growth ($599/mo — 5 Active Roles), or Enterprise ($999/mo — 15 Active Roles) before adding an Extra Protected Role Slot.' },
+          {
+            error:
+              'Active Base Workspace Required: Activate your $99/mo Base Workspace (or choose Combined Workspace + First Active Role) before adding a $99 30-day Active Open Role.',
+          },
           { status: 400 }
         )
       }
 
-      const envPriceId = (
-        process.env[EXTRA_PROTECTED_ROLE_SLOT.envVar] ||
-        process.env[EXTRA_PROTECTED_ROLE_SLOT.legacyEnvVar] ||
-        ''
-      ).trim()
+      const targetJobId = String(body?.jobId || '').trim()
+      const envPriceId = (process.env[ACTIVE_ROLE_CYCLE.envVar] || '').trim()
       const catalogPriceId = envPriceId.startsWith('price_') ? envPriceId : ''
-      const returnToJobs = body?.returnTo === 'new_job'
-        ? `${origin}/dashboard/employer/roles/new?billing=role_pass_success&pass=${EXTRA_PROTECTED_ROLE_SLOT.id}&session_id={CHECKOUT_SESSION_ID}`
-        : body?.returnTo === 'manage_jobs'
-        ? `${origin}/dashboard/employer/roles?billing=role_pass_success&pass=${EXTRA_PROTECTED_ROLE_SLOT.id}&session_id={CHECKOUT_SESSION_ID}`
-        : `${origin}/dashboard/employer/membership?billing=role_pass_success&pass=${EXTRA_PROTECTED_ROLE_SLOT.id}&session_id={CHECKOUT_SESSION_ID}`
-      const cancelPath = body?.returnTo === 'new_job'
-        ? `${origin}/dashboard/employer/roles/new?billing=cancelled`
-        : body?.returnTo === 'manage_jobs'
-        ? `${origin}/dashboard/employer/roles?billing=cancelled`
-        : `${origin}/dashboard/employer/membership?billing=cancelled`
+
+      const returnToPath =
+        body?.returnTo === 'new_job'
+          ? `${origin}/dashboard/employer/roles/new?billing=active_role_success&job_id=${encodeURIComponent(targetJobId)}&session_id={CHECKOUT_SESSION_ID}`
+          : body?.returnTo === 'manage_jobs' || body?.returnTo === 'roles'
+          ? `${origin}/dashboard/employer/roles?billing=active_role_success&job_id=${encodeURIComponent(targetJobId)}&session_id={CHECKOUT_SESSION_ID}`
+          : `${origin}/dashboard/employer/membership?billing=active_role_success&job_id=${encodeURIComponent(targetJobId)}&session_id={CHECKOUT_SESSION_ID}`
+      const cancelPath =
+        body?.returnTo === 'new_job'
+          ? `${origin}/dashboard/employer/roles/new?billing=cancelled`
+          : body?.returnTo === 'manage_jobs' || body?.returnTo === 'roles'
+          ? `${origin}/dashboard/employer/roles?billing=cancelled`
+          : `${origin}/dashboard/employer/membership?billing=cancelled`
 
       const checkoutSession = await withBoundedTimeout(
         stripe.checkout.sessions.create({
-        mode: 'payment',
-        customer_email: user.email,
-        client_reference_id: member.organization_id,
-        metadata: {
-          audience: 'employer_extra_role_slot',
-          organizationId: member.organization_id,
-          userId: user.id,
-          packId: EXTRA_PROTECTED_ROLE_SLOT.id,
-          rolePassId: EXTRA_PROTECTED_ROLE_SLOT.id,
-          sponsoredCap: String(EXTRA_PROTECTED_ROLE_SLOT.cap),
-        },
-        line_items: [
-          catalogPriceId
-            ? { price: catalogPriceId, quantity: 1 }
-            : {
-                price_data: {
-                  currency: 'usd',
-                  unit_amount: EXTRA_PROTECTED_ROLE_SLOT.priceCents,
-                  product_data: {
-                    tax_code: 'txcd_10103001',
-                    name: EXTRA_PROTECTED_ROLE_SLOT.name,
-                    description: EXTRA_PROTECTED_ROLE_SLOT.description,
+          mode: 'subscription',
+          customer_email: user.email,
+          client_reference_id: member.organization_id,
+          metadata: {
+            audience: 'employer_active_role',
+            organizationId: member.organization_id,
+            userId: user.id,
+            tierId: ACTIVE_ROLE_CYCLE.id,
+            ...(targetJobId ? { jobId: targetJobId } : {}),
+            sponsoredChecksIncluded: String(ACTIVE_ROLE_CYCLE.sponsoredChecksIncluded),
+          },
+          line_items: [
+            catalogPriceId
+              ? { price: catalogPriceId, quantity: 1 }
+              : {
+                  price_data: {
+                    currency: 'usd',
+                    unit_amount: ACTIVE_ROLE_CYCLE.priceCents,
+                    recurring: { interval: 'day', interval_count: 30 },
+                    product_data: {
+                      tax_code: 'txcd_10103001',
+                      name: ACTIVE_ROLE_CYCLE.name,
+                      description: ACTIVE_ROLE_CYCLE.description,
+                    },
                   },
+                  quantity: 1,
                 },
-                quantity: 1,
-              },
-        ],
-        allow_promotion_codes: true,
-        billing_address_collection: 'auto',
-        tax_id_collection: { enabled: true },
-        invoice_creation: { enabled: true },
-        success_url: returnToJobs,
-        cancel_url: cancelPath,
-      }),
+          ],
+          payment_method_collection: 'always',
+          subscription_data: {
+            metadata: {
+              audience: 'employer_active_role',
+              organizationId: member.organization_id,
+              userId: user.id,
+              tierId: ACTIVE_ROLE_CYCLE.id,
+              ...(targetJobId ? { jobId: targetJobId } : {}),
+            },
+          },
+          allow_promotion_codes: true,
+          billing_address_collection: 'auto',
+          tax_id_collection: { enabled: true },
+          success_url: returnToPath,
+          cancel_url: cancelPath,
+        }),
         STRIPE_CALL_GUARD_MS,
-        'Extra Protected Role Slot Checkout Session creation'
+        'Active Open Role Checkout Session creation'
       )
 
       return NextResponse.json({ url: checkoutSession.url })
     }
 
-    // 2. EMPLOYER TOP-UP CREDIT PACKS (BOOST $150 / SURGE $350 / SCALE $900)
-    const topupPack = EMPLOYER_TOPUP_PACKS[rawKey]
-    if (topupPack) {
-      const autoOrgId = await ensureEmployerOrganizationId(supabase, user)
-      const member = autoOrgId ? { organization_id: autoOrgId } : null
+    // 4. EMPLOYER BASE WORKSPACE ($99/MO) — OPTIONAL COMBINED FIRST ACTIVE ROLE (+$99)
+    const isBaseWorkspaceRequest =
+      rawKey === 'employer_base' ||
+      rawKey === 'base_workspace' ||
+      rawKey === 'employer_base_plus_role'
 
-      if (!member?.organization_id) {
-        return NextResponse.json(
-          { error: 'Please set up your Company Profile before purchasing Top-Up Credits.' },
-          { status: 400 }
-        )
-      }
-
-      const catalogPriceId = resolveCanonicalPriceId(topupPack.envVar, topupPack.defaultPriceId)
-
-      const checkoutSession = await withBoundedTimeout(
-        stripe.checkout.sessions.create({
-        mode: 'payment',
-        customer_email: user.email,
-        client_reference_id: member.organization_id,
-        metadata: {
-          audience: 'employer_topup',
-          organizationId: member.organization_id,
-          userId: user.id,
-          packId: topupPack.id,
-          creditsToAdd: String(topupPack.credits),
-        },
-        line_items: [
-          catalogPriceId
-            ? { price: catalogPriceId, quantity: 1 }
-            : {
-                price_data: {
-                  currency: 'usd',
-                  unit_amount: topupPack.priceCents,
-                  product_data: {
-                    tax_code: 'txcd_10103001',
-                    name: topupPack.name,
-                    description: topupPack.description,
-                  },
-                },
-                quantity: 1,
-              },
-        ],
-        allow_promotion_codes: true,
-        billing_address_collection: 'auto',
-        tax_id_collection: { enabled: true },
-        invoice_creation: { enabled: true },
-        success_url: `${origin}/dashboard/employer/membership?billing=topup_success&pack=${topupPack.id}&session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: body?.fromOnboarding ? `${origin}/onboarding?billing=cancelled` : `${origin}/dashboard/employer/membership?billing=cancelled`,
-      }),
-        STRIPE_CALL_GUARD_MS,
-        'Employer Top-Up Checkout Session creation'
-      )
-
-      return NextResponse.json({ url: checkoutSession.url })
-    }
-
-    // 3. EMPLOYER SUBSCRIPTIONS ($149 / $499 / $1,250)
-    const tier = EMPLOYER_SAAS_TIERS[rawKey]
-    if (!tier) {
+    if (!isBaseWorkspaceRequest) {
       return NextResponse.json(
-        { error: 'Invalid subscription tier or top-up pack selected.' },
+        {
+          error:
+            'Legacy plan or credit pack retired. Select the $99/mo Base Workspace, +$99 Active Open Role, or a Rollover Bridge Pack ($50 / $95 / $270).',
+        },
         { status: 400 }
       )
     }
 
-    const autoOrgId = await ensureEmployerOrganizationId(supabase, user)
-      const member = autoOrgId ? { organization_id: autoOrgId } : null
+    const autoOrgId = await ensureEmployerOrganizationId(supabase, user, sbAdmin)
+    const member = autoOrgId ? { organization_id: autoOrgId } : null
 
     if (!member?.organization_id) {
       return NextResponse.json(
@@ -781,130 +636,83 @@ export async function POST(req: Request) {
       )
     }
 
-    const isRetail = rateType === 'retail'
-    const catalogPriceId = isRetail
-      ? resolveCanonicalPriceId(tier.retailEnvVar, tier.defaultRetailPriceId)
-      : resolveCanonicalPriceId(tier.foundingEnvVar, tier.defaultFoundingPriceId)
+    const includeActiveRole =
+      rawKey === 'employer_base_plus_role' || body?.includeActiveRole === true
+    const targetJobId = String(body?.jobId || '').trim()
 
-    const { data: orgRecord } = await sbAdmin
-      .from('organizations')
-      .select('subscription_status, subscription_tier, description')
-      .eq('id', member.organization_id)
-      .maybeSingle()
-    const orgDesc = String(orgRecord?.description || '')
-    const orgTierLower = String(orgRecord?.subscription_tier || '').toLowerCase()
-    const isFoundingLaunchOrg =
-      orgRecord?.subscription_status === 'founding_launch' ||
-      /\[FOUNDING_LAUNCH\]/i.test(orgDesc)
-    const hasPaidVerifyDeposit =
-      /\[VERIFY_PAID\]/i.test(orgDesc) ||
-      (!isFoundingLaunchOrg &&
-        (orgRecord?.subscription_status === 'verified_sandbox' ||
-          orgTierLower === 'explorer'))
-    const hasUsedVerifyCredit =
-      /\[CREDIT25_USED\]/i.test(orgDesc) ||
-      orgRecord?.subscription_status === 'active' ||
-      ['starter', 'growth', 'enterprise'].includes(orgTierLower)
+    const baseEnvPriceId = (process.env[EMPLOYER_BASE_WORKSPACE.envVar] || '').trim()
+    const baseCatalogPriceId = baseEnvPriceId.startsWith('price_') ? baseEnvPriceId : ''
 
-    let verifyCreditCouponId: string | null = null
-    if (hasPaidVerifyDeposit && !hasUsedVerifyCredit) {
-      const couponKey = 'ss_employer_verify_credit_2500'
-      let lastCouponErr: any = null
-      try {
-        const existingCoupon = await withBoundedTimeout(
-          stripe.coupons.retrieve(couponKey),
-          STRIPE_CALL_GUARD_MS,
-          'Employer verification coupon lookup'
-        )
-        if (existingCoupon && !existingCoupon.deleted) {
-          verifyCreditCouponId = existingCoupon.id
-        }
-      } catch (retrieveErr: any) {
-        lastCouponErr = retrieveErr
-      }
-      if (!verifyCreditCouponId) {
-        try {
-          const createdCoupon = await withBoundedTimeout(
-            stripe.coupons.create({
-              id: couponKey,
-              amount_off: 2500,
+    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+      baseCatalogPriceId
+        ? { price: baseCatalogPriceId, quantity: 1 }
+        : {
+            price_data: {
               currency: 'usd',
-              duration: 'once',
-              name: '$25 Verification Deposit Credit',
-            }),
-            STRIPE_CALL_GUARD_MS,
-            'Employer verification coupon creation'
-          )
-          verifyCreditCouponId = createdCoupon.id
-        } catch (couponErr: any) {
-          lastCouponErr = couponErr
-          console.error('Unable to provision $25 employer verification credit coupon:', couponErr)
-        }
-      }
-      if (!verifyCreditCouponId) {
-        const errMsg = String(lastCouponErr?.message || 'Unable to provision $25 Month 1 credit coupon.')
-        return NextResponse.json(
-          {
-            error:
-              'Could not apply your $25 Month 1 verification deposit credit in Stripe (' +
-              errMsg +
-              '). Enable Coupons Write permission on your Stripe Restricted API Key in Stripe Dashboard.',
+              unit_amount: EMPLOYER_BASE_WORKSPACE.priceCents,
+              recurring: { interval: 'month' },
+              product_data: {
+                tax_code: 'txcd_10103001',
+                name: EMPLOYER_BASE_WORKSPACE.name,
+                description: EMPLOYER_BASE_WORKSPACE.description,
+              },
+            },
+            quantity: 1,
           },
-          { status: 400 }
-        )
-      }
+    ]
+
+    if (includeActiveRole) {
+      lineItems.push({
+        price_data: {
+          currency: 'usd',
+          unit_amount: ACTIVE_ROLE_CYCLE.priceCents,
+          recurring: { interval: 'month' },
+          product_data: {
+            tax_code: 'txcd_10103001',
+            name: ACTIVE_ROLE_CYCLE.name,
+            description: ACTIVE_ROLE_CYCLE.description,
+          },
+        },
+        quantity: 1,
+      })
     }
 
     const checkoutSession = await withBoundedTimeout(
       stripe.checkout.sessions.create({
-      mode: 'subscription',
-      customer_email: user.email,
-      client_reference_id: member.organization_id,
-      metadata: {
-        audience: 'employer',
-        organizationId: member.organization_id,
-        userId: user.id,
-        tierId: tier.id,
-        rateType: isRetail ? 'retail' : 'founding',
-        maxActiveJobs: String(tier.maxActiveJobs),
-        creditsToAdd: String(tier.monthlyCredits),
-        maxSeats: String(tier.maxSeats),
-        verifyCreditApplied: verifyCreditCouponId ? 'true' : 'false',
-      },
-      line_items: [
-        catalogPriceId
-          ? { price: catalogPriceId, quantity: 1 }
-          : {
-              price_data: {
-                currency: 'usd',
-                unit_amount: isRetail ? tier.retailPriceCents : tier.priceCents,
-                recurring: { interval: 'month' },
-                product_data: {
-                  tax_code: 'txcd_10103001',
-                  name: tier.name,
-                  description: tier.description,
-                },
-              },
-              quantity: 1,
-            },
-      ],
-      payment_method_collection: 'always',
-      subscription_data: {
+        mode: 'subscription',
+        customer_email: user.email,
+        client_reference_id: member.organization_id,
         metadata: {
           audience: 'employer',
           organizationId: member.organization_id,
           userId: user.id,
-          tierId: tier.id,
+          tierId: EMPLOYER_BASE_WORKSPACE.id,
+          includeActiveRole: includeActiveRole ? 'true' : 'false',
+          ...(targetJobId ? { jobId: targetJobId } : {}),
+          maxSeats: String(EMPLOYER_BASE_WORKSPACE.maxSeats),
         },
-      },
-      ...(verifyCreditCouponId
-        ? { discounts: [{ coupon: verifyCreditCouponId }] }
-        : { allow_promotion_codes: true }),
-      billing_address_collection: 'auto',
-      tax_id_collection: { enabled: true },
-      success_url: body?.fromOnboarding ? `${origin}/onboarding?billing=success&tier=${tier.id}&plan=${tier.id}&session_id={CHECKOUT_SESSION_ID}` : `${origin}/dashboard/employer/membership?billing=success&tier=${tier.id}&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: body?.fromOnboarding ? `${origin}/onboarding?billing=cancelled` : `${origin}/dashboard/employer/membership?billing=cancelled`,
-    }),
+        line_items: lineItems,
+        payment_method_collection: 'always',
+        subscription_data: {
+          metadata: {
+            audience: 'employer',
+            organizationId: member.organization_id,
+            userId: user.id,
+            tierId: EMPLOYER_BASE_WORKSPACE.id,
+            includeActiveRole: includeActiveRole ? 'true' : 'false',
+            ...(targetJobId ? { jobId: targetJobId } : {}),
+          },
+        },
+        allow_promotion_codes: true,
+        billing_address_collection: 'auto',
+        tax_id_collection: { enabled: true },
+        success_url: body?.fromOnboarding
+          ? `${origin}/onboarding?billing=success&tier=employer_base&plan=employer_base&session_id={CHECKOUT_SESSION_ID}`
+          : `${origin}/dashboard/employer/membership?billing=success&tier=employer_base${includeActiveRole ? '&include_role=1' : ''}&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: body?.fromOnboarding
+          ? `${origin}/onboarding?billing=cancelled`
+          : `${origin}/dashboard/employer/membership?billing=cancelled`,
+      }),
       STRIPE_CALL_GUARD_MS,
       'Employer Subscription Checkout Session creation'
     )

@@ -3,34 +3,34 @@ import { HiringBridgeScrollStage } from "@/components/HiringBridgeScrollStage"
 
 const CAPACITY_TILES = [
   {
-    tier: "Starter",
-    price: "$299/mo",
-    roles: "2 Active Roles",
-    checks: "Up to 25 ID Checks / Role",
-    accent: "border-slate-700 bg-slate-900/90 text-slate-200",
-    pill: "bg-slate-800 text-slate-300",
-  },
-  {
-    tier: "Growth",
-    price: "$599/mo",
-    roles: "5 Active Roles",
-    checks: "Up to 50 ID Checks / Role",
+    tier: "Active Open Role",
+    price: "+$99 / 30d",
+    roles: "Included Per Active Role",
+    checks: "25 Pre-Gated Sponsored ID Checks",
     accent: "border-emerald-500/50 bg-[#08201b] text-emerald-200",
     pill: "bg-emerald-500/20 text-emerald-300",
   },
   {
-    tier: "Enterprise",
-    price: "$999/mo",
-    roles: "15 Active Roles",
-    checks: "Up to 100 ID Checks / Role",
+    tier: "Bridge Pack 25",
+    price: "$50",
+    roles: "Rollover Top-Up",
+    checks: "+25 Sponsored ID Checks ($2.00/ea)",
+    accent: "border-slate-700 bg-slate-900/90 text-slate-200",
+    pill: "bg-slate-800 text-sky-300",
+  },
+  {
+    tier: "Bridge Pack 50",
+    price: "$95",
+    roles: "Rollover Top-Up",
+    checks: "+50 Sponsored ID Checks ($1.90/ea)",
     accent: "border-slate-800 bg-slate-900/90 text-slate-200",
     pill: "bg-slate-800 text-emerald-300",
   },
   {
-    tier: "Extra Slot",
-    price: "+$199",
-    roles: "+1 Active Role",
-    checks: "Up to 25 ID Checks / Role",
+    tier: "Bridge Pack 150",
+    price: "$270",
+    roles: "Rollover Top-Up",
+    checks: "+150 Sponsored ID Checks ($1.80/ea)",
     accent: "border-slate-800 bg-slate-900/90 text-slate-200",
     pill: "bg-slate-800 text-sky-300",
   },
@@ -47,8 +47,8 @@ export default function TalentShieldGuideView({
     sponsoredBridgeChecksPerRole: number
   } | null
 }) {
-  const showFoundingOffer = Boolean(!isDashboard && foundingOffer?.isAvailable)
-  const foundingChecks = foundingOffer?.sponsoredBridgeChecksPerRole || 10
+  const showFoundingOffer = false
+  const foundingChecks = 25
   return (
     <div className="space-y-8 sm:space-y-10">
       {/* Hero Banner with Live Link Visual */}

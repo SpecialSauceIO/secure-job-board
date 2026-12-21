@@ -1,4 +1,9 @@
-import { CANDIDATE_SAAS_TIERS, EMPLOYER_VERIFICATION_PASS, EMPLOYER_SAAS_TIERS, EXTRA_PROTECTED_ROLE_SLOT } from '@/app/api/billing/create-checkout-session/route'
+import {
+  ACTIVE_ROLE_CYCLE,
+  CANDIDATE_SAAS_TIERS,
+  EMPLOYER_BASE_WORKSPACE,
+  EMPLOYER_BRIDGE_TOPUP_PACKS,
+} from '@/app/api/billing/create-checkout-session/route'
 import { NextRequest, NextResponse } from 'next/server'
 import { timingSafeEqual } from 'node:crypto'
 import dns from 'node:dns/promises'
@@ -397,25 +402,30 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const empPassOk = EMPLOYER_VERIFICATION_PASS?.priceCents === 2500 && Boolean(EMPLOYER_VERIFICATION_PASS?.defaultPriceId)
-  const empTiersOk = EMPLOYER_SAAS_TIERS?.starter?.priceCents === 29900 && EMPLOYER_SAAS_TIERS?.growth?.priceCents === 59900 && EMPLOYER_SAAS_TIERS?.enterprise?.priceCents === 99900
-  const empRoleCapsOk = EMPLOYER_SAAS_TIERS?.starter?.maxActiveJobs === 2 && EMPLOYER_SAAS_TIERS?.growth?.maxActiveJobs === 5 && EMPLOYER_SAAS_TIERS?.enterprise?.maxActiveJobs === 15 && EXTRA_PROTECTED_ROLE_SLOT?.priceCents === 19900
-  const wfEmpContractOk = empPassOk && empTiersOk && empRoleCapsOk && dbHealthy && stripeHealthy && (orgsCount === 0 || orgsList.length > 0)
+  const empBaseOk =
+    EMPLOYER_BASE_WORKSPACE?.priceCents === 9900 &&
+    ACTIVE_ROLE_CYCLE?.priceCents === 9900 &&
+    ACTIVE_ROLE_CYCLE?.sponsoredChecksIncluded === 25
+  const empBridgePacksOk =
+    EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_25?.priceCents === 5000 &&
+    EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_50?.priceCents === 9500 &&
+    EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_150?.priceCents === 27000
+  const wfEmpContractOk = empBaseOk && empBridgePacksOk && dbHealthy && stripeHealthy && (orgsCount === 0 || orgsList.length > 0)
   const wfEmpStatus = !wfEmpContractOk ? "critical" : (orphanedEmployers > 0 || empSplitBrain > 0) ? "degraded" : "healthy"
   const wf2Latency = Math.max(2, Date.now() - wf2T0)
 
   checks.push({
     id: "workflow_employer_onboarding_pass",
-    name: "Workflow 2: Employer $25 Pass -> Org Auto-Provision -> Live Org Integrity",
+    name: "Workflow 2: Employer $0 Practice Mode -> $99/mo Base Workspace + $99/Active Role -> Live Org Integrity",
     platform_area: "Employer Domain & Entity Verification",
     category: "Employer_Handshake",
     status: wfEmpStatus,
     latency_ms: wf2Latency,
     detail: !wfEmpContractOk
-      ? `CONTRACT DRIFT: EmployerPass=${EMPLOYER_VERIFICATION_PASS?.priceCents}c (exp 2500c), Starter=${EMPLOYER_SAAS_TIERS?.starter?.priceCents}c/${EMPLOYER_SAAS_TIERS?.starter?.maxActiveJobs}r, ExtraSlot=${EXTRA_PROTECTED_ROLE_SLOT?.priceCents}c (exp 19900c)`
+      ? `CONTRACT DRIFT: Base=${EMPLOYER_BASE_WORKSPACE?.priceCents}c (exp 9900c), Role=${ACTIVE_ROLE_CYCLE?.priceCents}c (exp 9900c), Packs=${EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_25?.priceCents}/${EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_50?.priceCents}/${EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_150?.priceCents}`
       : (orphanedEmployers > 0 || empSplitBrain > 0)
         ? `ORG INTEGRITY WARNING: ${orphanedEmployers} orphaned employer(s) without org link, ${empSplitBrain} profile/org verification mismatch(es) across ${empProfiles.length} employers.`
-        : `STEP 1 [PASS] Employer Pass $25.00 ($0/mo Practice Mode) | STEP 2 [PASS] ${verifiedEmpProfiles.length}/${empProfiles.length} verified employer(s) & ${orgsList.length} org(s) audited (0 orphaned employers, 0 verification mismatches) | STEP 3 [PASS] Starter $299 (2 Roles) / Growth $599 (5 Roles) / Enterprise $999 (15 Roles) + Extra Role Slot $199 locked`,
+        : `STEP 1 [PASS] $0 Work-Domain Interactive Practice Mode | STEP 2 [PASS] ${verifiedEmpProfiles.length}/${empProfiles.length} verified employer(s) & ${orgsList.length} org(s) audited (0 orphaned employers, 0 verification mismatches) | STEP 3 [PASS] Base Workspace $99/mo (Verification Included, Unlimited Seats) + $99/Active Role (25 Sponsored Checks) + Reserve Bridge Packs $50/$95/$270 locked`,
     checked_at: nowIso,
   })
 
@@ -730,11 +740,25 @@ export async function GET(req: NextRequest) {
 
   const hasDegradedCheck = checks.some((c) => c.status === 'degraded')
   const overallStatus = criticalIssues.length > 0 ? 'critical' : hasDegradedCheck ? 'degraded' : 'healthy'
+  const checkedAtCst =
+    new Date(now).toLocaleString('en-US', {
+      timeZone: 'America/Chicago',
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    }) + ' CT'
 
   return NextResponse.json({
     ok: criticalIssues.length === 0,
     status: overallStatus,
+    overallStatus,
     checked_at: nowIso,
+    checked_at_cst: checkedAtCst,
+    timezone: 'America/Chicago',
     latest_calibration: latestCalib,
     calibration_history: calibrationHistory,
     checks,

@@ -250,9 +250,9 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const classifyOrgTier = (o: any): "Practice" | "Starter" | "Growth" | "Enterprise" => {
+    const classifyOrgTier = (o: any): "Practice" | "BaseWorkspace" => {
       const rawDesc = String(o?.description || "")
-      const descMatch = rawDesc.match(/\[TIER:(free|starter|growth|enterprise)\]/i)
+      const descMatch = rawDesc.match(/\[TIER:(free|employer_base|starter|growth|enterprise)\]/i)
       const descTier = descMatch ? descMatch[1].toLowerCase() : ""
       const rawCol = String(o?.subscription_tier || "").toLowerCase().trim()
       const explicitTier =
@@ -260,19 +260,22 @@ export async function GET(req: NextRequest) {
         (rawCol && rawCol !== "free" && rawCol !== "explorer" ? rawCol : "") ||
         rawCol
       if (descTier === "free") return "Practice"
-      if (explicitTier.includes("enterprise")) return "Enterprise"
-      if (explicitTier.includes("growth") || explicitTier.includes("scale")) return "Growth"
-      if (explicitTier.includes("starter")) return "Starter"
+      if (
+        explicitTier.includes("employer_base") ||
+        explicitTier.includes("starter") ||
+        explicitTier.includes("growth") ||
+        explicitTier.includes("enterprise")
+      ) {
+        return "BaseWorkspace"
+      }
       if (rawCol === "free" || rawCol === "explorer") return "Practice"
       const totalCapacity = Number(o?.connection_credits || 0) + Number(o?.total_requests_sent || 0)
-      if (totalCapacity >= 50) return "Enterprise"
-      if (totalCapacity >= 20) return "Growth"
-      if (totalCapacity > 0) return "Starter"
+      if (totalCapacity > 0) return "BaseWorkspace"
       return "Practice"
     }
 
-    const orgTiersTotal = { Practice: 0, Starter: 0, Growth: 0, Enterprise: 0 }
-    const orgTiers24h = { Practice: 0, Starter: 0, Growth: 0, Enterprise: 0 }
+    const orgTiersTotal = { Practice: 0, BaseWorkspace: 0 }
+    const orgTiers24h = { Practice: 0, BaseWorkspace: 0 }
     let verifiedOrgsTotal = 0
     let extraRoleSlotsTotal = 0
     const newOrgs24h = orgs.filter(
@@ -479,24 +482,14 @@ export async function GET(req: NextRequest) {
                 <td style="padding: 9px 14px; text-align: right; color: #38bdf8; font-weight: 900;">${candidates.length}</td>
               </tr>
               <tr style="border-bottom: 1px solid #1e293b;">
-                <td style="padding: 9px 14px; font-weight: 700;">Employers — Verification Pass ($25 • $0/mo Practice Mode)</td>
+                <td style="padding: 9px 14px; font-weight: 700;">Employers — Interactive Practice Mode ($0/mo • Work-Domain Entry)</td>
                 <td style="padding: 9px 14px; text-align: right; color: #fbbf24; font-weight: 800;">+${orgTiers24h.Practice}</td>
                 <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${orgTiersTotal.Practice}</td>
               </tr>
               <tr style="border-bottom: 1px solid #1e293b;">
-                <td style="padding: 9px 14px; font-weight: 700;">Employers — Starter Base Membership ($299/mo • 2 Roles)</td>
-                <td style="padding: 9px 14px; text-align: right; color: #fbbf24; font-weight: 800;">+${orgTiers24h.Starter}</td>
-                <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${orgTiersTotal.Starter}</td>
-              </tr>
-              <tr style="border-bottom: 1px solid #1e293b;">
-                <td style="padding: 9px 14px; font-weight: 700;">Employers — Growth Base Membership ($599/mo • 5 Roles)</td>
-                <td style="padding: 9px 14px; text-align: right; color: #fbbf24; font-weight: 800;">+${orgTiers24h.Growth}</td>
-                <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${orgTiersTotal.Growth}</td>
-              </tr>
-              <tr style="border-bottom: 1px solid #1e293b;">
-                <td style="padding: 9px 14px; font-weight: 700;">Employers — Enterprise Base Membership ($999/mo • 15 Roles)</td>
-                <td style="padding: 9px 14px; text-align: right; color: #fbbf24; font-weight: 800;">+${orgTiers24h.Enterprise}</td>
-                <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${orgTiersTotal.Enterprise}</td>
+                <td style="padding: 9px 14px; font-weight: 700;">Employers — Base Workspace ($99/mo • Unlimited Seats + $99/Active Role)</td>
+                <td style="padding: 9px 14px; text-align: right; color: #34d399; font-weight: 800;">+${orgTiers24h.BaseWorkspace}</td>
+                <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${orgTiersTotal.BaseWorkspace}</td>
               </tr>
               <tr style="background: #020617;">
                 <td style="padding: 9px 14px; font-weight: 800; color: #f97316;">Total Employer Orgs (${verifiedOrgsTotal} Verified • ${extraRoleSlotsTotal} Extra Role Slots)</td>

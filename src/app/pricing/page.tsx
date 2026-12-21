@@ -9,13 +9,12 @@ export const metadata = {
   alternates: { canonical: "/pricing" },
   title: "Pricing & Plans",
   description:
-    "Verify once ($25 Employer Verification Pass with $0/mo Practice Mode / $5 Professional Explorer Mode), or activate Employer Base Memberships ($299, $599, or $999/mo with 2, 5, or 15 Active Protected Roles included) and Professional plans ($12 or $19/mo) when ready.",
+    "Try Employer ATS free in $0 Work-Domain Interactive Practice Mode (no card), then activate $99/mo Base Workspace (Verification Included, Unlimited Team Seats) + $99 per Active Open Role (30-day cycle, 25 Sponsored ID Checks) + role-targeted rollover Bridge Packs ($50/$95/$270). Professional plans: $5 Explorer, $12/mo Professional, $19/mo Prestige.",
 }
 
 export default async function PricingMatrixPage() {
-  const foundingOffer = await getPublicFoundingEmployerOfferSummary()
-  const isFoundingLive = foundingOffer.isAvailable
-  const foundingChecks = foundingOffer.sponsoredBridgeChecksPerRole || 10
+  await getPublicFoundingEmployerOfferSummary().catch(() => null)
+  const isFoundingLive = false
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[#020617] font-sans selection:bg-sky-500/30 selection:text-white flex flex-col justify-between">
@@ -44,55 +43,32 @@ export default async function PricingMatrixPage() {
               </span>
             </h1>
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Verify once for <strong className="text-emerald-400">$0/mo Practice Mode</strong> (Employers) or <strong className="text-emerald-400">$0/mo Explorer Mode</strong> (Professionals). Preview matches first—subscribe only when ready.
+              Employers explore free in <strong className="text-emerald-400">$0 Interactive Practice Mode</strong> (work-domain email, no card). Professionals verify once for <strong className="text-sky-400">$5 ($0/mo Explorer Mode)</strong>.
             </p>
 
             {/* Split-Screen Onboarding Callout */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto pt-3 text-left">
-              <div className={`p-4 sm:p-5 rounded-xl bg-slate-900/90 backdrop-blur-md shadow-lg flex flex-col justify-between space-y-3 ${isFoundingLive ? 'border border-amber-500/50' : 'border border-emerald-500/40'}`}>
+              <div className="p-4 sm:p-5 rounded-xl bg-slate-900/90 backdrop-blur-md shadow-lg flex flex-col justify-between space-y-3 border border-emerald-500/40">
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                      {isFoundingLive ? 'Founding Employer Launch Offer' : 'For Employers'}
+                      For Employers
                     </span>
-                    {isFoundingLive ? (
-                      <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-[11px] font-black text-amber-300">
-                        $25 Once · 100% Credited
-                      </span>
-                    ) : (
-                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-black text-emerald-300">$25 Once</span>
-                    )}
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-black text-emerald-300">$0 · No Card</span>
                   </div>
-                  {isFoundingLive ? (
-                    <ul className="space-y-1.5 text-xs sm:text-sm text-slate-200">
-                      <li className="flex items-start gap-2"><span className="text-amber-400 font-bold shrink-0">✓</span><span><strong className="text-amber-300">$25 company verification (100% credited to Month 1):</strong> Domain, EIN &amp; admin ID check—your full $25 applies to Month 1 on any monthly plan.</span></li>
-                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">★</span><span><strong className="text-emerald-300">Post your first open role free:</strong> 1 live Protected Role included—resumes scored automatically for at least a 40% match (one-time launch role slot).</span></li>
-                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">✓</span><span><strong className="text-white">{foundingChecks} free applicant ID checks included:</strong> Share your custom apply link on LinkedIn or your careers page—we cover ID checks for up to {foundingChecks} qualified external applicants at $0.</span></li>
-                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-bold shrink-0">✓</span><span><strong className="text-white">Unlimited verified SpecialSauce Professionals ($0)</strong> + <strong className="text-white">direct hiring through your own HR workflow</strong>.</span></li>
-                    </ul>
-                  ) : (
-                    <ul className="space-y-1.5 text-xs sm:text-sm text-slate-200">
-                      <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span><span>Domain, EIN &amp; Admin ID check</span></li>
-                      <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span><span><strong className="text-emerald-300">$0/mo Practice Mode</strong> — draft roles &amp; preview matches</span></li>
-                      <li className="flex items-center gap-2"><span className="text-amber-400 font-bold">★</span><span><strong className="text-amber-300">100% credited</strong> toward Month 1</span></li>
-                    </ul>
-                  )}
+                  <ul className="space-y-1.5 text-xs sm:text-sm text-slate-200">
+                    <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span><span><strong className="text-emerald-300">$0 Interactive Practice Mode</strong> — pre-filled sample workspace</span></li>
+                    <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span><span><strong className="text-white">$99/mo Base Workspace</strong> (Verification Included · Unlimited Seats)</span></li>
+                    <li className="flex items-center gap-2"><span className="text-emerald-400 font-bold">✓</span><span><strong className="text-white">+$99 / Active Open Role</strong> — stops renewing on close</span></li>
+                  </ul>
                 </div>
                 <div className="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
                   <a
                     href="#employers"
                     className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-emerald-300 hover:text-emerald-200 transition-colors"
                   >
-                    View Employer Plans ($299–$999/mo) ↓
+                    View Flat-Access Employer Pricing ($99/mo + $99/Role) ↓
                   </a>
-                  {isFoundingLive && (
-                    <Link
-                      href="/signup/employer?plan=founding_launch"
-                      className="text-xs font-extrabold text-amber-300 hover:text-amber-200 underline underline-offset-2"
-                    >
-                      Claim Founding Offer ($25) →
-                    </Link>
-                  )}
                 </div>
               </div>
               <div className="p-4 sm:p-5 rounded-xl bg-slate-900/90 backdrop-blur-md border border-sky-500/40 shadow-lg flex flex-col justify-between space-y-3">
@@ -123,258 +99,232 @@ export default async function PricingMatrixPage() {
         {/* Main 3x3 Matrix Container */}
         <main className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 pb-20 sm:pb-24 space-y-14 sm:space-y-20">
           {/* ================================================================
-              SECTION 1: EMPLOYER PLANS
+              SECTION 1: EMPLOYER FLAT-ACCESS ATS PRICING
              ================================================================ */}
           <div id="employers" className="scroll-mt-28 rounded-3xl border border-emerald-500/40 bg-[#070d1f] p-5 sm:p-8 md:p-10 shadow-xl space-y-8 relative overflow-hidden">
             <div className="rounded-2xl bg-[#0f172a] text-white p-6 sm:p-8 border border-slate-800 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="space-y-2">
+              <div className="space-y-2.5 max-w-3xl">
                 <div className="inline-flex items-center gap-2 text-emerald-400 text-xs sm:text-sm font-extrabold uppercase tracking-wider">
-                  <span>
-                    {isFoundingLive
-                      ? '★ Limited Founding Employer Launch Offer • Base Memberships Below'
-                      : '★ Employer Base Memberships • 2, 5, or 15 Active Protected Roles Included'}
-                  </span>
+                  <span>★ The Hiring Landscape Has Changed for Good • Flat-Access SMB-First ATS</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                  {isFoundingLive
-                    ? `Verify your company for $25 (100% credited to Month 1) · Post your first open role free + ${foundingChecks} free applicant ID checks`
-                    : 'Verify Your Organization for $25 • Preview Matches Free'}
+                  Stop AI Application Spam, Fake Resumes &amp; Idle-Month Subscription Gouging
                 </h2>
+                <p className="text-sm text-slate-300 leading-relaxed">
+                  Try the full ATS free in <strong className="text-emerald-300">$0 Interactive Practice Mode</strong> with your company work email (no card). When ready to hire, activate your <strong className="text-white">$99/mo Base Workspace</strong> (Company &amp; Admin ID Verification included, <strong className="text-emerald-300">Unlimited Team Seats at $0/user</strong>), and add <strong className="text-white">+$99</strong> only while an open role is actively hiring.
+                </p>
                 <div className="flex flex-wrap gap-2 pt-1 text-xs font-bold">
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">✓ Unlimited Verified SpecialSauce Professionals ($0)</span>
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
-                    {isFoundingLive
-                      ? `✓ ${foundingChecks} Free External Applicant ID Checks Included`
-                      : '✓ Up to 25–100 Free External Applicant ID Checks / Role'}
-                  </span>
-                  <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">
-                    ✓ $25 One-Time Verification (100% Credited Toward Month 1)
-                  </span>
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
-                    {isFoundingLive
-                      ? '✓ 100% ID-Verified Professionals (40%+ TrueFit™)'
-                      : '✓ Declined Invitations Auto-Refund'}
-                  </span>
+                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">✓ $0 Interactive Practice Mode (No Card)</span>
+                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">✓ Unlimited Team Seats ($0/user)</span>
+                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">✓ 25 Sponsored Stripe ID Checks / Active Role</span>
+                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">✓ $0 Direct W-2 &amp; 1099 / C2C Commission</span>
                 </div>
               </div>
               <div className="shrink-0">
                 <Link
-                  href={isFoundingLive ? "/signup/employer?plan=founding_launch" : "/signup/employer"}
+                  href="/signup/employer"
                   className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm sm:text-base font-extrabold transition-colors shadow-md"
                 >
-                  {isFoundingLive ? 'Claim Founding Employer Pass ($25) — Post Your First Role Free →' : 'Verify Organization ($25) →'}
+                  Try Interactive Practice Mode ($0) →
                 </Link>
               </div>
             </div>
 
-            {/* 3 Employer Cards */}
+            {/* 3 Unified Employer Flat-Access Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {/* Starter ($299) */}
+              {/* Step 1: $0 Interactive Practice Mode */}
               <div className="bg-[#0f172a] p-6 sm:p-8 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-6 relative overflow-hidden">
-                <div className="absolute top-0 right-0 bg-slate-800 text-slate-200 border-l border-b border-slate-700 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-bl-xl">
-                  2 Active Roles Included
+                <div className="absolute top-0 right-0 bg-slate-800 text-amber-300 border-l border-b border-slate-700 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-bl-xl">
+                  Step 1 • Work-Domain Email
                 </div>
                 <div className="space-y-5 pt-2">
                   <div>
                     <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-400">
-                      Base Membership
+                      Zero-Risk Preview
                     </span>
                     <h3 className="text-2xl sm:text-3xl font-black text-white mt-1">
-                      Starter
+                      Interactive Practice Mode
                     </h3>
                     <div className="mt-3 flex flex-wrap items-baseline gap-2">
-                      <span className="text-4xl font-black text-white">$299</span>
-                      <span className="text-xs sm:text-sm font-bold text-slate-300">/ month</span>
+                      <span className="text-4xl font-black text-white">$0</span>
+                      <span className="text-xs sm:text-sm font-bold text-slate-300">/ month • no card required</span>
                     </div>
                     <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold">
-                      ✓ $25 ID Check Credited Toward Month 1
+                      ✓ Pre-Filled Sample Workspace
                     </div>
                   </div>
-                  <p className="text-sm sm:text-base text-slate-300">
-                    For lean teams hiring 1–2 roles at a time.
+                  <p className="text-sm text-slate-300">
+                    Explore every ATS screen with realistic sample hiring data while configuring your real portal and drafts.
                   </p>
-                  <ul className="space-y-2.5 pt-4 border-t border-slate-800 text-sm sm:text-base text-slate-100">
-                    <li className="flex items-start gap-2.5 text-amber-300 font-bold">
-                      <span className="shrink-0">★</span>
-                      <span><strong className="text-white">2 Active Protected Roles</strong> — up to 25 free external applicant ID checks per role via your Verified Hiring Bridge link</span>
+                  <ul className="space-y-2.5 pt-4 border-t border-slate-800 text-sm text-slate-100">
+                    <li className="flex items-start gap-2.5">
+                      <span className="text-emerald-400 font-bold shrink-0">✓</span>
+                      <span><strong className="text-white">Pre-Filled Sample Pipeline &amp; Dossiers</strong> — AI 3-bullet Fit Briefs, scorecards, offers &amp; payroll packet previews</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">10 Invitations / mo</strong> (Accepted-Only Guarantee)</span>
+                      <span><strong className="text-white">Interactive Reporting Studio</strong> — test all 4 live slicers &amp; custom insight cards</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Verified Hiring Bridge</strong> links • <Link href="/hiring-bridge" className="text-emerald-300 underline hover:text-emerald-200 font-bold">Details →</Link></span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Direct Off-Platform Hiring</strong> • Your Own HR Workflow</span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">2 Team Seats</strong> + Founding Partner Badge</span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">+$199 Extra Role Slots</strong> anytime</span>
+                      <span><strong className="text-white">Save Your Real Setup</strong> — configure /careers/[slug] &amp; up to 5 role drafts before paying</span>
                     </li>
                   </ul>
                 </div>
                 <Link
-                  href="/signup/employer?plan=starter"
+                  href="/signup/employer"
                   className="w-full py-3.5 bg-slate-800 hover:bg-emerald-600 border border-slate-700 hover:border-emerald-500 text-white font-extrabold text-sm sm:text-base rounded-xl text-center transition-colors shadow-md"
                 >
-                  Select Starter ($299/mo) →
+                  Enter Practice Mode ($0) →
                 </Link>
               </div>
 
-              {/* Growth ($599) */}
+              {/* Step 2: $99/mo Base Workspace */}
               <div className="bg-[#0f172a] text-white p-6 sm:p-8 rounded-2xl border-2 border-emerald-500/80 shadow-[0_0_32px_rgba(16,185,129,0.12)] flex flex-col justify-between space-y-6 relative overflow-hidden">
                 <div className="absolute top-0 right-0 bg-emerald-600 text-white text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-bl-xl">
-                  ★ Most Popular • 5 Active Roles
+                  ★ Verification Included
                 </div>
                 <div className="space-y-5 pt-2">
                   <div>
                     <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-400">
-                      Growing Companies
+                      Relationship &amp; Data Continuity Mode
                     </span>
                     <h3 className="text-2xl sm:text-3xl font-black text-white mt-1">
-                      Growth
+                      Base Workspace
                     </h3>
                     <div className="mt-3 flex flex-wrap items-baseline gap-2">
-                      <span className="text-4xl font-black text-white">$599</span>
+                      <span className="text-4xl font-black text-white">$99</span>
                       <span className="text-xs sm:text-sm font-bold text-slate-300">/ month</span>
                     </div>
                     <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold">
-                      ✓ $25 ID Check Credited Toward Month 1
+                      ✓ Unlimited Team Seats ($0/user)
                     </div>
                   </div>
-                  <p className="text-sm sm:text-base text-slate-300">
-                    For growing teams hiring across departments.
+                  <p className="text-sm text-slate-300">
+                    Company Domain, Federal EIN &amp; Admin ID verification included at $0 extra fee—full feature parity for every business size.
                   </p>
-                  <ul className="space-y-2.5 pt-4 border-t border-slate-800 text-sm sm:text-base text-slate-100">
-                    <li className="flex items-start gap-2.5 text-amber-300 font-bold">
-                      <span className="shrink-0">★</span>
-                      <span><strong className="text-white">5 Active Protected Roles</strong> — up to 50 free external applicant ID checks per role via your Verified Hiring Bridge link</span>
+                  <ul className="space-y-2.5 pt-4 border-t border-slate-800 text-sm text-slate-100">
+                    <li className="flex items-start gap-2.5">
+                      <span className="text-emerald-400 font-bold shrink-0">✓</span>
+                      <span><strong className="text-white">Unlimited Team Seats ($0/user)</strong> with Owner, Interviewer &amp; HR Admin permissions + calendar links</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">35 Invitations / mo</strong> (Accepted-Only Guarantee)</span>
+                      <span><strong className="text-white">Live Branded Company Careers Portal</strong> + 24/7 Custom Reporting Studio</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Verified Hiring Bridge</strong> links • <Link href="/hiring-bridge" className="text-emerald-300 underline hover:text-emerald-200 font-bold">Details →</Link></span>
+                      <span><strong className="text-white">Private On-File Archive</strong>, Ecosystem Search browsing &amp; full signed Offer / 1099 records</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Direct Off-Platform Hiring</strong> • Your Own HR Workflow</span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">5 Team Seats</strong> + Founding Partner Badge</span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">+$199 Extra Role Slots</strong> anytime</span>
+                      <span><strong className="text-white">$0 Direct W-2 &amp; 1099 / C2C Commission</strong> + 2-Way U.S. Human Support</span>
                     </li>
                   </ul>
                 </div>
                 <Link
-                  href="/signup/employer?plan=growth"
+                  href="/signup/employer?plan=employer_base"
                   className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm sm:text-base rounded-xl text-center transition-colors shadow-md"
                 >
-                  Select Growth ($599/mo) →
+                  Activate Base Workspace ($99/mo) →
                 </Link>
               </div>
 
-              {/* Enterprise ($999) */}
+              {/* Step 3: +$99 Per Active Open Role */}
               <div className="bg-[#0f172a] p-6 sm:p-8 rounded-2xl border border-slate-800 shadow-md flex flex-col justify-between space-y-6 relative overflow-hidden">
                 <div className="absolute top-0 right-0 bg-slate-800 text-emerald-300 border-l border-b border-slate-700 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-bl-xl">
-                  15 Active Roles + HR Sync
+                  30-Day Live Countdown
                 </div>
                 <div className="space-y-5 pt-2">
                   <div>
                     <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-400">
-                      High-Volume &amp; Enterprise
+                      Pay Only While Hiring
                     </span>
                     <h3 className="text-2xl sm:text-3xl font-black text-white mt-1">
-                      Enterprise
+                      Active Open Role
                     </h3>
                     <div className="mt-3 flex flex-wrap items-baseline gap-2">
-                      <span className="text-4xl font-black text-white">$999</span>
-                      <span className="text-xs sm:text-sm font-bold text-slate-300">/ month</span>
+                      <span className="text-4xl font-black text-white">+$99</span>
+                      <span className="text-xs sm:text-sm font-bold text-slate-300">/ active role • 30 days</span>
                     </div>
                     <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-extrabold">
-                      ✓ $25 ID Check Credited Toward Month 1
+                      ✓ Stops Renewing Immediately on Close
                     </div>
                   </div>
-                  <p className="text-sm sm:text-base text-slate-300">
-                    For multi-team hiring with automated HR sync.
+                  <p className="text-sm text-slate-300">
+                    Activate roles on demand with a live 30-day countdown timer. Close or fill anytime to drop right back to $99/mo.
                   </p>
-                  <ul className="space-y-2.5 pt-4 border-t border-slate-800 text-sm sm:text-base text-slate-100">
+                  <ul className="space-y-2.5 pt-4 border-t border-slate-800 text-sm text-slate-100">
                     <li className="flex items-start gap-2.5 text-amber-300 font-bold">
                       <span className="shrink-0">★</span>
-                      <span><strong className="text-white">15 Active Protected Roles</strong> — up to 100 free external applicant ID checks per role via your Verified Hiring Bridge link</span>
+                      <span><strong className="text-white">25 Pre-Gated Sponsored Stripe ID Checks</strong> included per active role (<Link href="/hiring-bridge" className="text-emerald-300 underline hover:text-emerald-200 font-bold">Hiring Bridge →</Link>)</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">120 Invitations / mo</strong> (Accepted-Only Guarantee)</span>
+                      <span><strong className="text-white">0 Checks Used</strong> on Pre-ID logistics blocks, sub-40% TrueFit™ mismatches, or already-verified Fast Pass Professionals</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Verified Hiring Bridge</strong> links • <Link href="/hiring-bridge" className="text-emerald-300 underline hover:text-emerald-200 font-bold">Details →</Link></span>
+                      <span><strong className="text-white">$0 Unlimited Single-Profile Outreach</strong> to 40%+ TrueFit™ Ecosystem Search matches while open</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Direct Off-Platform Hiring</strong> • 2-Stage Privacy Handshake</span>
-                    </li>
-                    <li className="flex items-start gap-2.5 text-sky-300 font-bold">
-                      <span className="shrink-0">⚡</span>
-                      <span><strong className="text-white">Workday &amp; Greenhouse Sync</strong> + CSV Export</span>
-                    </li>
-                    <li className="flex items-start gap-2.5">
-                      <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                      <span><strong className="text-white">Unlimited Seats</strong> • +$199 Extra Slots anytime</span>
+                      <span><strong className="text-white">Public Branded or Confidential</strong> role modes + Share &amp; QR Attribution Kit</span>
                     </li>
                   </ul>
                 </div>
                 <Link
-                  href="/signup/employer?plan=enterprise"
+                  href="/signup/employer?plan=employer_base"
                   className="w-full py-3.5 bg-slate-800 hover:bg-emerald-600 border border-slate-700 hover:border-emerald-500 text-white font-black text-sm sm:text-base rounded-xl text-center transition-colors shadow-md"
                 >
-                  Select Enterprise ($999/mo) →
+                  Start Workspace + First Role →
                 </Link>
               </div>
             </div>
 
-            {/* COMPACT OVERFLOW + 4-PATH W-2 STRIP */}
+            {/* ROLLOVER SPONSORED CHECK TOP-UPS + ATS COMPLETION BOUNDARY */}
             <div className="pt-6 border-t border-slate-800 grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <div className="bg-[#0f172a] rounded-2xl p-5 sm:p-6 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1.5">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-sky-400">Need Extra Concurrent Roles?</div>
-                  <h3 className="text-lg sm:text-xl font-black text-white">Extra Protected Role Slot</h3>
-                  <p className="text-xs sm:text-sm text-slate-300">Closing a filled role frees its slot immediately. Need an extra live role at once? Add 1 extra role slot + 25 free external applicant ID checks with zero tier jump.</p>
+              <div className="bg-[#0f172a] rounded-2xl p-5 sm:p-6 border border-slate-800 space-y-4">
+                <div className="space-y-1">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Role-Targeted Sponsored Check Reserve &amp; Bridge Packs</div>
+                  <h3 className="text-lg sm:text-xl font-black text-white">Verified Hiring Bridge Packs</h3>
+                  <p className="text-xs sm:text-sm text-slate-300">Assign directly to one high-volume role or split across multiple active roles from your Unallocated Reserve Bucket—zero cross-role drain, and unused paid checks roll right back into your reserve when a role closes.</p>
                 </div>
-                <div className="shrink-0 sm:text-right bg-slate-950 px-4 py-3 rounded-xl border border-slate-800">
-                  <div className="text-2xl sm:text-3xl font-black text-white">$199</div>
-                  <div className="text-[11px] font-bold text-emerald-300">flat add-on • zero overages</div>
+                <div className="grid grid-cols-3 gap-2.5 text-center">
+                  <div className="rounded-xl bg-[#020617] border border-slate-800 p-3">
+                    <div className="text-[11px] font-bold uppercase text-slate-400">Bridge Pack 25</div>
+                    <div className="text-xl font-black text-white mt-0.5">$50</div>
+                    <div className="text-[11px] font-semibold text-emerald-300">+25 checks · $2.00/ea</div>
+                  </div>
+                  <div className="rounded-xl bg-[#020617] border border-emerald-500/40 p-3">
+                    <div className="text-[11px] font-bold uppercase text-emerald-300">Bridge Pack 50</div>
+                    <div className="text-xl font-black text-white mt-0.5">$95</div>
+                    <div className="text-[11px] font-semibold text-emerald-300">+50 checks · $1.90/ea</div>
+                  </div>
+                  <div className="rounded-xl bg-[#020617] border border-slate-800 p-3">
+                    <div className="text-[11px] font-bold uppercase text-slate-400">Bridge Pack 150</div>
+                    <div className="text-xl font-black text-white mt-0.5">$270</div>
+                    <div className="text-[11px] font-semibold text-emerald-300">+150 checks · $1.80/ea</div>
+                  </div>
                 </div>
               </div>
 
               <div className="bg-[#0f172a] rounded-2xl p-5 sm:p-6 border border-emerald-500/35 flex flex-col justify-between gap-3.5">
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">⚡ Secured Matching &amp; Verification</div>
-                    <h3 className="text-lg sm:text-xl font-black text-white">We Verify &amp; Match — You Hire Directly Through Your Own HR Stack</h3>
-                    <p className="text-xs text-slate-300 mt-1">$0-commission Direct W-2 Hire and Direct 1099 / C2C Contractor Connections.</p>
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">⚡ Clean ATS Completion Boundary</div>
+                    <h3 className="text-lg sm:text-xl font-black text-white">Signed Offer to Ready-for-Payroll Handoff</h3>
+                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                      Everything through identity-backed Signed W-2 Offer Letter or 1099 / C2C Engagement Summary and 1-Click Ready-for-Payroll New Hire Packet (PDF + CSV for Gusto, QuickBooks Payroll, ADP, or Paychex). Stops cleanly before tax forms (W-4/W-9), Form I-9 storage, SSNs, bank routing numbers, or FCRA background checks.
+                    </p>
                   </div>
                   <Link href="/how-it-works?tab=employer" className="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-400/40 text-xs font-extrabold text-emerald-300 transition-colors">
                     How It Works →
                   </Link>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-center text-xs font-extrabold">
-                  <div className="px-2.5 py-2 rounded-lg bg-slate-950 border border-emerald-500/40 text-emerald-300">1. 100% Government-ID Verified Professionals</div>
-                  <div className="px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-slate-200">2. 2-Stage Privacy Handshake &amp; Direct Contact Unlock</div>
+                  <div className="px-2.5 py-2 rounded-lg bg-[#020617] border border-emerald-500/40 text-emerald-300">1. 100% Government-ID Verified Humans</div>
+                  <div className="px-2.5 py-2 rounded-lg bg-[#020617] border border-slate-800 text-slate-200">2. Direct Hire Into Your Own Payroll Stack</div>
                 </div>
               </div>
             </div>

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import SupportCenterClient from '@/components/SupportCenterClient'
 import { SUPPORT_FAQS } from '@/constants/faqs'
 import { getUserOpsTickets, getActiveSystemStatusBanner, getMergedPublicSupportFaqs } from '@/lib/ops-bridge'
+import { isPaidEmployerWorkspaceTier } from '@/lib/employer-billing'
 import { resolveCandidateTierInfo, resolveEmployerTierInfo } from '@/app/dashboard/actions'
 
 export const dynamic = 'force-dynamic'
@@ -65,11 +66,8 @@ export default async function SupportPage({
         .single()
       if (org) {
         const tInfo = await resolveEmployerTierInfo(org)
-        isPaidSubscriber =
-          tInfo.tier === 'starter' ||
-          tInfo.tier === 'growth' ||
-          tInfo.tier === 'enterprise'
-        if (Boolean((org as any)?.verification_status === 'verified' || (org as any)?.domain_verified === true || ['active', 'verified_sandbox'].includes(String((org as any)?.subscription_status || '').toLowerCase()) || ['explorer', 'starter', 'growth', 'enterprise'].includes(String((org as any)?.subscription_tier || '').toLowerCase()))) {
+        isPaidSubscriber = isPaidEmployerWorkspaceTier(tInfo.tier)
+        if (Boolean((org as any)?.verification_status === 'verified' || (org as any)?.domain_verified === true || ['active', 'verified_sandbox', 'founding_launch'].includes(String((org as any)?.subscription_status || '').toLowerCase()) || ['explorer', 'employer_base', 'starter', 'growth', 'enterprise'].includes(String((org as any)?.subscription_tier || '').toLowerCase()))) {
           isVerifiedAccount = true
         }
       }

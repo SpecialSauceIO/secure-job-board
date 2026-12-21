@@ -7,9 +7,9 @@ import { createClient as createSupabaseAdminClient } from '@supabase/supabase-js
 import { redirect } from 'next/navigation'
 import { checkSignupAbuseAndVelocity, recordHandshakeTelemetry } from '@/lib/security-telemetry'
 import { resolveQaBypassForEmail } from '@/lib/ops-bridge'
+import { isBlockedConsumerEmailDomain } from '@/lib/employer-billing'
 import { BRIDGE_RETURN_COOKIE, sanitizeBridgeReturnPath, sanitizePartnerReturnPath } from '@/lib/trusted-origin'
 const SIGNUP_OTP_COOKIE = 'ss_signup_otp_challenge'
-const FREE_DOMAINS = ['gmail.com','yahoo.com','hotmail.com','outlook.com','aol.com','icloud.com','live.com','msn.com','protonmail.com','proton.me']
 function cleanEnvKey(k?: string | null): string { return k ? k.trim().replace(/^["\x27]+|["\x27]+$/g, '').trim() : '' }
 function getEncKey(): Buffer { const s = cleanEnvKey(process.env.SUPABASE_SERVICE_ROLE_KEY) || cleanEnvKey(process.env.STRIPE_SECRET_KEY) || cleanEnvKey(process.env.RESEND_API_KEY); if (!s) throw new Error('Missing server signup encryption secret.'); return crypto.createHash('sha256').update(s).digest() }
 function encJson(obj: object): string { const iv = crypto.randomBytes(12); const c = crypto.createCipheriv('aes-256-gcm', getEncKey(), iv); const e = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]); return Buffer.concat([iv, c.getAuthTag(), e]).toString('base64url') }
@@ -51,7 +51,16 @@ export async function requestAccountSignupOtp(emailInput: string, passwordInput:
   }
   if (!email || !password) return { success: false, error: 'Please enter both your email address and password.' }
   if (password.length < 6) return { success: false, error: 'Password must be at least 6 characters.' }
-  if (role === 'employer') { const dom = email.split('@')[1]?.toLowerCase(); if (!dom || FREE_DOMAINS.includes(dom)) return { success: false, error: 'Employers must use a valid corporate work email address.' } }
+  if (role === 'employer') {
+    const qaBypassCheck = await resolveQaBypassForEmail(email).catch(() => ({ matched: false }))
+    if (!qaBypassCheck.matched && isBlockedConsumerEmailDomain(email)) {
+      return {
+        success: false,
+        error:
+          'Employer Interactive Practice Mode ($0, no card) requires a company work-domain email address (you@yourcompany.com). Personal webmail domains are not accepted.',
+      }
+    }
+  }
   const hdrs = await headers()
   const rawFwd = hdrs.get('x-forwarded-for') || ''
   const ipAddress = (rawFwd.split(',')[0] || hdrs.get('cf-connecting-ip') || hdrs.get('x-real-ip') || '').trim()
@@ -96,13 +105,19 @@ export async function requestAccountSignupOtp(emailInput: string, passwordInput:
       revalidatePath('/', 'layout')
       const allowedPlans =
         role === 'employer'
-          ? ['founding_launch', 'employer_verify', 'starter', 'growth', 'enterprise']
+          ? ['employer_base', 'employer_base_plus_role', 'practice_mode']
           : ['explorer', 'professional', 'prestige']
       const safePlan = allowedPlans.includes(selectedPlan) ? selectedPlan : ''
       const redirectTo =
         partnerNextPath ||
         bridgeNextPath ||
-        (safePlan ? `/onboarding?plan=${encodeURIComponent(safePlan)}` : '/onboarding')
+        (role === 'employer'
+          ? safePlan === 'employer_base' || safePlan === 'employer_base_plus_role'
+            ? '/dashboard/employer/membership'
+            : '/dashboard'
+          : safePlan
+          ? `/onboarding?plan=${encodeURIComponent(safePlan)}`
+          : '/onboarding')
       return {
         success: true,
         bypassedOtp: true,
@@ -154,6 +169,43 @@ export async function verifyAccountSignupOtp(otpInput: string, nextPathInput?: s
   const { data: si, error: sie } = await supabase.auth.signInWithPassword({ email: ch.email, password: ch.password })
   if (sie || !si?.user) return { success: false, error: sie?.message || 'Could not establish session after verification.' }
   await supabase.from('profiles').update({ role: ch.role }).eq('id', si.user.id)
+  // Auto-provision $0 Interactive Practice Mode organization for new employers so they land straight on /dashboard
+  if (ch.role === 'employer' && sbUrl && srvKey) {
+    try {
+      const adm = createSupabaseAdminClient(sbUrl, srvKey, { auth: { persistSession: false, autoRefreshToken: false } })
+      const { data: existingMem } = await adm
+        .from('organization_members')
+        .select('organization_id')
+        .eq('user_id', si.user.id)
+        .limit(1)
+        .maybeSingle()
+      if (!existingMem?.organization_id) {
+        const emailDomain = (ch.email.split('@')[1] || '').toLowerCase()
+        const domainRoot = emailDomain ? emailDomain.split('.')[0] : ''
+        const companyName = domainRoot
+          ? domainRoot.charAt(0).toUpperCase() + domainRoot.slice(1)
+          : 'My Company'
+        const { data: createdOrg } = await adm
+          .from('organizations')
+          .insert({
+            name: companyName,
+            domain: emailDomain || null,
+            subscription_tier: 'free',
+            subscription_status: 'inactive',
+            description: '[TIER:free]',
+          })
+          .select('id')
+          .single()
+        if (createdOrg?.id) {
+          await adm.from('organization_members').insert({
+            organization_id: createdOrg.id,
+            user_id: si.user.id,
+            role: 'owner',
+          })
+        }
+      }
+    } catch {}
+  }
   await recordHandshakeTelemetry({ handshakeId: ch.role === 'employer' ? 'employer_auth_signup' : 'candidate_auth_signup', label: ch.role === 'employer' ? 'Employer Auth & Registration' : 'Professional Auth & Registration', platformArea: 'Onboarding & Authentication', ok: true, latencyMs: Date.now() - startMs })
   revalidatePath('/', 'layout')
   const partnerReturn =
@@ -169,7 +221,16 @@ export async function verifyAccountSignupOtp(otpInput: string, nextPathInput?: s
   if (bridgeReturn) {
     return { success: true, redirectTo: bridgeReturn }
   }
-  const allowedPlans = ch.role === 'employer' ? ['founding_launch', 'employer_verify', 'starter', 'growth', 'enterprise'] : ['explorer', 'professional', 'prestige']
+  if (ch.role === 'employer') {
+    return {
+      success: true,
+      redirectTo:
+        ch.selectedPlan === 'employer_base' || ch.selectedPlan === 'employer_base_plus_role'
+          ? '/dashboard/employer/membership'
+          : '/dashboard',
+    }
+  }
+  const allowedPlans = ['explorer', 'professional', 'prestige']
   const safePlan = allowedPlans.includes(ch.selectedPlan) ? ch.selectedPlan : ''
   return { success: true, redirectTo: safePlan ? `/onboarding?plan=${encodeURIComponent(safePlan)}` : '/onboarding' }
 }

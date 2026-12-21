@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import EmployerAtsRoleBuilder from '@/components/EmployerAtsRoleBuilder'
+import { allocateBridgeReserveChecks } from '@/app/dashboard/actions'
 import { ensureActiveApplyLinkForRoleAction } from '@/app/dashboard/employer-ats-actions'
 import {
   SHARE_KIT_CHANNEL_PILLS,
@@ -23,14 +24,20 @@ export interface AtsRoleListItem {
   employmentType: string
   isActive: boolean
   isPracticeDraft: boolean
+  isPracticeSample?: boolean
   isExpired: boolean
   daysRemaining: number
+  cycleCountdownLabel?: string
+  cycleRenewalLabel?: string
+  cycleIsUrgent?: boolean
+  autoRenew?: boolean
   applicantCount: number
   visibilityMode: 'public_branded' | 'confidential'
   bridgeGateMode: string
   frontDoorToken: string | null
   sponsoredUsed: number
   sponsoredCap: number
+  assignedPackChecks?: number
 }
 
 export default function EmployerAtsRolesWorkspaceClient({
@@ -40,6 +47,7 @@ export default function EmployerAtsRolesWorkspaceClient({
   activeSlotsUsed,
   maxActiveSlots,
   isPracticeMode,
+  unallocatedReserveChecks = 0,
   initialShowCreate = false,
   toggleOrRenewJobStatus,
 }: {
@@ -49,6 +57,7 @@ export default function EmployerAtsRolesWorkspaceClient({
   activeSlotsUsed: number
   maxActiveSlots: number
   isPracticeMode: boolean
+  unallocatedReserveChecks?: number
   initialShowCreate?: boolean
   toggleOrRenewJobStatus: (formData: FormData) => Promise<void>
 }) {
@@ -74,6 +83,38 @@ export default function EmployerAtsRolesWorkspaceClient({
   const [copiedSnippet, setCopiedSnippet] = useState(false)
   const [copiedKitUrl, setCopiedKitUrl] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [assignModalRole, setAssignModalRole] = useState<AtsRoleListItem | null>(null)
+  const [assignAmount, setAssignAmount] = useState<string>('10')
+  const [assignBusy, setAssignBusy] = useState(false)
+  const [assignFeedback, setAssignFeedback] = useState<string | null>(null)
+  const [liveReserve, setLiveReserve] = useState<number>(unallocatedReserveChecks)
+
+  useEffect(() => {
+    setLiveReserve(unallocatedReserveChecks)
+  }, [unallocatedReserveChecks])
+
+  const handleAssignChecksToRole = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!assignModalRole) return
+    const qty = Math.floor(Number(assignAmount) || 0)
+    if (qty <= 0) {
+      setAssignFeedback('Enter at least 1 check to assign.')
+      return
+    }
+    setAssignBusy(true)
+    setAssignFeedback(null)
+    const res = await allocateBridgeReserveChecks({
+      allocations: [{ jobId: assignModalRole.id, addChecks: qty }],
+    })
+    setAssignBusy(false)
+    if (!res.ok) {
+      setAssignFeedback(res.error || 'Could not assign checks.')
+      return
+    }
+    if (typeof res.newReserveBalance === 'number') setLiveReserve(res.newReserveBalance)
+    setAssignModalRole(null)
+    router.refresh()
+  }
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -370,25 +411,48 @@ export default function EmployerAtsRolesWorkspaceClient({
                       <h3 className="text-base font-extrabold text-white truncate">
                         {role.title}
                       </h3>
+                      {role.isPracticeSample && (
+                        <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                          Practice Sample
+                        </span>
+                      )}
                       {role.visibilityMode === 'confidential' ? (
                         <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                          Confidential Handshake
+                          Confidential Role
                         </span>
                       ) : (
                         <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
                           Public Branded
                         </span>
                       )}
-                      {role.isActive && (
-                        <span className="rounded-md border border-slate-700 bg-[#0b1220] px-2 py-0.5 text-[10px] font-semibold text-slate-300">
-                          {role.daysRemaining}d fresh
+                      {role.isActive ? (
+                        <span
+                          data-role-cycle-timer="true"
+                          className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                            role.autoRenew === false || role.cycleIsUrgent
+                              ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+                              : 'border-emerald-500/30 bg-[#0b1220] text-emerald-300'
+                          }`}
+                        >
+                          ⏱ {role.cycleCountdownLabel || `${role.daysRemaining}d 00h left`}
+                          {role.cycleRenewalLabel ? ` · ${role.cycleRenewalLabel}` : ''}
                         </span>
-                      )}
+                      ) : !role.isPracticeDraft ? (
+                        <span className="rounded-md border border-slate-700 bg-[#0b1220] px-2 py-0.5 text-[10px] font-semibold text-slate-400">
+                          Closed · Auto-renew halted
+                        </span>
+                      ) : null}
                     </div>
 
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-400" data-role-check-meter="true">
                       {role.workModel} {role.location ? `· ${role.location}` : ''} · {role.formattedPay} · {role.employmentType}
-                      {role.isActive ? ` · ${role.sponsoredUsed}/${role.sponsoredCap} ID checks used` : ''}
+                      {role.isActive
+                        ? ` · ${role.sponsoredUsed}/${role.sponsoredCap} ID checks used${
+                            (role.assignedPackChecks || 0) > 0
+                              ? ` (25 base + ${role.assignedPackChecks} assigned)`
+                              : ' (25 base)'
+                          }`
+                        : ''}
                     </p>
                   </div>
 
@@ -400,55 +464,170 @@ export default function EmployerAtsRolesWorkspaceClient({
                       Pipeline ({role.applicantCount})
                     </Link>
 
-                    {role.isActive && (
+                    {role.isPracticeSample ? (
+                      <Link
+                        href="/dashboard/employer/membership"
+                        className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-white transition"
+                      >
+                        Activate Live Workspace ($99/mo)
+                      </Link>
+                    ) : (
                       <>
-                        <button
-                          type="button"
-                          disabled={copyingId === role.id}
-                          onClick={() => handleCopyApplyLink(role)}
-                          className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-white transition cursor-pointer"
-                        >
-                          {copiedId === role.id
-                            ? '✓ Copied'
-                            : copyingId === role.id
-                            ? 'Preparing...'
-                            : 'Copy Apply Link'}
-                        </button>
+                        {role.isActive && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={copyingId === role.id}
+                              onClick={() => handleCopyApplyLink(role)}
+                              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-white transition cursor-pointer"
+                            >
+                              {copiedId === role.id
+                                ? '✓ Copied'
+                                : copyingId === role.id
+                                ? 'Preparing...'
+                                : 'Copy Apply Link'}
+                            </button>
 
-                        <button
-                          type="button"
-                          onClick={() => openShareKit(role)}
-                          className="rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 px-3 py-2 text-xs font-bold text-sky-300 transition cursor-pointer"
+                            <button
+                              type="button"
+                              onClick={() => openShareKit(role)}
+                              className="rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 px-3 py-2 text-xs font-bold text-sky-300 transition cursor-pointer"
+                            >
+                              Share &amp; QR Kit
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAssignModalRole(role)
+                                setAssignFeedback(null)
+                                setAssignAmount(String(Math.min(10, Math.max(1, liveReserve))))
+                              }}
+                              className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-2 text-xs font-bold text-emerald-300 transition cursor-pointer"
+                            >
+                              Assign Checks
+                            </button>
+                          </>
+                        )}
+
+                        <Link
+                          href={`/dashboard/employer/roles/${encodeURIComponent(role.id)}/edit`}
+                          className="rounded-xl border border-slate-700 bg-[#0b1220] hover:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-300 transition"
                         >
-                          Share &amp; QR Kit
-                        </button>
+                          Edit
+                        </Link>
+
+                        <form action={toggleOrRenewJobStatus}>
+                          <input type="hidden" name="job_id" value={role.id} />
+                          <input type="hidden" name="current_status" value={role.isActive ? 'true' : 'false'} />
+                          <input type="hidden" name="action_type" value={role.isActive ? 'close' : 'toggle'} />
+                          <button
+                            type="submit"
+                            className="rounded-xl border border-slate-700 bg-[#0b1220] hover:border-slate-500 px-3 py-2 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
+                          >
+                            {role.isActive ? 'Close' : 'Reopen'}
+                          </button>
+                        </form>
                       </>
                     )}
-
-                    <Link
-                      href={`/dashboard/employer/roles/${encodeURIComponent(role.id)}/edit`}
-                      className="rounded-xl border border-slate-700 bg-[#0b1220] hover:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-300 transition"
-                    >
-                      Edit
-                    </Link>
-
-                    <form action={toggleOrRenewJobStatus}>
-                      <input type="hidden" name="job_id" value={role.id} />
-                      <input type="hidden" name="current_status" value={role.isActive ? 'true' : 'false'} />
-                      <input type="hidden" name="action_type" value={role.isActive ? 'close' : 'toggle'} />
-                      <button
-                        type="submit"
-                        className="rounded-xl border border-slate-700 bg-[#0b1220] hover:border-slate-500 px-3 py-2 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
-                      >
-                        {role.isActive ? 'Close' : 'Reopen'}
-                      </button>
-                    </form>
                   </div>
                 </div>
               ))}
             </div>
           )}
         </>
+      )}
+
+      {/* Assign Sponsored ID Checks Modal */}
+      {assignModalRole && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Assign Sponsored ID Checks"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAssignModalRole(null)
+          }}
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs p-4 flex items-center justify-center"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-[#0b1220] p-5 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                  Assign Sponsored ID Checks
+                </div>
+                <h3 className="text-base font-extrabold text-white mt-0.5">
+                  {assignModalRole.title}
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Current: {assignModalRole.sponsoredUsed}/{assignModalRole.sponsoredCap} used (25 base + {assignModalRole.assignedPackChecks || 0} assigned)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAssignModalRole(null)}
+                className="rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-xs font-bold text-slate-300 hover:text-white cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2.5 flex items-center justify-between text-xs">
+              <span className="text-slate-300 font-semibold">Unallocated Reserve Bucket</span>
+              <span className="font-black text-emerald-300">{liveReserve} paid checks</span>
+            </div>
+
+            {assignFeedback && (
+              <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-200">
+                {assignFeedback}
+              </div>
+            )}
+
+            {liveReserve > 0 ? (
+              <form onSubmit={handleAssignChecksToRole} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                    Checks to assign from Reserve Bucket (max {liveReserve})
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={liveReserve}
+                    value={assignAmount}
+                    onChange={(e) => setAssignAmount(e.target.value)}
+                    className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-sm font-bold text-white focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+                <div className="flex items-center justify-end gap-2">
+                  <Link
+                    href="/dashboard/employer/membership"
+                    className="rounded-xl border border-slate-700 bg-[#0f172a] px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white"
+                  >
+                    Buy Bridge Pack →
+                  </Link>
+                  <button
+                    type="submit"
+                    disabled={assignBusy}
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2 text-xs font-extrabold text-white cursor-pointer"
+                  >
+                    {assignBusy ? 'Assigning...' : 'Assign Checks'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-xs text-slate-400">
+                  Your Unallocated Reserve Bucket is currently 0. Purchase a Bridge Pack ($50 / $95 / $270) in Membership &amp; Billing to assign extra checks directly to this role or split across roles.
+                </p>
+                <Link
+                  href="/dashboard/employer/membership"
+                  className="block w-full text-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-white"
+                >
+                  Open Reserve &amp; Bridge Packs →
+                </Link>
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Share & QR Kit Modal */}

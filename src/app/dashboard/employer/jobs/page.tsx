@@ -34,6 +34,15 @@ import {
 import EmployerAtsRolesWorkspaceClient, {
   AtsRoleListItem,
 } from '@/components/EmployerAtsRolesWorkspaceClient'
+import {
+  ACTIVE_ROLE_CYCLE,
+  computeActiveRoleCycleStatus,
+  getOrgUnallocatedBridgeReserve,
+  getRoleCheckBudget,
+  isPaidEmployerWorkspaceTier,
+} from '@/lib/employer-billing'
+import { getPracticeSampleRoles } from '@/lib/employer-practice-samples'
+import { haltActiveRoleAutoRenewal } from '@/lib/employer-billing-server'
 import { extractRoleAtsMeta, parseCompanyPortalConfig } from '@/lib/employer-ats'
 import { EnrichedEmployerJobRow } from '@/components/EmployerJobsTableClient'
 
@@ -214,7 +223,7 @@ export default async function JobManagementPage() {
     ? member.organizations[0]
     : member.organizations
 
-  const isOrgVerified = Boolean(orgObj?.verification_status === 'verified' || (orgObj as any)?.domain_verified === true || ['active', 'verified_sandbox'].includes(String(orgObj?.subscription_status || '').toLowerCase()) || ['explorer', 'starter', 'growth', 'enterprise'].includes(String(orgObj?.subscription_tier || '').toLowerCase()))
+  const isOrgVerified = Boolean(orgObj?.verification_status === 'verified' || (orgObj as any)?.domain_verified === true || ['active', 'verified_sandbox', 'founding_launch'].includes(String(orgObj?.subscription_status || '').toLowerCase()) || ['explorer', 'employer_base', 'starter', 'growth', 'enterprise'].includes(String(orgObj?.subscription_tier || '').toLowerCase()))
   const tierInfo = await resolveEmployerTierInfo(orgObj)
 
   // 4. Fetch all jobs belonging to this organization, plus a count of applications
@@ -333,6 +342,11 @@ export default async function JobManagementPage() {
       }
 
       const adminDb = getOpsServiceClient() || supabaseAction
+      await haltActiveRoleAutoRenewal({
+        adminDb,
+        organizationId: String(memberRow.organization_id),
+        jobId,
+      })
       if (roleApps.length > 0) {
         await adminDb.from('applications').delete().eq('job_id', jobId)
       }
@@ -351,14 +365,14 @@ export default async function JobManagementPage() {
     }
 
     if (actionType === 'close' || (actionType === 'toggle' && currentStatus)) {
-      await supabaseAction
-        .from('jobs')
-        .update({ is_active: false })
-        .eq('id', jobId)
-        .eq('organization_id', memberRow.organization_id)
+      const adminDb = getOpsServiceClient() || supabaseAction
+      await haltActiveRoleAutoRenewal({
+        adminDb,
+        organizationId: String(memberRow.organization_id),
+        jobId,
+      })
 
       // Early Exclusivity Release: release applicants sponsored under this closed role
-      const adminDb = getOpsServiceClient() || supabaseAction
       const { data: closedRoleApps } = await adminDb
         .from('applications')
         .select('candidate_id')
@@ -386,7 +400,7 @@ export default async function JobManagementPage() {
     const currentTier = await resolveEmployerTierInfo(orgRecord)
     const isPaidActivePlan =
       actionStatusNorm === 'active' &&
-      ['starter', 'growth', 'enterprise'].includes(actionTierNorm) &&
+      isPaidEmployerWorkspaceTier(actionTierNorm) &&
       currentTier.tier !== 'free' &&
       currentTier.maxActiveJobs >= 1
     const isUnconsumedFoundingLaunch = Boolean(
@@ -672,12 +686,9 @@ export default async function JobManagementPage() {
   const orgTierNorm = String(orgObj?.subscription_tier || '').toLowerCase()
   const orgStatusNorm = String(orgObj?.subscription_status || '').toLowerCase()
   const hasPaidActivePlan =
-    orgStatusNorm === 'active' &&
-    ['starter', 'growth', 'enterprise'].includes(orgTierNorm)
-  const hasUnconsumedFoundingSlot = Boolean(
-    tierInfo.isFoundingLaunch && !tierInfo.foundingRoleConsumed
-  )
-  const isPracticeMode = !(hasPaidActivePlan || hasUnconsumedFoundingSlot)
+    orgStatusNorm === 'active' && isPaidEmployerWorkspaceTier(orgTierNorm)
+  const isPracticeMode = !hasPaidActivePlan
+  const unallocatedReserveChecks = getOrgUnallocatedBridgeReserve(orgObj)
   const activeJobsCount = enrichedRows
     .filter((j) => j.is_active)
     .reduce((sum, j) => sum + Math.max(0, Number(j.activeSlotsUsed ?? 1)), 0)
@@ -688,11 +699,15 @@ export default async function JobManagementPage() {
     rawJobsById.set(String(j.id), j)
   }
 
-  const atsRoles: AtsRoleListItem[] = enrichedRows.map((row) => {
+  const realAtsRoles: AtsRoleListItem[] = enrichedRows.map((row) => {
     const raw = rawJobsById.get(row.id)
     const rawReqs = Array.isArray(raw?.structured_requirements) ? raw.structured_requirements : []
     const meta = rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
     const atsMeta = extractRoleAtsMeta(rawReqs)
+    const cycle = computeActiveRoleCycleStatus(
+      raw || { created_at: row.created_at, is_active: row.is_active, structured_requirements: rawReqs }
+    )
+    const budget = getRoleCheckBudget(raw || meta)
     return {
       id: row.id,
       title: row.title,
@@ -702,40 +717,37 @@ export default async function JobManagementPage() {
       employmentType: row.employmentType,
       isActive: row.is_active,
       isPracticeDraft: Boolean(row.isPracticeDraft),
+      isPracticeSample: false,
       isExpired: row.isExpired,
-      daysRemaining: row.daysRemaining,
+      daysRemaining: cycle.remainingDays,
+      cycleCountdownLabel: cycle.formattedCountdown,
+      cycleRenewalLabel: cycle.renewalDateLabel,
+      cycleIsUrgent: cycle.isUrgent,
+      autoRenew: cycle.autoRenew,
       applicantCount: row.applicantCount,
       visibilityMode: atsMeta.visibility_mode,
       bridgeGateMode: row.bridgeGateMode || 'credit_shield',
       frontDoorToken: typeof meta.front_door_token === 'string' ? meta.front_door_token : null,
-      sponsoredUsed: row.sponsoredUsed || 0,
-      sponsoredCap: row.sponsoredCap || 25,
+      sponsoredUsed: budget.used,
+      sponsoredCap: budget.totalCap,
+      assignedPackChecks: budget.assignedPackChecks,
     }
   })
 
-  return (
-    <div className="max-w-6xl mx-auto py-3 space-y-6">
-      {!isOrgVerified && (
-        <div className="rounded-2xl border border-amber-500/40 bg-amber-950/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-xs font-semibold text-amber-200">
-            Verify your company domain in Company &amp; Portal before publishing live roles.
-          </p>
-          <Link
-            href="/dashboard/employer/company"
-            className="shrink-0 rounded-xl bg-amber-600 hover:bg-amber-500 px-4 py-2 text-xs font-bold text-white transition text-center"
-          >
-            Company &amp; Portal →
-          </Link>
-        </div>
-      )}
+  const atsRoles: AtsRoleListItem[] = isPracticeMode
+    ? [...getPracticeSampleRoles(), ...realAtsRoles]
+    : realAtsRoles
 
+  return (
+    <div className="max-w-6xl mx-auto pt-2 pb-6 space-y-6">
       <EmployerAtsRolesWorkspaceClient
         companyName={String(orgObj?.name || orgObj?.domain || 'Your Company')}
         portalSlug={portalCfg.slug}
         roles={atsRoles}
         activeSlotsUsed={activeJobsCount}
-        maxActiveSlots={tierInfo.maxActiveJobs + tierInfo.rolePasses.totalPasses}
+        maxActiveSlots={tierInfo.maxActiveJobs}
         isPracticeMode={isPracticeMode}
+        unallocatedReserveChecks={unallocatedReserveChecks}
         toggleOrRenewJobStatus={toggleOrRenewJobStatus}
       />
     </div>

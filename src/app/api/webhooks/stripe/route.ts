@@ -12,7 +12,18 @@ import {
   mergeLegalNameMatchIntoStructuredSkills,
 } from '@/lib/legal-name-match'
 import {
-  INITIAL_INCLUDED_ROLE_PASS_BY_TIER,
+  ACTIVE_ROLE_CYCLE,
+  EMPLOYER_BRIDGE_TOPUP_PACKS,
+  BridgeTopUpPackId,
+  getOrgUnallocatedBridgeReserve,
+  getRoleCheckBudget,
+  parsePaidRoleCycleCreditsTag,
+  upsertBridgeReserveTag,
+  upsertPaidRoleCycleCreditsTag,
+} from '@/lib/employer-billing'
+import { haltActiveRoleAutoRenewal } from '@/lib/employer-billing-server'
+
+import {
   PROTECTED_ROLE_PASSES,
   ProtectedRolePassId,
   consumeEmployerSponsoredVerification,
@@ -38,7 +49,7 @@ function parseRolloverCreditsTag(desc?: string | null): number {
 
 function stripTags(desc?: string | null): string {
   return (desc || '')
-    .replace(/\[TIER:(free|explorer|starter|growth|enterprise)\]/gi, '')
+    .replace(/\[TIER:(free|explorer|employer_base|starter|growth|enterprise)\]/gi, '')
     .replace(/\[TOPUP:\d+\]/gi, '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -328,7 +339,168 @@ export async function POST(req: Request) {
         employerVerifyGrantedFounding = Boolean(verifyFulfillment.grantedFoundingLaunch)
       }
     }
-    // B0) Employer Extra Protected Role Slot ($199 Flat Add-On) & Legacy Role Passes
+    // A3) Employer Rollover Bridge Check Pack (bridge_pack_25 $50 / bridge_pack_50 $95 / bridge_pack_150 $270)
+    else if (
+      audience === 'employer_bridge_pack' ||
+      Boolean(EMPLOYER_BRIDGE_TOPUP_PACKS[packId as BridgeTopUpPackId])
+    ) {
+      const bPack = EMPLOYER_BRIDGE_TOPUP_PACKS[packId as BridgeTopUpPackId]
+      const checksToAdd =
+        bPack?.checks ||
+        Math.max(0, parseInt(session.metadata?.checksToAdd || '0', 10) || 0)
+      const rawTargetJobId = String(session.metadata?.targetJobId || '').trim()
+      const requestedJobId = rawTargetJobId && rawTargetJobId !== 'reserve' ? rawTargetJobId : ''
+      let alreadyFulfilled = Boolean(session.metadata?.webhook_bridge_pack_fulfilled_at)
+      if (!alreadyFulfilled && session.id) {
+        try {
+          const freshSession = await stripe.checkout.sessions.retrieve(session.id)
+          if (freshSession?.metadata?.webhook_bridge_pack_fulfilled_at) alreadyFulfilled = true
+        } catch {}
+      }
+      if (organizationId && checksToAdd > 0 && !alreadyFulfilled) {
+        const { data: orgObj } = await supabaseAdmin
+          .from('organizations')
+          .select('*')
+          .eq('id', organizationId)
+          .maybeSingle()
+        const csMarker = session.id ? `[BP_CS:${session.id.slice(-12)}]` : ''
+        if (orgObj && (!csMarker || !String(orgObj.description || '').includes(csMarker))) {
+          let deliveredToRole = false
+          if (requestedJobId) {
+            const { data: targetJob } = await supabaseAdmin
+              .from('jobs')
+              .select('id, is_active, structured_requirements')
+              .eq('id', requestedJobId)
+              .eq('organization_id', organizationId)
+              .maybeSingle()
+            if (targetJob && targetJob.is_active === true) {
+              const rawReqs = Array.isArray(targetJob.structured_requirements) ? targetJob.structured_requirements : []
+              const existingMeta = rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
+              const otherReqs = rawReqs.filter((r: any) => !(r && typeof r === 'object' && r._ss_job_meta === true))
+              const budget = getRoleCheckBudget(targetJob)
+              const nextAssigned = budget.assignedPackChecks + checksToAdd
+              await supabaseAdmin
+                .from('jobs')
+                .update({
+                  structured_requirements: [
+                    ...otherReqs,
+                    {
+                      ...existingMeta,
+                      _ss_job_meta: true,
+                      base_checks_limit: 25,
+                      assigned_pack_checks: nextAssigned,
+                      sponsored_cap: 25 + nextAssigned,
+                    },
+                  ],
+                })
+                .eq('id', targetJob.id)
+                .eq('organization_id', organizationId)
+              const nextOrgDesc = `${String(orgObj.description || '')} ${csMarker}`.replace(/\s+/g, ' ').trim()
+              await supabaseAdmin
+                .from('organizations')
+                .update({
+                  description: nextOrgDesc,
+                  ...(typeof session.customer === 'string' ? { stripe_customer_id: session.customer } : {}),
+                })
+                .eq('id', organizationId)
+              deliveredToRole = true
+            }
+          }
+          if (!deliveredToRole) {
+            const prevBal = getOrgUnallocatedBridgeReserve(orgObj)
+            const nextBal = prevBal + checksToAdd
+            const nextDescBase = upsertBridgeReserveTag(orgObj.description, nextBal)
+            const nextDesc = `${nextDescBase} ${csMarker}`.replace(/\s+/g, ' ').trim()
+            await supabaseAdmin
+              .from('organizations')
+              .update({
+                description: nextDesc,
+                sponsored_verifications_rollover_balance: nextBal,
+                ...(typeof session.customer === 'string' ? { stripe_customer_id: session.customer } : {}),
+              })
+              .eq('id', organizationId)
+          }
+          if (session.id) {
+            try {
+              await stripe.checkout.sessions.update(session.id, {
+                metadata: {
+                  ...(session.metadata || {}),
+                  webhook_bridge_pack_fulfilled_at: new Date().toISOString(),
+                },
+              })
+            } catch {}
+          }
+        }
+      }
+    }
+    // A4) Employer Active Open Role (+$99 / 30-Day Active Hiring Cycle)
+    else if (
+      audience === 'employer_active_role' ||
+      tierId === 'active_role_cycle'
+    ) {
+      if (organizationId) {
+        const targetJobId = String(session.metadata?.jobId || '').trim()
+        const roleSubId = typeof session.subscription === 'string' ? session.subscription : null
+        const nowIso = new Date().toISOString()
+        const cycleEndIso = new Date(Date.now() + ACTIVE_ROLE_CYCLE.cycleDays * 86400000).toISOString()
+        if (targetJobId) {
+          const { data: jobRow } = await supabaseAdmin
+            .from('jobs')
+            .select('id, structured_requirements')
+            .eq('id', targetJobId)
+            .eq('organization_id', organizationId)
+            .maybeSingle()
+          if (jobRow) {
+            const rawReqs = Array.isArray(jobRow.structured_requirements) ? jobRow.structured_requirements : []
+            const existingMeta = rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
+            const otherReqs = rawReqs.filter((r: any) => !(r && typeof r === 'object' && r._ss_job_meta === true))
+            const nextReqs = [
+              ...otherReqs,
+              {
+                ...existingMeta,
+                _ss_job_meta: true,
+                practice_draft: false,
+                active_role_stripe_subscription_id: roleSubId,
+                active_role_cycle_started_at: nowIso,
+                active_role_cycle_ends_at: cycleEndIso,
+                auto_renew: true,
+                closed_at: null,
+                renewed_at: nowIso,
+                sponsored_cap: ACTIVE_ROLE_CYCLE.sponsoredChecksIncluded,
+                sponsored_used: Number(existingMeta.sponsored_used || 0),
+                role_pass_tier: 'active_role_cycle',
+              },
+            ]
+            await supabaseAdmin
+              .from('jobs')
+              .update({ is_active: true, structured_requirements: nextReqs })
+              .eq('id', targetJobId)
+              .eq('organization_id', organizationId)
+          }
+        } else {
+          const { data: orgObj } = await supabaseAdmin
+            .from('organizations')
+            .select('id, description')
+            .eq('id', organizationId)
+            .maybeSingle()
+          const csMarker = session.id ? `[ARC_CS:${session.id.slice(-12)}]` : ''
+          if (orgObj && (!csMarker || !String(orgObj.description || '').includes(csMarker))) {
+            const prevCredits = parsePaidRoleCycleCreditsTag(orgObj.description)
+            const nextDesc = `${upsertPaidRoleCycleCreditsTag(orgObj.description, prevCredits + 1)} ${csMarker}`
+              .replace(/\s+/g, ' ')
+              .trim()
+            await supabaseAdmin
+              .from('organizations')
+              .update({
+                description: nextDesc,
+                ...(typeof session.customer === 'string' ? { stripe_customer_id: session.customer } : {}),
+              })
+              .eq('id', organizationId)
+          }
+        }
+      }
+    }
+    // B0) Employer Extra Protected Role Slot (Legacy Compatibility)
     else if (
       audience === 'employer_extra_role_slot' ||
       audience === 'employer_role_pass' ||
@@ -442,11 +614,20 @@ export async function POST(req: Request) {
         }
       }
     }
-    // C) Employer Recurring Subscription (starter / growth / enterprise)
+    // C) Employer Recurring Base Workspace Subscription (employer_base $99/mo + legacy starter/growth/enterprise compat)
     else if (organizationId) {
-      const targetTier = ['starter', 'growth', 'enterprise'].includes(tierId) ? tierId : 'starter'
-      const planCreditsMap: Record<string, number> = { starter: 10, growth: 35, enterprise: 120 }
-      const planCredits = planCreditsMap[targetTier] || 10
+      const targetTier = ['employer_base', 'starter', 'growth', 'enterprise'].includes(tierId)
+        ? tierId
+        : 'employer_base'
+      const planCreditsMap: Record<string, number> = {
+        employer_base: 0,
+        starter: 10,
+        growth: 35,
+        enterprise: 120,
+      }
+      const planCredits = planCreditsMap[targetTier] ?? 0
+      const includeActiveRole = session.metadata?.includeActiveRole === 'true'
+      const targetJobId = String(session.metadata?.jobId || '').trim()
 
       const { data: orgObj } = await supabaseAdmin
         .from('organizations')
@@ -466,7 +647,11 @@ export async function POST(req: Request) {
         firstRoleGranted: true,
       }
       const preservedRpMarkers = (String(orgObj?.description || '').match(/\[RP_CS:[^\]]+\]/gi) || []).slice(-8).join(' ')
-      const cleanDesc = stripRolePassInventoryTags(stripTags(orgObj?.description)).replace(/\[(VERIFY_PAID|CREDIT25_USED)\]/gi, '').trim()
+      let cleanDesc = stripRolePassInventoryTags(stripTags(orgObj?.description)).replace(/\[(VERIFY_PAID|CREDIT25_USED)\]/gi, '').trim()
+      if (includeActiveRole && !targetJobId) {
+        const prevRoleCredits = parsePaidRoleCycleCreditsTag(cleanDesc)
+        cleanDesc = upsertPaidRoleCycleCreditsTag(cleanDesc, prevRoleCredits + 1)
+      }
       const topupTag = preservedRollover > 0 ? `[TOPUP:${preservedRollover}]` : ''
       const passTags = formatRolePassInventoryTags(nextRoleInv)
       const taggedDesc = `${cleanDesc} [TIER:${targetTier}] [VERIFY_PAID] [CREDIT25_USED] ${topupTag} ${passTags} ${preservedRpMarkers}`.replace(/\s+/g, ' ').trim()
@@ -485,14 +670,58 @@ export async function POST(req: Request) {
         .eq('id', organizationId)
 
       if (error) console.error('Database Update Error (Organization Subscription):', error)
+
+      if (includeActiveRole && targetJobId) {
+        const nowIso = new Date().toISOString()
+        const cycleEndIso = new Date(Date.now() + ACTIVE_ROLE_CYCLE.cycleDays * 86400000).toISOString()
+        const { data: jobRow } = await supabaseAdmin
+          .from('jobs')
+          .select('id, structured_requirements')
+          .eq('id', targetJobId)
+          .eq('organization_id', organizationId)
+          .maybeSingle()
+        if (jobRow) {
+          const rawReqs = Array.isArray(jobRow.structured_requirements) ? jobRow.structured_requirements : []
+          const existingMeta = rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
+          const otherReqs = rawReqs.filter((r: any) => !(r && typeof r === 'object' && r._ss_job_meta === true))
+          await supabaseAdmin
+            .from('jobs')
+            .update({
+              is_active: true,
+              structured_requirements: [
+                ...otherReqs,
+                {
+                  ...existingMeta,
+                  _ss_job_meta: true,
+                  practice_draft: false,
+                  active_role_stripe_subscription_id: typeof session.subscription === 'string' ? session.subscription : null,
+                  active_role_cycle_started_at: nowIso,
+                  active_role_cycle_ends_at: cycleEndIso,
+                  auto_renew: true,
+                  closed_at: null,
+                  renewed_at: nowIso,
+                  sponsored_cap: ACTIVE_ROLE_CYCLE.sponsoredChecksIncluded,
+                  sponsored_used: Number(existingMeta.sponsored_used || 0),
+                  role_pass_tier: 'active_role_cycle',
+                },
+              ],
+            })
+            .eq('id', targetJobId)
+            .eq('organization_id', organizationId)
+        }
+      }
     }
 
     // Send real-time onboarding / subscription notification to support@specialsauce.io
     const customerEmail = session.customer_details?.email || session.customer_email || ''
     const userSummary = await resolveUserSummary(userId, customerEmail)
     const amountFormatted = `$${((session.amount_total || 0) / 100).toFixed(2)} ${(session.currency || 'usd').toUpperCase()}`
-    const checkoutLabel = audience === 'employer_extra_role_slot' || packId === 'extra_role_slot'
-      ? 'Extra Protected Role Slot ($199)'
+    const checkoutLabel = audience === 'employer_bridge_pack' || Boolean(EMPLOYER_BRIDGE_TOPUP_PACKS[packId as BridgeTopUpPackId])
+      ? `Sponsored Bridge Pack (${packId.toUpperCase()})`
+      : audience === 'employer_active_role' || tierId === 'active_role_cycle'
+      ? 'Active Open Role (+$99 / 30-Day Cycle)'
+      : audience === 'employer_extra_role_slot' || packId === 'extra_role_slot'
+      ? 'Extra Protected Role Slot (Legacy)'
       : audience === 'employer_role_pass'
       ? `Protected Role Pass (${(session.metadata?.rolePassId || packId || 'role_25').toUpperCase()})`
       : packId
@@ -501,6 +730,8 @@ export async function POST(req: Request) {
       ? employerVerifyGrantedFounding
         ? 'Founding Employer Verification Pass ($25 One-Time · 1 Launch Role)'
         : 'Employer Verification Pass ($25 One-Time)'
+      : tierId === 'employer_base'
+      ? 'Employer Base Workspace ($99/mo)'
       : tierId
       ? `Plan Tier: ${tierId.toUpperCase()}`
       : `Checkout (${session.mode || 'payment'})`
@@ -632,6 +863,26 @@ export async function POST(req: Request) {
         ? subscription.customer
         : (subscription.customer as any)?.id || ''
 
+    // 0) Check if this canceled subscription belongs to an Active Open Role (+$99 / 30d)
+    const subAudience = String((subscription.metadata || {}).audience || '').toLowerCase()
+    const subJobId = String((subscription.metadata || {}).jobId || '').trim()
+    const subOrgId = String((subscription.metadata || {}).organizationId || '').trim()
+    if (subAudience === 'employer_active_role' || subJobId) {
+      if (subJobId) {
+        const { data: roleRow } = await supabaseAdmin
+          .from('jobs')
+          .select('id, organization_id')
+          .eq('id', subJobId)
+          .maybeSingle()
+        if (roleRow) {
+          await haltActiveRoleAutoRenewal({
+            adminDb: supabaseAdmin,
+            organizationId: String(roleRow.organization_id || subOrgId),
+            jobId: String(roleRow.id),
+          })
+        }
+      }
+    } else {
     // 1) Check Employer Organization
     let orgQuery = supabaseAdmin.from('organizations').select('*')
     orgQuery = subId
@@ -692,6 +943,7 @@ export async function POST(req: Request) {
           break
         }
       }
+    }
     }
   }
 

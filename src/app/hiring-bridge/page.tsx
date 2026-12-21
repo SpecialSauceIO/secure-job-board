@@ -15,8 +15,7 @@ export const metadata = {
 
 export default async function HiringBridgePublicPage() {
   const foundingOffer = await getPublicFoundingEmployerOfferSummary()
-  const isFoundingLive = foundingOffer.isAvailable
-  const foundingChecks = foundingOffer.sponsoredBridgeChecksPerRole || 10
+  const isFoundingLive = false
 
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[#020617] font-sans selection:bg-emerald-500/30 selection:text-white flex flex-col justify-between">
@@ -37,16 +36,16 @@ export default async function HiringBridgePublicPage() {
               </h2>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
                 {isFoundingLive
-                  ? `Verify your company for $25 (100% credited to Month 1) · Post your first open role free + ${foundingChecks} free applicant ID checks to test on LinkedIn or your careers page.`
-                  : 'Verify your organization once for $25 ($0/mo Practice Mode, 100% credited toward Month 1) and generate clean ss_inv_ links whenever you publish a role.'}
+                  ? 'Included With Every Active Open Role'
+                  : 'Explore Free in $0 Interactive Practice Mode (Work-Domain Email, No Card), then activate $99/mo Base Workspace (Verification Included) + $99 per Active Open Role (25 pre-gated Sponsored Stripe ID Checks) + role-targeted rollover Bridge Packs ($50/$95/$270).'}
               </p>
             </div>
             <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-1">
               <Link
-                href={isFoundingLive ? "/signup/employer?plan=founding_launch" : "/signup/employer"}
+                href="/signup/employer"
                 className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition-colors shadow-md"
               >
-                {isFoundingLive ? 'Claim Founding Employer Pass ($25) — Post Your First Role Free →' : 'Verify Organization ($25) →'}
+                Try Interactive Practice Mode ($0) →
               </Link>
               <Link
                 href="/pricing#employers"

@@ -23,7 +23,7 @@ export default function EmployerTeamSeatsPanel({
   initialSeats,
 }: {
   orgName: string
-  tier: 'free' | 'starter' | 'growth' | 'enterprise'
+  tier: 'free' | 'employer_base' | 'starter' | 'growth' | 'enterprise'
   tierLabel: string
   maxSeats: number
   initialSeats: SeatMemberItem[]
@@ -36,10 +36,9 @@ export default function EmployerTeamSeatsPanel({
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   const seatsUsed = seats.length
-  const isUnlimitedSeats = maxSeats >= 999
-  const canAddMoreSeats =
-    seatsUsed < maxSeats &&
-    (tier === 'starter' || tier === 'growth' || tier === 'enterprise')
+  const isPaidWorkspace = tier !== 'free'
+  const isUnlimitedSeats = isPaidWorkspace || maxSeats >= 999
+  const canAddMoreSeats = isPaidWorkspace && seatsUsed < Math.max(maxSeats, 999)
 
   const handleInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -89,46 +88,32 @@ export default function EmployerTeamSeatsPanel({
   }
 
   return (
-    <div className="bg-white p-4 sm:p-6 md:p-8 rounded-2xl border-2 border-slate-300 shadow-sm space-y-6">
+    <div className="bg-[#0f172a] p-4 sm:p-6 md:p-8 rounded-2xl border border-slate-800 shadow-sm space-y-6">
       {/* Header & Live Seat Counter */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-300 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-xl font-extrabold text-slate-900">
-              Team & External Recruiter Seats
+            <h2 className="text-xl font-extrabold text-white">
+              Team &amp; External Recruiter Seats
             </h2>
-            <span className="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-extrabold">
-              {isUnlimitedSeats
-                ? `${seatsUsed} Active ${seatsUsed === 1 ? 'Seat' : 'Seats'} • Unlimited (${tierLabel})`
-                : `${seatsUsed} / ${maxSeats} ${maxSeats === 1 ? 'Seat' : 'Seats'} Used (${tierLabel})`}
+            <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
+              {isPaidWorkspace
+                ? `${seatsUsed} Active ${seatsUsed === 1 ? 'Seat' : 'Seats'} • Unlimited ($0/user)`
+                : `${seatsUsed} / 1 Admin Seat (Practice Mode)`}
             </span>
           </div>
-          <p className="text-sm text-slate-500 mt-1">
-            Invite internal hiring managers or authorized external recruiters to collaborate inside{' '}
-            <strong>{orgName || 'your organization'}</strong> and share your verified domain, active roles, and invitation credit pool.
+          <p className="text-sm text-slate-400 mt-1">
+            Invite unlimited internal hiring managers, interviewers, HR/paperwork admins, or authorized external recruiters inside{' '}
+            <strong className="text-slate-200">{orgName || 'your organization'}</strong> at $0/user.
           </p>
         </div>
 
-        {tier === 'free' ? (
+        {!isPaidWorkspace ? (
           <Link
             href="/dashboard/employer/membership"
-            className="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700 transition-colors shadow-sm text-center"
+            className="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-500 transition-colors shadow-sm text-center"
           >
-            Activate Plan for Team Seats →
-          </Link>
-        ) : seatsUsed >= maxSeats && tier === 'starter' ? (
-          <Link
-            href="/dashboard/employer/membership"
-            className="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700 transition-colors shadow-sm text-center"
-          >
-            Upgrade to Growth (5 Seats) →
-          </Link>
-        ) : seatsUsed >= maxSeats && tier === 'growth' ? (
-          <Link
-            href="/dashboard/employer/membership"
-            className="shrink-0 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-indigo-600 transition-colors shadow-sm text-center"
-          >
-            Upgrade to Enterprise (Unlimited Seats) →
+            Activate Base Workspace ($99/mo) →
           </Link>
         ) : null}
       </div>
@@ -138,54 +123,48 @@ export default function EmployerTeamSeatsPanel({
         <div
           className={`p-4 rounded-xl text-xs font-bold border ${
             feedback.type === 'error'
-              ? 'bg-rose-50 text-rose-700 border-rose-300'
-              : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+              ? 'bg-rose-950/60 text-rose-200 border-rose-500/40'
+              : 'bg-emerald-950/60 text-emerald-200 border-emerald-500/40'
           }`}
         >
           {feedback.text}
         </div>
       )}
 
-      {/* Upgrade Callout for Starter / No Active Plan */}
-      {(tier === 'free' || (tier === 'starter' && seatsUsed >= maxSeats)) && (
-        <div className="p-5 rounded-xl bg-indigo-50/70 border border-indigo-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Upgrade Callout for Practice Mode */}
+      {!isPaidWorkspace && (
+        <div className="p-5 rounded-xl bg-[#0b1220] border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h3 className="text-sm font-extrabold text-indigo-950">
-              {tier === 'starter'
-                ? 'All 2 Starter Seats Assigned — Need More Collaborators?'
-                : 'Need to Add a Hiring Manager or External Recruiting Partner?'}
+            <h3 className="text-sm font-extrabold text-white">
+              Need to Add Unlimited Hiring Managers, Interviewers, or HR Admins?
             </h3>
-            <p className="text-xs text-indigo-800/90 leading-relaxed">
-              {tier === 'free'
-                ? 'Practice Mode includes 1 admin seat. Activate Starter ($299/mo) for 2 Team or Recruiter Seats, '
-                : 'Your Starter Membership includes 2 seats. Upgrade to '}
-              <strong>Growth ($599/mo)</strong> for <strong>up to 5 Team & Recruiter Seats</strong>, or{' '}
-              <strong>Enterprise ($999/mo)</strong> for <strong>Unlimited Team & Recruiter Seats + HR Software Auto-Sync</strong>.
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Practice Mode includes 1 admin seat. Activate your{' '}
+              <strong className="text-emerald-300">Base Workspace ($99/mo)</strong> to unlock{' '}
+              <strong className="text-white">Unlimited Team Seats at $0/user</strong> with role permissions and per-seat calendar booking links.
             </p>
           </div>
           <Link
             href="/dashboard/employer/membership"
-            className="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700 transition-colors text-center shadow-sm"
+            className="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-500 transition-colors text-center shadow-sm"
           >
-            View Plans →
+            Activate Base Workspace →
           </Link>
         </div>
       )}
 
-      {/* Invite Form (Active on Starter, Growth & Enterprise) */}
-      {(tier === 'starter' || tier === 'growth' || tier === 'enterprise') && (
+      {/* Invite Form (Active on Paid Base Workspace) */}
+      {isPaidWorkspace && (
         <form
           onSubmit={handleInviteSubmit}
-          className="p-4 sm:p-5 rounded-xl bg-slate-50 border-2 border-slate-300 space-y-4"
+          className="p-4 sm:p-5 rounded-xl bg-[#0b1220] border border-slate-800 space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
               Invite Team Member or Recruiter Seat
             </span>
-            <span className="text-xs font-bold text-indigo-600">
-              {isUnlimitedSeats
-                ? 'Unlimited Seats Included'
-                : `${Math.max(0, maxSeats - seatsUsed)} ${maxSeats - seatsUsed === 1 ? 'Seat' : 'Seats'} Remaining`}
+            <span className="text-xs font-bold text-emerald-400">
+              Unlimited Team Seats Included ($0/user)
             </span>
           </div>
 
@@ -198,7 +177,7 @@ export default function EmployerTeamSeatsPanel({
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="colleague@company.com or recruiter@agency.com"
-                className="w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 border-slate-300"
+                className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3.5 py-2.5 text-sm font-medium text-white focus:border-emerald-500 focus:outline-none disabled:opacity-50"
               />
             </div>
 
@@ -209,9 +188,9 @@ export default function EmployerTeamSeatsPanel({
                 onChange={(e) =>
                   setInviteRole(e.target.value as 'hiring_manager' | 'bpo_partner')
                 }
-                className="w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-100 border-slate-300"
+                className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3.5 py-2.5 text-sm font-bold text-slate-200 focus:border-emerald-500 focus:outline-none disabled:opacity-50"
               >
-                <option value="hiring_manager">Internal Hiring Manager</option>
+                <option value="hiring_manager">Internal Hiring Manager / Interviewer</option>
                 <option value="bpo_partner">External Recruiting Partner</option>
               </select>
             </div>
@@ -220,13 +199,9 @@ export default function EmployerTeamSeatsPanel({
               <button
                 type="submit"
                 disabled={!canAddMoreSeats || isSubmitting}
-                className="w-full h-full py-2.5 px-4 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-indigo-600 transition-colors shadow-sm disabled:opacity-50"
+                className="w-full h-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-500 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
               >
-                {isSubmitting
-                  ? 'Sending Invite...'
-                  : canAddMoreSeats
-                  ? '+ Assign Seat'
-                  : 'Seat Limit Reached'}
+                {isSubmitting ? 'Sending Invite...' : '+ Assign Seat ($0)'}
               </button>
             </div>
           </div>
@@ -234,47 +209,47 @@ export default function EmployerTeamSeatsPanel({
       )}
 
       {/* Current Seats Roster */}
-      <div className="divide-y divide-slate-300 border-2 border-slate-300 rounded-xl overflow-hidden border-slate-300">
+      <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden">
         {seats.map((seat) => (
           <div
             key={seat.id}
-            className="p-4 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 transition-colors"
+            className="p-4 bg-[#0b1220] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-900/70 transition-colors"
           >
             <div className="flex items-center gap-3">
               <div
                 className={`w-9 h-9 rounded-full flex items-center justify-center font-extrabold text-xs shrink-0 ${
                   seat.role === 'owner'
-                    ? 'bg-slate-900 text-white'
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                     : seat.role === 'bpo_partner'
-                    ? 'bg-violet-100 text-violet-700 border border-violet-300'
-                    : 'bg-indigo-100 text-indigo-700 border border-indigo-300'
+                    ? 'bg-amber-500/15 text-amber-300 border border-amber-500/40'
+                    : 'bg-sky-500/15 text-sky-300 border border-sky-500/40'
                 }`}
               >
                 {seat.email.substring(0, 2).toUpperCase()}
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-bold text-slate-900">{seat.email}</span>
+                  <span className="text-sm font-bold text-white">{seat.email}</span>
                   <span
                     className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider border ${
                       seat.role === 'owner'
-                        ? 'bg-slate-100 text-slate-800 border-slate-300'
+                        ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
                         : seat.role === 'bpo_partner'
-                        ? 'bg-violet-50 text-violet-700 border-violet-300'
-                        : 'bg-indigo-50 text-indigo-700 border-indigo-300'
+                        ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                        : 'bg-sky-500/10 text-sky-300 border-sky-500/30'
                     }`}
                   >
                     {seat.role === 'owner'
-                      ? 'Account Owner'
+                      ? 'Owner / Full Access'
                       : seat.role === 'bpo_partner'
                       ? 'External Recruiter'
-                      : 'Hiring Manager'}
+                      : 'Hiring Manager / Interviewer'}
                   </span>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
                       seat.status === 'active'
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-amber-50 text-amber-700'
+                        ? 'bg-emerald-500/15 text-emerald-300'
+                        : 'bg-amber-500/15 text-amber-300'
                     }`}
                   >
                     {seat.status === 'active' ? '● Active Seat' : '● Invite Sent'}
@@ -293,7 +268,7 @@ export default function EmployerTeamSeatsPanel({
                 type="button"
                 disabled={removingId === seat.id}
                 onClick={() => handleRemoveSeat(seat.id, seat.email)}
-                className="self-end sm:self-auto px-3 py-1.5 rounded-lg border border-slate-300 text-slate-500 hover:text-rose-600 hover:border-rose-300 hover:bg-rose-50 text-xs font-bold transition-colors disabled:opacity-50"
+                className="self-end sm:self-auto px-3 py-1.5 rounded-lg border border-slate-700 text-slate-400 hover:text-rose-300 hover:border-rose-500/40 hover:bg-rose-950/40 text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {removingId === seat.id ? 'Removing...' : 'Revoke Seat'}
               </button>

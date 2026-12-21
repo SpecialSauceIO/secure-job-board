@@ -47,10 +47,9 @@ export default function LandingPage() {
     poster: string
   } | null>(null)
 
-  const isFoundingOfferLive = Boolean(
-    foundingOffer?.isAvailable && (foundingOffer?.remainingSlots ?? 0) > 0
-  )
-  const foundingChecks = foundingOffer?.sponsoredBridgeChecksPerRole || 10
+  // Wave 4C: Founding Employer Launch Offer / $25 fee retired in favor of $0 Work-Domain Interactive Practice Mode
+  const isFoundingOfferLive = false
+  const foundingChecks = 25
 
   const heroSlides = [
     { id: 'overview', label: 'View overview slide', accent: 'sky' as const },
@@ -955,14 +954,17 @@ export default function LandingPage() {
         {/* TRACK 1: EMPLOYERS (rendered first) */}
         <section className="order-1 py-20 px-4 sm:px-6 md:px-12 bg-[#070d1f] border-t border-slate-800">
           <div className="max-w-7xl mx-auto">
-            <div className="text-center mb-12">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold uppercase tracking-wider mb-3">
-                Built for Businesses Across All 28 Industries
+            <div className="text-center mb-12 space-y-3">
+              <span className="inline-block px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold uppercase tracking-wider">
+                The Hiring Landscape Has Changed for Good • Built for Real SMB Hiring Teams
               </span>
               <h2 className="text-4xl font-extrabold text-white tracking-tight">
                 How Special Sauce Works{' '}
                 <span className="text-emerald-400">for Employers</span>
               </h2>
+              <p className="text-sm sm:text-base text-slate-300 max-w-3xl mx-auto leading-relaxed">
+                End AI application spam, fake resumes, black-hole keyword filters, rigid reporting, lost past applicants, and idle-month subscription gouging. Try free in <strong className="text-emerald-300">$0 Interactive Practice Mode</strong> (work-domain email, no card), then activate <strong className="text-white">$99/mo Base Workspace</strong> (verification included · <strong className="text-white">Unlimited Team Seats at $0/user</strong>) and <strong className="text-white">+$99 per Active Open Role</strong> (30-day cycle with live countdown &amp; 25 Sponsored Stripe ID Checks—stops auto-renewing the moment you close the role).
+              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -1092,7 +1094,7 @@ export default function LandingPage() {
                   2. Match by Skill &amp; Invite Directly
                 </h3>
                 <p className="text-slate-300 leading-relaxed">
-                  Invite matched pros (auto-refunded if declined) or screen external applicants with <Link href="/hiring-bridge" className="text-emerald-400 underline decoration-emerald-400/60 underline-offset-4 hover:text-emerald-300 font-semibold">Verified Hiring Bridge</Link> links.
+                  Send $0 unlimited single-profile 40%+ TrueFit™ outreach from Ecosystem Search while a role is open, or screen external applicants with <Link href="/hiring-bridge" className="text-emerald-400 underline decoration-emerald-400/60 underline-offset-4 hover:text-emerald-300 font-semibold">Verified Hiring Bridge</Link> links (25 Sponsored ID Checks included per active role + optional $50 / $95 / $270 rollover Bridge Packs).
                 </p>
               </div>
 
@@ -1155,10 +1157,10 @@ export default function LandingPage() {
                     </svg>
                   </div>
                   <h3 className="text-xl font-bold text-white mb-3">
-                    3. Direct Messaging &amp; Team Collaboration
+                    3. Signed Offer to Ready-for-Payroll Handoff
                   </h3>
                   <p className="text-slate-300 leading-relaxed">
-                    Message inbound applicants for free, collaborate with your team, and download resumes once released.
+                    Collaborate across Unlimited Team Seats ($0/user), keep past finalists in your private On-File Archive, issue identity-backed W-2 Offers or 1099 Engagement Summaries, and export 1-Click Ready-for-Payroll New Hire Packets (Gusto, QuickBooks, ADP, Paychex) with $0 hiring commission.
                   </p>
                 </div>
               </div>
@@ -1169,7 +1171,7 @@ export default function LandingPage() {
                 href="/signup/employer"
                 className="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold text-center shadow-sm transition-colors"
               >
-                Verify Organization ($25 • $0/mo Practice Mode) →
+                Try Interactive Practice Mode ($0 • No Card) →
               </Link>
               <Link
                 href="/how-it-works?tab=employer"
@@ -1360,7 +1362,7 @@ export default function LandingPage() {
                 Ready to Join the Secured Workforce Ecosystem™?
               </h3>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Verify once—$25 for Employers ($0/mo Practice Mode) or $5 for Professionals ($0/mo Explorer)—and preview real matches before activating a monthly plan.
+                Employers explore free in $0 Interactive Practice Mode (work-domain email, no card) before activating $99/mo Base Workspace + $99/Active Role; Professionals verify once for $5 ($0/mo Explorer).
               </p>
             </div>
             <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 shrink-0">
@@ -1368,7 +1370,7 @@ export default function LandingPage() {
                 href="/signup/employer"
                 className="px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold text-center shadow-sm transition-colors"
               >
-                I&apos;m an Employer ($25) →
+                Try Practice Mode ($0) →
               </Link>
               <Link
                 href="/signup/professional"

@@ -73,19 +73,17 @@ digest_parity_ok = (
     and all(
         tok in digest_txt
         for tok in [
-            "\\[TIER:(free|starter|growth|enterprise)\\]",
-            "Verification Pass ($25 • $0/mo Practice Mode)",
-            "Starter Base Membership ($299/mo • 2 Roles)",
-            "Growth Base Membership ($599/mo • 5 Roles)",
-            "Enterprise Base Membership ($999/mo • 15 Roles)",
+            "\\[TIER:(free|employer_base|starter|growth|enterprise)\\]",
+            "Interactive Practice Mode ($0/mo • Work-Domain Entry)",
+            "Base Workspace ($99/mo • Unlimited Seats + $99/Active Role)",
             "Protected Applications Submitted",
         ]
     )
 )
 check(
     digest_parity_ok,
-    "Tab 3: Daily digest routes to support@specialsauce.io with Practice Mode, [TIER:...] ($299/$599/$999) & Protected Applications parity",
-    "Daily digest routing, Practice Mode, [TIER:...] Base Membership ($299/$599/$999), or Protected Applications drift in daily-digest/route.ts",
+    "Tab 3: Daily digest routes to support@specialsauce.io with Practice Mode, Base Workspace ($99/mo + $99/Active Role) & Protected Applications parity",
+    "Daily digest routing, Practice Mode, Base Workspace ($99/mo), or Protected Applications drift in daily-digest/route.ts",
 )
 
 # Tab 4: Queue Owners & KB Integrity
@@ -139,54 +137,51 @@ for name, repo in [("secure-job-board", job_repo), ("special-sauce-ops", ops_rep
     res = subprocess.run(["npx", "tsc", "--noEmit"], cwd=str(repo), capture_output=True, text=True)
     check(res.returncode == 0, f"TypeScript Compiler ({name}): 0 errors", res.stdout + res.stderr)
 
-# Tab 8: Production Pricing & Onboarding Workflow Contract Invariants
+# Tab 8: Production Pricing & Onboarding Workflow Contract Invariants (Wave 4C Flat-Access Billing)
 checkout_txt = (job_repo / "src/app/api/billing/create-checkout-session/route.ts").read_text()
-required_prices = [
+billing_lib_txt = (job_repo / "src/lib/employer-billing.ts").read_text()
+required_checkout_prices = [
     ("explorer:", "priceCents: 500"),
     ("candidate_explorer:", "priceCents: 500"),
     ("professional:", "priceCents: 1200"),
     ("prestige:", "priceCents: 1900"),
-    ("EMPLOYER_VERIFICATION_PASS", "priceCents: 2500"),
-    ("starter:", "priceCents: 29900"),
-    ("growth:", "priceCents: 59900"),
-    ("enterprise:", "priceCents: 99900"),
 ]
-role_pass_txt = (job_repo / "src/lib/sponsored-verification.ts").read_text()
-required_role_passes = [
-    ("INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER", "starter: 2"),
-    ("INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER", "growth: 5"),
-    ("INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER", "enterprise: 15"),
-    ("EXTRA_PROTECTED_ROLE_SLOT", "priceCents: 19900"),
+required_billing_prices = [
+    ("EMPLOYER_BASE_WORKSPACE", "priceCents: 9900"),
+    ("ACTIVE_ROLE_CYCLE", "priceCents: 9900"),
+    ("bridge_pack_25:", "priceCents: 5000"),
+    ("bridge_pack_50:", "priceCents: 9500"),
+    ("bridge_pack_150:", "priceCents: 27000"),
 ]
 tab8_ok = all(
     checkout_txt.find(t_key) != -1 and p_str in checkout_txt[checkout_txt.find(t_key):checkout_txt.find(t_key)+400]
-    for t_key, p_str in required_prices
+    for t_key, p_str in required_checkout_prices
 ) and all(
-    role_pass_txt.find(r_key) != -1 and r_str in role_pass_txt[role_pass_txt.find(r_key):role_pass_txt.find(r_key)+400]
-    for r_key, r_str in required_role_passes
+    billing_lib_txt.find(b_key) != -1 and b_str in billing_lib_txt[billing_lib_txt.find(b_key):billing_lib_txt.find(b_key)+400]
+    for b_key, b_str in required_billing_prices
 )
 ops_health_txt = (job_repo / "src/app/api/ops-health/route.ts").read_text()
 ops_pricing_ok = all(
     tok in ops_health_txt
     for tok in [
-        "EMPLOYER_SAAS_TIERS?.starter?.priceCents === 29900",
-        "EMPLOYER_SAAS_TIERS?.growth?.priceCents === 59900",
-        "EMPLOYER_SAAS_TIERS?.enterprise?.priceCents === 99900",
-        "EXTRA_PROTECTED_ROLE_SLOT?.priceCents === 19900",
+        "EMPLOYER_BASE_WORKSPACE?.priceCents === 9900",
+        "ACTIVE_ROLE_CYCLE?.priceCents === 9900",
+        "EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_25?.priceCents === 5000",
+        "EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_50?.priceCents === 9500",
+        "EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_150?.priceCents === 27000",
     ]
 ) and all(
     tok in page_txt
     for tok in [
-        "Starter ($299/mo)",
-        "Growth ($599/mo)",
-        "Enterprise ($999/mo)",
-        "+1 Extra Slot ($199)",
+        "Practice Mode ($0)",
+        "Base Workspace ($99/mo)",
+        "+25 Bridge Reserve ($50)",
     ]
 )
 check(
     tab8_ok and ops_pricing_ok,
-    "Tab 8: All Professional ($5/$12/$19), Employer ($25/$299/$599/$999), Included Active Roles (2/5/15) & Extra Role Slot ($199) locked across Checkout, ops-health & Ops Console",
-    "Production pricing drift detected in create-checkout-session/route.ts, sponsored-verification.ts, ops-health/route.ts, or special-sauce-ops/src/app/page.tsx",
+    "Tab 8: All Professional ($5/$12/$19), Employer ($0 Practice Mode / $99 Base Workspace / +$99 Active Role) & Reserve Bridge Packs ($50/$95/$270) locked across Checkout, ops-health & Ops Console",
+    "Production pricing drift detected in create-checkout-session/route.ts, employer-billing.ts, ops-health/route.ts, or special-sauce-ops/src/app/page.tsx",
 )
 
 # Tab 9: Next.js Turbopack "use client" Directive First-Line Guard

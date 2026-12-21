@@ -117,7 +117,7 @@ export default function InstitutionalCodeRedeemCard({
           <p className="text-xs text-slate-400 mt-0.5">
             {isPro
               ? 'Enter your SS-PRO code for 90 days of Sponsored Professional access ($0 personal card required).'
-              : 'Enter your SS-EMP code to waive the $25 verification fee and unlock 1 Active Protected Role + 10 Bridge checks.'}
+              : 'Enter your SS-EMP Institutional Workforce or Education Partner code to activate your sponsored Employer workspace & role access.'}
           </p>
         </div>
         <span className="text-xs font-bold text-slate-400 shrink-0">

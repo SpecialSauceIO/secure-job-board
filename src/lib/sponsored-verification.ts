@@ -1,3 +1,7 @@
+import {
+  getRoleCheckBudget,
+} from '@/lib/employer-billing'
+
 export type ProtectedRolePassId = 'role_25' | 'role_50' | 'role_100'
 
 export const PROTECTED_ROLE_PASSES: Record<
@@ -49,6 +53,7 @@ export const PROTECTED_ROLE_PASSES: Record<
 }
 
 export const INCLUDED_ACTIVE_PROTECTED_ROLES_BY_TIER: Record<string, number> = {
+  employer_base: 0,
   starter: 2,
   growth: 5,
   enterprise: 15,
@@ -238,23 +243,24 @@ export function getJobSponsoredVerificationStatus(jobRowOrMeta: any): {
   cap: number
   used: number
   remaining: number
+  baseLimit: number
+  assignedPackChecks: number
 } {
-  const rawReqs = Array.isArray(jobRowOrMeta?.structured_requirements)
-    ? jobRowOrMeta.structured_requirements
-    : null
-  const meta = rawReqs
-    ? rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
-    : jobRowOrMeta || {}
-  const rawCap = Number(meta?.sponsored_cap)
-  const cap = [10, 25, 50, 100].includes(rawCap) ? rawCap : 25
-  const used = Math.max(0, Math.floor(Number(meta?.sponsored_used) || 0))
+  const budget = getRoleCheckBudget(jobRowOrMeta)
   return {
-    cap,
-    used,
-    remaining: Math.max(0, cap - used),
+    cap: budget.totalCap,
+    used: budget.used,
+    remaining: budget.totalRemaining,
+    baseLimit: budget.baseLimit,
+    assignedPackChecks: budget.assignedPackChecks,
   }
 }
 
+/**
+ * Strict Per-Role Real-Time Depletion (Wave 4C):
+ * Consumes from Role X's 25 base checks first, then Role X's own assigned_pack_checks.
+ * NEVER drains Role Y or the org's Unallocated Reserve Bucket.
+ */
 export async function consumeJobSponsoredVerification(
   db: any,
   jobId: string
@@ -269,7 +275,7 @@ export async function consumeJobSponsoredVerification(
     const rawReqs = Array.isArray(jobRow.structured_requirements) ? jobRow.structured_requirements : []
     const status = getJobSponsoredVerificationStatus(jobRow)
     if (status.remaining <= 0) {
-      return { consumed: false, ...status }
+      return { consumed: false, cap: status.cap, used: status.used, remaining: 0 }
     }
     const nextUsed = status.used + 1
     let foundMeta = false
@@ -278,6 +284,8 @@ export async function consumeJobSponsoredVerification(
         foundMeta = true
         return {
           ...item,
+          base_checks_limit: 25,
+          assigned_pack_checks: status.assignedPackChecks,
           sponsored_cap: status.cap,
           sponsored_used: nextUsed,
         }
@@ -287,6 +295,8 @@ export async function consumeJobSponsoredVerification(
     if (!foundMeta) {
       updatedReqs.push({
         _ss_job_meta: true,
+        base_checks_limit: 25,
+        assigned_pack_checks: status.assignedPackChecks,
         sponsored_cap: status.cap,
         sponsored_used: nextUsed,
       })

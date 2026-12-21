@@ -60,7 +60,7 @@ export function PublicFooter() {
                 </li>
                 <li>
                   <Link href="/signup/employer" className="text-emerald-400 hover:text-emerald-300 transition-colors whitespace-nowrap">
-                    Verify Org ($25)
+                    Practice Mode ($0)
                   </Link>
                 </li>
               </ul>

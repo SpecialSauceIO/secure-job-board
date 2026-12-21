@@ -1,3 +1,4 @@
+import { isPaidEmployerWorkspaceTier } from '@/lib/employer-billing'
 import {
   findFoundingOfferRedemption,
   getFoundingEmployerOfferStatus,
@@ -269,9 +270,7 @@ export async function fulfillPaidEmployerVerificationPass(params: {
 
   const alreadyPaidPlan =
     String(orgObj.subscription_status || '').toLowerCase() === 'active' &&
-    ['starter', 'growth', 'enterprise'].includes(
-      String(orgObj.subscription_tier || '').toLowerCase()
-    )
+    isPaidEmployerWorkspaceTier(orgObj.subscription_tier)
 
   if (alreadyPaidPlan) {
     const cleanDesc = stripVerificationManagedTags(rawDesc)
