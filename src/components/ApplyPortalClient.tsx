@@ -176,6 +176,21 @@ export default function ApplyPortalClient({
     text: string
   } | null>(null)
 
+  // Phase 3: Compact Self-Help & Blocker Drawer (collapsed by default)
+  const [helpDrawerOpen, setHelpDrawerOpen] = useState(false)
+  const [blockerFormOpen, setBlockerFormOpen] = useState(false)
+  const [blockerFullName, setBlockerFullName] = useState(initialViewer.fullName || '')
+  const [blockerEmail, setBlockerEmail] = useState(initialViewer.email || '')
+  const [blockerIssueType, setBlockerIssueType] = useState<string>('Resume PDF Upload')
+  const [blockerDetails, setBlockerDetails] = useState('')
+  const [blockerHoneypot, setBlockerHoneypot] = useState('')
+  const [blockerSubmitting, setBlockerSubmitting] = useState(false)
+  const [blockerNotice, setBlockerNotice] = useState<{
+    type: 'ok' | 'err'
+    text: string
+    ticketId?: string
+  } | null>(null)
+
   // Record front-door channel click once
   useEffect(() => {
     if (typeof window === 'undefined' || !token || !portal.active) return
@@ -285,15 +300,16 @@ export default function ApplyPortalClient({
     }
   }, [initialIdentityComplete, finalizeAfterIdentityReturn])
 
-  // Optional Employer external redirect (e.g. scheduler) after delivery
+  // Optional Employer external redirect (e.g. scheduler) after fresh delivery only
   useEffect(() => {
+    if (initialViewer.alreadyRedeemed) return
     const redirectUrl = delivered?.postVerifyRedirectUrl
     if (!redirectUrl || typeof window === 'undefined') return
     const timer = window.setTimeout(() => {
       window.location.assign(redirectUrl)
     }, 1800)
     return () => window.clearTimeout(timer)
-  }, [delivered?.postVerifyRedirectUrl])
+  }, [delivered?.postVerifyRedirectUrl, initialViewer.alreadyRedeemed])
 
   const handleSelectResume = (file: File | null) => {
     setErrorMsg(null)
@@ -547,6 +563,50 @@ export default function ApplyPortalClient({
       setDesktopLinkMsg({ type: 'err', text: 'Network error sending email.' })
     } finally {
       setDesktopLinkSending(false)
+    }
+  }
+
+  const handleApplyBlockerSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBlockerNotice(null)
+    setBlockerSubmitting(true)
+    try {
+      const res = await fetch('/api/apply/blocker-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token,
+          fullName: blockerFullName.trim(),
+          email: blockerEmail.trim(),
+          issueType: blockerIssueType,
+          details: blockerDetails.trim(),
+          website: blockerHoneypot,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data?.ok) {
+        setBlockerNotice({
+          type: 'err',
+          text: data?.error || 'Could not submit your technical blocker report right now.',
+        })
+      } else {
+        setBlockerNotice({
+          type: 'ok',
+          ticketId: data.ticketId,
+          text:
+            data.message ||
+            `Report logged (${data.ticketId}). Our support team will review and reach out by email if needed.`,
+        })
+        setBlockerDetails('')
+        setBlockerFormOpen(false)
+      }
+    } catch {
+      setBlockerNotice({
+        type: 'err',
+        text: 'Network error submitting your blocker report. Please try again.',
+      })
+    } finally {
+      setBlockerSubmitting(false)
     }
   }
 
@@ -1335,6 +1395,158 @@ export default function ApplyPortalClient({
                       )}
                     </div>
                   </form>
+                )}
+
+                {/* Phase 3: Compact Low-Glare Self-Help & Blocker Drawer (Collapsed by Default) */}
+                {viewer.viewerRole !== 'employer' && (
+                  <div
+                    data-apply-help-drawer="true"
+                    className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      data-apply-help-toggle="true"
+                      aria-expanded={helpDrawerOpen}
+                      onClick={() => {
+                        setHelpDrawerOpen((prev) => {
+                          const next = !prev
+                          if (!next) setBlockerFormOpen(false)
+                          return next
+                        })
+                      }}
+                      className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800/60 transition cursor-pointer"
+                    >
+                      <span>Having trouble verifying or applying?</span>
+                      <span className="text-slate-500 shrink-0">{helpDrawerOpen ? '▾' : '▸'}</span>
+                    </button>
+
+                    {helpDrawerOpen && (
+                      <div className="px-3.5 pb-3.5 pt-2.5 border-t border-slate-800 space-y-3 bg-[#0b1220]">
+                        <ul className="space-y-2 text-[11px] text-slate-300 leading-relaxed">
+                          <li>
+                            <strong className="text-white">1. Resume PDF Tips:</strong> Export a standard, unlocked <code className="text-sky-300">.pdf</code> file (not a scanned image-only file or password-protected PDF).
+                          </li>
+                          <li>
+                            <strong className="text-white">2. Government ID Scan Tips:</strong> Use bright, even lighting with a valid physical government photo ID; employers cover the ID check cost ($0 to you).
+                          </li>
+                          <li>
+                            <strong className="text-white">3. Already Verified on SpecialSauce.io?</strong> Use the{' '}
+                            <Link
+                              href={`/login?next=${encodeURIComponent(returnPath)}`}
+                              className="text-sky-300 hover:text-sky-200 underline font-semibold"
+                            >
+                              sign-in option
+                            </Link>{' '}
+                            to apply in 1 click without scanning your ID again.
+                          </li>
+                        </ul>
+
+                        {blockerNotice && (
+                          <div
+                            data-apply-blocker-confirmation={blockerNotice.type === 'ok' ? 'true' : undefined}
+                            className={`rounded-lg border px-3 py-2 text-[11px] font-semibold ${
+                              blockerNotice.type === 'err'
+                                ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
+                                : 'border-emerald-500/40 bg-emerald-950/35 text-emerald-200'
+                            }`}
+                          >
+                            {blockerNotice.text}
+                          </div>
+                        )}
+
+                        <div className="pt-1 border-t border-slate-800/80">
+                          <button
+                            type="button"
+                            data-apply-blocker-form-toggle="true"
+                            onClick={() => {
+                              setBlockerFormOpen((prev) => !prev)
+                              if (!blockerFullName && guestFullName) setBlockerFullName(guestFullName)
+                              if (!blockerEmail && guestEmail) setBlockerEmail(guestEmail)
+                            }}
+                            className="text-[11px] font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
+                          >
+                            {blockerFormOpen
+                              ? 'Hide technical blocker form ▴'
+                              : 'Still stuck? Report a technical blocker →'}
+                          </button>
+
+                          {blockerFormOpen && (
+                            <form
+                              onSubmit={handleApplyBlockerSubmit}
+                              className="mt-3 space-y-2.5"
+                            >
+                              {/* Hidden honeypot field */}
+                              <div className="hidden" aria-hidden="true">
+                                <label htmlFor="apply-blocker-website">Website</label>
+                                <input
+                                  id="apply-blocker-website"
+                                  name="company_website"
+                                  type="text"
+                                  tabIndex={-1}
+                                  autoComplete="off"
+                                  value={blockerHoneypot}
+                                  onChange={(e) => setBlockerHoneypot(e.target.value)}
+                                />
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <input
+                                  type="text"
+                                  required
+                                  data-apply-blocker-name="true"
+                                  value={blockerFullName}
+                                  onChange={(e) => setBlockerFullName(e.target.value)}
+                                  placeholder="Full Name"
+                                  className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                                />
+                                <input
+                                  type="email"
+                                  required
+                                  data-apply-blocker-email="true"
+                                  value={blockerEmail}
+                                  onChange={(e) => setBlockerEmail(e.target.value)}
+                                  placeholder="Email Address"
+                                  className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                                />
+                              </div>
+
+                              <select
+                                data-apply-blocker-issue-type="true"
+                                value={blockerIssueType}
+                                onChange={(e) => setBlockerIssueType(e.target.value)}
+                                className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-xs font-semibold text-white focus:border-emerald-500 focus:outline-none"
+                              >
+                                <option value="Resume PDF Upload">Resume PDF Upload</option>
+                                <option value="Government ID Scan">Government ID Scan</option>
+                                <option value="Existing Account Sign-In">Existing Account Sign-In</option>
+                                <option value="Other Technical Blocker">Other Technical Blocker</option>
+                              </select>
+
+                              <textarea
+                                rows={3}
+                                required
+                                maxLength={1000}
+                                data-apply-blocker-details="true"
+                                value={blockerDetails}
+                                onChange={(e) => setBlockerDetails(e.target.value)}
+                                placeholder="What happened? Include any error message or browser/device details..."
+                                className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                              />
+
+                              <button
+                                type="submit"
+                                data-apply-blocker-submit="true"
+                                disabled={blockerSubmitting}
+                                className="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-3.5 py-2 text-xs font-bold text-white transition cursor-pointer"
+                              >
+                                {blockerSubmitting ? 'Sending Report...' : 'Submit Technical Blocker Report →'}
+                              </button>
+                            </form>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             )}

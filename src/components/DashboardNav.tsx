@@ -103,7 +103,8 @@ export default function DashboardNav({
     Boolean(userEmail) &&
     (userEmail.toLowerCase().trim() === 'sbriley79.ph@gmail.com' ||
       (userEmail.toLowerCase().trim().endsWith('@specialsauce.io') &&
-        !userEmail.toLowerCase().includes('.demo@')))
+        !userEmail.toLowerCase().includes('.demo@') &&
+        !userEmail.toLowerCase().trim().startsWith('qa.')))
 
   useEffect(() => {
     setLiveBanner(initialStatusBanner || null)
@@ -193,7 +194,7 @@ export default function DashboardNav({
     { href: '/dashboard/applications', label: 'My Applications' },
     { href: '/dashboard/invitations', label: 'Professional Invitations' },
     { href: '/dashboard/profile', label: 'My Profile' },
-    { href: '/dashboard/support', label: 'Support' },
+    { href: '/dashboard/support', label: 'KB & Support' },
   ]
 
   const empPerms = getEmployerRolePermissions(employerAtsRole)
@@ -226,7 +227,7 @@ export default function DashboardNav({
         ? candidateLinks
         : [
             { href: '/dashboard', label: 'Dashboard', exact: true },
-            { href: '/dashboard/support', label: 'Support' },
+            { href: '/dashboard/support', label: 'KB & Support' },
           ]
 
   const billingHref =

@@ -3,11 +3,25 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/utils/supabase/server'
 import {
+  getOpsServiceClient,
   getUserOpsTickets,
   appendUserTicketReply,
+  pushToOpsControlPlane,
   submitSupportTicketCsat,
   type UserVisibleTicket,
 } from '@/lib/ops-bridge'
+import {
+  isActivePaidEmployerOrg,
+  isPaidEmployerWorkspaceTier,
+} from '@/lib/employer-billing'
+import {
+  getEmployerRoleMeta,
+  resolveEffectiveEmployerRole,
+} from '@/lib/employer-rbac'
+import {
+  resolveCandidateTierInfo,
+  resolveEmployerTierInfo,
+} from '@/app/dashboard/actions'
 
 export async function fetchMySupportTicketsAction(): Promise<{
   tickets: UserVisibleTicket[]
@@ -46,6 +60,50 @@ export async function replyToSupportTicketAction(
   const cleanText = (replyText || '').trim()
   if (!cleanText) {
     return { ok: false, error: 'Please enter a reply message.' }
+  }
+
+  // Tab 5 Guard: Enforce active paid subscription before allowing 2-way replies / reopens
+  const dbReader = getOpsServiceClient() || supabase
+  const [{ data: profile }, { data: member }] = await Promise.all([
+    supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+    dbReader
+      .from('organization_members')
+      .select('organization_id')
+      .eq('user_id', user.id)
+      .limit(1)
+      .maybeSingle(),
+  ])
+
+  let hasActivePaidSupport = false
+  if (profile?.role === 'employer' || member?.organization_id) {
+    if (member?.organization_id) {
+      const { data: org } = await dbReader
+        .from('organizations')
+        .select('*')
+        .eq('id', member.organization_id)
+        .maybeSingle()
+      if (org) {
+        const tInfo = await resolveEmployerTierInfo(org)
+        hasActivePaidSupport =
+          isPaidEmployerWorkspaceTier(tInfo.tier) ||
+          isActivePaidEmployerOrg(org) ||
+          tInfo.paidRoleCycleCredits > 0
+      }
+    }
+  } else {
+    const cInfo = await resolveCandidateTierInfo(user.id)
+    hasActivePaidSupport =
+      cInfo.tier === 'professional' ||
+      cInfo.tier === 'prestige' ||
+      cInfo.tier === 'pro'
+  }
+
+  if (!hasActivePaidSupport) {
+    return {
+      ok: false,
+      error:
+        '2-way support ticket replies require an active paid monthly plan. Please use the Verification or Billing Blocker form if you are blocked on account access or checkout.',
+    }
   }
 
   const res = await appendUserTicketReply({
@@ -165,4 +223,200 @@ export async function submitTicketCsatAction(
   revalidatePath('/dashboard/support')
   const tickets = await getUserOpsTickets(user.id, user.email)
   return { ok: true, tickets }
+}
+
+const ACCOUNT_BLOCKER_TYPE_MAP: Record<
+  string,
+  { label: string; platformArea: string }
+> = {
+  government_id_check: {
+    label: 'Government ID Check (Stripe Identity)',
+    platformArea: 'Stripe Identity Verification (Professional)',
+  },
+  business_domain_ein: {
+    label: 'Business Domain or EIN Verification',
+    platformArea: 'Corporate Domain / DNS Verification (Employer)',
+  },
+  plan_upgrade_checkout: {
+    label: 'Plan Upgrade or Checkout Issue',
+    platformArea: 'Billing, Subscriptions & Credits',
+  },
+  resume_upload_application: {
+    label: 'Resume Upload or Application Blocker',
+    platformArea: '2-Stage Resume & Contact Vault',
+  },
+}
+
+export async function submitAccountBlockerReportAction(input: {
+  blockerType: string
+  summary: string
+  errorDetail?: string
+  deflectionAcknowledged: boolean
+}): Promise<{
+  ok: boolean
+  ticketId?: string
+  error?: string
+}> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return { ok: false, error: 'You must be signed in to report an account or checkout blocker.' }
+  }
+
+  const blockerKey = String(input.blockerType || '').trim()
+  const blockerMeta = ACCOUNT_BLOCKER_TYPE_MAP[blockerKey]
+  if (!blockerMeta) {
+    return { ok: false, error: 'Please select the blocker category that matches your issue.' }
+  }
+
+  if (!input.deflectionAcknowledged) {
+    return {
+      ok: false,
+      error: 'Please review the troubleshooting steps above and confirm you are still blocked before submitting.',
+    }
+  }
+
+  const summary = String(input.summary || '').trim().slice(0, 140)
+  const errorDetail = String(input.errorDetail || '').trim().slice(0, 1200)
+  if (summary.length < 6) {
+    return {
+      ok: false,
+      error: 'Please enter a short summary of what is blocking you (at least 6 characters).',
+    }
+  }
+
+  const dbReader = getOpsServiceClient() || supabase
+  const [{ data: profile }, { data: member }] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+    dbReader
+      .from('organization_members')
+      .select('organization_id, role')
+      .eq('user_id', user.id)
+      .limit(1)
+      .maybeSingle(),
+  ])
+
+  let accountTierLabel = 'Professional • EXPLORER ($0/mo)'
+  let orgContext = ''
+  let orgIdForOps = ''
+  let orgNameForOps = ''
+  let seatRoleLabel = ''
+
+  if (profile?.role === 'employer' || member?.organization_id) {
+    if (member?.organization_id) {
+      const { data: org } = await dbReader
+        .from('organizations')
+        .select('*')
+        .eq('id', member.organization_id)
+        .maybeSingle()
+      if (org) {
+        const tInfo = await resolveEmployerTierInfo(org)
+        const atsRole = resolveEffectiveEmployerRole({
+          memberRole: (member as any)?.role,
+          userEmail: user.email,
+          orgDescription: org.description,
+        })
+        seatRoleLabel = getEmployerRoleMeta(atsRole).label
+        orgIdForOps = String(org.id)
+        orgNameForOps = String(org.name || org.domain || 'Employer Workspace').trim()
+        const isPaidOrg =
+          isPaidEmployerWorkspaceTier(tInfo.tier) || isActivePaidEmployerOrg(org)
+        accountTierLabel = isPaidOrg
+          ? `Employer • ${tInfo.tier.toUpperCase()} (${seatRoleLabel})`
+          : `Employer • PRACTICE MODE ($0/mo · ${seatRoleLabel})`
+        orgContext = `${orgNameForOps} (Org ID: ${orgIdForOps}${org.domain ? ` | ${org.domain}` : ''}) | Seat Role: ${seatRoleLabel}`
+      }
+    } else {
+      accountTierLabel = 'Employer • PRACTICE MODE ($0/mo)'
+    }
+  } else {
+    const cInfo = await resolveCandidateTierInfo(user.id)
+    accountTierLabel = `Professional • ${String(cInfo.tier || 'explorer').toUpperCase()} ($0/mo)`
+  }
+
+  const ticketId = `TKT-${Date.now().toString().slice(-6)}`
+  const reporterName = String(profile?.full_name || profile?.name || user.email?.split('@')[0] || 'Account Member').trim()
+  const reporterEmail = String(profile?.contact_email || profile?.email || user.email || '').trim().toLowerCase()
+  const subjectTag = `[Account Blocker — ${blockerMeta.label}] ${summary}`
+
+  const descriptionLines = [
+    `Blocker Type: ${blockerMeta.label}`,
+    `Account Tier: ${accountTierLabel}`,
+    `Account ID: ${user.id}`,
+    orgContext ? `Workspace Context: ${orgContext}` : '',
+    `Self-Help Deflection Confirmed: Yes`,
+    '',
+    '--- SUMMARY ---',
+    summary,
+    errorDetail ? '' : '',
+    errorDetail ? '--- ERROR MESSAGE / STEP ---' : '',
+    errorDetail || '',
+  ].filter((line, idx, arr) => line !== '' || (idx > 0 && arr[idx - 1] !== ''))
+
+  await pushToOpsControlPlane({
+    event_type: 'work_item',
+    id: ticketId,
+    work_item_type: 'Support_Ticket',
+    state: 'open',
+    status: 'new',
+    priority: 'P1_High',
+    owned_by: 'Unassigned',
+    subject: subjectTag,
+    category: 'Account / Checkout Blocker',
+    platform_area: blockerMeta.platformArea,
+    root_cause: 'Account / Access Assistance',
+    related_ref_id: '',
+    account_tier: accountTierLabel,
+    description: descriptionLines.join('\n'),
+    reporter_user_id: user.id,
+    reporter_name: reporterName,
+    reporter_email: reporterEmail || 'unknown@user',
+    reporter_role: seatRoleLabel
+      ? `EMPLOYER (${seatRoleLabel.toUpperCase()})`
+      : String(profile?.role || 'professional').toUpperCase(),
+    organization_context: orgContext,
+    organization_id: orgIdForOps || undefined,
+    organization_name: orgNameForOps || undefined,
+    seat_role: seatRoleLabel || undefined,
+    page_url: '/dashboard/support',
+    attachments: [],
+  })
+
+  const resendKey = (process.env.RESEND_API_KEY || '').trim()
+  if (resendKey) {
+    try {
+      await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: 'Special Sauce System <ops-alerts@specialsauce.io>',
+          to: ['support@specialsauce.io'],
+          reply_to: 'support@specialsauce.io',
+          subject: `[${ticketId}] ${subjectTag}`,
+          text: [
+            `Ticket ID: ${ticketId}`,
+            `Reporter: ${reporterName} (${reporterEmail || 'unknown'})`,
+            `Account ID: ${user.id}`,
+            `Account Tier: ${accountTierLabel}`,
+            orgContext ? `Workspace: ${orgContext}` : '',
+            `Blocker Type: ${blockerMeta.label}`,
+            '',
+            summary,
+            errorDetail ? `\nError / Step Detail:\n${errorDetail}` : '',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        }),
+      })
+    } catch {}
+  }
+
+  revalidatePath('/dashboard/support')
+  return { ok: true, ticketId }
 }

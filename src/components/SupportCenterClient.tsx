@@ -13,6 +13,7 @@ import { submitSupportTicket } from '@/app/dashboard/actions'
 import {
   fetchMySupportTicketsAction,
   replyToSupportTicketAction,
+  submitAccountBlockerReportAction,
   submitTicketCsatAction,
 } from '@/app/dashboard/support/actions'
 import type { UserVisibleTicket, SystemStatusBanner } from '@/lib/ops-bridge'
@@ -102,10 +103,12 @@ export default function SupportCenterClient({
   userEmail = '',
   initialTab = 'kb',
   initialTickets = [],
+  historicalTickets = [],
   initialSelectedTicketId,
   canUploadAttachments = false,
   isVerifiedAccount = false,
   isPaidSubscriber = false,
+  workspaceSupportContext = null,
   initialCsatRating,
   activeStatusBanner = null,
 }: {
@@ -115,10 +118,17 @@ export default function SupportCenterClient({
   userEmail?: string
   initialTab?: 'guides' | 'kb' | 'security' | 'ticket'
   initialTickets?: UserVisibleTicket[]
+  historicalTickets?: UserVisibleTicket[]
   initialSelectedTicketId?: string
   canUploadAttachments?: boolean
   isVerifiedAccount?: boolean
   isPaidSubscriber?: boolean
+  workspaceSupportContext?: {
+    organizationId: string
+    organizationName: string
+    seatRole: string
+    seatRoleLabel: string
+  } | null
   initialCsatRating?: number
   activeStatusBanner?: SystemStatusBanner | null
 }) {
@@ -226,8 +236,147 @@ export default function SupportCenterClient({
   )
   const [isSubmittingCsat, setIsSubmittingCsat] = useState(false)
 
+  // Phase 2: $0/mo Verification & Billing Blocker Intake State (Tab 5 Safe)
+  const [blockerOpen, setBlockerOpen] = useState(false)
+  const [blockerType, setBlockerType] = useState<string>('government_id_check')
+  const [blockerDeflectionChecked, setBlockerDeflectionChecked] = useState(false)
+  const [blockerSummary, setBlockerSummary] = useState('')
+  const [blockerDetail, setBlockerDetail] = useState('')
+  const [blockerSubmitting, setBlockerSubmitting] = useState(false)
+  const [blockerResult, setBlockerResult] = useState<{
+    type: 'success' | 'error'
+    message: string
+    ticketId?: string
+  } | null>(null)
+
+  // Compact 1-Way Feedback Form for $0/mo accounts
+  const [oneWayOpen, setOneWayOpen] = useState(false)
+  const [oneWayCategory, setOneWayCategory] = useState<string>('Technical Issue / Bug Report')
+  const [oneWaySubject, setOneWaySubject] = useState('')
+  const [oneWayMessage, setOneWayMessage] = useState('')
+  const [oneWaySubmitting, setOneWaySubmitting] = useState(false)
+  const [oneWayResult, setOneWayResult] = useState<{
+    type: 'success' | 'error'
+    message: string
+  } | null>(null)
+
+  const BLOCKER_DEFLECTION_GUIDES: Record<
+    string,
+    { label: string; tips: string[] }
+  > = {
+    government_id_check: {
+      label: 'Government ID Check (Stripe Identity)',
+      tips: [
+        'Allow camera permissions in your browser settings and avoid private/incognito windows if the camera fails to load.',
+        'Place your valid physical government photo ID on a flat surface under bright, glare-free lighting.',
+        'Confirm your profile name matches the legal name on your photo ID, then click Refresh Status after finishing Stripe Identity.',
+      ],
+    },
+    business_domain_ein: {
+      label: 'Business Domain or EIN Verification',
+      tips: [
+        'Use a company work-domain email address (personal Gmail, Yahoo, or Outlook addresses are not accepted for Employer workspaces).',
+        'Double-check your 9-digit Federal EIN and state of business registration against your IRS or Secretary of State filing.',
+        'Make sure your company website domain matches your work email domain.',
+      ],
+    },
+    plan_upgrade_checkout: {
+      label: 'Plan Upgrade or Checkout Issue',
+      tips: [
+        'Check for a bank verification prompt (3D Secure) or card decline alert from your card issuer.',
+        'Disable strict popup blockers temporarily and refresh your Billing & Plan page to start a fresh Stripe Checkout session.',
+        'If your workspace is already active, allow 15–30 seconds and refresh to sync your updated plan status.',
+      ],
+    },
+    resume_upload_application: {
+      label: 'Resume Upload or Application Blocker',
+      tips: [
+        'Export your resume as a standard, unlocked .pdf file under 10 MB (avoid password-protected or scanned image-only PDFs).',
+        'Try re-saving from Word, Google Docs, or Apple Pages using "Save as PDF" / "Download as PDF".',
+        'Refresh the page and retry uploading on a stable connection.',
+      ],
+    },
+  }
+
+  const handleBlockerSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBlockerResult(null)
+    if (!blockerDeflectionChecked) {
+      setBlockerResult({
+        type: 'error',
+        message: 'Please review the troubleshooting steps and confirm you are still blocked.',
+      })
+      return
+    }
+    setBlockerSubmitting(true)
+    try {
+      const res = await submitAccountBlockerReportAction({
+        blockerType,
+        summary: blockerSummary,
+        errorDetail: blockerDetail,
+        deflectionAcknowledged: blockerDeflectionChecked,
+      })
+      if (!res.ok) {
+        setBlockerResult({
+          type: 'error',
+          message: res.error || 'Could not submit blocker report right now.',
+        })
+      } else {
+        setBlockerResult({
+          type: 'success',
+          ticketId: res.ticketId,
+          message: `Blocker report logged (Ref: ${res.ticketId}). Our support team will review your account and follow up by email if needed.`,
+        })
+        setBlockerSummary('')
+        setBlockerDetail('')
+        setBlockerDeflectionChecked(false)
+      }
+    } catch (err: any) {
+      setBlockerResult({
+        type: 'error',
+        message: err?.message || 'Unable to submit blocker report right now.',
+      })
+    } finally {
+      setBlockerSubmitting(false)
+    }
+  }
+
+  const handleOneWayFeedbackSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setOneWayResult(null)
+    setOneWaySubmitting(true)
+    try {
+      const fd = new FormData()
+      fd.set('category', oneWayCategory)
+      fd.set('platform_area', 'Other / General Platform')
+      fd.set('subject', oneWaySubject.trim())
+      fd.set('message', oneWayMessage.trim())
+      const res: any = await submitSupportTicket(fd)
+      if (res?.error) {
+        setOneWayResult({ type: 'error', message: res.error })
+      } else {
+        setOneWayResult({
+          type: 'success',
+          message: `1-Way Feedback Logged (Ref: ${res.feedbackId || res.ticketId}). Thank you — your note has been routed to our product team.`,
+        })
+        setOneWaySubject('')
+        setOneWayMessage('')
+      }
+    } catch (err: any) {
+      setOneWayResult({
+        type: 'error',
+        message: err?.message || 'Unable to submit feedback right now.',
+      })
+    } finally {
+      setOneWaySubmitting(false)
+    }
+  }
+
+  const isProfessionalFeedbackDesk = userRole !== 'employer' && !canUploadAttachments
+  const canOpenTab3 = canUploadAttachments || isProfessionalFeedbackDesk
+
   const switchTab = (nextTab: 'ticket' | 'guides' | 'kb' | 'security') => {
-    if (nextTab === 'ticket' && !canUploadAttachments) return
+    if (nextTab === 'ticket' && !canOpenTab3) return
     setActiveTab(nextTab)
     try {
       const url = new URL(window.location.href)
@@ -455,7 +604,11 @@ export default function SupportCenterClient({
       const params = new URLSearchParams(window.location.search)
       const urlTab = params.get('tab')
       const urlTicket = params.get('ticket')
-      if (urlTab === 'ticket' || urlTicket) {
+      if (
+        urlTab === 'ticket' ||
+        urlTicket ||
+        (isProfessionalFeedbackDesk && (urlTab === 'support' || urlTab === 'blocker'))
+      ) {
         switchTab('ticket')
         if (urlTicket) {
           setSelectedTicketId(urlTicket.toUpperCase().trim())
@@ -463,8 +616,10 @@ export default function SupportCenterClient({
         }
       }
     } catch {}
-    handleRefreshTickets()
-  }, [handleRefreshTickets])
+    if (canUploadAttachments) {
+      handleRefreshTickets()
+    }
+  }, [handleRefreshTickets, canUploadAttachments])
 
   useEffect(() => {
     if (activeTab !== 'ticket' || !canUploadAttachments) return
@@ -627,19 +782,32 @@ export default function SupportCenterClient({
 
         <button
           type="button"
-          disabled={!canUploadAttachments}
+          data-support-tab-3="true"
+          disabled={!canOpenTab3}
           onClick={() => switchTab('ticket')}
-          title={!canUploadAttachments ? 'Available on active monthly plans. Use the top-bar Send Feedback button for 1-way feedback.' : 'Submit a support ticket'}
-          className={`py-4 px-5 text-sm sm:text-base font-extrabold transition border-b-2 whitespace-nowrap flex items-center gap-2 rounded-t-xl ${
-            !canUploadAttachments
+          title={
+            isProfessionalFeedbackDesk
+              ? 'Share product feedback or report a verification or account blocker'
+              : !canUploadAttachments
+              ? 'Available on active monthly Employer plans. Use the Knowledge Base or 1-Way Feedback Stream.'
+              : 'Submit a support ticket'
+          }
+          className={`py-4 px-5 text-sm sm:text-base font-extrabold transition border-b-2 whitespace-nowrap flex items-center justify-center gap-2 rounded-t-xl ${
+            !canOpenTab3
               ? 'border-transparent text-slate-500 opacity-50 cursor-not-allowed select-none'
               : activeTab === 'ticket'
-              ? 'border-sky-400 text-white bg-[#0077D4]/20'
-              : 'border-transparent text-slate-300 hover:text-white hover:bg-slate-900/60'
+              ? 'border-sky-400 text-white bg-[#0077D4]/20 cursor-pointer'
+              : 'border-transparent text-slate-300 hover:text-white hover:bg-slate-800/60 cursor-pointer'
           }`}
         >
-          <span>{canUploadAttachments ? '3. Submit a Support Ticket' : '🔒 3. Submit a Support Ticket'}</span>
-          {!canUploadAttachments && (
+          <span>
+            {canUploadAttachments
+              ? '3. Submit a Support Ticket'
+              : isProfessionalFeedbackDesk
+              ? '3. Feedback & Blocker Support'
+              : '🔒 3. Submit a Support Ticket'}
+          </span>
+          {!canOpenTab3 && (
             <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-slate-800 text-slate-400 border border-slate-700">
               Paid Plan Only
             </span>
@@ -660,8 +828,276 @@ export default function SupportCenterClient({
         </button>
       </div>
 
-      {/* TAB 1: SPLIT-PANE HELPDESK WORKSPACE MODELED ON template.webp */}
-      {activeTab === 'ticket' && !isVerifiedAccount && (
+      {/* TAB 3 (PROFESSIONALS): DEDICATED FEEDBACK & BLOCKER SUPPORT WORKSPACE */}
+      {activeTab === 'ticket' && isProfessionalFeedbackDesk && (
+        <div className="p-6 md:p-8 space-y-6 bg-[#020617] animate-in fade-in duration-300">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Left Card: 1-Way Feedback Stream */}
+            <div
+              data-one-way-feedback-card="true"
+              className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 sm:p-6 space-y-4 flex flex-col justify-between"
+            >
+              <div className="space-y-2">
+                <span className="inline-flex items-center rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-300">
+                  Verified Professional · Direct Product Feedback
+                </span>
+                <h3 className="text-base sm:text-lg font-extrabold text-white">
+                  General Questions, Bug Reports &amp; Feature Ideas
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Verified Professional accounts include our full Knowledge Base and direct product feedback to our engineering team. Need help with an ID check or account snag? Use the Verification &amp; Account Blocker card alongside this form to escalate directly to Ops.
+                </p>
+              </div>
+
+              <div className="space-y-3 pt-1">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setOneWayOpen((prev) => !prev)}
+                    className="px-4 py-2 rounded-xl bg-[#0077D4] hover:bg-sky-500 text-white text-xs font-extrabold transition-colors cursor-pointer"
+                  >
+                    {oneWayOpen ? 'Hide Feedback Form' : 'Send Product Feedback'}
+                  </button>
+                </div>
+
+                {oneWayResult && (
+                  <div
+                    className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                      oneWayResult.type === 'error'
+                        ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
+                        : 'border-emerald-500/40 bg-emerald-950/35 text-emerald-200'
+                    }`}
+                  >
+                    {oneWayResult.message}
+                  </div>
+                )}
+
+                {oneWayOpen && (
+                  <form onSubmit={handleOneWayFeedbackSubmit} className="space-y-3 pt-2 border-t border-slate-800">
+                    <select
+                      value={oneWayCategory}
+                      onChange={(e) => setOneWayCategory(e.target.value)}
+                      className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white px-3 py-2 text-xs font-semibold focus:border-sky-400 focus:outline-none"
+                    >
+                      <option value="Technical Issue / Bug Report">Technical Issue / Bug Report</option>
+                      <option value="Feature Request / Documentation Feedback">Feature Request / Documentation Feedback</option>
+                    </select>
+                    <input
+                      type="text"
+                      required
+                      value={oneWaySubject}
+                      onChange={(e) => setOneWaySubject(e.target.value)}
+                      placeholder="Short subject for your feedback or bug report..."
+                      className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-sky-400 focus:outline-none"
+                    />
+                    <textarea
+                      rows={3}
+                      required
+                      value={oneWayMessage}
+                      onChange={(e) => setOneWayMessage(e.target.value)}
+                      placeholder="Share what happened or what we can improve..."
+                      className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-sky-400 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={oneWaySubmitting}
+                      className="w-full rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 px-4 py-2 text-xs font-extrabold text-white transition-colors cursor-pointer"
+                    >
+                      {oneWaySubmitting ? 'Submitting...' : 'Submit Product Feedback →'}
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+
+            {/* Right Card: Structured Verification & Billing Blocker Intake */}
+            <div
+              data-account-blocker-card="true"
+              className="rounded-2xl border border-amber-500/40 bg-[#0b1220] p-5 sm:p-6 space-y-4 flex flex-col justify-between"
+            >
+              <div className="space-y-2">
+                <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
+                  Account &amp; Verification Escalation
+                </span>
+                <h3 className="text-base sm:text-lg font-extrabold text-white">
+                  Report a Verification or Billing Blocker
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Stuck on Government ID verification, resume upload, or a checkout issue? Review the quick fix for your issue and escalate directly to Ops if you are still blocked.
+                </p>
+              </div>
+
+              <div className="space-y-3 pt-1">
+                <button
+                  type="button"
+                  data-blocker-toggle-btn="true"
+                  onClick={() => setBlockerOpen((prev) => !prev)}
+                  className="px-4 py-2 rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs font-extrabold transition-colors cursor-pointer"
+                >
+                  {blockerOpen ? 'Hide Blocker Troubleshooter' : 'Report a Verification or Billing Blocker →'}
+                </button>
+
+                {blockerResult && (
+                  <div
+                    data-blocker-ticket-confirmation={blockerResult.type === 'success' ? 'true' : undefined}
+                    className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                      blockerResult.type === 'error'
+                        ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
+                        : 'border-emerald-500/40 bg-emerald-950/35 text-emerald-200'
+                    }`}
+                  >
+                    {blockerResult.message}
+                  </div>
+                )}
+
+                {blockerOpen && (
+                  <form onSubmit={handleBlockerSubmit} className="space-y-3.5 pt-3 border-t border-slate-800">
+                    <div>
+                      <label
+                        htmlFor="pro-account-blocker-type"
+                        className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5"
+                      >
+                        Select Blocker Type
+                      </label>
+                      <select
+                        id="pro-account-blocker-type"
+                        data-blocker-type-select="true"
+                        value={blockerType}
+                        onChange={(e) => {
+                          setBlockerType(e.target.value)
+                          setBlockerDeflectionChecked(false)
+                          setBlockerResult(null)
+                        }}
+                        className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white px-3 py-2.5 text-xs font-semibold focus:border-amber-400 focus:outline-none"
+                      >
+                        <option value="government_id_check">Government ID Check (Stripe Identity)</option>
+                        <option value="business_domain_ein">Business Domain or EIN Verification</option>
+                        <option value="plan_upgrade_checkout">Plan Upgrade or Checkout Issue</option>
+                        <option value="resume_upload_application">Resume Upload or Application Blocker</option>
+                      </select>
+                    </div>
+
+                    <div className="rounded-xl border border-slate-700 bg-[#0f172a] p-3.5 space-y-2">
+                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">
+                        Quick Fixes to Try First — {BLOCKER_DEFLECTION_GUIDES[blockerType]?.label}
+                      </p>
+                      <ul className="space-y-1.5 pl-4 list-disc marker:text-emerald-400 text-xs text-slate-300 leading-relaxed">
+                        {(BLOCKER_DEFLECTION_GUIDES[blockerType]?.tips || []).map((tip, idx) => (
+                          <li key={idx}>{tip}</li>
+                        ))}
+                      </ul>
+                      <label className="flex items-start gap-2.5 pt-2 border-t border-slate-800 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          data-blocker-deflection-checkbox="true"
+                          checked={blockerDeflectionChecked}
+                          onChange={(e) => setBlockerDeflectionChecked(e.target.checked)}
+                          className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-[#020617] text-emerald-500 focus:ring-emerald-500"
+                        />
+                        <span className="text-xs font-bold text-white">
+                          I tried these steps and I am still blocked
+                        </span>
+                      </label>
+                    </div>
+
+                    {blockerDeflectionChecked && (
+                      <div className="space-y-3">
+                        <div>
+                          <label
+                            htmlFor="pro-account-blocker-summary"
+                            className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1"
+                          >
+                            Short Summary <span className="text-emerald-400">*</span>
+                          </label>
+                          <input
+                            id="pro-account-blocker-summary"
+                            data-blocker-summary-input="true"
+                            type="text"
+                            required
+                            maxLength={140}
+                            value={blockerSummary}
+                            onChange={(e) => setBlockerSummary(e.target.value)}
+                            placeholder="e.g. Stripe Identity camera fails on Safari mobile"
+                            className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-emerald-400 focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="pro-account-blocker-detail"
+                            className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1"
+                          >
+                            Error Message or Step <span className="text-slate-500">(Optional)</span>
+                          </label>
+                          <textarea
+                            id="pro-account-blocker-detail"
+                            data-blocker-detail-input="true"
+                            rows={3}
+                            maxLength={1200}
+                            value={blockerDetail}
+                            onChange={(e) => setBlockerDetail(e.target.value)}
+                            placeholder="Paste any error text or describe the step where you got stuck..."
+                            className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-emerald-400 focus:outline-none"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          data-blocker-submit-btn="true"
+                          disabled={blockerSubmitting}
+                          className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2.5 text-xs font-extrabold text-white transition-colors cursor-pointer"
+                        >
+                          {blockerSubmitting ? 'Logging Blocker Report...' : 'Submit Account / Verification Blocker →'}
+                        </button>
+                      </div>
+                    )}
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {historicalTickets.length > 0 && (
+            <div
+              data-historical-tickets-readonly="true"
+              className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 sm:p-6 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center rounded-full border border-slate-700 bg-[#0f172a] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                    Read-Only Archive
+                  </span>
+                  <h3 className="text-sm sm:text-base font-extrabold text-white mt-1">
+                    Previous Support Tickets ({historicalTickets.length})
+                  </h3>
+                </div>
+                <span className="text-[11px] font-medium text-slate-400">
+                  Historical reference only
+                </span>
+              </div>
+              <div className="space-y-2">
+                {historicalTickets.slice(0, 10).map((t) => (
+                  <div
+                    key={t.id}
+                    className="rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-mono font-bold text-sky-300 mr-2">#{t.id}</span>
+                      <span className="font-semibold text-white">{t.subject}</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 text-[11px] text-slate-400">
+                      <span className="capitalize">{t.state === 'closed' ? 'Resolved' : t.status.replace(/_/g, ' ')}</span>
+                      <span>·</span>
+                      <span>{formatShortDate(t.updated_at)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3 (PAID): SPLIT-PANE HELPDESK WORKSPACE MODELED ON template.webp */}
+      {activeTab === 'ticket' && !isProfessionalFeedbackDesk && !isVerifiedAccount && (
         <div className="p-8 sm:p-12 bg-white text-center max-w-2xl mx-auto space-y-5">
           <div className="w-14 h-14 rounded-2xl bg-amber-100 border border-amber-300 text-amber-800 flex items-center justify-center mx-auto text-2xl font-black">
             🔒
@@ -687,7 +1123,7 @@ export default function SupportCenterClient({
           </div>
         </div>
       )}
-      {activeTab === 'ticket' && isVerifiedAccount && (
+      {activeTab === 'ticket' && !isProfessionalFeedbackDesk && isVerifiedAccount && (
         <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[680px] divide-y lg:divide-y-0 lg:divide-x divide-slate-300">
           {/* LEFT 8 COLUMNS: CONVERSATION STREAM OR NEW TICKET COMPOSER */}
           <div className="lg:col-span-8 flex flex-col justify-between bg-white">
@@ -695,12 +1131,17 @@ export default function SupportCenterClient({
               <div className="p-6 sm:p-8 space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 pb-4">
                   <div>
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 block">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-sky-600 block">
                       {canUploadAttachments ? "New Support Conversation" : "1-Way Product Feedback & Bug Stream"}
                     </span>
                     <h2 className="text-xl font-extrabold text-slate-900">
                       {canUploadAttachments ? "Open a New Support Ticket" : "Report a Bug or Share Feedback"}
                     </h2>
+                    {canUploadAttachments && workspaceSupportContext && (
+                      <p className="text-xs font-semibold text-emerald-700 mt-1">
+                        2-Way Human Support · Covered by {workspaceSupportContext.organizationName} Workspace ({workspaceSupportContext.seatRoleLabel})
+                      </p>
+                    )}
                   </div>
                   {myTickets.length > 0 && (
                     <button
@@ -1806,6 +2247,282 @@ export default function SupportCenterClient({
             </div>
           </div>
 
+          {/* Phase 2: $0/mo Employer Practice Mode 1-Way Feedback Stream + Structured Verification & Billing Blocker Intake (Tab 5 Safe) */}
+          {!canUploadAttachments && !isProfessionalFeedbackDesk && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Left Card: 1-Way Feedback Stream */}
+              <div
+                data-one-way-feedback-card="true"
+                className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 sm:p-6 space-y-4 flex flex-col justify-between"
+              >
+                <div className="space-y-2">
+                  <span className="inline-flex items-center rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-300">
+                    $0/mo Tier · 1-Way Feedback Stream
+                  </span>
+                  <h3 className="text-base sm:text-lg font-extrabold text-white">
+                    General Questions, Bug Reports &amp; Feature Ideas
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    {userRole === 'employer'
+                      ? 'Practice Mode ($0/mo) workspaces include our full Knowledge Base and 1-way product feedback directly to our engineering team. Activate an Employer Base Workspace ($99/mo) for 2-way human support across all team seats.'
+                      : 'Verified Professional ($0/mo) accounts include our full Knowledge Base and 1-way product feedback directly to our engineering team. Live 2-way support threads are included with active paid monthly plans.'}
+                  </p>
+                </div>
+
+                <div className="space-y-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setOneWayOpen((prev) => !prev)}
+                      className="px-4 py-2 rounded-xl bg-[#0077D4] hover:bg-sky-500 text-white text-xs font-extrabold transition-colors cursor-pointer"
+                    >
+                      {oneWayOpen ? 'Hide 1-Way Feedback Form' : 'Send 1-Way Feedback'}
+                    </button>
+                    <Link
+                      href={userRole === 'employer' ? '/dashboard/employer/membership' : '/dashboard/membership'}
+                      className="px-4 py-2 rounded-xl border border-slate-700 bg-[#0f172a] hover:bg-slate-800 text-slate-200 text-xs font-bold transition-colors"
+                    >
+                      View Plans &amp; Membership →
+                    </Link>
+                  </div>
+
+                  {oneWayResult && (
+                    <div
+                      className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                        oneWayResult.type === 'error'
+                          ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
+                          : 'border-emerald-500/40 bg-emerald-950/35 text-emerald-200'
+                      }`}
+                    >
+                      {oneWayResult.message}
+                    </div>
+                  )}
+
+                  {oneWayOpen && (
+                    <form onSubmit={handleOneWayFeedbackSubmit} className="space-y-3 pt-2 border-t border-slate-800">
+                      <select
+                        value={oneWayCategory}
+                        onChange={(e) => setOneWayCategory(e.target.value)}
+                        className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white px-3 py-2 text-xs font-semibold focus:border-sky-400 focus:outline-none"
+                      >
+                        <option value="Technical Issue / Bug Report">Technical Issue / Bug Report</option>
+                        <option value="Feature Request / Documentation Feedback">Feature Request / Documentation Feedback</option>
+                      </select>
+                      <input
+                        type="text"
+                        required
+                        value={oneWaySubject}
+                        onChange={(e) => setOneWaySubject(e.target.value)}
+                        placeholder="Short subject for your feedback or bug report..."
+                        className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-sky-400 focus:outline-none"
+                      />
+                      <textarea
+                        rows={3}
+                        required
+                        value={oneWayMessage}
+                        onChange={(e) => setOneWayMessage(e.target.value)}
+                        placeholder="Share what happened or what we can improve..."
+                        className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-sky-400 focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={oneWaySubmitting}
+                        className="w-full rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 px-4 py-2 text-xs font-extrabold text-white transition-colors cursor-pointer"
+                      >
+                        {oneWaySubmitting ? 'Submitting...' : 'Submit 1-Way Feedback →'}
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </div>
+
+              {/* Right Card: Structured Verification & Billing Blocker Intake */}
+              <div
+                data-account-blocker-card="true"
+                className="rounded-2xl border border-amber-500/40 bg-[#0b1220] p-5 sm:p-6 space-y-4 flex flex-col justify-between"
+              >
+                <div className="space-y-2">
+                  <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
+                    Account &amp; Checkout Escalation
+                  </span>
+                  <h3 className="text-base sm:text-lg font-extrabold text-white">
+                    Report a Verification or Billing Blocker
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    Stuck on Government ID verification, company domain/EIN checks, checkout, or resume upload? Review the quick fix for your issue and escalate directly to Ops if you are still blocked.
+                  </p>
+                </div>
+
+                <div className="space-y-3 pt-1">
+                  <button
+                    type="button"
+                    data-blocker-toggle-btn="true"
+                    onClick={() => setBlockerOpen((prev) => !prev)}
+                    className="px-4 py-2 rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs font-extrabold transition-colors cursor-pointer"
+                  >
+                    {blockerOpen ? 'Hide Blocker Troubleshooter' : 'Report a Verification or Billing Blocker →'}
+                  </button>
+
+                  {blockerResult && (
+                    <div
+                      data-blocker-ticket-confirmation={blockerResult.type === 'success' ? 'true' : undefined}
+                      className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                        blockerResult.type === 'error'
+                          ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
+                          : 'border-emerald-500/40 bg-emerald-950/35 text-emerald-200'
+                      }`}
+                    >
+                      {blockerResult.message}
+                    </div>
+                  )}
+
+                  {blockerOpen && (
+                    <form onSubmit={handleBlockerSubmit} className="space-y-3.5 pt-3 border-t border-slate-800">
+                      <div>
+                        <label
+                          htmlFor="account-blocker-type"
+                          className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5"
+                        >
+                          Select Blocker Type
+                        </label>
+                        <select
+                          id="account-blocker-type"
+                          data-blocker-type-select="true"
+                          value={blockerType}
+                          onChange={(e) => {
+                            setBlockerType(e.target.value)
+                            setBlockerDeflectionChecked(false)
+                            setBlockerResult(null)
+                          }}
+                          className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white px-3 py-2.5 text-xs font-semibold focus:border-amber-400 focus:outline-none"
+                        >
+                          <option value="government_id_check">Government ID Check (Stripe Identity)</option>
+                          <option value="business_domain_ein">Business Domain or EIN Verification</option>
+                          <option value="plan_upgrade_checkout">Plan Upgrade or Checkout Issue</option>
+                          <option value="resume_upload_application">Resume Upload or Application Blocker</option>
+                        </select>
+                      </div>
+
+                      {/* Pre-Submit Self-Help Deflection Tips */}
+                      <div className="rounded-xl border border-slate-700 bg-[#0f172a] p-3.5 space-y-2">
+                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">
+                          Quick Fixes to Try First — {BLOCKER_DEFLECTION_GUIDES[blockerType]?.label}
+                        </p>
+                        <ul className="space-y-1.5 pl-4 list-disc marker:text-emerald-400 text-xs text-slate-300 leading-relaxed">
+                          {(BLOCKER_DEFLECTION_GUIDES[blockerType]?.tips || []).map((tip, idx) => (
+                            <li key={idx}>{tip}</li>
+                          ))}
+                        </ul>
+                        <label className="flex items-start gap-2.5 pt-2 border-t border-slate-800 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            data-blocker-deflection-checkbox="true"
+                            checked={blockerDeflectionChecked}
+                            onChange={(e) => setBlockerDeflectionChecked(e.target.checked)}
+                            className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-[#020617] text-emerald-500 focus:ring-emerald-500"
+                          />
+                          <span className="text-xs font-bold text-white">
+                            I tried these steps and I am still blocked
+                          </span>
+                        </label>
+                      </div>
+
+                      {blockerDeflectionChecked && (
+                        <div className="space-y-3">
+                          <div>
+                            <label
+                              htmlFor="account-blocker-summary"
+                              className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1"
+                            >
+                              Short Summary <span className="text-emerald-400">*</span>
+                            </label>
+                            <input
+                              id="account-blocker-summary"
+                              data-blocker-summary-input="true"
+                              type="text"
+                              required
+                              maxLength={140}
+                              value={blockerSummary}
+                              onChange={(e) => setBlockerSummary(e.target.value)}
+                              placeholder="e.g. Stripe Identity camera fails on Safari mobile"
+                              className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-emerald-400 focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor="account-blocker-detail"
+                              className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1"
+                            >
+                              Error Message or Step <span className="text-slate-500">(Optional)</span>
+                            </label>
+                            <textarea
+                              id="account-blocker-detail"
+                              data-blocker-detail-input="true"
+                              rows={3}
+                              maxLength={1200}
+                              value={blockerDetail}
+                              onChange={(e) => setBlockerDetail(e.target.value)}
+                              placeholder="Paste any error text or describe the step where you got stuck..."
+                              className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-emerald-400 focus:outline-none"
+                            />
+                          </div>
+                          <button
+                            type="submit"
+                            data-blocker-submit-btn="true"
+                            disabled={blockerSubmitting}
+                            className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2.5 text-xs font-extrabold text-white transition-colors cursor-pointer"
+                          >
+                            {blockerSubmitting ? 'Logging Blocker Report...' : 'Submit Account / Checkout Blocker →'}
+                          </button>
+                        </div>
+                      )}
+                    </form>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Read-Only Historical Tickets Archive for $0/mo Employer Accounts With Prior Paid Tickets */}
+          {!canUploadAttachments && !isProfessionalFeedbackDesk && historicalTickets.length > 0 && (
+            <div
+              data-historical-tickets-readonly="true"
+              className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 sm:p-6 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center rounded-full border border-slate-700 bg-[#0f172a] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                    Read-Only Archive
+                  </span>
+                  <h3 className="text-sm sm:text-base font-extrabold text-white mt-1">
+                    Previous Support Tickets ({historicalTickets.length})
+                  </h3>
+                </div>
+                <span className="text-[11px] font-medium text-slate-400">
+                  Replies require an active paid plan
+                </span>
+              </div>
+              <div className="space-y-2">
+                {historicalTickets.slice(0, 10).map((t) => (
+                  <div
+                    key={t.id}
+                    className="rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-mono font-bold text-sky-300 mr-2">#{t.id}</span>
+                      <span className="font-semibold text-white">{t.subject}</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 text-[11px] text-slate-400">
+                      <span className="capitalize">{t.state === 'closed' ? 'Resolved' : t.status.replace(/_/g, ' ')}</span>
+                      <span>·</span>
+                      <span>{formatShortDate(t.updated_at)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Search & Role Filter Bar */}
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative flex-1 flex items-center gap-2">
@@ -1875,16 +2592,24 @@ export default function SupportCenterClient({
                     switchTab('ticket')
                     setIsComposingNewTicket(true)
                   }}
-                  className="text-indigo-400 font-bold hover:underline mt-2 cursor-pointer"
+                  className="text-sky-400 font-bold hover:underline mt-2 cursor-pointer"
                 >
                   Submit a support ticket instead →
                 </button>
+              ) : isProfessionalFeedbackDesk ? (
+                <button
+                  type="button"
+                  onClick={() => switchTab('ticket')}
+                  className="text-sky-400 font-bold hover:underline mt-2 cursor-pointer"
+                >
+                  Open Feedback &amp; Blocker Support →
+                </button>
               ) : (
                 <Link
-                  href={userRole === 'employer' ? '/dashboard/employer/membership' : '/dashboard/membership'}
-                  className="inline-block text-indigo-400 font-bold hover:underline mt-2"
+                  href="/dashboard/employer/membership"
+                  className="inline-block text-sky-400 font-bold hover:underline mt-2"
                 >
-                  Activate a monthly plan for 1-on-1 human support (or use Send Feedback in the top bar) →
+                  Activate an Employer Base Workspace for 2-way human support (or use Send Feedback above) →
                 </Link>
               )}
             </div>

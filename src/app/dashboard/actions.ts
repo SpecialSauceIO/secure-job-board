@@ -58,6 +58,7 @@ import {
   EMPLOYER_BRIDGE_TOPUP_PACKS,
   getOrgUnallocatedBridgeReserve,
   getRoleCheckBudget,
+  isActivePaidEmployerOrg,
   isPaidEmployerWorkspaceTier,
   parsePaidRoleCycleCreditsTag,
   upsertBridgeReserveTag,
@@ -9077,28 +9078,81 @@ export async function submitSupportTicket(formData: FormData) {
     .single()
 
   let orgContext = ''
+  let orgIdForOps = ''
+  let orgNameForOps = ''
+  let seatRoleLabelForOps = ''
   let accountTierLabel = ''
+  let inheritedEmployerPaid = false
+  let inheritedEmployerVerified = false
 
-  if (profile?.role === 'employer') {
-    const { data: member } = await supabase
-      .from('organization_members')
-      .select('organization_id')
-      .eq('user_id', user.id)
-      .maybeSingle()
+  const dbReader = getOpsServiceClient() || supabase
+  const { data: member } = await dbReader
+    .from('organization_members')
+    .select('organization_id, role')
+    .eq('user_id', user.id)
+    .limit(1)
+    .maybeSingle()
 
+  if (profile?.role === 'employer' || member?.organization_id) {
     if (member?.organization_id) {
-      const { data: org } = await supabase
+      const { data: org } = await dbReader
         .from('organizations')
         .select('*')
         .eq('id', member.organization_id)
         .single()
       if (org) {
         const tInfo = await resolveEmployerTierInfo(org)
-        accountTierLabel = `Employer • ${tInfo.tier.toUpperCase()}`
-        orgContext = `${org.name} (${org.domain || 'No domain'}) | ${tInfo.label}`
+        const atsRole = resolveEffectiveEmployerRole({
+          memberRole: (member as any)?.role,
+          userEmail: user.email,
+          orgDescription: org.description,
+        })
+        const seatRoleMeta = getEmployerRoleMeta(atsRole)
+        seatRoleLabelForOps = seatRoleMeta.label
+        orgIdForOps = String(org.id)
+        orgNameForOps = String(org.name || org.domain || 'Employer Workspace').trim()
+
+        let hasActivePaidRole = tInfo.paidRoleCycleCredits > 0
+        if (!hasActivePaidRole && !isPaidEmployerWorkspaceTier(tInfo.tier)) {
+          const { data: activeJobs } = await dbReader
+            .from('jobs')
+            .select('id, structured_requirements')
+            .eq('organization_id', org.id)
+            .eq('is_active', true)
+            .limit(20)
+          hasActivePaidRole = (activeJobs || []).some((j: any) => {
+            const reqs = Array.isArray(j.structured_requirements) ? j.structured_requirements : []
+            const meta = reqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
+            return Boolean(meta.active_role_stripe_subscription_id && meta.practice_draft !== true)
+          })
+        }
+
+        const isPaidOrg =
+          isPaidEmployerWorkspaceTier(tInfo.tier) ||
+          isActivePaidEmployerOrg(org) ||
+          hasActivePaidRole
+        inheritedEmployerPaid = isPaidOrg
+
+        const isOrgVerified = Boolean(
+          isPaidOrg ||
+            (org as any)?.verification_status === 'verified' ||
+            (org as any)?.domain_verified === true ||
+            ['active', 'verified_sandbox', 'founding_launch'].includes(
+              String((org as any)?.subscription_status || '').toLowerCase()
+            ) ||
+            ['explorer', 'employer_base', 'starter', 'growth', 'enterprise'].includes(
+              String((org as any)?.subscription_tier || '').toLowerCase()
+            )
+        )
+        inheritedEmployerVerified = isOrgVerified
+
+        accountTierLabel = isPaidOrg
+          ? `Employer • ${tInfo.tier.toUpperCase()} (${seatRoleMeta.label})`
+          : `Employer • FREE Practice Mode (${seatRoleMeta.label})`
+        orgContext = `${orgNameForOps} (Org ID: ${orgIdForOps}${org.domain ? ` | ${org.domain}` : ''}) | Seat Role: ${seatRoleMeta.label} | ${tInfo.label}`
       }
     }
-    if (!accountTierLabel) accountTierLabel = 'Employer • Starter'
+    if (!accountTierLabel) accountTierLabel = 'Employer • FREE Practice Mode'
   } else {
     const cInfo = await resolveCandidateTierInfo(user.id)
     accountTierLabel = `Professional • ${String(cInfo.tier).toUpperCase()}`
@@ -9121,7 +9175,9 @@ export async function submitSupportTicket(formData: FormData) {
     String(profile?.identity_verified) === 'true' ||
     profile?.is_verified === true ||
     String(profile?.is_verified) === 'true'
-  const isAccountVerified = Boolean(isProfVer || orgContext.toLowerCase().includes('verified'))
+  const isAccountVerified = Boolean(
+    isProfVer || inheritedEmployerVerified || orgContext.toLowerCase().includes('verified')
+  )
   if (!isAccountVerified) {
     return {
       error:
@@ -9129,8 +9185,13 @@ export async function submitSupportTicket(formData: FormData) {
     }
   }
   const tierUpper = accountTierLabel.toUpperCase()
-  const isExplorerOrFreeTier = tierUpper.includes('FREE') || tierUpper.includes('EXPLORER') || tierUpper.includes('SANDBOX') || tierUpper.includes('UNVERIFIED')
-  const isPaidSub = isExplorerOrFreeTier === false
+  const isExplorerOrFreeTier =
+    !inheritedEmployerPaid &&
+    (tierUpper.includes('FREE') ||
+      tierUpper.includes('EXPLORER') ||
+      tierUpper.includes('SANDBOX') ||
+      tierUpper.includes('UNVERIFIED'))
+  const isPaidSub = inheritedEmployerPaid || isExplorerOrFreeTier === false
   const canUploadServer = Boolean(isPaidSub && isAccountVerified)
   const catLower = category.toLowerCase()
   const isOneWayTelemetryCategory =
@@ -9267,8 +9328,13 @@ export async function submitSupportTicket(formData: FormData) {
     reporter_user_id: user.id,
     reporter_name: userFullNameForOps,
     reporter_email: userEmailForOps,
-    reporter_role: (profile?.role || 'user').toUpperCase(),
+    reporter_role: seatRoleLabelForOps
+      ? `EMPLOYER (${seatRoleLabelForOps.toUpperCase()})`
+      : (profile?.role || 'user').toUpperCase(),
     organization_context: orgContext,
+    organization_id: orgIdForOps || undefined,
+    organization_name: orgNameForOps || undefined,
+    seat_role: seatRoleLabelForOps || undefined,
     page_url: '/dashboard/support',
     attachments: uploadedAttachments,
   })
@@ -9290,6 +9356,7 @@ export async function submitSupportTicket(formData: FormData) {
       `Platform Area: ${platformArea}`,
       relatedRefId ? `Related Reference ID: ${relatedRefId}` : '',
       orgContext ? `Organization: ${orgContext}` : '',
+      seatRoleLabelForOps ? `Workspace Seat Role: ${seatRoleLabelForOps}` : '',
       uploadedAttachments.length > 0
         ? `Attachments Uploaded: ${uploadedAttachments.map((a) => a.name).join(', ')}`
         : 'Attachments: None',

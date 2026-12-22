@@ -2,9 +2,26 @@ import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
 import SupportCenterClient from '@/components/SupportCenterClient'
 import { SUPPORT_FAQS } from '@/constants/faqs'
-import { getUserOpsTickets, getActiveSystemStatusBanner, getMergedPublicSupportFaqs } from '@/lib/ops-bridge'
-import { isPaidEmployerWorkspaceTier } from '@/lib/employer-billing'
-import { resolveCandidateTierInfo, resolveEmployerTierInfo } from '@/app/dashboard/actions'
+import {
+  getOpsServiceClient,
+  getUserOpsTickets,
+  getActiveSystemStatusBanner,
+  getMergedPublicSupportFaqs,
+} from '@/lib/ops-bridge'
+import {
+  isActivePaidEmployerOrg,
+  isPaidEmployerWorkspaceTier,
+} from '@/lib/employer-billing'
+import {
+  getEmployerRoleMeta,
+  resolveEffectiveEmployerRole,
+  type EmployerAtsRole,
+} from '@/lib/employer-rbac'
+import {
+  claimInvitedOrganizationSeatIfAny,
+  resolveCandidateTierInfo,
+  resolveEmployerTierInfo,
+} from '@/app/dashboard/actions'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,17 +45,30 @@ export default async function SupportPage({
 
   const resolvedParams = searchParams ? await searchParams : {}
 
-  const [{ data: profile }, initialTickets, liveFaqs] = await Promise.all([
+  const dbReader = getOpsServiceClient() || supabase
+  const seatClaim = await claimInvitedOrganizationSeatIfAny(user.id, user.email)
+
+  const [{ data: profile }, { data: member }, initialTickets, liveFaqs] = await Promise.all([
     supabase
       .from('profiles')
       .select('*')
       .eq('id', user.id)
       .single(),
+    dbReader
+      .from('organization_members')
+      .select('organization_id, role')
+      .eq('user_id', user.id)
+      .limit(1)
+      .maybeSingle(),
     getUserOpsTickets(user.id, user.email),
     getMergedPublicSupportFaqs(SUPPORT_FAQS),
   ])
 
-  const userRole = profile?.role as 'candidate' | 'employer' | null
+  const userRole = (
+    seatClaim.claimed || member?.organization_id
+      ? 'employer'
+      : profile?.role
+  ) as 'candidate' | 'employer' | null
   const activeStatusBanner = await getActiveSystemStatusBanner(userRole)
   const userName = profile?.full_name || user.email?.split('@')[0] || 'You'
 
@@ -50,29 +80,73 @@ export default async function SupportPage({
 
   let isPaidSubscriber = false
   let isVerifiedAccount = isProfileVerified
+  let workspaceSupportContext: {
+    organizationId: string
+    organizationName: string
+    seatRole: EmployerAtsRole
+    seatRoleLabel: string
+  } | null = null
 
-  if (userRole === 'employer') {
-    const { data: member } = await supabase
-      .from('organization_members')
-      .select('organization_id')
-      .eq('user_id', user.id)
-      .maybeSingle()
+  if (userRole === 'employer' && member?.organization_id) {
+    const { data: org } = await dbReader
+      .from('organizations')
+      .select('*')
+      .eq('id', member.organization_id)
+      .single()
+    if (org) {
+      const tInfo = await resolveEmployerTierInfo(org)
+      const atsRole = resolveEffectiveEmployerRole({
+        memberRole: (member as any)?.role,
+        userEmail: user.email,
+        orgDescription: org.description,
+      })
+      const seatRoleMeta = getEmployerRoleMeta(atsRole)
 
-    if (member?.organization_id) {
-      const { data: org } = await supabase
-        .from('organizations')
-        .select('*')
-        .eq('id', member.organization_id)
-        .single()
-      if (org) {
-        const tInfo = await resolveEmployerTierInfo(org)
-        isPaidSubscriber = isPaidEmployerWorkspaceTier(tInfo.tier)
-        if (Boolean((org as any)?.verification_status === 'verified' || (org as any)?.domain_verified === true || ['active', 'verified_sandbox', 'founding_launch'].includes(String((org as any)?.subscription_status || '').toLowerCase()) || ['explorer', 'employer_base', 'starter', 'growth', 'enterprise'].includes(String((org as any)?.subscription_tier || '').toLowerCase()))) {
-          isVerifiedAccount = true
-        }
+      let hasActivePaidRole = tInfo.paidRoleCycleCredits > 0
+      if (!hasActivePaidRole && !isPaidEmployerWorkspaceTier(tInfo.tier)) {
+        const { data: activeJobs } = await dbReader
+          .from('jobs')
+          .select('id, structured_requirements')
+          .eq('organization_id', org.id)
+          .eq('is_active', true)
+          .limit(20)
+        hasActivePaidRole = (activeJobs || []).some((j: any) => {
+          const reqs = Array.isArray(j.structured_requirements) ? j.structured_requirements : []
+          const meta = reqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
+          return Boolean(meta.active_role_stripe_subscription_id && meta.practice_draft !== true)
+        })
+      }
+
+      isPaidSubscriber = Boolean(
+        isPaidEmployerWorkspaceTier(tInfo.tier) ||
+          isActivePaidEmployerOrg(org) ||
+          hasActivePaidRole
+      )
+
+      if (
+        isPaidSubscriber ||
+        Boolean(
+          (org as any)?.verification_status === 'verified' ||
+            (org as any)?.domain_verified === true ||
+            ['active', 'verified_sandbox', 'founding_launch'].includes(
+              String((org as any)?.subscription_status || '').toLowerCase()
+            ) ||
+            ['explorer', 'employer_base', 'starter', 'growth', 'enterprise'].includes(
+              String((org as any)?.subscription_tier || '').toLowerCase()
+            )
+        )
+      ) {
+        isVerifiedAccount = true
+      }
+
+      workspaceSupportContext = {
+        organizationId: String(org.id),
+        organizationName: String(org.name || org.domain || 'Employer Workspace').trim(),
+        seatRole: atsRole,
+        seatRoleLabel: seatRoleMeta.label,
       }
     }
-  } else {
+  } else if (userRole !== 'employer') {
     const cInfo = await resolveCandidateTierInfo(user.id)
     isPaidSubscriber =
       cInfo.tier === 'professional' ||
@@ -89,9 +163,12 @@ export default async function SupportPage({
     ? Number(resolvedParams.rate)
     : undefined
 
+  const isProfessionalFeedbackDesk = userRole !== 'employer' && !canUploadAttachments
   const rawTab = resolvedParams?.tab
   const initialTab: 'ticket' | 'guides' | 'kb' | 'security' =
-    (rawTab === 'ticket' || requestedTicketId) && canUploadAttachments
+    ((rawTab === 'ticket' || requestedTicketId) && canUploadAttachments) ||
+    (isProfessionalFeedbackDesk &&
+      (rawTab === 'ticket' || rawTab === 'support' || rawTab === 'blocker'))
       ? 'ticket'
       : rawTab === 'kb' || rawTab === 'security'
       ? rawTab
@@ -108,6 +185,17 @@ export default async function SupportPage({
             Search the Knowledge Base, review our 2-Stage Privacy Vault &amp; Stripe security architecture, or manage your live support tickets.
           </p>
         </div>
+        {canUploadAttachments && workspaceSupportContext && (
+          <div
+            data-workspace-support-badge="true"
+            className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-300 shrink-0"
+          >
+            <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
+            <span>
+              2-Way Human Support · Covered by {workspaceSupportContext.organizationName} Workspace ({workspaceSupportContext.seatRoleLabel})
+            </span>
+          </div>
+        )}
       </header>
 
       <SupportCenterClient
@@ -118,10 +206,12 @@ export default async function SupportPage({
         userEmail={user.email || ''}
         initialTab={initialTab}
         initialTickets={canUploadAttachments ? initialTickets : []}
+        historicalTickets={!canUploadAttachments ? initialTickets : []}
         initialSelectedTicketId={canUploadAttachments ? requestedTicketId : undefined}
         canUploadAttachments={canUploadAttachments}
         isVerifiedAccount={isVerifiedAccount}
         isPaidSubscriber={isPaidSubscriber}
+        workspaceSupportContext={workspaceSupportContext}
         initialCsatRating={
           requestedRate && requestedRate >= 1 && requestedRate <= 5
             ? requestedRate
