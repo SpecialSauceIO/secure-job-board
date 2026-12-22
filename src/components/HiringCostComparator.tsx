@@ -35,13 +35,13 @@ export function HiringCostComparator() {
       {/* Section Header */}
       <div className="max-w-3xl mx-auto text-center">
         <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">
-          TRANSPARENT SMB MATH
+          TRANSPARENT PRICING MATH
         </span>
         <h2 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold text-white tracking-tight">
           Hire More. Spend a Fraction.
         </h2>
         <p className="mt-2.5 text-sm sm:text-base text-slate-200">
-          Leave open roles at 0 to see your flat monthly workspace cost between hires—or enter how many roles you are filling right now.
+          Set open roles to 0 to see your cost between hires, or add the roles you are filling right now.
         </p>
       </div>
 
@@ -131,7 +131,7 @@ export function HiringCostComparator() {
                 Active Open Roles
               </p>
               <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-                Leave at 0 between hires, or enter active roles
+                +$99 per open role for 30 days (25 Stripe ID checks included)
               </p>
             </div>
 
@@ -240,7 +240,7 @@ export function HiringCostComparator() {
                   ✓
                 </span>
                 <span>
-                  $0 for all {teamSeats} team {teamSeats === 1 ? 'seat' : 'seats'} (unlimited free seats with 4-role pay privacy)
+                  $0 for all {teamSeats} team {teamSeats === 1 ? 'seat' : 'seats'} — unlimited users with optional pay masking
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
@@ -249,7 +249,7 @@ export function HiringCostComparator() {
                 </span>
                 <span>
                   {openRoles === 0
-                    ? '$0 active-role fees while between hires — add a 30-day open role anytime for +$99'
+                    ? '$0 role fees between hires — open a 30-day role anytime for +$99'
                     : `+$${(openRoles * 99).toLocaleString()} for ${openRoles} active 30-day ${openRoles === 1 ? 'role' : 'roles'} (${openRoles * 25} Stripe photo ID checks included)`}
                 </span>
               </li>
@@ -258,7 +258,7 @@ export function HiringCostComparator() {
 
           <div className="mt-5 px-4 py-3 rounded-xl bg-emerald-500/15 border border-emerald-400/45 text-xs sm:text-sm font-bold text-emerald-200">
             {openRoles === 0
-              ? 'Pay $0 hiring commission when you hire.'
+              ? '$0 commission or placement fees on every hire.'
               : `Drops right back to $99/month the day your ${openRoles === 1 ? 'role closes' : 'roles close'} • $0 commission.`}
           </div>
         </div>
@@ -289,7 +289,7 @@ export function HiringCostComparator() {
                 </span>
               </p>
               <p className="mt-1 text-xs sm:text-sm font-medium text-slate-200">
-                Typical SMB base, per-seat fees &amp; ID vendor add-ons
+                Typical legacy base, per-seat &amp; ID vendor add-on fees
               </p>
             </div>
 
@@ -328,11 +328,11 @@ export function HiringCostComparator() {
             href="/employer-pricing"
             className="inline-flex items-center text-sm font-medium text-emerald-400 hover:text-emerald-300 underline-offset-4 hover:underline transition-colors"
           >
-            See everything every workspace includes →
+            See everything included in your workspace →
           </Link>
         </div>
         <p data-comparator-footnote="true" className="text-center text-xs text-slate-300">
-          Competitor figures reflect typical published SMB ATS subscription, per-user seat, job-post boost, and third-party ID-verification add-on ranges.
+          Competitor figures reflect typical published small and midsize ATS subscription, per-user seat, job-post boost, and third-party ID-verification add-on ranges.
         </p>
       </div>
     </div>

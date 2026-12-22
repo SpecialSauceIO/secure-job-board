@@ -17,20 +17,20 @@ const PROBLEM_STEPS: readonly ProblemStep[] = [
     num: '01',
     title: 'No More Bot Floods',
     oldProblem: '600 mass-apply bot submissions burying your inbox',
-    solved: '40%+ TrueFit™ stops unqualified spam at the door at $0 cost.',
+    solved: 'Automatic resume matching (TrueFit™) blocks unqualified spam upfront at $0.',
     metricBadge: 'Unqualified Stopped • $0 Cost',
   },
   {
     num: '02',
     title: 'No More Fake-Resume Guessing',
-    oldProblem: 'AI-rewritten resumes hiding unverified identities',
-    solved: 'Stripe government photo ID confirms a real person before human review.',
-    metricBadge: 'Gov Photo ID Verified',
+    oldProblem: 'Polished AI resumes hiding fake or unverified applicants',
+    solved: 'Stripe government photo ID confirms a real person before you review their resume.',
+    metricBadge: 'Stripe Photo ID Verified',
   },
   {
     num: '03',
     title: 'No More Per-Seat Ransom',
-    oldProblem: 'Legacy trackers charging per user while spam runs wild',
+    oldProblem: 'Old hiring software charging per user while spam floods in',
     solved: 'Unlimited free team seats and full reporting in one $99/mo workspace.',
     metricBadge: '$99/mo • Unlimited Seats',
   },
@@ -196,13 +196,13 @@ export function ProblemSolvedScrollStage() {
             {/* Concise Header */}
             <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">
-                BUILT FOR POST-AI HIRING
+                BUILT FOR MODERN HIRING
               </span>
               <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
                 Problem <span className="text-emerald-400">Solved.</span>
               </h2>
               <p className="mt-2.5 text-sm sm:text-base text-slate-200">
-                Why 15-year-old hiring software crumbles against modern AI spam—and how Special Sauce stops it cold.
+                Why 15-year-old ATS (Applicant Tracking System) software crumbles against modern AI spam—and how Special Sauce stops it cold.
               </p>
             </div>
 
@@ -270,7 +270,7 @@ export function ProblemSolvedScrollStage() {
                                 : 'bg-slate-900 text-slate-200 border-slate-700'
                             }`}
                           >
-                            {isStrikingOrSolved ? 'Old Headache Stopped' : 'Legacy Failure'}
+                            {isStrikingOrSolved ? 'Solved' : 'The Old Way'}
                           </span>
                         </div>
 

@@ -35,19 +35,19 @@ const HERO_SLIDES: readonly HeroSlide[] = [
     bullets: [
       'Bots, fake resumes, and mass-apply spam stop at the door.',
       'Only qualified, ID-verified humans reach your inbox.',
-      'Hire direct from first click to payroll at $0 commission.',
+      'Hire direct with zero recruiter or placement fees.',
     ],
   },
   {
     id: 'double_gate',
     accent: 'sky',
     label: 'View Double Gate slide',
-    eyebrow: 'Zero Add-On Contracts • Built Into Every Role',
+    eyebrow: 'Automatic Screening • Built-In Stripe ID Checks',
     headline: 'Qualified and ID-Verified Before You Read a Resume.',
     bullets: [
-      'Unqualified applicants get filtered out before costing you a dime.',
-      'Government photo ID confirms a real person is behind every application.',
-      '25 Stripe ID checks come built into every open role.',
+      'Resumes are screened against your role requirements first—at $0.',
+      'Only qualified matches move on to Stripe government photo ID verification.',
+      'Every open role includes 25 Stripe photo ID checks built in.',
     ],
   },
   {
@@ -57,8 +57,8 @@ const HERO_SLIDES: readonly HeroSlide[] = [
     eyebrow: 'Protected Links • Secured Chat • Instant Scheduling',
     headline: 'Share One Link Anywhere. Message and Schedule in Seconds.',
     bullets: [
-      'Post your protected role link on any job site and let spam bounce off.',
-      'Message verified applicants directly in one clean, secured thread.',
+      'Share your apply link on any job site—bots and unqualified spam get blocked automatically.',
+      'Message verified applicants directly inside your workspace.',
       'Send Google Calendar or Calendly booking links in a single click.',
     ],
   },
@@ -66,7 +66,7 @@ const HERO_SLIDES: readonly HeroSlide[] = [
     id: 'back_to_back_ats',
     accent: 'sky',
     label: 'View Offers & Payroll slide',
-    eyebrow: 'Unlimited Team Seats ($0/User) • End-to-End ATS',
+    eyebrow: 'Unlimited Free Seats • End-to-End ATS',
     headline: 'First Interaction to Signed Offer—All in One Place.',
     bullets: [
       'Bring your whole hiring team in with unlimited free seats.',
@@ -79,10 +79,10 @@ const HERO_SLIDES: readonly HeroSlide[] = [
     accent: 'emerald',
     label: 'View Channel ROI slide',
     eyebrow: 'Source Attribution • Smarter Ad Spend',
-    headline: "See Which Channels Send Real Hires—and Which Ones Don't.",
+    headline: 'See Which Job Sites Send Real Hires—and Which Ones Waste Money.',
     bullets: [
       'Spot which job sites deliver real people versus wasted ad spend.',
-      'Follow your funnel from first link visit to signed offer.',
+      'Track every source from first click to signed offer.',
       'Full reporting is already included in your $99/mo plan.',
     ],
   },
@@ -91,9 +91,9 @@ const HERO_SLIDES: readonly HeroSlide[] = [
     accent: 'emerald',
     label: 'View $99/mo Pricing slide',
     eyebrow: 'Built for Small & Midsize Teams • Month-to-Month',
-    headline: 'Enterprise Firepower for $99/mo. Test-Drive Free First.',
+    headline: 'Full-Team Hiring Software for $99/mo. Test-Drive It Free First.',
     bullets: [
-      'Build roles and preview the full workflow free with no credit card.',
+      'Draft roles and explore a pre-filled workspace free—no credit card.',
       'One $99/mo workspace covers your entire team and reporting.',
       'Open roles run $99 for 30 days—and stop billing the day you close.',
     ],
@@ -290,7 +290,7 @@ export default function LandingPage() {
               href="/signup/employer"
               className="px-7 py-3 bg-emerald-600 text-white text-sm sm:text-base font-extrabold rounded-xl hover:bg-emerald-500 hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
             >
-              Start Free in Practice Mode ($0 • No Card)
+              Try the Workspace Free ($0 • No Card)
             </Link>
             <Link
               href="/employer-pricing"
@@ -409,7 +409,7 @@ export default function LandingPage() {
       {/* BEAT 4: Closing Employer CTA Band */}
       <section
         id="employer-cta"
-        aria-label="Test-Drive the Post-AI Direct-Hire ATS Free."
+        aria-label="Test-Drive Special Sauce Free Before You Spend a Dollar."
         className="border-t border-slate-800/80 bg-[#020617] py-12 lg:py-14 px-4 sm:px-6 md:px-12"
       >
         <div className="max-w-7xl mx-auto">
@@ -419,7 +419,7 @@ export default function LandingPage() {
           >
             <div>
               <h3 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                Test-Drive the Post-AI Direct-Hire ATS Free.
+                Test-Drive Special Sauce Free Before You Spend a Dollar.
               </h3>
               <p className="mt-1.5 text-sm sm:text-base text-slate-200">
                 Sign up with your work email in under two minutes—no credit card required.
@@ -430,7 +430,7 @@ export default function LandingPage() {
                 href="/signup/employer"
                 className="px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm sm:text-base font-extrabold text-center shadow-lg shadow-emerald-950/50 transition-colors"
               >
-                Start Free in Practice Mode ($0 • No Card)
+                Try the Workspace Free ($0 • No Card)
               </Link>
               <Link
                 href="/employer-pricing"

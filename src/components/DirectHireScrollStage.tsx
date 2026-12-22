@@ -12,30 +12,30 @@ interface FlowStep {
 const FLOW_STEPS: readonly FlowStep[] = [
   {
     num: '01',
-    title: 'Double-Gate Filter',
+    title: 'Screen First, Verify ID Second',
     summary:
-      'Qualification checks run first at $0; 25 included Stripe ID checks verify real humans.',
+      'Applicants pass automatic resume matching (TrueFit™) at $0 first, saving your 25 included Stripe photo ID checks for qualified people.',
     accent: 'emerald',
   },
   {
     num: '02',
-    title: 'Chat & 1-Click Calendar',
+    title: 'Direct Chat & 1-Click Scheduling',
     summary:
-      'Message verified applicants in one secured thread and send Google Calendar or Calendly links.',
+      'Message verified applicants in one place and send Google Calendar or Calendly booking links in one click.',
     accent: 'sky',
   },
   {
     num: '03',
     title: 'Score, E-Sign & Handoff',
     summary:
-      'Collaborate with 4-role pay privacy, send W-2 or 1099 e-sign offers, and export Gusto/ADP/QuickBooks packets.',
+      'Score interviews with pay hidden from interviewers, e-sign W-2 or 1099 offers, and export Gusto, ADP, or QuickBooks packets.',
     accent: 'emerald',
   },
   {
     num: '04',
-    title: 'Channel ROI Truth',
+    title: 'Job-Site Spend Tracking',
     summary:
-      'See which job sites deliver verified hires and cut wasted ad spend immediately.',
+      'See which job sites deliver verified applicants so you can cut wasted ad spend.',
     accent: 'sky',
   },
 ];
@@ -256,7 +256,7 @@ export function DirectHireScrollStage() {
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-extrabold text-white">
-                            Double-Gate Intake Funnel
+                            Two-Step Applicant Filter
                           </span>
                           <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-bold text-emerald-300">
                             25 Stripe ID Checks Included
@@ -266,7 +266,7 @@ export function DirectHireScrollStage() {
                         <div className="space-y-3">
                           <div className="p-3.5 rounded-xl bg-[#0f172a] border border-slate-800">
                             <div className="flex items-center justify-between text-xs mb-2">
-                              <span className="font-bold text-slate-200">External Role Link Traffic</span>
+                              <span className="font-bold text-slate-200">Apply Link Clicks</span>
                               <span className="font-mono font-bold text-white">418 Visits</span>
                             </div>
                             <div className="h-2.5 rounded-full bg-slate-800 overflow-hidden">
@@ -277,10 +277,10 @@ export function DirectHireScrollStage() {
                           <div className="p-3.5 rounded-xl bg-rose-500/[0.08] border border-rose-500/30">
                             <div className="flex items-center justify-between text-xs mb-2">
                               <span className="font-bold text-rose-200">
-                                Gate 1: 40%+ TrueFit™ Floor ($0 Cost)
+                                Step 1: Automatic Resume Match (TrueFit™ • $0)
                               </span>
                               <span className="font-mono font-bold text-rose-300">
-                                409 Blocked
+                                409 Filtered Out
                               </span>
                             </div>
                             <div className="h-2.5 rounded-full bg-slate-900 overflow-hidden">
@@ -291,10 +291,10 @@ export function DirectHireScrollStage() {
                           <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/35">
                             <div className="flex items-center justify-between text-xs mb-2">
                               <span className="font-bold text-emerald-200">
-                                Gate 2: Stripe Gov Photo ID Verified
+                                Step 2: Stripe Photo ID Verified
                               </span>
                               <span className="font-mono font-bold text-emerald-300">
-                                9 Clean Dossiers
+                                9 Verified Applicants
                               </span>
                             </div>
                             <div className="h-2.5 rounded-full bg-slate-900 overflow-hidden">
@@ -315,7 +315,7 @@ export function DirectHireScrollStage() {
                             </span>
                             <div>
                               <p className="text-xs font-extrabold text-white">Elena M.</p>
-                              <p className="text-[11px] text-emerald-300">Gov-ID Verified • 94% TrueFit™</p>
+                              <p className="text-[11px] text-emerald-300">Stripe ID Verified • 94% TrueFit™ Match</p>
                             </div>
                           </div>
                           <span className="px-2.5 py-0.5 rounded-full bg-sky-500/10 border border-sky-400/30 text-[11px] font-bold text-sky-300">
@@ -400,7 +400,7 @@ export function DirectHireScrollStage() {
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-extrabold text-white">
-                            Reporting Studio • Verified Yield
+                            Source Tracking • Verified Applicants
                           </span>
                           <span className="px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-[11px] font-bold text-sky-300">
                             Included in $99/mo
@@ -410,7 +410,7 @@ export function DirectHireScrollStage() {
                         <div className="space-y-3">
                           <div className="p-3 rounded-xl bg-[#0f172a] border border-slate-800 space-y-1.5">
                             <div className="flex items-center justify-between text-xs">
-                              <span className="font-bold text-white">Branded Careers Link</span>
+                              <span className="font-bold text-white">Your Careers Page</span>
                               <span className="font-mono font-bold text-emerald-300">78% Verified</span>
                             </div>
                             <div className="h-2.5 rounded-full bg-slate-800 overflow-hidden">

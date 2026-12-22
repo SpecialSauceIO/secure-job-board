@@ -55,7 +55,7 @@ export function PublicFooter() {
                 </li>
                 <li>
                   <Link href="/signup/employer" className="hover:text-white transition-colors whitespace-nowrap">
-                    Practice Mode ($0)
+                    Try Free ($0)
                   </Link>
                 </li>
               </ul>
@@ -79,7 +79,7 @@ export function PublicFooter() {
                 </li>
                 <li>
                   <Link href="/security" className="hover:text-white transition-colors whitespace-nowrap">
-                    2-Stage Privacy Vault
+                    Applicant Privacy Controls
                   </Link>
                 </li>
                 <li>
