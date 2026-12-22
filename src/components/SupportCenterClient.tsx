@@ -1737,7 +1737,7 @@ export default function SupportCenterClient({
                           {conciergeResult.matchedArticles && conciergeResult.matchedArticles.length > 0 && (
                             <div className="space-y-1.5 pt-2 border-t border-slate-800">
                               <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
-                                Matched Special Sauce 1.5 Knowledge Base Articles
+                                Matched Special Sauce Knowledge Base Articles
                               </span>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 {conciergeResult.matchedArticles.map((art) => (
@@ -1789,7 +1789,7 @@ export default function SupportCenterClient({
                         onClick={handleRunWorkspaceConcierge}
                         className="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-6 py-3.5 text-sm font-extrabold text-white shadow-sm transition-colors cursor-pointer"
                       >
-                        {conciergeLoading ? 'Checking Workspace & 1.5 KB...' : 'Check Instant Workspace Concierge →'}
+                        {conciergeLoading ? 'Checking Workspace & Knowledge Base...' : 'Check Instant Workspace Concierge →'}
                       </button>
                     )}
                     <SubmitButton

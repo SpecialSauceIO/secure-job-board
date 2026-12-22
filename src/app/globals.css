@@ -425,3 +425,12 @@ html.dark .distinction-active-tag {
   border-color: #38bdf8 !important;
   color: #0f172a !important;
 }
+
+@keyframes hero-slide-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}

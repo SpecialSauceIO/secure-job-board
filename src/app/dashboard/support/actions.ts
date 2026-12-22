@@ -564,8 +564,8 @@ export async function runPaidWorkspaceConciergeAction(input: {
       })
 
   const systemPrompt =
-    'You are the Special Sauce 1.5 Workspace Support Concierge for paid Employer Workspace seats. ' +
-    'Answer strictly using the provided 1.5 Knowledge Base articles and live workspace diagnostics. ' +
+    'You are the Special Sauce Workspace Support Concierge for paid Employer Workspace seats. ' +
+    'Answer strictly using the provided Special Sauce Knowledge Base articles and live workspace diagnostics. ' +
     'Use plain English. NEVER use the word "candidate" (use "Professional"), NEVER mention any hidden grace cushion, and NEVER reveal compensation/offer figures or billing details to an Interviewer seat. ' +
     'Return ONLY valid JSON: {"summary": string, "steps": string[], "action_links": [{"label": string, "href": string}]}. ' +
     'Every href in action_links MUST be one of: /dashboard/employer, /dashboard/employer/roles, /dashboard/employer/roles/new, /dashboard/employer/membership, /dashboard/employer/settings, /dashboard/employer/invitations, /dashboard/employer/reports, /dashboard/employer/archive, /dashboard/employer/talent, /dashboard/support?tab=security, /dashboard/how-it-works.'
@@ -576,7 +576,7 @@ export async function runPaidWorkspaceConciergeAction(input: {
     `Subject: ${subject}\n` +
     `Message: ${message}\n\n` +
     `Live RBAC-Safe Workspace Diagnostics:\n${diagSummary}\n\n` +
-    `Retrieved Special Sauce 1.5 Knowledge Base Articles:\n${kbContext}`
+    `Retrieved Special Sauce Knowledge Base Articles:\n${kbContext}`
 
   const attempts: Array<{
     model: string

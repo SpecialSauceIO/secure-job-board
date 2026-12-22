@@ -179,7 +179,7 @@ export const PLAYBOOK_GUIDES: Record<'employer' | 'candidate', PlaybookGuide> = 
     id: 'employer',
     title: 'Employer & Hiring Team Guide',
     subtitle:
-      'How Special Sauce 1.5 works for Employers, Hiring Managers, Recruiters, and Interviewers.',
+      'How Special Sauce works for Employers, Hiring Managers, Recruiters, and Interviewers.',
     badge: 'Hiring Team Guide',
     steps: [
       {
@@ -214,7 +214,7 @@ export const PLAYBOOK_GUIDES: Record<'employer' | 'candidate', PlaybookGuide> = 
       },
     ],
     copyPasteText: `====================================================================
-SPECIAL SAUCE 1.5 — HIRING TEAM QUICK-START GUIDE
+SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
 ====================================================================
 
 1. HOW IT WORKS (5 STEPS):
@@ -229,7 +229,7 @@ SPECIAL SAUCE 1.5 — HIRING TEAM QUICK-START GUIDE
     id: 'candidate',
     title: 'Professional Guide',
     subtitle:
-      'How Special Sauce 1.5 verifies every human once, protects your privacy, and connects you directly with verified employers at $0/mo for life.',
+      'How Special Sauce verifies every human once, protects your privacy, and connects you directly with verified employers at $0/mo for life.',
     badge: 'Professional Guide',
     steps: [
       {
@@ -264,7 +264,7 @@ SPECIAL SAUCE 1.5 — HIRING TEAM QUICK-START GUIDE
       },
     ],
     copyPasteText: `====================================================================
-SPECIAL SAUCE 1.5 — PROFESSIONAL QUICK-START GUIDE
+SPECIAL SAUCE — PROFESSIONAL QUICK-START GUIDE
 ====================================================================
 
 1. VERIFIED PROFESSIONAL ACCESS ($5 ONCE, FREE FOR LIFE):
