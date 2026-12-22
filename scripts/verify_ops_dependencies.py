@@ -31,6 +31,17 @@ check(
     "Tab 1b: No aggressive .includes('✓ Resolved:') filter hiding customer replies",
     "Found legacy substring filter in ops-bridge.ts or ops-store.ts"
 )
+support_page_txt = (job_repo / "src/app/dashboard/support/page.tsx").read_text()
+check(
+    "mergeKbTelemetryEvents" in bridge_txt
+    and "mergeKbTelemetryEvents" in store_txt
+    and "kb_telemetry_events" in bridge_txt
+    and "kb_telemetry_events" in store_txt
+    and "includePaidEmployerAts" in bridge_txt
+    and "includePaidEmployerAts" in support_page_txt,
+    "Tab 1c: KB telemetry union-merge (kb_telemetry_events) & server-enforced Paid Employer ATS paygate (includePaidEmployerAts) active across both repos",
+    "Missing mergeKbTelemetryEvents / kb_telemetry_events or includePaidEmployerAts paygate"
+)
 
 # Tab 2: Inbound Email Multi-Line Quote Stripping & Loop Filter Parity
 inbound_txt = (job_repo / "src/app/api/ops-inbound-email/route.ts").read_text()

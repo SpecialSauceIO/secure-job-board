@@ -7,6 +7,24 @@ export default function PublicFaqClient({ faqs }: { faqs: FAQ[] }) {
   const [audienceFilter, setAudienceFilter] = useState<'all' | 'employer' | 'professional'>('all')
   const [categoryFilter, setCategoryFilter] = useState<string>('All')
   const [searchQuery, setSearchQuery] = useState('')
+  const [helpfulVoteMap, setHelpfulVoteMap] = useState<Record<string, 'yes' | 'no'>>({})
+
+  const handlePublicFaqVote = async (faq: FAQ, vote: 'yes' | 'no') => {
+    if (helpfulVoteMap[faq.id]) return
+    setHelpfulVoteMap((prev) => ({ ...prev, [faq.id]: vote }))
+    try {
+      await fetch('/api/kb/telemetry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          outcome: vote === 'yes' ? 'helpful_yes' : 'helpful_no',
+          surface: 'kb_article_vote',
+          articleIds: [faq.id],
+          platformArea: faq.category || 'Other / General Platform',
+        }),
+      })
+    } catch {}
+  }
   const {
     openKey: openId,
     toggleKey: toggleFaqId,
@@ -117,7 +135,36 @@ export default function PublicFaqClient({ faqs }: { faqs: FAQ[] }) {
                 </div>
                 <span className="mt-1 text-slate-400 font-bold text-lg select-none">{isOpen ? '−' : '+'}</span>
               </button>
-              {isOpen && <div className="px-5 pb-5 pt-3 text-sm text-slate-200 leading-relaxed whitespace-pre-line border-t border-slate-800">{item.answer}</div>}
+              {isOpen && (
+                <div className="px-5 pb-5 pt-3 text-sm text-slate-200 leading-relaxed whitespace-pre-line border-t border-slate-800 space-y-3">
+                  <div>{item.answer}</div>
+                  <div className="pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-slate-400 font-semibold">Was this article helpful?</span>
+                    {helpfulVoteMap[item.id] ? (
+                      <span className="text-emerald-300 font-bold">
+                        ✓ Thanks for your feedback ({helpfulVoteMap[item.id] === 'yes' ? 'Helpful' : 'Noted'})
+                      </span>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handlePublicFaqVote(item, 'yes')}
+                          className="px-2.5 py-1 rounded-lg border border-slate-700 bg-[#020617] hover:border-emerald-500/50 hover:text-emerald-300 text-slate-300 font-bold transition-colors cursor-pointer"
+                        >
+                          Yes
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handlePublicFaqVote(item, 'no')}
+                          className="px-2.5 py-1 rounded-lg border border-slate-700 bg-[#020617] hover:border-rose-500/50 hover:text-rose-300 text-slate-300 font-bold transition-colors cursor-pointer"
+                        >
+                          No
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           )
         })}

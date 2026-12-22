@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { pushToOpsControlPlane } from '@/lib/ops-bridge'
+import { pushToOpsControlPlane, recordKbTelemetryEvent } from '@/lib/ops-bridge'
 import { resolvePublicApplyPortalContext } from '@/lib/apply-portal'
 
 export const dynamic = 'force-dynamic'
@@ -8,23 +8,27 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const ALLOWED_ISSUE_TYPES: Record<
   string,
-  { label: string; platformArea: string }
+  { label: string; platformArea: string; articleIds: string[] }
 > = {
   'Resume PDF Upload': {
     label: 'Resume PDF Upload',
     platformArea: '2-Stage Resume & Contact Vault',
+    articleIds: ['c16'],
   },
   'Government ID Scan': {
     label: 'Government ID Scan',
     platformArea: 'Stripe Identity Verification (Professional)',
+    articleIds: ['c1', 'c9'],
   },
   'Existing Account Sign-In': {
     label: 'Existing Account Sign-In',
     platformArea: 'Onboarding & Authentication',
+    articleIds: ['all3', 'all4'],
   },
   'Other Technical Blocker': {
     label: 'Other Technical Blocker',
     platformArea: 'Other / General Platform',
+    articleIds: [],
   },
 }
 
@@ -226,6 +230,16 @@ export async function POST(req: NextRequest) {
       page_url: `/apply/${maskedTokenPrefix}`,
       attachments: [],
     })
+
+    // Record escalated or zero_match telemetry for guest /apply/[token] drawer
+    await recordKbTelemetryEvent({
+      outcome: issueMeta.articleIds.length > 0 ? 'escalated' : 'zero_match',
+      surface: 'guest_apply_drawer',
+      audience_tier: 'guest',
+      article_ids: issueMeta.articleIds,
+      platform_area: issueMeta.platformArea,
+      topic_hint: details,
+    }).catch(() => {})
 
     // 5. Outbound Ops notification strictly per Tab 3 (graceful no-throw in local dev)
     const resendKey = (process.env.RESEND_API_KEY || '').trim()

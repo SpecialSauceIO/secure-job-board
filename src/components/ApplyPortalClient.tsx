@@ -185,6 +185,7 @@ export default function ApplyPortalClient({
   const [blockerDetails, setBlockerDetails] = useState('')
   const [blockerHoneypot, setBlockerHoneypot] = useState('')
   const [blockerSubmitting, setBlockerSubmitting] = useState(false)
+  const [guestSelfResolved, setGuestSelfResolved] = useState(false)
   const [blockerNotice, setBlockerNotice] = useState<{
     type: 'ok' | 'err'
     text: string
@@ -1454,21 +1455,52 @@ export default function ApplyPortalClient({
                           </div>
                         )}
 
-                        <div className="pt-1 border-t border-slate-800/80">
-                          <button
-                            type="button"
-                            data-apply-blocker-form-toggle="true"
-                            onClick={() => {
-                              setBlockerFormOpen((prev) => !prev)
-                              if (!blockerFullName && guestFullName) setBlockerFullName(guestFullName)
-                              if (!blockerEmail && guestEmail) setBlockerEmail(guestEmail)
-                            }}
-                            className="text-[11px] font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
-                          >
-                            {blockerFormOpen
-                              ? 'Hide technical blocker form ▴'
-                              : 'Still stuck? Report a technical blocker →'}
-                          </button>
+                        <div className="pt-1 border-t border-slate-800/80 space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            {guestSelfResolved ? (
+                              <span className="text-[11px] font-bold text-emerald-300">
+                                ✓ Glad those steps helped!
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                data-apply-blocker-solved-btn="true"
+                                onClick={async () => {
+                                  setGuestSelfResolved(true)
+                                  setBlockerFormOpen(false)
+                                  try {
+                                    await fetch('/api/kb/telemetry', {
+                                      method: 'POST',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({
+                                        outcome: 'deflected',
+                                        surface: 'guest_apply_drawer',
+                                        articleIds: ['c1', 'c9', 'c16'],
+                                        platformArea: 'Stripe Identity Verification (Professional)',
+                                      }),
+                                    })
+                                  } catch {}
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-[11px] font-bold text-emerald-300 transition cursor-pointer"
+                              >
+                                ✓ These steps solved my issue
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              data-apply-blocker-form-toggle="true"
+                              onClick={() => {
+                                setBlockerFormOpen((prev) => !prev)
+                                if (!blockerFullName && guestFullName) setBlockerFullName(guestFullName)
+                                if (!blockerEmail && guestEmail) setBlockerEmail(guestEmail)
+                              }}
+                              className="text-[11px] font-bold text-amber-300 hover:text-amber-200 cursor-pointer"
+                            >
+                              {blockerFormOpen
+                                ? 'Hide technical blocker form ▴'
+                                : 'Still stuck? Report a technical blocker →'}
+                            </button>
+                          </div>
 
                           {blockerFormOpen && (
                             <form

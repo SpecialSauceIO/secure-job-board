@@ -15,6 +15,10 @@ import {
   replyToSupportTicketAction,
   submitAccountBlockerReportAction,
   submitTicketCsatAction,
+  runPaidWorkspaceConciergeAction,
+  runFreeAccountDiagnosticAction,
+  logSupportDeflectionTelemetryAction,
+  type PaidConciergeResult,
 } from '@/app/dashboard/support/actions'
 import type { UserVisibleTicket, SystemStatusBanner } from '@/lib/ops-bridge'
 import { SubmitButton } from '@/components/SubmitButton'
@@ -260,6 +264,112 @@ export default function SupportCenterClient({
     message: string
   } | null>(null)
 
+  // Option C: Paid Workspace Support Concierge State
+  const [conciergeLoading, setConciergeLoading] = useState(false)
+  const [conciergeResult, setConciergeResult] = useState<PaidConciergeResult | null>(null)
+  const [conciergeBypassed, setConciergeBypassed] = useState(false)
+
+  // Option C: $0-Token Free Account Diagnostics State
+  const [freeDiagLoading, setFreeDiagLoading] = useState(false)
+  const [freeDiagHints, setFreeDiagHints] = useState<string[]>([])
+  const [freeDiagArticles, setFreeDiagArticles] = useState<
+    Array<{ id: string; category: string; question: string; answer: string }>
+  >([])
+
+  // Tab 1 KB Article Helpfulness Votes
+  const [kbVoteMap, setKbVoteMap] = useState<Record<string, 'yes' | 'no'>>({})
+
+  const handleKbArticleVote = async (faq: FAQ, vote: 'yes' | 'no') => {
+    if (kbVoteMap[faq.id]) return
+    setKbVoteMap((prev) => ({ ...prev, [faq.id]: vote }))
+    try {
+      await logSupportDeflectionTelemetryAction({
+        outcome: vote === 'yes' ? 'helpful_yes' : 'helpful_no',
+        surface: 'kb_article_vote',
+        articleIds: [faq.id],
+        platformArea: faq.category || 'Other / General Platform',
+      })
+    } catch {}
+  }
+
+  const handleRunWorkspaceConcierge = async () => {
+    if (!canUploadAttachments || userRole !== 'employer') return
+    setConciergeLoading(true)
+    setTicketStatus(null)
+    try {
+      const res = await runPaidWorkspaceConciergeAction({
+        subject: draftSubject,
+        message: draftMessage,
+        category: draftCategory,
+        platformArea: draftPlatformArea,
+      })
+      setConciergeResult(res)
+      if (res.ok && res.zeroMatch) {
+        logSupportDeflectionTelemetryAction({
+          outcome: 'zero_match',
+          surface: 'paid_concierge',
+          articleIds: [],
+          platformArea: draftPlatformArea,
+          topicHint: `${draftSubject} ${draftMessage}`.trim(),
+        }).catch(() => {})
+      }
+    } catch (err: any) {
+      setConciergeResult({
+        ok: false,
+        error: err?.message || 'Unable to run instant workspace check right now.',
+      })
+    } finally {
+      setConciergeLoading(false)
+    }
+  }
+
+  const handleConciergeSolved = async () => {
+    const matchedIds = (conciergeResult?.matchedArticles || []).map((a) => a.id)
+    logSupportDeflectionTelemetryAction({
+      outcome: 'deflected',
+      surface: 'paid_concierge',
+      articleIds: matchedIds,
+      platformArea: draftPlatformArea,
+    }).catch(() => {})
+    setDraftSubject('')
+    setDraftMessage('')
+    setExpandedDeflectorFaqId(null)
+    setConciergeResult(null)
+    setConciergeBypassed(false)
+    ;(document.getElementById('support-form') as HTMLFormElement)?.reset()
+    setTicketStatus({
+      type: 'success',
+      message: '✓ Glad Workspace Support Concierge resolved your question! Your draft was cleared — no ticket needed.',
+    })
+    if (myTickets.length > 0) {
+      setIsComposingNewTicket(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!blockerOpen || canUploadAttachments) return
+    let cancelled = false
+    setFreeDiagLoading(true)
+    runFreeAccountDiagnosticAction({
+      blockerType,
+      query: blockerSummary,
+    })
+      .then((res) => {
+        if (cancelled) return
+        if (res.ok) {
+          setFreeDiagHints(res.diagnosticHints || [])
+          setFreeDiagArticles(res.matchedArticles || [])
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setFreeDiagLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [blockerOpen, blockerType, canUploadAttachments])
+
   const BLOCKER_DEFLECTION_GUIDES: Record<
     string,
     { label: string; tips: string[] }
@@ -315,6 +425,7 @@ export default function SupportCenterClient({
         summary: blockerSummary,
         errorDetail: blockerDetail,
         deflectionAcknowledged: blockerDeflectionChecked,
+        suggestedArticleIds: freeDiagArticles.map((a) => a.id),
       })
       if (!res.ok) {
         setBlockerResult({
@@ -635,11 +746,27 @@ export default function SupportCenterClient({
 
   const handleTicketSubmit = async (formData: FormData) => {
     setTicketStatus(null)
+    if (
+      canUploadAttachments &&
+      userRole === 'employer' &&
+      !conciergeBypassed &&
+      !conciergeResult?.ok
+    ) {
+      await handleRunWorkspaceConcierge()
+      return
+    }
     if (activeStatusBanner?.active && activeStatusBanner.incident_ref) {
       const existingRef = String(formData.get('related_ref_id') || '').trim()
       if (!existingRef) {
         formData.set('related_ref_id', activeStatusBanner.incident_ref)
       }
+    }
+    const suggestedIds =
+      conciergeResult?.matchedArticles && conciergeResult.matchedArticles.length > 0
+        ? conciergeResult.matchedArticles.map((a) => a.id)
+        : suggestedTicketFaqs.map((f) => f.id)
+    if (suggestedIds.length > 0) {
+      formData.set('concierge_suggested_articles', suggestedIds.join(', '))
     }
     const result: any = await submitSupportTicket(formData)
 
@@ -655,6 +782,15 @@ export default function SupportCenterClient({
       setDraftMessage('')
       setExpandedDeflectorFaqId(null)
     } else {
+      if (canUploadAttachments && userRole === 'employer') {
+        logSupportDeflectionTelemetryAction({
+          outcome: suggestedIds.length > 0 ? 'escalated' : 'zero_match',
+          surface: 'paid_concierge',
+          articleIds: suggestedIds,
+          platformArea: draftPlatformArea,
+          topicHint: `${draftSubject} ${draftMessage}`.trim(),
+        }).catch(() => {})
+      }
       setTicketStatus({
         type: 'success',
         message: `Ticket submitted (Ref: ${result.ticketId}). A confirmation receipt has been sent to your email.`,
@@ -663,6 +799,8 @@ export default function SupportCenterClient({
       setDraftSubject('')
       setDraftMessage('')
       setExpandedDeflectorFaqId(null)
+      setConciergeResult(null)
+      setConciergeBypassed(false)
       if (canUploadAttachments) {
         const refreshed = await fetchMySupportTicketsAction()
         if (refreshed.tickets) {
@@ -986,18 +1124,77 @@ export default function SupportCenterClient({
                           <li key={idx}>{tip}</li>
                         ))}
                       </ul>
-                      <label className="flex items-start gap-2.5 pt-2 border-t border-slate-800 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          data-blocker-deflection-checkbox="true"
-                          checked={blockerDeflectionChecked}
-                          onChange={(e) => setBlockerDeflectionChecked(e.target.checked)}
-                          className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-[#020617] text-emerald-500 focus:ring-emerald-500"
-                        />
-                        <span className="text-xs font-bold text-white">
-                          I tried these steps and I am still blocked
-                        </span>
-                      </label>
+                      {freeDiagLoading ? (
+                        <p className="text-[11px] text-sky-300 font-semibold pt-1">
+                          Checking your live account status...
+                        </p>
+                      ) : (
+                        <>
+                          {freeDiagHints.length > 0 && (
+                            <div className="rounded-lg border border-sky-500/30 bg-[#020617] p-2.5 space-y-1 text-[11px] text-sky-200">
+                              <span className="font-extrabold uppercase tracking-wider text-sky-400 block">
+                                Live Account Check
+                              </span>
+                              {freeDiagHints.map((h, i) => (
+                                <p key={i} className="leading-relaxed">{h}</p>
+                              ))}
+                            </div>
+                          )}
+                          {freeDiagArticles.length > 0 && (
+                            <div className="space-y-1.5 pt-1">
+                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                                Related Knowledge Base Guides
+                              </span>
+                              {freeDiagArticles.map((art) => (
+                                <div
+                                  key={art.id}
+                                  className="rounded-lg border border-slate-800 bg-[#020617] p-2.5 text-[11px] text-slate-300 space-y-1"
+                                >
+                                  <div className="font-bold text-white">{art.question}</div>
+                                  <p className="line-clamp-3 leading-relaxed">{art.answer}</p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      )}
+                      <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          data-blocker-solved-btn="true"
+                          onClick={() => {
+                            logSupportDeflectionTelemetryAction({
+                              outcome: 'deflected',
+                              surface: 'free_account_desk',
+                              articleIds: freeDiagArticles.map((a) => a.id),
+                              platformArea: BLOCKER_DEFLECTION_GUIDES[blockerType]?.label || 'Other / General Platform',
+                            }).catch(() => {})
+                            setBlockerOpen(false)
+                            setBlockerDeflectionChecked(false)
+                            setBlockerSummary('')
+                            setBlockerDetail('')
+                            setBlockerResult({
+                              type: 'success',
+                              message: '✓ Glad those steps resolved your issue! No blocker ticket needed.',
+                            })
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-[11px] font-extrabold text-emerald-300 cursor-pointer"
+                        >
+                          ✓ This Solved My Issue
+                        </button>
+                        <label className="flex items-start gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            data-blocker-deflection-checkbox="true"
+                            checked={blockerDeflectionChecked}
+                            onChange={(e) => setBlockerDeflectionChecked(e.target.checked)}
+                            className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-[#020617] text-emerald-500 focus:ring-emerald-500"
+                          />
+                          <span className="text-xs font-bold text-white">
+                            I tried these steps and I am still blocked
+                          </span>
+                        </label>
+                      </div>
                     </div>
 
                     {blockerDeflectionChecked && (
@@ -1110,15 +1307,15 @@ export default function SupportCenterClient({
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
             {userRole === 'employer'
-              ? 'To keep our support channels free of automated spam, please complete your $25 One-Time Employer Verification Pass on Membership & Plan Settings first.'
+              ? 'To keep our support channels free of automated spam, please activate your $99/mo Employer Base Workspace on Membership & Plan Settings first (or use the Knowledge Base and 1-Way Feedback Stream in Practice Mode).'
               : 'To keep our support channels free of automated spam, please complete your $5 One-Time Stripe ID Verification on Membership & Plan Settings first.'}
           </p>
           <div className="pt-2">
             <Link
               href={userRole === 'employer' ? '/dashboard/employer/membership' : '/dashboard/membership?select=explorer'}
-              className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm transition-colors"
+              className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-sm font-extrabold shadow-sm transition-colors"
             >
-              {userRole === 'employer' ? 'Complete $25 Employer Verification →' : 'Complete $5 One-Time ID Check →'}
+              {userRole === 'employer' ? 'Activate Employer Base Workspace →' : 'Complete $5 One-Time ID Check →'}
             </Link>
           </div>
         </div>
@@ -1448,14 +1645,164 @@ export default function SupportCenterClient({
                     )}
                   </div>
 
-                  <div className="pt-2">
+                  {/* OPTION C: PAID WORKSPACE SUPPORT CONCIERGE (GROQ + LIVE RBAC DIAGNOSTICS) */}
+                  {canUploadAttachments && userRole === 'employer' && conciergeResult && (
+                    <div
+                      data-workspace-concierge-panel="true"
+                      className="rounded-2xl border border-emerald-500/40 bg-[#0b1220] text-slate-100 p-5 space-y-4 shadow-lg"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black uppercase tracking-wider">
+                            Workspace Support Concierge
+                          </span>
+                          {conciergeResult.diagnostics && (
+                            <span className="text-[11px] font-bold text-slate-300">
+                              {conciergeResult.diagnostics.organizationName} · {conciergeResult.diagnostics.seatRoleLabel}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] font-mono text-slate-400">
+                          {conciergeResult.source === 'groq_120b' || conciergeResult.source === 'groq_20b'
+                            ? 'Instant AI + Live Diagnostics'
+                            : 'Live Workspace Diagnostics'}
+                        </span>
+                      </div>
+
+                      {!conciergeResult.ok ? (
+                        <p className="text-xs text-amber-300 font-semibold">
+                          {conciergeResult.error || 'Could not complete instant check. You can submit directly below.'}
+                        </p>
+                      ) : (
+                        <>
+                          {conciergeResult.diagnostics && (
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                              <div className="rounded-xl bg-[#0f172a] border border-slate-800 p-2.5">
+                                <span className="text-slate-400 block">Seat Role</span>
+                                <span className="font-extrabold text-white">
+                                  {conciergeResult.diagnostics.seatRoleLabel}
+                                </span>
+                              </div>
+                              <div className="rounded-xl bg-[#0f172a] border border-slate-800 p-2.5">
+                                <span className="text-slate-400 block">Domain Status</span>
+                                <span className="font-extrabold text-emerald-300">
+                                  {conciergeResult.diagnostics.domainVerified ? 'Verified' : 'Pending'}
+                                </span>
+                              </div>
+                              <div className="rounded-xl bg-[#0f172a] border border-slate-800 p-2.5">
+                                <span className="text-slate-400 block">Active Open Roles</span>
+                                <span className="font-extrabold text-white">
+                                  {conciergeResult.diagnostics.activeOpenRolesCount}
+                                </span>
+                              </div>
+                              {!conciergeResult.diagnostics.compensationMasked && (
+                                <div className="rounded-xl bg-[#0f172a] border border-slate-800 p-2.5">
+                                  <span className="text-slate-400 block">ID Checks / Reserve</span>
+                                  <span className="font-extrabold text-sky-300">
+                                    {conciergeResult.diagnostics.displayedChecksRemaining ?? 0} left · {conciergeResult.diagnostics.unallocatedReserveChecks ?? 0} reserve
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {conciergeResult.summary && (
+                            <p className="text-xs sm:text-sm font-semibold text-white leading-relaxed">
+                              {conciergeResult.summary}
+                            </p>
+                          )}
+
+                          {conciergeResult.steps && conciergeResult.steps.length > 0 && (
+                            <ol className="space-y-1.5 pl-4 list-decimal marker:text-emerald-400 text-xs text-slate-200 leading-relaxed">
+                              {conciergeResult.steps.map((st, idx) => (
+                                <li key={idx}>{st}</li>
+                              ))}
+                            </ol>
+                          )}
+
+                          {conciergeResult.actionLinks && conciergeResult.actionLinks.length > 0 && (
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              {conciergeResult.actionLinks.map((lnk) => (
+                                <Link
+                                  key={lnk.href}
+                                  href={lnk.href}
+                                  className="px-3 py-1.5 rounded-lg bg-[#0f172a] hover:bg-slate-800 border border-slate-700 text-sky-300 text-xs font-bold transition-colors"
+                                >
+                                  {lnk.label} →
+                                </Link>
+                              ))}
+                            </div>
+                          )}
+
+                          {conciergeResult.matchedArticles && conciergeResult.matchedArticles.length > 0 && (
+                            <div className="space-y-1.5 pt-2 border-t border-slate-800">
+                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                                Matched Special Sauce 1.5 Knowledge Base Articles
+                              </span>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {conciergeResult.matchedArticles.map((art) => (
+                                  <div
+                                    key={art.id}
+                                    className="rounded-xl bg-[#0f172a] border border-slate-800 p-3 space-y-1"
+                                  >
+                                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 block">
+                                      {art.audience_gate === 'paid_employer_ats' ? 'Employer ATS Manual' : art.category}
+                                    </span>
+                                    <div className="text-xs font-bold text-white leading-snug">
+                                      {art.question}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-slate-800">
+                            <button
+                              type="button"
+                              data-concierge-solved-btn="true"
+                              onClick={handleConciergeSolved}
+                              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition-colors cursor-pointer"
+                            >
+                              ✓ This Solved My Issue
+                            </button>
+                            <button
+                              type="submit"
+                              data-concierge-escalate-btn="true"
+                              onClick={() => setConciergeBypassed(true)}
+                              className="px-4 py-2 rounded-xl bg-[#0077D4] hover:bg-sky-500 text-white text-xs font-extrabold transition-colors cursor-pointer"
+                            >
+                              Still Need US Human Support — Submit Ticket →
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    {canUploadAttachments && userRole === 'employer' && !conciergeResult?.ok && (
+                      <button
+                        type="button"
+                        data-concierge-check-btn="true"
+                        disabled={conciergeLoading || (draftSubject.trim().length + draftMessage.trim().length < 6)}
+                        onClick={handleRunWorkspaceConcierge}
+                        className="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-6 py-3.5 text-sm font-extrabold text-white shadow-sm transition-colors cursor-pointer"
+                      >
+                        {conciergeLoading ? 'Checking Workspace & 1.5 KB...' : 'Check Instant Workspace Concierge →'}
+                      </button>
+                    )}
                     <SubmitButton
                       scrollToTopOnSuccess={false}
-                          pendingText={canUploadAttachments ? "Submitting Ticket..." : "Submitting Feedback..."}
-                          className="w-full rounded-xl bg-slate-800/90 hover:bg-slate-700/90 px-8 py-3.5 text-sm font-extrabold text-white shadow-sm transition-colors cursor-pointer"
-                        >
-                          {canUploadAttachments ? "Submit Support Ticket →" : "Submit Bug Report / Feedback →"}
-                        </SubmitButton>
+                      pendingText={canUploadAttachments ? 'Submitting Ticket...' : 'Submitting Feedback...'}
+                      className="flex-1 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 px-8 py-3.5 text-sm font-extrabold text-white shadow-sm transition-colors cursor-pointer"
+                    >
+                      {canUploadAttachments
+                        ? conciergeResult?.ok
+                          ? 'Still Need US Human Support — Submit Ticket →'
+                          : 'Submit Support Ticket →'
+                        : 'Submit Bug Report / Feedback →'}
+                    </SubmitButton>
                   </div>
                 </form>
               </div>
@@ -2413,18 +2760,77 @@ export default function SupportCenterClient({
                             <li key={idx}>{tip}</li>
                           ))}
                         </ul>
-                        <label className="flex items-start gap-2.5 pt-2 border-t border-slate-800 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            data-blocker-deflection-checkbox="true"
-                            checked={blockerDeflectionChecked}
-                            onChange={(e) => setBlockerDeflectionChecked(e.target.checked)}
-                            className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-[#020617] text-emerald-500 focus:ring-emerald-500"
-                          />
-                          <span className="text-xs font-bold text-white">
-                            I tried these steps and I am still blocked
-                          </span>
-                        </label>
+                        {freeDiagLoading ? (
+                          <p className="text-[11px] text-sky-300 font-semibold pt-1">
+                            Checking your live workspace status...
+                          </p>
+                        ) : (
+                          <>
+                            {freeDiagHints.length > 0 && (
+                              <div className="rounded-lg border border-sky-500/30 bg-[#020617] p-2.5 space-y-1 text-[11px] text-sky-200">
+                                <span className="font-extrabold uppercase tracking-wider text-sky-400 block">
+                                  Live Account Check
+                                </span>
+                                {freeDiagHints.map((h, i) => (
+                                  <p key={i} className="leading-relaxed">{h}</p>
+                                ))}
+                              </div>
+                            )}
+                            {freeDiagArticles.length > 0 && (
+                              <div className="space-y-1.5 pt-1">
+                                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                                  Related Knowledge Base Guides
+                                </span>
+                                {freeDiagArticles.map((art) => (
+                                  <div
+                                    key={art.id}
+                                    className="rounded-lg border border-slate-800 bg-[#020617] p-2.5 text-[11px] text-slate-300 space-y-1"
+                                  >
+                                    <div className="font-bold text-white">{art.question}</div>
+                                    <p className="line-clamp-3 leading-relaxed">{art.answer}</p>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </>
+                        )}
+                        <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            data-blocker-solved-btn="true"
+                            onClick={() => {
+                              logSupportDeflectionTelemetryAction({
+                                outcome: 'deflected',
+                                surface: 'free_account_desk',
+                                articleIds: freeDiagArticles.map((a) => a.id),
+                                platformArea: BLOCKER_DEFLECTION_GUIDES[blockerType]?.label || 'Other / General Platform',
+                              }).catch(() => {})
+                              setBlockerOpen(false)
+                              setBlockerDeflectionChecked(false)
+                              setBlockerSummary('')
+                              setBlockerDetail('')
+                              setBlockerResult({
+                                type: 'success',
+                                message: '✓ Glad those steps resolved your issue! No blocker ticket needed.',
+                              })
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-[11px] font-extrabold text-emerald-300 cursor-pointer"
+                          >
+                            ✓ This Solved My Issue
+                          </button>
+                          <label className="flex items-start gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              data-blocker-deflection-checkbox="true"
+                              checked={blockerDeflectionChecked}
+                              onChange={(e) => setBlockerDeflectionChecked(e.target.checked)}
+                              className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-[#020617] text-emerald-500 focus:ring-emerald-500"
+                            />
+                            <span className="text-xs font-bold text-white">
+                              I tried these steps and I am still blocked
+                            </span>
+                          </label>
+                        </div>
                       </div>
 
                       {blockerDeflectionChecked && (
@@ -2520,6 +2926,32 @@ export default function SupportCenterClient({
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* Option A Locked Callout: 8-Chapter Employer ATS Operations Manual (Practice Mode Employers Only) */}
+          {userRole === 'employer' && !canUploadAttachments && (
+            <div
+              data-practice-ats-manual-callout="true"
+              className="rounded-2xl border border-amber-500/40 bg-[#0b1220] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
+                  Locked in Practice Mode ($0/mo)
+                </span>
+                <h3 className="text-base sm:text-lg font-extrabold text-white">
+                  8-Chapter Employer ATS Operations Manual
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
+                  Activate your Employer Base Workspace ($99/mo) to unlock the complete 8-chapter ATS Operations Manual (4-Role Team Seats Matrix, Active Role Capacity Strip, Careers Portals, Kanban Dossiers, W-2/1099 Offers &amp; Ready-for-Payroll Exports, and Reporting Studio) plus 2-Way U.S. Human Support &amp; Workspace Concierge across all team seats.
+                </p>
+              </div>
+              <Link
+                href="/dashboard/employer/membership"
+                className="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold transition-colors"
+              >
+                Activate Base Workspace ($99/mo) →
+              </Link>
             </div>
           )}
 
@@ -2645,8 +3077,37 @@ export default function SupportCenterClient({
                             </span>
                           </button>
                           {isExpanded && (
-                            <div className="px-6 pb-5 text-base text-slate-100 leading-relaxed bg-slate-950 border-t border-slate-800 pt-4">
-                              {faq.answer}
+                            <div className="px-6 pb-5 text-base text-slate-100 leading-relaxed bg-slate-950 border-t border-slate-800 pt-4 space-y-4">
+                              <div className="whitespace-pre-line">{faq.answer}</div>
+                              <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span className="text-slate-400 font-semibold">
+                                  Was this article helpful?
+                                </span>
+                                {kbVoteMap[faq.id] ? (
+                                  <span className="text-emerald-300 font-bold">
+                                    ✓ Feedback recorded ({kbVoteMap[faq.id] === 'yes' ? 'Helpful' : 'Noted — we will review this guide'})
+                                  </span>
+                                ) : (
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      data-kb-vote-yes={faq.id}
+                                      onClick={() => handleKbArticleVote(faq, 'yes')}
+                                      className="px-3 py-1 rounded-lg border border-slate-700 bg-[#0f172a] hover:border-emerald-500/50 hover:text-emerald-300 text-slate-200 font-bold transition-colors cursor-pointer"
+                                    >
+                                      Yes
+                                    </button>
+                                    <button
+                                      type="button"
+                                      data-kb-vote-no={faq.id}
+                                      onClick={() => handleKbArticleVote(faq, 'no')}
+                                      className="px-3 py-1 rounded-lg border border-slate-700 bg-[#0f172a] hover:border-rose-500/50 hover:text-rose-300 text-slate-200 font-bold transition-colors cursor-pointer"
+                                    >
+                                      No
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           )}
                         </div>

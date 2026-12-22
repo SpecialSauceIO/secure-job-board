@@ -3,25 +3,11 @@ import { redirect } from 'next/navigation'
 import SupportCenterClient from '@/components/SupportCenterClient'
 import { SUPPORT_FAQS } from '@/constants/faqs'
 import {
-  getOpsServiceClient,
   getUserOpsTickets,
   getActiveSystemStatusBanner,
   getMergedPublicSupportFaqs,
 } from '@/lib/ops-bridge'
-import {
-  isActivePaidEmployerOrg,
-  isPaidEmployerWorkspaceTier,
-} from '@/lib/employer-billing'
-import {
-  getEmployerRoleMeta,
-  resolveEffectiveEmployerRole,
-  type EmployerAtsRole,
-} from '@/lib/employer-rbac'
-import {
-  claimInvitedOrganizationSeatIfAny,
-  resolveCandidateTierInfo,
-  resolveEmployerTierInfo,
-} from '@/app/dashboard/actions'
+import { resolveSupportEntitlementForUser } from '@/lib/support-entitlement'
 
 export const dynamic = 'force-dynamic'
 
@@ -45,116 +31,26 @@ export default async function SupportPage({
 
   const resolvedParams = searchParams ? await searchParams : {}
 
-  const dbReader = getOpsServiceClient() || supabase
-  const seatClaim = await claimInvitedOrganizationSeatIfAny(user.id, user.email)
+  const entitlement = await resolveSupportEntitlementForUser(user, {
+    claimInvitedSeat: true,
+  })
 
-  const [{ data: profile }, { data: member }, initialTickets, liveFaqs] = await Promise.all([
-    supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
-      .single(),
-    dbReader
-      .from('organization_members')
-      .select('organization_id, role')
-      .eq('user_id', user.id)
-      .limit(1)
-      .maybeSingle(),
+  const [initialTickets, liveFaqs, activeStatusBanner] = await Promise.all([
     getUserOpsTickets(user.id, user.email),
-    getMergedPublicSupportFaqs(SUPPORT_FAQS),
+    getMergedPublicSupportFaqs(SUPPORT_FAQS, {
+      includePaidEmployerAts: entitlement.includePaidEmployerAts,
+    }),
+    getActiveSystemStatusBanner(entitlement.userRole),
   ])
 
-  const userRole = (
-    seatClaim.claimed || member?.organization_id
-      ? 'employer'
-      : profile?.role
-  ) as 'candidate' | 'employer' | null
-  const activeStatusBanner = await getActiveSystemStatusBanner(userRole)
-  const userName = profile?.full_name || user.email?.split('@')[0] || 'You'
-
-  const isProfileVerified =
-    profile?.identity_verified === true ||
-    String(profile?.identity_verified) === 'true' ||
-    profile?.is_verified === true ||
-    String(profile?.is_verified) === 'true'
-
-  let isPaidSubscriber = false
-  let isVerifiedAccount = isProfileVerified
-  let workspaceSupportContext: {
-    organizationId: string
-    organizationName: string
-    seatRole: EmployerAtsRole
-    seatRoleLabel: string
-  } | null = null
-
-  if (userRole === 'employer' && member?.organization_id) {
-    const { data: org } = await dbReader
-      .from('organizations')
-      .select('*')
-      .eq('id', member.organization_id)
-      .single()
-    if (org) {
-      const tInfo = await resolveEmployerTierInfo(org)
-      const atsRole = resolveEffectiveEmployerRole({
-        memberRole: (member as any)?.role,
-        userEmail: user.email,
-        orgDescription: org.description,
-      })
-      const seatRoleMeta = getEmployerRoleMeta(atsRole)
-
-      let hasActivePaidRole = tInfo.paidRoleCycleCredits > 0
-      if (!hasActivePaidRole && !isPaidEmployerWorkspaceTier(tInfo.tier)) {
-        const { data: activeJobs } = await dbReader
-          .from('jobs')
-          .select('id, structured_requirements')
-          .eq('organization_id', org.id)
-          .eq('is_active', true)
-          .limit(20)
-        hasActivePaidRole = (activeJobs || []).some((j: any) => {
-          const reqs = Array.isArray(j.structured_requirements) ? j.structured_requirements : []
-          const meta = reqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
-          return Boolean(meta.active_role_stripe_subscription_id && meta.practice_draft !== true)
-        })
-      }
-
-      isPaidSubscriber = Boolean(
-        isPaidEmployerWorkspaceTier(tInfo.tier) ||
-          isActivePaidEmployerOrg(org) ||
-          hasActivePaidRole
-      )
-
-      if (
-        isPaidSubscriber ||
-        Boolean(
-          (org as any)?.verification_status === 'verified' ||
-            (org as any)?.domain_verified === true ||
-            ['active', 'verified_sandbox', 'founding_launch'].includes(
-              String((org as any)?.subscription_status || '').toLowerCase()
-            ) ||
-            ['explorer', 'employer_base', 'starter', 'growth', 'enterprise'].includes(
-              String((org as any)?.subscription_tier || '').toLowerCase()
-            )
-        )
-      ) {
-        isVerifiedAccount = true
-      }
-
-      workspaceSupportContext = {
-        organizationId: String(org.id),
-        organizationName: String(org.name || org.domain || 'Employer Workspace').trim(),
-        seatRole: atsRole,
-        seatRoleLabel: seatRoleMeta.label,
-      }
-    }
-  } else if (userRole !== 'employer') {
-    const cInfo = await resolveCandidateTierInfo(user.id)
-    isPaidSubscriber =
-      cInfo.tier === 'professional' ||
-      cInfo.tier === 'prestige' ||
-      cInfo.tier === 'pro'
-  }
-
-  const canUploadAttachments = Boolean(isPaidSubscriber && isVerifiedAccount)
+  const {
+    userRole,
+    userName,
+    isPaidSubscriber,
+    isVerifiedAccount,
+    canUploadAttachments,
+    workspaceSupportContext,
+  } = entitlement
 
   const requestedTicketId = resolvedParams?.ticket
     ? String(resolvedParams.ticket).toUpperCase().trim()
@@ -182,7 +78,7 @@ export default async function SupportPage({
             Help Center &amp; Support Desk
           </h1>
           <p className="text-sm sm:text-base text-slate-200 mt-1">
-            Search the Knowledge Base, review our 2-Stage Privacy Vault &amp; Stripe security architecture, or manage your live support tickets.
+            Search the Knowledge Base, review our Security &amp; Stripe protection architecture, or manage your live support tickets.
           </p>
         </div>
         {canUploadAttachments && workspaceSupportContext && (

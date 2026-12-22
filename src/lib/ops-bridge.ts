@@ -638,6 +638,134 @@ export interface QaBypassAccount {
   updated_at: string
 }
 
+export type KbTelemetryOutcome =
+  | "deflected"
+  | "escalated"
+  | "helpful_yes"
+  | "helpful_no"
+  | "zero_match"
+
+export type KbTelemetrySurface =
+  | "paid_concierge"
+  | "free_account_desk"
+  | "guest_apply_drawer"
+  | "kb_article_vote"
+
+export type KbTelemetryAudienceTier =
+  | "paid_employer_workspace"
+  | "free_professional"
+  | "practice_employer"
+  | "guest"
+
+export interface KbTelemetryEvent {
+  id: string
+  created_at: string
+  outcome: KbTelemetryOutcome
+  surface: KbTelemetrySurface
+  audience_tier: KbTelemetryAudienceTier
+  article_ids: string[]
+  platform_area: string
+  topic_hint?: string
+}
+
+const VALID_KB_OUTCOMES = new Set<KbTelemetryOutcome>([
+  "deflected",
+  "escalated",
+  "helpful_yes",
+  "helpful_no",
+  "zero_match",
+])
+
+const VALID_KB_SURFACES = new Set<KbTelemetrySurface>([
+  "paid_concierge",
+  "free_account_desk",
+  "guest_apply_drawer",
+  "kb_article_vote",
+])
+
+const VALID_KB_AUDIENCES = new Set<KbTelemetryAudienceTier>([
+  "paid_employer_workspace",
+  "free_professional",
+  "practice_employer",
+  "guest",
+])
+
+export function scrubKbTopicHint(raw?: string | null): string {
+  const cleaned = String(raw || "")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted]")
+    .replace(/https?:\/\/\S+/gi, "[url]")
+    .replace(/\b(?:ss_inv_|ss-gift-|ss-|tkt-|fb-|inc-|sec-|kbe_)[a-z0-9_-]+/gi, "[ref]")
+    .replace(/\d+/g, "")
+    .replace(/[^\w\s/&'-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 90)
+  return cleaned
+}
+
+export function normalizeKbTelemetryEvent(raw: any): KbTelemetryEvent | null {
+  if (!raw || typeof raw !== "object") return null
+  const id = String(raw.id || "").trim()
+  if (!id) return null
+  const outcome = VALID_KB_OUTCOMES.has(raw.outcome)
+    ? (raw.outcome as KbTelemetryOutcome)
+    : null
+  const surface = VALID_KB_SURFACES.has(raw.surface)
+    ? (raw.surface as KbTelemetrySurface)
+    : null
+  const audienceTier = VALID_KB_AUDIENCES.has(raw.audience_tier)
+    ? (raw.audience_tier as KbTelemetryAudienceTier)
+    : "guest"
+  if (!outcome || !surface) return null
+  const articleIds: string[] = Array.isArray(raw.article_ids)
+    ? Array.from(
+        new Set<string>(
+          raw.article_ids
+            .map((a: any) => String(a || "").trim().slice(0, 48))
+            .filter(Boolean)
+        )
+      ).slice(0, 12)
+    : []
+  const topicHint =
+    outcome === "escalated" || outcome === "zero_match"
+      ? scrubKbTopicHint(raw.topic_hint)
+      : ""
+  return {
+    id,
+    created_at: String(raw.created_at || new Date(0).toISOString()),
+    outcome,
+    surface,
+    audience_tier: audienceTier,
+    article_ids: articleIds,
+    platform_area: String(raw.platform_area || "Other / General Platform")
+      .trim()
+      .slice(0, 80),
+    ...(topicHint ? { topic_hint: topicHint } : {}),
+  }
+}
+
+export function mergeKbTelemetryEvents(
+  listA?: any[] | null,
+  listB?: any[] | null
+): KbTelemetryEvent[] {
+  const byId = new Map<string, KbTelemetryEvent>()
+  const upsert = (raw: any) => {
+    const norm = normalizeKbTelemetryEvent(raw)
+    if (!norm) return
+    if (!byId.has(norm.id)) {
+      byId.set(norm.id, norm)
+    }
+  }
+  for (const item of listA || []) upsert(item)
+  for (const item of listB || []) upsert(item)
+  return Array.from(byId.values())
+    .sort(
+      (a, b) =>
+        new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+    )
+    .slice(0, 1500)
+}
+
 export interface GiftVoucherRecord {
   code: string
   amount_cents: 500
@@ -1070,6 +1198,10 @@ export async function loadMergedOpsVault(
               parsed.monitor_meta.gift_vouchers
             )
           )
+          const mergedKbTelemetry = mergeKbTelemetryEvents(
+            mergedMeta.kb_telemetry_events,
+            parsed.monitor_meta.kb_telemetry_events
+          )
           mergedMeta = {
             ...mergedMeta,
             ...parsed.monitor_meta,
@@ -1079,6 +1211,7 @@ export async function loadMergedOpsVault(
             institutional_blocks: mergedInstitutionalBlocks,
             gift_vouchers: mergedGiftVouchers,
             qa_bypass_accounts: mergedQaBypass,
+            kb_telemetry_events: mergedKbTelemetry,
           }
           } else {
             if (Array.isArray(parsed?.institutional_blocks)) {
@@ -1176,6 +1309,10 @@ export async function loadMergedOpsVault(
       mergedMeta?.qa_bypass_accounts,
       null
     )
+    const normalizedKbTelemetry = mergeKbTelemetryEvents(
+      mergedMeta?.kb_telemetry_events,
+      null
+    )
     vault.institutional_blocks = normalizedInstitutionalBlocks
     vault.gift_vouchers = normalizedGiftVouchers
     vault.qa_bypass_accounts = normalizedQaBypass
@@ -1188,6 +1325,7 @@ export async function loadMergedOpsVault(
       institutional_blocks: normalizedInstitutionalBlocks,
       gift_vouchers: normalizedGiftVouchers,
       qa_bypass_accounts: normalizedQaBypass,
+      kb_telemetry_events: normalizedKbTelemetry,
     }
   } catch {}
 
@@ -1277,6 +1415,10 @@ export async function saveMergedOpsVault(
             localMeta.gift_vouchers
           )
         )
+        const mergedKbTelemetry = mergeKbTelemetryEvents(
+          remoteMeta.kb_telemetry_events,
+          localMeta.kb_telemetry_events
+        )
         vault.institutional_blocks = mergedBlocks
         vault.gift_vouchers = mergedGiftVouchers
         vault.qa_bypass_accounts = mergedQaBypass
@@ -1292,6 +1434,7 @@ export async function saveMergedOpsVault(
           institutional_blocks: mergedBlocks,
           gift_vouchers: mergedGiftVouchers,
           qa_bypass_accounts: mergedQaBypass,
+          kb_telemetry_events: mergedKbTelemetry,
         }
       }
     }
@@ -2003,6 +2146,50 @@ export async function setManualSystemStatusBanner(params: {
 
 
 
+export async function recordKbTelemetryEvent(input: {
+  id?: string
+  outcome: KbTelemetryOutcome
+  surface: KbTelemetrySurface
+  audience_tier: KbTelemetryAudienceTier
+  article_ids?: string[]
+  platform_area?: string
+  topic_hint?: string
+}): Promise<{ ok: boolean; eventId?: string }> {
+  const client = getOpsServiceClient()
+  if (!client) return { ok: false }
+  try {
+    const nowIso = new Date().toISOString()
+    const eventId =
+      input.id && input.id.trim()
+        ? input.id.trim()
+        : `kbe_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`
+    const normalized = normalizeKbTelemetryEvent({
+      id: eventId,
+      created_at: nowIso,
+      outcome: input.outcome,
+      surface: input.surface,
+      audience_tier: input.audience_tier,
+      article_ids: input.article_ids || [],
+      platform_area: input.platform_area || "Other / General Platform",
+      topic_hint: input.topic_hint,
+    })
+    if (!normalized) return { ok: false }
+    const vault = await loadMergedOpsVault(client)
+    const nextEvents = mergeKbTelemetryEvents(
+      [normalized],
+      vault.monitor_meta?.kb_telemetry_events
+    )
+    vault.monitor_meta = {
+      ...(vault.monitor_meta || {}),
+      kb_telemetry_events: nextEvents,
+    }
+    await saveMergedOpsVault(client, vault)
+    return { ok: true, eventId: normalized.id }
+  } catch {
+    return { ok: false }
+  }
+}
+
 export async function getMergedPublicSupportFaqs<
   T extends {
     id: string
@@ -2010,16 +2197,26 @@ export async function getMergedPublicSupportFaqs<
     category: string
     question: string
     answer: string
+    audience_gate?: 'public' | 'paid_employer_ats'
   }
->(staticFaqs: T[]): Promise<T[]> {
+>(
+  staticFaqs: T[],
+  options?: { includePaidEmployerAts?: boolean }
+): Promise<T[]> {
+  const includePaidEmployerAts = options?.includePaidEmployerAts === true
+  const filterByAudienceGate = (items: T[]): T[] =>
+    includePaidEmployerAts
+      ? items
+      : items.filter((item) => item.audience_gate !== 'paid_employer_ats')
+
   const client = getOpsServiceClient()
-  if (!client) return staticFaqs
+  if (!client) return filterByAudienceGate(staticFaqs)
 
   try {
     const vault = await loadMergedOpsVault(client)
     const rawKb = vault.monitor_meta?.kb_articles
     if (!Array.isArray(rawKb) || rawKb.length === 0) {
-      return staticFaqs
+      return filterByAudienceGate(staticFaqs)
     }
 
     const customerFaqsFromOps = rawKb.filter(
@@ -2031,7 +2228,7 @@ export async function getMergedPublicSupportFaqs<
     )
 
     if (customerFaqsFromOps.length === 0) {
-      return staticFaqs
+      return filterByAudienceGate(staticFaqs)
     }
 
     const merged = [...staticFaqs]
@@ -2057,6 +2254,12 @@ export async function getMergedPublicSupportFaqs<
           f.question.toLowerCase().trim() === cleanTitle.toLowerCase()
       )
 
+      const resolvedGate: 'public' | 'paid_employer_ats' =
+        opsFaq.audience_gate === 'paid_employer_ats' ||
+        (existingIdx >= 0 && merged[existingIdx].audience_gate === 'paid_employer_ats')
+          ? 'paid_employer_ats'
+          : 'public'
+
       const formattedFaq = {
         id: existingIdx >= 0 ? merged[existingIdx].id : String(opsFaq.id || `faq-${Date.now()}`),
         target:
@@ -2066,6 +2269,7 @@ export async function getMergedPublicSupportFaqs<
         category: sanitizeLegacyVaultCopy(String(opsFaq.category || opsFaq.platform_area || 'General Support')),
         question: cleanTitle,
         answer: cleanAnswer,
+        audience_gate: resolvedGate,
       } as T
 
       if (existingIdx >= 0) {
@@ -2077,9 +2281,9 @@ export async function getMergedPublicSupportFaqs<
       }
     }
 
-    return merged
+    return filterByAudienceGate(merged)
   } catch {
-    return staticFaqs
+    return filterByAudienceGate(staticFaqs)
   }
 }
 

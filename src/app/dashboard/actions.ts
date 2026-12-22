@@ -9066,6 +9066,7 @@ export async function submitSupportTicket(formData: FormData) {
   const platformArea = ((formData.get('platform_area') as string) || 'General Platform').trim()
   const relatedRefId = ((formData.get('related_ref_id') as string) || '').trim()
   const message = ((formData.get('message') as string) || '').trim()
+  const conciergeSuggestedRaw = ((formData.get('concierge_suggested_articles') as string) || '').trim()
 
   if (!subject || !message) {
     return { error: 'Please provide both a subject and a message.' }
@@ -9302,6 +9303,18 @@ export async function submitSupportTicket(formData: FormData) {
   const userEmailForOps =
     profile?.contact_email || profile?.email || user.email || 'unknown@user'
 
+  const conciergeThreadNotes = conciergeSuggestedRaw
+    ? [
+        {
+          id: `concierge-${Date.now()}`,
+          author: 'Workspace Support Concierge',
+          direction: 'internal_note',
+          text: `Pre-escalation KB articles already suggested: ${conciergeSuggestedRaw.slice(0, 320)}`,
+          created_at: new Date().toISOString(),
+        },
+      ]
+    : []
+
   await pushToOpsControlPlane({
     event_type: 'work_item',
     id: ticketId,
@@ -9337,6 +9350,7 @@ export async function submitSupportTicket(formData: FormData) {
     seat_role: seatRoleLabelForOps || undefined,
     page_url: '/dashboard/support',
     attachments: uploadedAttachments,
+    thread: conciergeThreadNotes,
   })
 
   const userFullName = profile?.full_name || profile?.name || 'User'
