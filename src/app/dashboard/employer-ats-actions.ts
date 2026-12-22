@@ -18,6 +18,7 @@ import {
   BookingInviteEvent,
   CompanyPortalConfig,
   FormalOfferRecord,
+  InterviewHandoffRecord,
   OnFileDisposition,
   StructuredScorecard,
   TeamSeatPortalSetting,
@@ -32,6 +33,19 @@ import {
   sanitizePortalSlug,
   upsertPortalConfigInOrgDescription,
 } from '@/lib/employer-ats'
+
+import {
+  EmployerAtsRole,
+  canUserAccessApplication,
+  canUserAccessJob,
+  extractApplicationInterviewerAssignments,
+  extractRoleTeamAssignments,
+  getEmployerRolePermissions,
+  normalizeEmployerAtsRole,
+  parseStoredSeatsFromOrgDescription,
+  resolveEffectiveEmployerRole,
+  sanitizeSeatDisplayName,
+} from '@/lib/employer-rbac'
 
 async function getAuthenticatedEmployerOrg() {
   const supabase = await createClient()
@@ -51,7 +65,7 @@ async function getAuthenticatedEmployerOrg() {
 
   const { data: member } = await supabase
     .from('organization_members')
-    .select('organization_id, organizations(*)')
+    .select('organization_id, role, organizations(*)')
     .eq('user_id', user.id)
     .limit(1)
     .maybeSingle()
@@ -64,12 +78,21 @@ async function getAuthenticatedEmployerOrg() {
     ? member.organizations[0]
     : member.organizations
 
+  const atsRole = resolveEffectiveEmployerRole({
+    memberRole: (member as any)?.role,
+    userEmail: user.email,
+    orgDescription: org?.description,
+  })
+  const perms = getEmployerRolePermissions(atsRole)
+
   return {
     supabase,
     adminDb: getOpsServiceClient() || supabase,
     user,
     organizationId: String(member.organization_id),
     org,
+    atsRole,
+    perms,
   }
 }
 
@@ -174,16 +197,32 @@ export async function updateApplicationAtsStageAction(params: {
   const ctx = await getAuthenticatedEmployerOrg()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, user, organizationId } = ctx
+  const { adminDb, user, organizationId, atsRole, perms } = ctx
+  if (!perms.canMovePipelineStage) {
+    return { ok: false, error: 'Forbidden: Interviewers cannot move applicants across pipeline stages.' }
+  }
+
   const { data: appRow } = await adminDb
     .from('applications')
-    .select('id, job_id, status, is_revealed, match_data, jobs!inner(id, organization_id)')
+    .select('id, job_id, status, is_revealed, match_data, jobs!inner(id, organization_id, structured_requirements)')
     .eq('id', cleanAppId)
     .eq('jobs.organization_id', organizationId)
     .maybeSingle()
 
   if (!appRow) {
     return { ok: false, error: 'Application not found for your organization.' }
+  }
+
+  const jobForPerm: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
+  if (
+    !canUserAccessApplication({
+      role: atsRole,
+      userEmail: user.email,
+      jobStructuredRequirements: jobForPerm?.structured_requirements,
+      appMatchData: appRow.match_data,
+    })
+  ) {
+    return { ok: false, error: 'Forbidden: You are not assigned to this role.' }
   }
 
   const existingMatchData =
@@ -259,6 +298,8 @@ export interface UnifiedPipelineCardItem {
   bookingInvites: BookingInviteEvent[]
   scorecards: StructuredScorecard[]
   formalOffer: FormalOfferRecord | null
+  assignedInterviewers?: string[]
+  interviewHandoffs?: InterviewHandoffRecord[]
 }
 
 export async function getUnifiedEmployerPipelineDataAction(): Promise<{
@@ -268,7 +309,9 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
   filteredGateCount: number
   orgName?: string
   currentUserEmail?: string
+  viewerAtsRole?: EmployerAtsRole
   teamBookingLinks?: Array<{ email: string; bookingUrl: string }>
+  teamMembers?: Array<{ email: string; name?: string; atsRole: EmployerAtsRole }>
   error?: string
 }> {
   const ctx = await getAuthenticatedEmployerOrg()
@@ -276,11 +319,87 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
     return { ok: false, items: [], roles: [], filteredGateCount: 0, error: ctx.error }
   }
 
-  const { adminDb, organizationId, org, user } = ctx
+  const { adminDb, organizationId, org, user, atsRole, perms } = ctx
   const portalCfg = parseCompanyPortalConfig(org || {})
   const teamBookingLinks = Object.entries(portalCfg.seatSettings || {})
     .filter(([, v]) => Boolean(v?.bookingUrl))
     .map(([email, v]) => ({ email, bookingUrl: String(v.bookingUrl) }))
+  const storedSeats = parseStoredSeatsFromOrgDescription(org?.description)
+  const teamMembersMap = new Map<string, { atsRole: EmployerAtsRole; name?: string }>()
+  if (user.email) {
+    const selfKey = user.email.toLowerCase()
+    teamMembersMap.set(selfKey, {
+      atsRole,
+      name:
+        sanitizeSeatDisplayName(portalCfg.seatSettings?.[selfKey]?.name) ||
+        sanitizeSeatDisplayName(user.user_metadata?.full_name) ||
+        undefined,
+    })
+  }
+  for (const s of storedSeats) {
+    const key = s.email.toLowerCase()
+    const explicitName =
+      sanitizeSeatDisplayName(portalCfg.seatSettings?.[key]?.name) ||
+      sanitizeSeatDisplayName(s.name) ||
+      undefined
+    teamMembersMap.set(key, {
+      atsRole: resolveEffectiveEmployerRole({
+        memberRole: s.role,
+        userEmail: s.email,
+        orgDescription: org?.description,
+      }),
+      name: explicitName,
+    })
+  }
+  for (const [em, cfg] of Object.entries(portalCfg.seatSettings || {})) {
+    const key = em.toLowerCase()
+    const prev = teamMembersMap.get(key)
+    const explicitName = sanitizeSeatDisplayName(cfg?.name) || prev?.name || undefined
+    if (!prev || cfg?.atsRole || explicitName) {
+      teamMembersMap.set(key, {
+        atsRole: cfg?.atsRole
+          ? normalizeEmployerAtsRole(cfg.atsRole, 'recruiter')
+          : prev?.atsRole || normalizeEmployerAtsRole(cfg?.rolePreset, 'recruiter'),
+        name: explicitName,
+      })
+    }
+  }
+  // Hydrate fallback profile full_name for org members without explicit seat name
+  try {
+    const { data: orgMemRows } = await adminDb
+      .from('organization_members')
+      .select('user_id')
+      .eq('organization_id', organizationId)
+    const memUids = Array.from(new Set((orgMemRows || []).map((m: any) => String(m.user_id)).filter(Boolean)))
+    if (memUids.length > 0 && adminDb.auth?.admin?.getUserById) {
+      const { data: memProfs } = await adminDb
+        .from('profiles')
+        .select('id, full_name')
+        .in('id', memUids)
+      const profNameByUid = new Map<string, string>()
+      for (const p of memProfs || []) {
+        const cn = sanitizeSeatDisplayName(p?.full_name)
+        if (cn) profNameByUid.set(String(p.id), cn)
+      }
+      await Promise.all(
+        memUids.slice(0, 30).map(async (uid) => {
+          const { data } = await adminDb.auth.admin.getUserById(uid).catch(() => ({ data: null }))
+          const em = String(data?.user?.email || '').trim().toLowerCase()
+          if (!em) return
+          const existing = teamMembersMap.get(em)
+          if (existing && !existing.name) {
+            const fb = profNameByUid.get(uid) || sanitizeSeatDisplayName(data?.user?.user_metadata?.full_name)
+            if (fb) teamMembersMap.set(em, { ...existing, name: fb })
+          }
+        })
+      )
+    }
+  } catch {}
+  const teamMembers = Array.from(teamMembersMap.entries()).map(([email, info]) => ({
+    email,
+    ...(info.name ? { name: info.name } : {}),
+    atsRole: info.atsRole,
+  }))
 
   const [{ data: orgJobs }, { data: rawApps }, shieldLinks] = await Promise.all([
     adminDb
@@ -304,7 +423,8 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
         jobs!inner (
           id,
           title,
-          organization_id
+          organization_id,
+          structured_requirements
         ),
         profiles:candidate_id (
           id,
@@ -327,15 +447,34 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
     0
   )
 
-  const roles = (orgJobs || []).map((j: any) => ({
+  const accessibleJobs = (orgJobs || []).filter((j: any) =>
+    canUserAccessJob({
+      role: atsRole,
+      userEmail: user.email,
+      structuredRequirements: j.structured_requirements,
+    })
+  )
+
+  const roles = accessibleJobs.map((j: any) => ({
     id: String(j.id),
     title: String(j.title || 'Untitled Role'),
     isActive: Boolean(j.is_active),
     visibilityMode: extractRoleAtsMeta(j.structured_requirements).visibility_mode,
   }))
 
-  // Include all inbound applications + accepted/revealed outbound invitations
+  // Include all inbound applications + accepted/revealed outbound invitations, scoped by 4-role RBAC
   const eligibleApps = (rawApps || []).filter((app: any) => {
+    const jobObj = Array.isArray(app.jobs) ? app.jobs[0] : app.jobs
+    if (
+      !canUserAccessApplication({
+        role: atsRole,
+        userEmail: user.email,
+        jobStructuredRequirements: jobObj?.structured_requirements,
+        appMatchData: app.match_data,
+      })
+    ) {
+      return false
+    }
     if (app.initiated_by !== 'employer') return true
     const st = String(app.status || '').toLowerCase()
     return app.is_revealed === true || st === 'accepted' || st === 'shortlisted' || st === 'interviewing' || st === 'offer' || st === 'hired'
@@ -378,12 +517,63 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
     const missingSkills = Array.isArray(md.missing_skills)
       ? md.missing_skills.map(String).slice(0, 6)
       : []
-    const preIdLogisticsSummary = Array.isArray(md._ss_meta?.pre_id_logistics_answers)
+    const rawPreIdLogistics = Array.isArray(md._ss_meta?.pre_id_logistics_answers)
       ? md._ss_meta.pre_id_logistics_answers
       : []
+    const preIdLogisticsSummary = perms.canViewCompensationAndOffers
+      ? rawPreIdLogistics
+      : rawPreIdLogistics.filter(
+          (g: any) =>
+            String(g?.id || '').toLowerCase() !== 'comp_alignment' &&
+            !/compensation|salary|pay band|rate/i.test(String(g?.label || ''))
+        )
 
     const ssMeta = md._ss_meta && typeof md._ss_meta === 'object' ? md._ss_meta : {}
     const notesObj = ssMeta.interview_notes && typeof ssMeta.interview_notes === 'object' ? ssMeta.interview_notes : null
+    const allScorecards: StructuredScorecard[] = Array.isArray(ssMeta.scorecards)
+      ? (ssMeta.scorecards as StructuredScorecard[])
+      : []
+    const viewerEmailNorm = String(user.email || '').trim().toLowerCase()
+    const visibleScorecards =
+      atsRole === 'interviewer'
+        ? allScorecards.filter(
+            (sc) =>
+              !sc.interviewer_email ||
+              sc.interviewer_email.toLowerCase() === viewerEmailNorm ||
+              sc.interviewer_name.toLowerCase() === viewerEmailNorm.split('@')[0]
+          )
+        : allScorecards
+    const assignedInterviewers = Array.from(
+      new Set([
+        ...extractApplicationInterviewerAssignments(md),
+        ...extractRoleTeamAssignments(jobObj?.structured_requirements).interviewers,
+      ])
+    )
+    const rawHandoffs: InterviewHandoffRecord[] = Array.isArray(ssMeta.interview_handoffs)
+      ? ssMeta.interview_handoffs
+          .filter((h: any) => h && typeof h.assigneeEmail === 'string' && h.assigneeEmail.includes('@'))
+          .map((h: any, idx: number) => ({
+            id: String(h.id || `ho_${idx}`),
+            assigneeEmail: String(h.assigneeEmail).trim().toLowerCase(),
+            focus: String(h.focus || 'Interview Review').trim().slice(0, 80),
+            note: typeof h.note === 'string' ? h.note.trim().slice(0, 240) : '',
+            assignedAt: String(h.assignedAt || app.created_at || new Date().toISOString()),
+            assignedBy: typeof h.assignedBy === 'string' ? h.assignedBy : undefined,
+          }))
+      : []
+    const handoffEmailSet = new Set(rawHandoffs.map((h) => h.assigneeEmail))
+    const interviewHandoffs: InterviewHandoffRecord[] = [
+      ...rawHandoffs,
+      ...extractApplicationInterviewerAssignments(md)
+        .filter((em) => !handoffEmailSet.has(em))
+        .map((em) => ({
+          id: `ho_legacy_${em}`,
+          assigneeEmail: em,
+          focus: 'Interview Evaluation',
+          note: '',
+          assignedAt: String(app.created_at || new Date().toISOString()),
+        })),
+    ]
 
     return {
       id: String(app.id),
@@ -433,13 +623,15 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
       bookingInvites: Array.isArray(ssMeta.booking_invites)
         ? (ssMeta.booking_invites as BookingInviteEvent[])
         : [],
-      scorecards: Array.isArray(ssMeta.scorecards)
-        ? (ssMeta.scorecards as StructuredScorecard[])
-        : [],
+      scorecards: visibleScorecards,
       formalOffer:
-        ssMeta.formal_offer && typeof ssMeta.formal_offer === 'object'
+        perms.canViewCompensationAndOffers &&
+        ssMeta.formal_offer &&
+        typeof ssMeta.formal_offer === 'object'
           ? (ssMeta.formal_offer as FormalOfferRecord)
           : null,
+      assignedInterviewers,
+      interviewHandoffs,
     }
   })
 
@@ -450,7 +642,9 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
     filteredGateCount,
     orgName: String(org?.name || 'Your Company'),
     currentUserEmail: String(user.email || ''),
+    viewerAtsRole: atsRole,
     teamBookingLinks,
+    teamMembers,
   }
 }
 
@@ -461,10 +655,16 @@ export async function saveCompanyPortalSettingsAction(input: {
   logoUrl?: string
   location?: string
   industry?: string
-  seatSettings?: Record<string, { rolePreset: TeamSeatRolePreset; bookingUrl: string }>
+  seatSettings?: Record<string, { rolePreset: TeamSeatRolePreset; atsRole?: EmployerAtsRole; bookingUrl: string }>
 }): Promise<{ ok: boolean; config?: CompanyPortalConfig; error?: string }> {
   const ctx = await getAuthenticatedEmployerOrg()
   if ('error' in ctx) return { ok: false, error: ctx.error }
+  if (!ctx.perms.canManageCompanyAndTeam) {
+    return {
+      ok: false,
+      error: 'Forbidden: Only Workspace Admins can update company settings or team seat roles.',
+    }
+  }
 
   const { adminDb, organizationId, org } = ctx
   const cleanSlug = sanitizePortalSlug(input.slug)
@@ -502,6 +702,9 @@ export async function saveCompanyPortalSettingsAction(input: {
         setting?.rolePreset === 'interviewer' || setting?.rolePreset === 'hr_admin'
           ? setting.rolePreset
           : 'owner_full'
+      const atsRole = setting?.atsRole
+        ? normalizeEmployerAtsRole(setting.atsRole)
+        : prevCfg.seatSettings?.[normKey]?.atsRole
       const rawUrl = String(setting?.bookingUrl || '').trim()
       if (rawUrl && !sanitizeHttpsUrlBasic(rawUrl)) {
         return {
@@ -511,6 +714,7 @@ export async function saveCompanyPortalSettingsAction(input: {
       }
       nextSeatSettings[normKey] = {
         rolePreset,
+        ...(atsRole ? { atsRole } : {}),
         bookingUrl: rawUrl ? sanitizeHttpsUrlBasic(rawUrl) : null,
       }
     }
@@ -587,16 +791,33 @@ export async function saveApplicationArchiveMetaAction(params: {
   const ctx = await getAuthenticatedEmployerOrg()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, user, organizationId } = ctx
+  const { adminDb, user, organizationId, atsRole, perms } = ctx
+  if (!perms.canMovePipelineStage) {
+    return {
+      ok: false,
+      error: 'Forbidden: Interviewers submit evaluations via Structured Scorecards.',
+    }
+  }
   const { data: appRow } = await adminDb
     .from('applications')
-    .select('id, match_data, jobs!inner(id, organization_id)')
+    .select('id, match_data, jobs!inner(id, organization_id, structured_requirements)')
     .eq('id', cleanAppId)
     .eq('jobs.organization_id', organizationId)
     .maybeSingle()
 
   if (!appRow) {
     return { ok: false, error: 'Application record not found for your organization.' }
+  }
+  const jobObjArchive: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
+  if (
+    !canUserAccessApplication({
+      role: atsRole,
+      userEmail: user.email,
+      jobStructuredRequirements: jobObjArchive?.structured_requirements,
+      appMatchData: appRow.match_data,
+    })
+  ) {
+    return { ok: false, error: 'Forbidden: You are not assigned to this role.' }
   }
 
   const cleanInterviewer = String(params.interviewerName || '')
@@ -1113,4 +1334,332 @@ export async function getEmployerOnFileArchiveDataAction(): Promise<{
     activeOpenRoles,
     knownInterviewers: Array.from(interviewerSet).sort((a, b) => a.localeCompare(b)),
   }
+}
+
+export async function updateRoleTeamAssignmentsAction(params: {
+  jobId: string
+  hiringManagerEmails: string[]
+  interviewerEmails: string[]
+}): Promise<{
+  ok: boolean
+  hiringManagers?: string[]
+  interviewers?: string[]
+  error?: string
+}> {
+  const cleanJobId = String(params.jobId || '').trim()
+  if (!cleanJobId) return { ok: false, error: 'Missing role ID.' }
+
+  const ctx = await getAuthenticatedEmployerOrg()
+  if ('error' in ctx) return { ok: false, error: ctx.error }
+  if (!ctx.perms.canAssignRoleTeam) {
+    return {
+      ok: false,
+      error: 'Forbidden: Only Workspace Admins and Recruiters can assign Hiring Managers or Interviewers to roles.',
+    }
+  }
+
+  const { adminDb, organizationId } = ctx
+  const { data: jobRow } = await adminDb
+    .from('jobs')
+    .select('id, structured_requirements')
+    .eq('id', cleanJobId)
+    .eq('organization_id', organizationId)
+    .maybeSingle()
+
+  if (!jobRow) return { ok: false, error: 'Role not found for your organization.' }
+
+  const cleanHms = Array.from(
+    new Set(
+      (params.hiringManagerEmails || [])
+        .map((e) => String(e || '').trim().toLowerCase())
+        .filter((e) => e.includes('@'))
+    )
+  ).slice(0, 20)
+
+  const cleanInts = Array.from(
+    new Set(
+      (params.interviewerEmails || [])
+        .map((e) => String(e || '').trim().toLowerCase())
+        .filter((e) => e.includes('@'))
+    )
+  ).slice(0, 25)
+
+  const rawReqs = Array.isArray(jobRow.structured_requirements) ? jobRow.structured_requirements : []
+  const existingMeta =
+    rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
+  const otherReqs = rawReqs.filter(
+    (r: any) => !(r && typeof r === 'object' && r._ss_job_meta === true)
+  )
+
+  const nextReqs = [
+    ...otherReqs,
+    {
+      ...existingMeta,
+      _ss_job_meta: true,
+      assigned_hiring_manager_emails: cleanHms,
+      assigned_interviewer_emails: cleanInts,
+    },
+  ]
+
+  const { error } = await adminDb
+    .from('jobs')
+    .update({ structured_requirements: nextReqs })
+    .eq('id', cleanJobId)
+    .eq('organization_id', organizationId)
+
+  if (error) return { ok: false, error: error.message || 'Could not update role team assignments.' }
+
+  revalidatePath('/dashboard/employer/roles')
+  revalidatePath('/dashboard/employer/jobs')
+  revalidatePath('/dashboard/employer/pipeline')
+  revalidatePath('/dashboard/employer/search')
+
+  return { ok: true, hiringManagers: cleanHms, interviewers: cleanInts }
+}
+
+export async function assignInterviewersToApplicationAction(params: {
+  applicationId: string
+  interviewerEmails?: string[]
+  handoffs?: InterviewHandoffRecord[]
+}): Promise<{
+  ok: boolean
+  assignedInterviewers?: string[]
+  interviewHandoffs?: InterviewHandoffRecord[]
+  error?: string
+}> {
+  const cleanAppId = String(params.applicationId || '').trim()
+  if (!cleanAppId) return { ok: false, error: 'Missing application ID.' }
+
+  const ctx = await getAuthenticatedEmployerOrg()
+  if ('error' in ctx) return { ok: false, error: ctx.error }
+  if (!ctx.perms.canScheduleInterviews) {
+    return {
+      ok: false,
+      error: 'Forbidden: Only Workspace Admins, Recruiters, or assigned Hiring Managers can manage interview handoffs.',
+    }
+  }
+
+  const { adminDb, user, organizationId, atsRole } = ctx
+  const { data: appRow } = await adminDb
+    .from('applications')
+    .select('id, match_data, jobs!inner(id, organization_id, structured_requirements)')
+    .eq('id', cleanAppId)
+    .eq('jobs.organization_id', organizationId)
+    .maybeSingle()
+
+  if (!appRow) return { ok: false, error: 'Application not found.' }
+  const jobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
+  if (
+    !canUserAccessApplication({
+      role: atsRole,
+      userEmail: user.email,
+      jobStructuredRequirements: jobObj?.structured_requirements,
+      appMatchData: appRow.match_data,
+    })
+  ) {
+    return { ok: false, error: 'Forbidden: You are not assigned to this role.' }
+  }
+
+  const nowIso = new Date().toISOString()
+  let cleanHandoffs: InterviewHandoffRecord[] = []
+  if (Array.isArray(params.handoffs)) {
+    cleanHandoffs = params.handoffs
+      .filter((h) => h && typeof h.assigneeEmail === 'string' && h.assigneeEmail.includes('@'))
+      .slice(0, 20)
+      .map((h, idx) => ({
+        id: String(h.id || `ho_${Date.now()}_${idx}`).slice(0, 64),
+        assigneeEmail: String(h.assigneeEmail).trim().toLowerCase(),
+        focus: String(h.focus || 'Interview Evaluation').replace(/[<>]/g, '').trim().slice(0, 80) || 'Interview Evaluation',
+        note: String(h.note || '').replace(/[<>]/g, '').trim().slice(0, 240),
+        assignedAt: String(h.assignedAt || nowIso),
+        assignedBy: String(h.assignedBy || user.email || 'Hiring Team').slice(0, 100),
+      }))
+  } else {
+    const cleanEmails = Array.from(
+      new Set(
+        (params.interviewerEmails || [])
+          .map((e) => String(e || '').trim().toLowerCase())
+          .filter((e) => e.includes('@'))
+      )
+    ).slice(0, 20)
+    cleanHandoffs = cleanEmails.map((em, idx) => ({
+      id: `ho_${Date.now()}_${idx}`,
+      assigneeEmail: em,
+      focus: 'Interview Evaluation',
+      note: '',
+      assignedAt: nowIso,
+      assignedBy: String(user.email || 'Hiring Team').slice(0, 100),
+    }))
+  }
+
+  const cleanInts = Array.from(new Set(cleanHandoffs.map((h) => h.assigneeEmail)))
+
+  const md = appRow.match_data && typeof appRow.match_data === 'object' ? appRow.match_data : {}
+  const ssMeta = md._ss_meta && typeof md._ss_meta === 'object' ? md._ss_meta : {}
+  const nextMatchData = {
+    ...md,
+    _ss_meta: {
+      ...ssMeta,
+      assigned_interviewer_emails: cleanInts,
+      interview_handoffs: cleanHandoffs,
+    },
+  }
+
+  const { error } = await adminDb
+    .from('applications')
+    .update({ match_data: nextMatchData })
+    .eq('id', cleanAppId)
+
+  if (error) return { ok: false, error: error.message || 'Could not update interview handoffs.' }
+
+  revalidatePath('/dashboard/employer/pipeline')
+  return { ok: true, assignedInterviewers: cleanInts, interviewHandoffs: cleanHandoffs }
+}
+
+export async function saveTeamSeatsAndRoleMatrixAction(params: {
+  seatSettings: Record<
+    string,
+    { rolePreset: TeamSeatRolePreset; atsRole: EmployerAtsRole; name?: string; bookingUrl: string }
+  >
+  jobAssignmentsByEmail: Record<string, string[]>
+}): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await getAuthenticatedEmployerOrg()
+  if ('error' in ctx) return { ok: false, error: ctx.error }
+  if (!ctx.perms.canManageCompanyAndTeam) {
+    return {
+      ok: false,
+      error: 'Forbidden: Only Workspace Admins can update team seat roles or role assignments.',
+    }
+  }
+
+  const { adminDb, organizationId, org } = ctx
+  const prevCfg = parseCompanyPortalConfig(org || {})
+  const nextSeatSettings: Record<string, TeamSeatPortalSetting> = { ...prevCfg.seatSettings }
+  const normalizedRolesByEmail: Record<string, EmployerAtsRole> = {}
+  const normalizedNamesByEmail: Record<string, string> = {}
+
+  for (const [emailKey, setting] of Object.entries(params.seatSettings || {})) {
+    const normKey = String(emailKey || '').trim().toLowerCase()
+    if (!normKey || !normKey.includes('@')) continue
+    const atsRole = normalizeEmployerAtsRole(setting?.atsRole || setting?.rolePreset, 'recruiter')
+    const rolePreset: TeamSeatRolePreset =
+      atsRole === 'admin'
+        ? 'owner_full'
+        : atsRole === 'interviewer'
+        ? 'interviewer'
+        : 'hr_admin'
+    const cleanName = sanitizeSeatDisplayName(setting?.name)
+    const rawUrl = String(setting?.bookingUrl || '').trim()
+    if (rawUrl && !sanitizeHttpsUrlBasic(rawUrl)) {
+      return {
+        ok: false,
+        error: `Calendar booking URL for ${normKey} must start with https:// and point to a valid domain.`,
+      }
+    }
+    normalizedRolesByEmail[normKey] = atsRole
+    if (cleanName) normalizedNamesByEmail[normKey] = cleanName
+    nextSeatSettings[normKey] = {
+      rolePreset,
+      atsRole,
+      ...(cleanName ? { name: cleanName } : {}),
+      bookingUrl: rawUrl ? sanitizeHttpsUrlBasic(rawUrl) : null,
+    }
+  }
+
+  // Sync [SEATS:...] stored seat roles & names while preserving all other tags
+  let nextDesc = upsertPortalConfigInOrgDescription(org?.description, {
+    ...prevCfg,
+    seatSettings: nextSeatSettings,
+  })
+  const storedSeats = parseStoredSeatsFromOrgDescription(nextDesc)
+  if (storedSeats.length > 0) {
+    const syncedSeats = storedSeats.map((s) => {
+      const emKey = s.email.toLowerCase()
+      const updatedRole = normalizedRolesByEmail[emKey]
+      const updatedName = normalizedNamesByEmail[emKey]
+      return {
+        ...s,
+        ...(updatedRole ? { role: updatedRole, atsRole: updatedRole } : {}),
+        ...(updatedName ? { name: updatedName } : {}),
+      }
+    })
+    const b64 = Buffer.from(JSON.stringify(syncedSeats), 'utf8').toString('base64')
+    nextDesc = nextDesc.replace(/\[SEATS:[^\]]+\]/gi, `[SEATS:${b64}]`)
+  }
+
+  const { error: orgErr } = await adminDb
+    .from('organizations')
+    .update({ description: nextDesc })
+    .eq('id', organizationId)
+
+  if (orgErr) {
+    return { ok: false, error: orgErr.message || 'Could not save team seat roles.' }
+  }
+
+  // Sync per-job Hiring Manager & Interviewer assignments across active org jobs
+  const { data: orgJobs } = await adminDb
+    .from('jobs')
+    .select('id, is_active, structured_requirements')
+    .eq('organization_id', organizationId)
+
+  const managedEmails = new Set(Object.keys(normalizedRolesByEmail))
+  for (const job of orgJobs || []) {
+    const jobId = String(job.id)
+    const rawReqs = Array.isArray(job.structured_requirements) ? job.structured_requirements : []
+    const existingMeta =
+      rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
+    const otherReqs = rawReqs.filter(
+      (r: any) => !(r && typeof r === 'object' && r._ss_job_meta === true)
+    )
+    const currentAssigned = extractRoleTeamAssignments(rawReqs)
+
+    // Keep unmanaged emails untouched, rebuild managed emails from matrix state
+    const nextHms = new Set(
+      currentAssigned.hiringManagers.filter((e) => !managedEmails.has(e))
+    )
+    const nextInts = new Set(
+      currentAssigned.interviewers.filter((e) => !managedEmails.has(e))
+    )
+
+    for (const [emailKey, atsRole] of Object.entries(normalizedRolesByEmail)) {
+      const assignedJobIds = Array.isArray(params.jobAssignmentsByEmail?.[emailKey])
+        ? params.jobAssignmentsByEmail[emailKey].map(String)
+        : []
+      if (!assignedJobIds.includes(jobId)) continue
+      if (atsRole === 'hiring_manager') nextHms.add(emailKey)
+      if (atsRole === 'interviewer') nextInts.add(emailKey)
+    }
+
+    const prevHmSorted = [...currentAssigned.hiringManagers].sort().join(',')
+    const nextHmArr = Array.from(nextHms).sort()
+    const prevIntSorted = [...currentAssigned.interviewers].sort().join(',')
+    const nextIntArr = Array.from(nextInts).sort()
+
+    if (prevHmSorted !== nextHmArr.join(',') || prevIntSorted !== nextIntArr.join(',')) {
+      const nextReqs = [
+        ...otherReqs,
+        {
+          ...existingMeta,
+          _ss_job_meta: true,
+          assigned_hiring_manager_emails: nextHmArr,
+          assigned_interviewer_emails: nextIntArr,
+        },
+      ]
+      await adminDb
+        .from('jobs')
+        .update({ structured_requirements: nextReqs })
+        .eq('id', jobId)
+        .eq('organization_id', organizationId)
+    }
+  }
+
+  revalidatePath('/dashboard')
+  revalidatePath('/dashboard/employer/company')
+  revalidatePath('/dashboard/employer/organization')
+  revalidatePath('/dashboard/employer/roles')
+  revalidatePath('/dashboard/employer/jobs')
+  revalidatePath('/dashboard/employer/pipeline')
+  revalidatePath('/dashboard/employer/search')
+
+  return { ok: true }
 }

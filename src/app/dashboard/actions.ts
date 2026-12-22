@@ -126,6 +126,13 @@ import {
   parseRolePassInventory,
   stripRolePassInventoryTags,
 } from '@/lib/sponsored-verification'
+import {
+  EmployerAtsRole,
+  getEmployerRoleMeta,
+  normalizeEmployerAtsRole,
+  resolveEffectiveEmployerRole,
+  sanitizeSeatDisplayName,
+} from '@/lib/employer-rbac'
 
 const MIN_MATCH_THRESHOLD = 40
 const CANDIDATE_TRIAL_MAX_APPS = 15
@@ -1284,7 +1291,9 @@ async function checkDomainAgeViaRdap(domain: string): Promise<{
 function parseStoredSeatsTag(description?: string | null): Array<{
   id: string
   email: string
-  role: 'hiring_manager' | 'bpo_partner'
+  name?: string
+  role: 'admin' | 'recruiter' | 'hiring_manager' | 'interviewer' | 'bpo_partner'
+  atsRole?: EmployerAtsRole
   status: 'active' | 'invited'
   addedAt: string
 }> {
@@ -1293,7 +1302,15 @@ function parseStoredSeatsTag(description?: string | null): Array<{
   try {
     const decoded = Buffer.from(match[1], 'base64').toString('utf8')
     const parsed = JSON.parse(decoded)
-    return Array.isArray(parsed) ? parsed : []
+    return Array.isArray(parsed)
+      ? parsed.map((s: any) => ({
+          ...s,
+          name: sanitizeSeatDisplayName(s?.name) || undefined,
+          atsRole: s?.atsRole
+            ? normalizeEmployerAtsRole(s.atsRole)
+            : normalizeEmployerAtsRole(s?.role),
+        }))
+      : []
   } catch {
     return []
   }
@@ -1303,7 +1320,9 @@ function encodeStoredSeatsTag(
   seats: Array<{
     id: string
     email: string
-    role: 'hiring_manager' | 'bpo_partner'
+    name?: string
+    role: 'admin' | 'recruiter' | 'hiring_manager' | 'interviewer' | 'bpo_partner'
+    atsRole?: EmployerAtsRole
     status: 'active' | 'invited'
     addedAt: string
   }>
@@ -7746,39 +7765,95 @@ export async function getOrganizationSeats() {
 
   let ownerEmail = user.email || 'owner@company.com'
   let ownerUserId = user.id
+  let ownerProfileName = ''
+  const profileNameByEmail = new Map<string, string>()
 
   const adminClient = getAdminSupabaseClient()
   if (adminClient) {
     try {
-      const { data: ownerMember } = await adminClient
+      const { data: orgMembersList } = await adminClient
         .from('organization_members')
-        .select('user_id')
+        .select('user_id, role')
         .eq('organization_id', member.organization_id)
-        .eq('role', 'owner')
-        .limit(1)
-        .maybeSingle()
 
+      const ownerMember = (orgMembersList || []).find((m: any) => m.role === 'owner')
       if (ownerMember?.user_id) {
         ownerUserId = ownerMember.user_id
-        const { data: ownerAuth } = await adminClient.auth.admin.getUserById(
-          ownerMember.user_id
-        )
-        if (ownerAuth?.user?.email) {
-          ownerEmail = ownerAuth.user.email
+      }
+      const memberUserIds = Array.from(
+        new Set([ownerUserId, ...(orgMembersList || []).map((m: any) => m.user_id).filter(Boolean)])
+      )
+      if (memberUserIds.length > 0) {
+        const { data: memberProfs } = await adminClient
+          .from('profiles')
+          .select('id, full_name')
+          .in('id', memberUserIds)
+        const nameByUid = new Map<string, string>()
+        for (const p of memberProfs || []) {
+          const clean = sanitizeSeatDisplayName(p?.full_name)
+          if (clean) nameByUid.set(String(p.id), clean)
+        }
+        ownerProfileName = nameByUid.get(String(ownerUserId)) || ''
+        for (const uid of memberUserIds) {
+          const { data: authU } = await adminClient.auth.admin.getUserById(String(uid)).catch(() => ({ data: null }))
+          const em = String(authU?.user?.email || '').trim().toLowerCase()
+          if (em) {
+            if (String(uid) === String(ownerUserId)) ownerEmail = em
+            const profName =
+              nameByUid.get(String(uid)) ||
+              sanitizeSeatDisplayName(authU?.user?.user_metadata?.full_name)
+            if (profName) profileNameByEmail.set(em, profName)
+          }
         }
       }
     } catch {}
   }
 
+  const portalSeatNames = new Map<string, string>()
+  const portalMatch = String(org?.description || '').match(/\[PORTAL_CFG:([A-Za-z0-9_-]+)\]/i)
+  if (portalMatch?.[1]) {
+    try {
+      const parsedPortal = JSON.parse(Buffer.from(portalMatch[1], 'base64url').toString('utf8'))
+      if (parsedPortal?.seatSettings && typeof parsedPortal.seatSettings === 'object') {
+        for (const [k, v] of Object.entries(parsedPortal.seatSettings)) {
+          const clean = sanitizeSeatDisplayName((v as any)?.name)
+          if (clean) portalSeatNames.set(String(k).trim().toLowerCase(), clean)
+        }
+      }
+    } catch {}
+  }
+
+  const ownerEmailKey = ownerEmail.trim().toLowerCase()
   const ownerSeat = {
     id: `owner-${ownerUserId}`,
     email: ownerEmail,
+    name:
+      portalSeatNames.get(ownerEmailKey) ||
+      profileNameByEmail.get(ownerEmailKey) ||
+      ownerProfileName ||
+      undefined,
     role: 'owner' as const,
+    atsRole: 'admin' as EmployerAtsRole,
     status: 'active' as const,
     addedAt: org?.created_at || new Date().toISOString(),
   }
 
-  const storedSeats = parseStoredSeatsTag(org?.description)
+  const storedSeats = parseStoredSeatsTag(org?.description).map((s) => {
+    const emKey = s.email.trim().toLowerCase()
+    return {
+      ...s,
+      name:
+        portalSeatNames.get(emKey) ||
+        sanitizeSeatDisplayName(s.name) ||
+        profileNameByEmail.get(emKey) ||
+        undefined,
+      atsRole: resolveEffectiveEmployerRole({
+        memberRole: s.role,
+        userEmail: s.email,
+        orgDescription: org?.description,
+      }),
+    }
+  })
   return [ownerSeat, ...storedSeats]
 }
 
@@ -7792,17 +7867,18 @@ export async function inviteOrganizationSeat(formData: FormData) {
   const rawEmail = ((formData.get('email') as string) || '')
     .trim()
     .toLowerCase()
-  const seatRole =
-    (formData.get('seat_role') as string) === 'bpo_partner'
-      ? 'bpo_partner'
-      : 'hiring_manager'
+  const seatName = sanitizeSeatDisplayName((formData.get('seat_name') as string) || '')
+  const seatRole: EmployerAtsRole = normalizeEmployerAtsRole(
+    (formData.get('seat_role') as string) || 'hiring_manager',
+    'hiring_manager'
+  )
 
   if (!rawEmail || !rawEmail.includes('@')) {
     return { error: 'Please enter a valid email address.' }
   }
 
   if (rawEmail === (user.email || '').toLowerCase()) {
-    return { error: 'You are already the Account Owner of this organization.' }
+    return { error: 'You are already a member of this organization.' }
   }
 
   const { data: member } = await supabase
@@ -7814,15 +7890,21 @@ export async function inviteOrganizationSeat(formData: FormData) {
   if (!member?.organization_id) {
     return { error: 'Please save your Company Profile first.' }
   }
-  if (member.role === 'bpo_partner') {
-    return { error: 'Forbidden: External recruiting partner seats cannot invite or manage organization seats.' }
-  }
 
   const { data: org } = await supabase
     .from('organizations')
     .select('*')
     .eq('id', member.organization_id)
     .single()
+
+  const callerRole = resolveEffectiveEmployerRole({
+    memberRole: member.role,
+    userEmail: user.email,
+    orgDescription: org?.description,
+  })
+  if (callerRole !== 'admin') {
+    return { error: 'Forbidden: Only Workspace Admins can invite or manage team seats.' }
+  }
 
   const tierInfo = await resolveEmployerTierInfo(org)
   const existingInvited = parseStoredSeatsTag(org?.description)
@@ -7877,11 +7959,18 @@ export async function inviteOrganizationSeat(formData: FormData) {
           .maybeSingle()
 
         if (!existingMem) {
-          await adminClient.from('organization_members').insert({
+          const { error: memInsErr } = await adminClient.from('organization_members').insert({
             organization_id: member.organization_id,
             user_id: matchedAuthUser.id,
-            role: seatRole === 'bpo_partner' ? 'bpo_partner' : 'member',
+            role: seatRole,
           })
+          if (memInsErr) {
+            await adminClient.from('organization_members').insert({
+              organization_id: member.organization_id,
+              user_id: matchedAuthUser.id,
+              role: 'member',
+            })
+          }
         }
         seatStatus = 'active'
       }
@@ -7891,20 +7980,19 @@ export async function inviteOrganizationSeat(formData: FormData) {
   const newSeat = {
     id: `seat-${Date.now()}`,
     email: rawEmail,
-    role: seatRole as 'hiring_manager' | 'bpo_partner',
+    ...(seatName ? { name: seatName } : {}),
+    role: seatRole,
+    atsRole: seatRole,
     status: seatStatus,
     addedAt: new Date().toISOString(),
   }
 
   const updatedInvited = [...existingInvited, newSeat]
-  const cleanDesc = await stripTierTag(org?.description)
-  const topupTag = ((org?.description || '').match(/\[TOPUP:\d+\]/i) || [''])[0]
-  const rolePassTags = extractPreservedRolePassTags(org?.description)
-  const atsTag = ((org?.description || '').match(/\[ATS_CFG:[^\]]+\]/i) || [''])[0]
-  const eorTag = ((org?.description || '').match(/\[EOR_CFG:[A-Za-z0-9+/=]+\]/i) || [''])[0]
-  const csTags = ((org?.description || '').match(/\[CS:[^\]]+\]/gi) || []).join(' ')
   const seatsTag = encodeStoredSeatsTag(updatedInvited)
-  const newDescription = `${cleanDesc} [TIER:${tierInfo.tier}] ${topupTag} ${rolePassTags} ${seatsTag} ${atsTag} ${eorTag} ${csTags}`.replace(/\s+/g, ' ').trim()
+  const baseWithoutSeats = String(org?.description || '')
+    .replace(/\s*\[SEATS:[^\]]*\]/gi, '')
+    .trim()
+  const newDescription = `${baseWithoutSeats} ${seatsTag}`.replace(/\s+/g, ' ').trim()
 
   const { error: updateErr } = await supabase
     .from('organizations')
@@ -7914,10 +8002,7 @@ export async function inviteOrganizationSeat(formData: FormData) {
   if (updateErr) return { error: updateErr.message }
 
   const inviteRef = `SS-SEAT${Date.now().toString().slice(-5)}`
-  const roleLabel =
-    seatRole === 'bpo_partner'
-      ? 'External Recruiting Partner'
-      : 'Hiring Manager'
+  const roleLabel = getEmployerRoleMeta(seatRole).label
 
   await sendPlatformNotification({
     to: rawEmail,
@@ -7963,15 +8048,21 @@ export async function removeOrganizationSeat(
     .maybeSingle()
 
   if (!member?.organization_id) return { error: 'No organization found.' }
-  if (member.role === 'bpo_partner') {
-    return { error: 'Forbidden: External recruiting partner seats cannot remove organization seats.' }
-  }
 
   const { data: org } = await supabase
     .from('organizations')
     .select('*')
     .eq('id', member.organization_id)
     .single()
+
+  const callerRole = resolveEffectiveEmployerRole({
+    memberRole: member.role,
+    userEmail: user.email,
+    orgDescription: org?.description,
+  })
+  if (callerRole !== 'admin') {
+    return { error: 'Forbidden: Only Workspace Admins can revoke team seats.' }
+  }
 
   const tierInfo = await resolveEmployerTierInfo(org)
   const existingInvited = parseStoredSeatsTag(org?.description)
@@ -7982,14 +8073,11 @@ export async function removeOrganizationSeat(
       s.email.toLowerCase() !== cleanTargetEmail
   )
 
-  const cleanDesc = await stripTierTag(org?.description)
-  const topupTag = ((org?.description || '').match(/\[TOPUP:\d+\]/i) || [''])[0]
-  const rolePassTags = extractPreservedRolePassTags(org?.description)
-  const atsTag = ((org?.description || '').match(/\[ATS_CFG:[^\]]+\]/i) || [''])[0]
-  const eorTag = ((org?.description || '').match(/\[EOR_CFG:[A-Za-z0-9+/=]+\]/i) || [''])[0]
-  const csTags = ((org?.description || '').match(/\[CS:[^\]]+\]/gi) || []).join(' ')
   const seatsTag = encodeStoredSeatsTag(updatedInvited)
-  const newDescription = `${cleanDesc} [TIER:${tierInfo.tier}] ${topupTag} ${rolePassTags} ${seatsTag} ${atsTag} ${eorTag} ${csTags}`.replace(/\s+/g, ' ').trim()
+  const baseWithoutSeats = String(org?.description || '')
+    .replace(/\s*\[SEATS:[^\]]*\]/gi, '')
+    .trim()
+  const newDescription = `${baseWithoutSeats} ${seatsTag}`.replace(/\s+/g, ' ').trim()
 
   const { error } = await supabase
     .from('organizations')
@@ -8016,6 +8104,40 @@ export async function removeOrganizationSeat(
           .eq('organization_id', member.organization_id)
           .eq('user_id', matchedAuthUser.id)
           .neq('role', 'owner')
+      }
+      // Also scrub removed seat email from per-role Hiring Manager / Interviewer assignments
+      const { data: orgJobsForCleanup } = await adminClient
+        .from('jobs')
+        .select('id, structured_requirements')
+        .eq('organization_id', member.organization_id)
+      for (const j of orgJobsForCleanup || []) {
+        const reqs = Array.isArray(j.structured_requirements) ? j.structured_requirements : []
+        const meta = reqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true)
+        if (!meta) continue
+        const prevHms: string[] = Array.isArray(meta.assigned_hiring_manager_emails)
+          ? meta.assigned_hiring_manager_emails
+          : []
+        const prevInts: string[] = Array.isArray(meta.assigned_interviewer_emails)
+          ? meta.assigned_interviewer_emails
+          : []
+        const nextHms = prevHms.filter((e) => String(e).toLowerCase() !== cleanTargetEmail)
+        const nextInts = prevInts.filter((e) => String(e).toLowerCase() !== cleanTargetEmail)
+        if (nextHms.length !== prevHms.length || nextInts.length !== prevInts.length) {
+          const others = reqs.filter((r: any) => !(r && typeof r === 'object' && r._ss_job_meta === true))
+          await adminClient
+            .from('jobs')
+            .update({
+              structured_requirements: [
+                ...others,
+                {
+                  ...meta,
+                  assigned_hiring_manager_emails: nextHms,
+                  assigned_interviewer_emails: nextInts,
+                },
+              ],
+            })
+            .eq('id', j.id)
+        }
       }
     } catch {}
 }
@@ -10851,12 +10973,12 @@ export async function getTalentShieldProfessionalContextAction(rawToken: string,
           String(gateJob.job_meta?.role_pass_tier || '').toLowerCase() === 'founding_launch'
         const isSponsorActive =
           (String(sponsorOrg?.subscription_status || '').toLowerCase() === 'active' &&
-            ['starter', 'growth', 'enterprise'].includes(String(sponsorOrg?.subscription_tier || '').toLowerCase())) ||
+            ['employer_base', 'starter', 'growth', 'enterprise'].includes(String(sponsorOrg?.subscription_tier || '').toLowerCase())) ||
           isFoundingLaunchRole
         if (!gateJob.is_expired && gateRawJob.is_active !== false && gateJob.job_meta?.practice_draft !== true) {
           employerSponsoredAvailable =
             isSponsorActive &&
-            getJobSponsoredVerificationStatus(gateRawJob).remaining > 0
+            getJobSponsoredVerificationStatus(gateRawJob).hardCapRemaining > 0
           const roleMinYears = (() => {
             if (typeof gateJob.job_meta?.bridge_min_years === 'number' && gateJob.job_meta.bridge_min_years > 0) {
               return gateJob.job_meta.bridge_min_years
@@ -11314,7 +11436,7 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
   const isSponsorActive =
     (orgObj?.verification_status === 'verified' &&
       String(orgObj?.subscription_status || '').toLowerCase() === 'active' &&
-      ['starter', 'growth', 'enterprise'].includes(String(orgObj?.subscription_tier || '').toLowerCase())) ||
+      ['employer_base', 'starter', 'growth', 'enterprise'].includes(String(orgObj?.subscription_tier || '').toLowerCase())) ||
     isFoundingLaunchSponsor
   if (!isSponsorActive) {
     return {
@@ -11324,9 +11446,9 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
   if (job.is_expired || !rawJob.is_active || job.job_meta?.practice_draft === true) {
     return { error: 'This Protected Role is no longer active.' }
   }
-  if (getJobSponsoredVerificationStatus(rawJob).remaining <= 0) {
+  if (getJobSponsoredVerificationStatus(rawJob).hardCapRemaining <= 0) {
     return {
-      error: 'This Protected Role has reached its Employer-Sponsored ID Verification cap. You can still verify directly with a one-time $5 ID check ($0/mo free for life).',
+      error: 'New identity-verified submissions for this opening are temporarily paused while the hiring team updates role capacity.',
     }
   }
 

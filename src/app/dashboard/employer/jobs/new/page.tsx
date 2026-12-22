@@ -5,6 +5,10 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/utils/supabase/client'
 import { resolveEmployerTierInfo } from '@/app/dashboard/actions'
+import {
+  getEmployerRolePermissions,
+  resolveEffectiveEmployerRole,
+} from '@/lib/employer-rbac'
 import EmployerAtsRoleBuilder from '@/components/EmployerAtsRoleBuilder'
 
 export default function NewJobPage() {
@@ -24,7 +28,7 @@ export default function NewJobPage() {
       }
       const { data: member } = await supabase
         .from('organization_members')
-        .select('organization_id')
+        .select('organization_id, role')
         .eq('user_id', user.id)
         .maybeSingle()
 
@@ -34,6 +38,15 @@ export default function NewJobPage() {
           .select('verification_status, subscription_status, subscription_tier, description')
           .eq('id', member.organization_id)
           .single()
+        const atsRole = resolveEffectiveEmployerRole({
+          memberRole: (member as any)?.role,
+          userEmail: user.email,
+          orgDescription: orgObj?.description,
+        })
+        if (!getEmployerRolePermissions(atsRole).canCreateOrEditRoles) {
+          router.replace('/dashboard/employer/roles')
+          return
+        }
         const resolved = await resolveEmployerTierInfo(orgObj)
         const hasFounding = Boolean(
           resolved.tier === 'free' && resolved.isFoundingLaunch && !resolved.foundingRoleConsumed

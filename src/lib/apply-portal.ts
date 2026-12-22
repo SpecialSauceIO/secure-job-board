@@ -240,12 +240,9 @@ export async function resolvePublicApplyPortalContext(
     isFoundingLaunchSponsor
 
   const jobCapAvailable = Boolean(
-    jobRow.is_active !== false && getJobSponsoredVerificationStatus(jobRow).remaining > 0
+    jobRow.is_active !== false && getJobSponsoredVerificationStatus(jobRow).hardCapRemaining > 0
   )
-  const employerSponsoredAvailable = Boolean(
-    isSponsorActive &&
-      (jobCapAvailable || getEmployerSponsoredVerificationBalance(org).totalAvailable > 0)
-  )
+  const employerSponsoredAvailable = Boolean(isSponsorActive && jobCapAvailable)
 
   let postVerifyRedirectHost: string | null = null
   if (roleBridgeMeta.post_verify_redirect_url) {

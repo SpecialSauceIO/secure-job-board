@@ -12,15 +12,22 @@ import {
   resolvePreferredThemeIsDark,
   applyPreferredTheme,
 } from '@/components/ThemeToggle'
+import {
+  EmployerAtsRole,
+  getEmployerRoleMeta,
+  getEmployerRolePermissions,
+} from '@/lib/employer-rbac'
 
 export default function DashboardNav({
   role,
+  employerAtsRole = 'admin',
   userEmail,
   tierLabel,
   initialStatusBanner,
   signOutAction,
 }: {
   role: 'candidate' | 'employer' | null
+  employerAtsRole?: EmployerAtsRole
   userEmail: string
   tierLabel?: string
   initialStatusBanner?: SystemStatusBanner | null
@@ -189,15 +196,28 @@ export default function DashboardNav({
     { href: '/dashboard/support', label: 'Support' },
   ]
 
+  const empPerms = getEmployerRolePermissions(employerAtsRole)
+  const empRoleMeta = getEmployerRoleMeta(employerAtsRole)
+
   const employerLinks = [
     { href: '/dashboard', label: 'Dashboard', exact: true },
-    { href: '/dashboard/employer/roles', label: 'Roles' },
+    ...(empPerms.canViewRolesWorkspace
+      ? [{ href: '/dashboard/employer/roles', label: 'Roles' }]
+      : []),
     { href: '/dashboard/employer/pipeline', label: 'Pipeline' },
-    { href: '/dashboard/employer/search', label: 'Talent Directory' },
-    { href: '/dashboard/employer/company', label: 'Company & Portal' },
-    { href: '/dashboard/employer/reporting', label: 'Reporting' },
+    ...(empPerms.canAccessTalentDirectory
+      ? [{ href: '/dashboard/employer/search', label: 'Talent Directory' }]
+      : []),
+    ...(empPerms.canViewCompanyAndTeam
+      ? [{ href: '/dashboard/employer/company', label: 'Company & Portal' }]
+      : []),
+    ...(empPerms.canViewReporting
+      ? [{ href: '/dashboard/employer/reporting', label: 'Reporting' }]
+      : []),
     { href: '/dashboard/support', label: 'KB & Support' },
   ]
+
+  const canSeeBillingLink = role !== 'employer' || empPerms.canViewBilling
 
   const navLinks =
     role === 'employer'
@@ -509,8 +529,16 @@ export default function DashboardNav({
                       <p className="text-xs font-extrabold text-slate-900 truncate">
                         {userEmail}
                       </p>
+                      {role === 'employer' && (
+                        <span
+                          data-employer-role-badge={employerAtsRole}
+                          className="inline-flex items-center rounded-md border border-slate-300 bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-700"
+                        >
+                          Seat Role: {empRoleMeta.label}
+                        </span>
+                      )}
                     </div>
-                    {tierLabel && (
+                    {tierLabel && canSeeBillingLink && (
                       <div className="mt-3.5 pt-3.5 border-t border-slate-200 dark:border-slate-700/80">
                         <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
                           Current Plan
@@ -535,13 +563,15 @@ export default function DashboardNav({
                   </div>
 
                   <div className="py-1.5 px-2 space-y-0.5">
-                    <Link
-                      href={billingHref}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
-                    >
-                      <span>{billingLabel}</span>
-                      <span className="text-[#0077D4] dark:text-sky-400 font-extrabold">→</span>
-                    </Link>
+                    {canSeeBillingLink && (
+                      <Link
+                        href={billingHref}
+                        className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                      >
+                        <span>{billingLabel}</span>
+                        <span className="text-[#0077D4] dark:text-sky-400 font-extrabold">→</span>
+                      </Link>
+                    )}
 
                     <Link
                       href="/dashboard/support?tab=security"
@@ -735,7 +765,7 @@ export default function DashboardNav({
                     {userEmail}
                   </p>
                 </div>
-                {tierLabel && (
+                {tierLabel && canSeeBillingLink && (
                   <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700/80">
                     <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
                       Current Plan
@@ -760,14 +790,16 @@ export default function DashboardNav({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                <Link
-                  href={billingHref}
-                  onClick={() => setMobileNavOpen(false)}
-                  className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold text-[#0077D4] dark:text-sky-400 hover:bg-slate-100 transition-colors"
-                >
-                  <span>{billingLabel}</span>
-                  <span>→</span>
-                </Link>
+                {canSeeBillingLink && (
+                  <Link
+                    href={billingHref}
+                    onClick={() => setMobileNavOpen(false)}
+                    className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold text-[#0077D4] dark:text-sky-400 hover:bg-slate-100 transition-colors"
+                  >
+                    <span>{billingLabel}</span>
+                    <span>→</span>
+                  </Link>
+                )}
                 <Link
                   href="/dashboard/support?tab=security"
                   onClick={() => setMobileNavOpen(false)}

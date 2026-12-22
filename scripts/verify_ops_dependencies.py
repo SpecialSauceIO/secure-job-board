@@ -199,6 +199,39 @@ check(
     f"Files with imports before use client: {bad_client_files}",
 )
 
+# Tab 9b: Static Turbopack Route-Config Re-Export Guardrail
+route_cfg_names = (
+    "dynamic",
+    "revalidate",
+    "runtime",
+    "fetchCache",
+    "maxDuration",
+    "preferredRegion",
+    "dynamicParams",
+)
+route_cfg_re = re.compile(r"\b(?:" + "|".join(route_cfg_names) + r")\b")
+reexport_stmt_re = re.compile(
+    r"^\s*export\s+(?:\*(?:\s+as\s+\w+)?\s+from\s+[\"\x27][^\"\x27]+[\"\x27]|\{([\s\S]*?)\}\s+from\s+[\"\x27][^\"\x27]+[\"\x27])",
+    re.MULTILINE,
+)
+bad_route_cfg_reexports = []
+for f in sorted((job_repo / "src/app").rglob("*")):
+    if f.is_file() and f.suffix in (".ts", ".tsx", ".js", ".jsx") and f.stem in ("page", "layout", "route"):
+        txt_f = f.read_text(encoding="utf-8", errors="ignore")
+        # Strip block and single-line comments before scanning export statements
+        no_comments = re.sub(r"/\*[\s\S]*?\*/", "", txt_f)
+        no_comments = re.sub(r"//[^\n]*", "", no_comments)
+        for m in reexport_stmt_re.finditer(no_comments):
+            brace_body = m.group(1)
+            if brace_body is None or route_cfg_re.search(brace_body):
+                snippet = " ".join(m.group(0).split())[:90]
+                bad_route_cfg_reexports.append(f"{f.relative_to(job_repo)}: {snippet}")
+check(
+    len(bad_route_cfg_reexports) == 0,
+    "Tab 9b: Zero Turbopack route-segment config re-exports (dynamic/revalidate/runtime/fetchCache/maxDuration/preferredRegion/dynamicParams) in src/app/**/{page,layout,route}.*",
+    f"Found forbidden route-config re-exports: {bad_route_cfg_reexports[:5]}",
+)
+
 # Tab 10: Module-level SDK build guard + 12-Sensor Live Telemetry Contract (7 Core + WF1-WF5)
 wh_file = job_repo / "src/app/api/webhooks/stripe/route.ts"
 if wh_file.exists():

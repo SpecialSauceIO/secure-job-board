@@ -16,6 +16,10 @@ import {
 } from '@/lib/ats-channel-attribution'
 import { isPracticeModeEmployerOrg } from '@/lib/employer-billing'
 import { getPracticeSampleReportingData } from '@/lib/employer-practice-samples'
+import {
+  getEmployerRolePermissions,
+  resolveEffectiveEmployerRole,
+} from '@/lib/employer-rbac'
 import EmployerReportingStudioClient, {
   ReportingPipelineRecord,
 } from '@/components/EmployerReportingStudioClient'
@@ -45,7 +49,7 @@ export default async function EmployerReportingPage() {
   const adminDb = getOpsServiceClient() || supabase
   const { data: member } = await adminDb
     .from('organization_members')
-    .select('organization_id')
+    .select('organization_id, role')
     .eq('user_id', user.id)
     .limit(1)
     .maybeSingle()
@@ -81,6 +85,15 @@ export default async function EmployerReportingPage() {
         .eq('organization_id', orgId),
       listEmployerTalentShieldLinks(orgId).catch(() => []),
     ])
+
+  const viewerAtsRole = resolveEffectiveEmployerRole({
+    memberRole: (member as any)?.role,
+    userEmail: user.email,
+    orgDescription: orgData?.description,
+  })
+  if (!getEmployerRolePermissions(viewerAtsRole).canViewReporting) {
+    redirect('/dashboard/employer/pipeline')
+  }
 
   const orgJobsList = orgJobs || []
   const orgAppsList = allApps || []

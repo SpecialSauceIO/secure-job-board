@@ -1,7 +1,8 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { SubmitButton } from '@/components/SubmitButton'
+import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
 
 export type ProfilePanelKey =
   | 'identity'
@@ -36,23 +37,6 @@ function pillClasses(tone: ProfileSummaryPill['tone'] = 'slate'): string {
   }
 }
 
-function measureStickyHeaderBottom(): number {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return 128
-  let maxBottom = 0
-  const candidates = document.querySelectorAll('header, nav')
-  for (const el of Array.from(candidates)) {
-    const style = window.getComputedStyle(el)
-    if (style.position !== 'sticky' && style.position !== 'fixed') continue
-    if (style.display === 'none' || style.visibility === 'hidden') continue
-    const rect = el.getBoundingClientRect()
-    if (rect.height <= 0) continue
-    if (rect.top <= 80 && rect.bottom > maxBottom) {
-      maxBottom = rect.bottom
-    }
-  }
-  return Math.max(maxBottom, 128)
-}
-
 export default function ProfessionalProfileAccordion({
   formSyncKey,
   formAction,
@@ -72,62 +56,16 @@ export default function ProfessionalProfileAccordion({
   panel4Content: ReactNode
   panel5Content: ReactNode
 }) {
-  // Exclusive single-open accordion state matching Employer Company & Portal (Panel 1 open by default)
-  const [openPanel, setOpenPanel] = useState<ProfilePanelKey | null>('identity')
-  const panelRefs = useRef<Partial<Record<ProfilePanelKey, HTMLElement | null>>>({})
-  const headerRefs = useRef<Partial<Record<ProfilePanelKey, HTMLButtonElement | null>>>({})
-
-  const togglePanel = (key: ProfilePanelKey) => {
-    setOpenPanel((prev) => {
-      const next = prev === key ? null : key
-      if (typeof window !== 'undefined') {
-        window.requestAnimationFrame(() => {
-          window.requestAnimationFrame(() => {
-            const safeTop = measureStickyHeaderBottom() + 20
-            const headerEl = headerRefs.current[key]
-            const panelEl = panelRefs.current[key]
-            if (!headerEl || !panelEl) return
-
-            const headerRect = headerEl.getBoundingClientRect()
-            const panelRect = panelEl.getBoundingClientRect()
-
-            if (next === null) {
-              // Collapsing active panel: only adjust if the header jumped above safeTop
-              if (headerRect.top < safeTop) {
-                window.scrollTo({
-                  top: Math.max(0, window.scrollY + (headerRect.top - safeTop)),
-                  behavior: 'smooth',
-                })
-              }
-              return
-            }
-
-            // Expanding / switching to `next`
-            if (headerRect.top < safeTop) {
-              // Case A: Header shifted above safeTop (e.g. tall upper panel collapsed)
-              window.scrollTo({
-                top: Math.max(0, window.scrollY + (headerRect.top - safeTop)),
-                behavior: 'smooth',
-              })
-            } else if (panelRect.bottom > window.innerHeight - 24 && headerRect.top > safeTop) {
-              // Case B: Expanded panel overflows below viewport; scroll down strictly capped so header never rises above safeTop
-              const neededDown = panelRect.bottom - (window.innerHeight - 24)
-              const maxDown = Math.max(0, headerRect.top - safeTop)
-              const delta = Math.min(neededDown, maxDown)
-              if (delta > 4) {
-                window.scrollTo({
-                  top: window.scrollY + delta,
-                  behavior: 'smooth',
-                })
-              }
-            }
-            // Case C: Already fits comfortably below safeTop -> no scroll jump
-          })
-        })
-      }
-      return next
-    })
-  }
+  // Unified exclusive single-open sticky-safe accordion state (Panel 1 open by default)
+  const {
+    openKey: openPanel,
+    toggleKey: togglePanel,
+    registerPanelRef,
+    registerHeaderRef,
+  } = useExclusiveStickyAccordion<ProfilePanelKey>({
+    initialOpenKey: 'identity',
+    extraOffsetPx: 20,
+  })
 
   const renderDrawer = (key: ProfilePanelKey, content: ReactNode) => {
     const meta = panelMetas[key]
@@ -135,18 +73,14 @@ export default function ProfessionalProfileAccordion({
     return (
       <section
         key={key}
-        ref={(el) => {
-          panelRefs.current[key] = el
-        }}
+        ref={registerPanelRef(key)}
         data-profile-panel={key}
         data-open={isOpen ? 'true' : 'false'}
         className="scroll-mt-36 rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden shadow-sm"
       >
         <button
           type="button"
-          ref={(el) => {
-            headerRefs.current[key] = el
-          }}
+          ref={registerHeaderRef(key)}
           data-profile-trigger={key}
           aria-expanded={isOpen}
           onClick={() => togglePanel(key)}

@@ -38,12 +38,22 @@ import {
   ACTIVE_ROLE_CYCLE,
   computeActiveRoleCycleStatus,
   getOrgUnallocatedBridgeReserve,
-  getRoleCheckBudget,
+  getPublicRoleCheckDisplay,
   isPaidEmployerWorkspaceTier,
 } from '@/lib/employer-billing'
 import { getPracticeSampleRoles } from '@/lib/employer-practice-samples'
 import { haltActiveRoleAutoRenewal } from '@/lib/employer-billing-server'
 import { extractRoleAtsMeta, parseCompanyPortalConfig } from '@/lib/employer-ats'
+import {
+  EmployerAtsRole,
+  canUserAccessJob,
+  extractRoleTeamAssignments,
+  getEmployerRolePermissions,
+  normalizeEmployerAtsRole,
+  parseStoredSeatsFromOrgDescription,
+  resolveEffectiveEmployerRole,
+  sanitizeSeatDisplayName,
+} from '@/lib/employer-rbac'
 import { EnrichedEmployerJobRow } from '@/components/EmployerJobsTableClient'
 
 export const dynamic = 'force-dynamic'
@@ -213,7 +223,7 @@ export default async function JobManagementPage() {
   // 3. Get their organization & verification status
   const { data: member } = await supabase
     .from('organization_members')
-    .select('organization_id, organizations(*)')
+    .select('organization_id, role, organizations(*)')
     .eq('user_id', user.id)
     .single()
 
@@ -222,6 +232,16 @@ export default async function JobManagementPage() {
   const orgObj: any = Array.isArray(member.organizations)
     ? member.organizations[0]
     : member.organizations
+
+  const viewerAtsRole: EmployerAtsRole = resolveEffectiveEmployerRole({
+    memberRole: (member as any)?.role,
+    userEmail: user.email,
+    orgDescription: orgObj?.description,
+  })
+  const viewerPerms = getEmployerRolePermissions(viewerAtsRole)
+  if (!viewerPerms.canViewRolesWorkspace) {
+    redirect('/dashboard/employer/pipeline')
+  }
 
   const isOrgVerified = Boolean(orgObj?.verification_status === 'verified' || (orgObj as any)?.domain_verified === true || ['active', 'verified_sandbox', 'founding_launch'].includes(String(orgObj?.subscription_status || '').toLowerCase()) || ['explorer', 'employer_base', 'starter', 'growth', 'enterprise'].includes(String(orgObj?.subscription_tier || '').toLowerCase()))
   const tierInfo = await resolveEmployerTierInfo(orgObj)
@@ -699,15 +719,70 @@ export default async function JobManagementPage() {
     rawJobsById.set(String(j.id), j)
   }
 
-  const realAtsRoles: AtsRoleListItem[] = enrichedRows.map((row) => {
+  const teamMembersMap = new Map<string, { atsRole: EmployerAtsRole; name?: string }>()
+  if (user.email) {
+    const selfKey = user.email.toLowerCase()
+    teamMembersMap.set(selfKey, {
+      atsRole: viewerAtsRole,
+      name:
+        sanitizeSeatDisplayName(portalCfg.seatSettings?.[selfKey]?.name) ||
+        sanitizeSeatDisplayName(user.user_metadata?.full_name) ||
+        undefined,
+    })
+  }
+  for (const s of parseStoredSeatsFromOrgDescription(orgObj?.description)) {
+    const key = s.email.toLowerCase()
+    const explicitName =
+      sanitizeSeatDisplayName(portalCfg.seatSettings?.[key]?.name) ||
+      sanitizeSeatDisplayName(s.name) ||
+      undefined
+    teamMembersMap.set(key, {
+      atsRole: resolveEffectiveEmployerRole({
+        memberRole: s.role,
+        userEmail: s.email,
+        orgDescription: orgObj?.description,
+      }),
+      name: explicitName,
+    })
+  }
+  for (const [em, cfg] of Object.entries(portalCfg.seatSettings || {})) {
+    const key = em.toLowerCase()
+    const prev = teamMembersMap.get(key)
+    const explicitName = sanitizeSeatDisplayName(cfg?.name) || prev?.name || undefined
+    if (!prev || cfg?.atsRole || explicitName) {
+      teamMembersMap.set(key, {
+        atsRole: cfg?.atsRole
+          ? normalizeEmployerAtsRole(cfg.atsRole, 'recruiter')
+          : prev?.atsRole || normalizeEmployerAtsRole(cfg?.rolePreset, 'recruiter'),
+        name: explicitName,
+      })
+    }
+  }
+  const teamMembers = Array.from(teamMembersMap.entries()).map(([email, info]) => ({
+    email,
+    ...(info.name ? { name: info.name } : {}),
+    atsRole: info.atsRole,
+  }))
+
+  const realAtsRoles: AtsRoleListItem[] = enrichedRows
+    .filter((row) => {
+      const raw = rawJobsById.get(row.id)
+      return canUserAccessJob({
+        role: viewerAtsRole,
+        userEmail: user.email,
+        structuredRequirements: raw?.structured_requirements,
+      })
+    })
+    .map((row) => {
     const raw = rawJobsById.get(row.id)
     const rawReqs = Array.isArray(raw?.structured_requirements) ? raw.structured_requirements : []
     const meta = rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
     const atsMeta = extractRoleAtsMeta(rawReqs)
+    const teamAssigned = extractRoleTeamAssignments(rawReqs)
     const cycle = computeActiveRoleCycleStatus(
       raw || { created_at: row.created_at, is_active: row.is_active, structured_requirements: rawReqs }
     )
-    const budget = getRoleCheckBudget(raw || meta)
+    const budget = getPublicRoleCheckDisplay(raw || meta)
     return {
       id: row.id,
       title: row.title,
@@ -728,9 +803,14 @@ export default async function JobManagementPage() {
       visibilityMode: atsMeta.visibility_mode,
       bridgeGateMode: row.bridgeGateMode || 'credit_shield',
       frontDoorToken: typeof meta.front_door_token === 'string' ? meta.front_door_token : null,
-      sponsoredUsed: budget.used,
-      sponsoredCap: budget.totalCap,
+      sponsoredUsed: budget.displayedUsed,
+      sponsoredCap: budget.totalAllocated,
+      displayedRemaining: budget.displayedRemaining,
+      isLowBalance: budget.isLowBalance,
+      isDisplayedDepleted: budget.isDisplayedDepleted,
       assignedPackChecks: budget.assignedPackChecks,
+      assignedHiringManagers: teamAssigned.hiringManagers,
+      assignedInterviewers: teamAssigned.interviewers,
     }
   })
 
@@ -748,6 +828,8 @@ export default async function JobManagementPage() {
         maxActiveSlots={tierInfo.maxActiveJobs}
         isPracticeMode={isPracticeMode}
         unallocatedReserveChecks={unallocatedReserveChecks}
+        viewerAtsRole={viewerAtsRole}
+        teamMembers={teamMembers}
         toggleOrRenewJobStatus={toggleOrRenewJobStatus}
       />
     </div>

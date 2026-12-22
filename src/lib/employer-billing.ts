@@ -240,18 +240,38 @@ export function upsertPaidRoleCycleCreditsTag(
 }
 
 // ============================================================================
-// PER-ROLE CHECK ACCOUNTING & ROLLBACK
+// PER-ROLE CHECK ACCOUNTING, DISPLAY LEDGER & HIDDEN GRACE CUSHION
 // ============================================================================
+export const HIDDEN_ID_CHECK_GRACE_CUSHION = 10
+
 export interface RoleCheckBudget {
   baseLimit: number
   assignedPackChecks: number
   totalCap: number
+  totalAllocated: number
   used: number
+  usedOrReserved: number
+  displayedUsed: number
+  displayedRemaining: number
+  hardCapRemaining: number
+  isLowBalance: boolean
+  isDisplayedDepleted: boolean
+  isHardCapReached: boolean
   baseUsed: number
   paidUsed: number
   baseRemaining: number
   paidRemaining: number
   totalRemaining: number
+}
+
+export interface PublicRoleCheckDisplay {
+  baseLimit: number
+  assignedPackChecks: number
+  totalAllocated: number
+  displayedUsed: number
+  displayedRemaining: number
+  isLowBalance: boolean
+  isDisplayedDepleted: boolean
 }
 
 export function getRoleCheckBudget(jobRowOrMeta: any): RoleCheckBudget {
@@ -262,29 +282,67 @@ export function getRoleCheckBudget(jobRowOrMeta: any): RoleCheckBudget {
     ? rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
     : jobRowOrMeta || {}
 
-  const baseLimit = 25
+  const explicitBase = Number(meta?.base_checks_limit)
+  const baseLimit =
+    Number.isFinite(explicitBase) && explicitBase > 0 ? Math.floor(explicitBase) : 25
   const assignedPackChecks = Math.max(
     0,
     Math.floor(Number(meta?.assigned_pack_checks) || 0)
   )
-  const totalCap = baseLimit + assignedPackChecks
-  const used = Math.max(0, Math.floor(Number(meta?.sponsored_used) || 0))
-  const baseUsed = Math.min(baseLimit, used)
-  const paidUsed = Math.max(0, used - baseLimit)
+  const totalAllocated = baseLimit + assignedPackChecks
+  const totalCap = totalAllocated
+  const rawUsed = Math.max(0, Math.floor(Number(meta?.sponsored_used) || 0))
+  const rawReserved = Math.max(0, Math.floor(Number(meta?.sponsored_reserved) || 0))
+  const usedOrReserved = rawUsed + rawReserved
+  const used = usedOrReserved
+
+  const displayedRemaining = Math.max(0, totalAllocated - usedOrReserved)
+  const displayedUsed = Math.min(totalAllocated, usedOrReserved)
+  const hardCapRemaining = Math.max(
+    0,
+    totalAllocated + HIDDEN_ID_CHECK_GRACE_CUSHION - usedOrReserved
+  )
+  const isLowBalance = displayedRemaining >= 1 && displayedRemaining <= 5
+  const isDisplayedDepleted = displayedRemaining === 0
+  const isHardCapReached = hardCapRemaining === 0
+
+  const baseUsed = Math.min(baseLimit, usedOrReserved)
+  const paidUsed = Math.max(0, usedOrReserved - baseLimit)
   const baseRemaining = Math.max(0, baseLimit - baseUsed)
   const paidRemaining = Math.max(0, assignedPackChecks - paidUsed)
-  const totalRemaining = Math.max(0, totalCap - used)
+  const totalRemaining = displayedRemaining
 
   return {
     baseLimit,
     assignedPackChecks,
     totalCap,
+    totalAllocated,
     used,
+    usedOrReserved,
+    displayedUsed,
+    displayedRemaining,
+    hardCapRemaining,
+    isLowBalance,
+    isDisplayedDepleted,
+    isHardCapReached,
     baseUsed,
     paidUsed,
     baseRemaining,
     paidRemaining,
     totalRemaining,
+  }
+}
+
+export function getPublicRoleCheckDisplay(jobRowOrMeta: any): PublicRoleCheckDisplay {
+  const b = getRoleCheckBudget(jobRowOrMeta)
+  return {
+    baseLimit: b.baseLimit,
+    assignedPackChecks: b.assignedPackChecks,
+    totalAllocated: b.totalAllocated,
+    displayedUsed: b.displayedUsed,
+    displayedRemaining: b.displayedRemaining,
+    isLowBalance: b.isLowBalance,
+    isDisplayedDepleted: b.isDisplayedDepleted,
   }
 }
 

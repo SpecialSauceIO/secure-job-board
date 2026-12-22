@@ -3,6 +3,7 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { getOpsServiceClient } from '@/lib/ops-bridge'
 import { resolveActiveEmployerTalentShieldTarget } from '@/lib/inbound-shield'
+import { getJobSponsoredVerificationStatus } from '@/lib/sponsored-verification'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -114,6 +115,30 @@ export async function POST(req: Request) {
         )
       }
 
+      // Enforce hard cap for unverified applicants (already-verified Professionals return early above)
+      if (!alreadyVerified) {
+        const { data: targetJobRow } = await adminDb
+          .from('jobs')
+          .select('id, is_active, structured_requirements')
+          .eq('id', target.jobId)
+          .maybeSingle()
+        if (
+          !targetJobRow ||
+          targetJobRow.is_active === false ||
+          getJobSponsoredVerificationStatus(targetJobRow).hardCapRemaining <= 0
+        ) {
+          return NextResponse.json(
+            {
+              ok: false,
+              capacityPaused: true,
+              error:
+                'New identity-verified submissions for this opening are temporarily paused while the hiring team updates role capacity.',
+            },
+            { status: 403 }
+          )
+        }
+      }
+
       // Update unverified existing profile's name & optional phone before continuing
       const existingSkills = Array.isArray(existingProf?.structured_skills)
         ? existingProf.structured_skills
@@ -145,6 +170,28 @@ export async function POST(req: Request) {
           { onConflict: 'id' }
         )
     } else {
+      // Enforce hard cap before provisioning a brand-new unverified guest applicant
+      const { data: targetJobRow } = await adminDb
+        .from('jobs')
+        .select('id, is_active, structured_requirements')
+        .eq('id', target.jobId)
+        .maybeSingle()
+      if (
+        !targetJobRow ||
+        targetJobRow.is_active === false ||
+        getJobSponsoredVerificationStatus(targetJobRow).hardCapRemaining <= 0
+      ) {
+        return NextResponse.json(
+          {
+            ok: false,
+            capacityPaused: true,
+            error:
+              'New identity-verified submissions for this opening are temporarily paused while the hiring team updates role capacity.',
+          },
+          { status: 403 }
+        )
+      }
+
       // Provision passwordless guest applicant account behind the scenes
       const { data: created, error: createErr } = await adminDb.auth.admin.createUser({
         email,

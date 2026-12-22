@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type RefObject } from 'react'
 import Link from 'next/link'
+import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
 import {
   AiInterviewBrief,
   BookingInviteEvent,
@@ -18,6 +19,10 @@ import {
   sendInterviewBookingInviteAction,
 } from '@/app/dashboard/employer-ats-wave2-actions'
 import { UnifiedPipelineCardItem } from '@/app/dashboard/employer-ats-actions'
+import {
+  EmployerAtsRole,
+  getEmployerRolePermissions,
+} from '@/lib/employer-rbac'
 
 type Wave2SectionKey = 'brief' | 'booking' | 'scorecard' | 'offer'
 
@@ -25,17 +30,33 @@ export default function EmployerDossierWave2Accordion({
   dossier,
   orgName,
   currentUserEmail,
+  viewerAtsRole = 'admin',
   teamBookingLinks,
+  scrollContainerRef,
+  stickyHeaderRef,
   onDossierUpdated,
 }: {
   dossier: UnifiedPipelineCardItem
   orgName: string
   currentUserEmail: string
+  viewerAtsRole?: EmployerAtsRole
   teamBookingLinks: Array<{ email: string; bookingUrl: string }>
+  scrollContainerRef?: RefObject<HTMLElement | null>
+  stickyHeaderRef?: RefObject<HTMLElement | null>
   onDossierUpdated: (patch: Partial<UnifiedPipelineCardItem>) => void
 }) {
-  const [openKey, setOpenKey] = useState<Wave2SectionKey | null>('brief')
-  const toggleKey = (k: Wave2SectionKey) => setOpenKey((prev) => (prev === k ? null : k))
+  const viewerPerms = getEmployerRolePermissions(viewerAtsRole)
+  const {
+    openKey,
+    toggleKey,
+    registerPanelRef,
+    registerHeaderRef,
+  } = useExclusiveStickyAccordion<Wave2SectionKey>({
+    initialOpenKey: 'brief',
+    scrollContainerRef,
+    stickyHeaderRef,
+    extraOffsetPx: 16,
+  })
 
   // Section 1: AI Interview Brief
   const [brief, setBrief] = useState<AiInterviewBrief | null>(dossier.aiInterviewBrief)
@@ -331,6 +352,7 @@ export default function EmployerDossierWave2Accordion({
     return (
       <button
         type="button"
+        ref={registerHeaderRef(key)}
         data-wave2-trigger={key}
         aria-expanded={isOpen}
         onClick={() => toggleKey(key)}
@@ -371,6 +393,7 @@ export default function EmployerDossierWave2Accordion({
     <div className="space-y-2.5">
       {/* 1. AI INTERVIEW BRIEF */}
       <div
+        ref={registerPanelRef('brief')}
         data-wave2-section="brief"
         data-open={openKey === 'brief' ? 'true' : 'false'}
         className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
@@ -425,8 +448,10 @@ export default function EmployerDossierWave2Accordion({
         )}
       </div>
 
-      {/* 2. 1-CLICK CALENDAR BOOKING INVITE */}
+      {/* 2. 1-CLICK CALENDAR BOOKING INVITE (Hidden for Interviewers) */}
+      {viewerPerms.canScheduleInterviews && (
       <div
+        ref={registerPanelRef('booking')}
         data-wave2-section="booking"
         data-open={openKey === 'booking' ? 'true' : 'false'}
         className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
@@ -559,9 +584,11 @@ export default function EmployerDossierWave2Accordion({
           </div>
         )}
       </div>
+      )}
 
       {/* 3. STRUCTURED INTERVIEW SCORECARD */}
       <div
+        ref={registerPanelRef('scorecard')}
         data-wave2-section="scorecard"
         data-open={openKey === 'scorecard' ? 'true' : 'false'}
         className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
@@ -704,8 +731,10 @@ export default function EmployerDossierWave2Accordion({
         )}
       </div>
 
-      {/* 4. FORMAL OFFER / ENGAGEMENT & READY-FOR-PAYROLL PACKET */}
+      {/* 4. FORMAL OFFER / ENGAGEMENT & READY-FOR-PAYROLL PACKET (Hidden & Masked for Interviewers) */}
+      {viewerPerms.canViewCompensationAndOffers && (
       <div
+        ref={registerPanelRef('offer')}
         data-wave2-section="offer"
         data-open={openKey === 'offer' ? 'true' : 'false'}
         className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
@@ -915,6 +944,7 @@ export default function EmployerDossierWave2Accordion({
           </div>
         )}
       </div>
+      )}
     </div>
   )
 }

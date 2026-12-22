@@ -20,6 +20,12 @@ import {
   isPaidEmployerWorkspaceTier,
 } from '@/lib/employer-billing'
 import { extractRoleAtsMeta } from '@/lib/employer-ats'
+import {
+  EmployerAtsRole,
+  getEmployerRolePermissions,
+  resolveEffectiveEmployerRole,
+} from '@/lib/employer-rbac'
+import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
 
 type BillingAccordionKey = 'workspace' | 'roles' | 'bridge_packs'
 
@@ -32,6 +38,9 @@ interface ActiveRoleBillingRow {
   isUrgent: boolean
   autoRenew: boolean
   used: number
+  displayedRemaining: number
+  isLowBalance: boolean
+  isDisplayedDepleted: boolean
   baseLimit: number
   assignedPackChecks: number
   totalCap: number
@@ -55,22 +64,28 @@ export default function EmployerBillingPage() {
   }, [])
 
   const [orgData, setOrgData] = useState<any>(null)
+  const [viewerAtsRole, setViewerAtsRole] = useState<EmployerAtsRole>('admin')
   const [activeTier, setActiveTier] = useState<string>('free')
   const [tierLabel, setTierLabel] = useState<string>('Interactive Practice Mode ($0/mo)')
   const [activeRoles, setActiveRoles] = useState<ActiveRoleBillingRow[]>([])
   const [unallocatedReserve, setUnallocatedReserve] = useState<number>(0)
   const [paidRoleCredits, setPaidRoleCredits] = useState<number>(0)
-  const [openSection, setOpenSection] = useState<BillingAccordionKey | null>('workspace')
+  const {
+    openKey: openSection,
+    toggleKey: toggleSection,
+    openOnly: openSectionOnly,
+    registerPanelRef,
+    registerHeaderRef,
+  } = useExclusiveStickyAccordion<BillingAccordionKey>({
+    initialOpenKey: 'workspace',
+    extraOffsetPx: 20,
+  })
   const [allocInputs, setAllocInputs] = useState<Record<string, string>>({})
   const [packTargetJobId, setPackTargetJobId] = useState<string>('reserve')
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
     text: string
   } | null>(null)
-
-  const toggleSection = (key: BillingAccordionKey) => {
-    setOpenSection((prev) => (prev === key ? null : key))
-  }
 
   const loadBillingState = useCallback(async () => {
     const supabase = createClient()
@@ -85,7 +100,7 @@ export default function EmployerBillingPage() {
 
     const { data: member } = await supabase
       .from('organization_members')
-      .select('organization_id')
+      .select('organization_id, role')
       .eq('user_id', user.id)
       .limit(1)
       .maybeSingle()
@@ -99,6 +114,13 @@ export default function EmployerBillingPage() {
 
       if (fetchedOrg) {
         setOrgData(fetchedOrg)
+        setViewerAtsRole(
+          resolveEffectiveEmployerRole({
+            memberRole: (member as any)?.role,
+            userEmail: user.email,
+            orgDescription: fetchedOrg.description,
+          })
+        )
         const resolved = await resolveEmployerTierInfo(fetchedOrg)
         setActiveTier(resolved.tier)
         setTierLabel(resolved.label)
@@ -129,10 +151,13 @@ export default function EmployerBillingPage() {
           renewalDateLabel: cycle.renewalDateLabel,
           isUrgent: cycle.isUrgent,
           autoRenew: cycle.autoRenew,
-          used: budget.used,
+          used: budget.displayedUsed,
+          displayedRemaining: budget.displayedRemaining,
+          isLowBalance: budget.isLowBalance,
+          isDisplayedDepleted: budget.isDisplayedDepleted,
           baseLimit: budget.baseLimit,
           assignedPackChecks: budget.assignedPackChecks,
-          totalCap: budget.totalCap,
+          totalCap: budget.totalAllocated,
         })
       }
       setActiveRoles(liveRoles)
@@ -221,6 +246,7 @@ export default function EmployerBillingPage() {
     }
   }, [loadBillingState])
 
+  const viewerPerms = getEmployerRolePermissions(viewerAtsRole)
   const isPaidWorkspace = isPaidEmployerWorkspaceTier(activeTier)
   const activeJobsCount = activeRoles.length
   const estimatedMonthlyTotal = isPaidWorkspace ? 99 + activeJobsCount * 99 : 0
@@ -241,6 +267,13 @@ export default function EmployerBillingPage() {
       | 'active_role_cycle'
       | BridgeTopUpPackId
   ) => {
+    if (!viewerPerms.canMutateBilling) {
+      setFeedback({
+        type: 'error',
+        text: 'Ask a Workspace Admin to purchase packs or update billing.',
+      })
+      return
+    }
     setIsProcessing(true)
     setProcessingTarget(targetId)
     setFeedback(null)
@@ -400,8 +433,47 @@ export default function EmployerBillingPage() {
     )
   }
 
+  if (!viewerPerms.canViewBilling) {
+    return (
+      <div className="max-w-3xl mx-auto py-12 px-4">
+        <div
+          data-billing-access-restricted="true"
+          className="rounded-2xl border border-amber-500/40 bg-[#0b1220] p-8 text-center space-y-3"
+        >
+          <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300">
+            Workspace Billing Restricted
+          </span>
+          <h1 className="text-xl font-extrabold text-white">
+            Billing &amp; Plan Settings Are Managed by Workspace Admins
+          </h1>
+          <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">
+            Your current seat role does not include billing access. Ask a Workspace Admin to purchase Applicant ID Check Packs or update workspace billing.
+          </p>
+          <div className="pt-2">
+            <Link
+              href="/dashboard/employer/pipeline"
+              className="inline-flex items-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold text-white transition"
+            >
+              Return to Hiring Pipeline →
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="max-w-5xl mx-auto pt-2 pb-8 px-3 sm:px-6 space-y-5 text-slate-100">
+      {!viewerPerms.canMutateBilling && (
+        <div
+          data-billing-readonly-banner="true"
+          className="rounded-xl border border-amber-500/40 bg-amber-950/30 px-4 py-3 text-xs font-semibold text-amber-200 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>
+            View-Only Billing Access (Recruiter / HR): You can inspect workspace balances and active role usage. Ask a Workspace Admin to purchase packs or update billing.
+          </span>
+        </div>
+      )}
       {/* Compact Operational Header */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
@@ -431,7 +503,7 @@ export default function EmployerBillingPage() {
           >
             Manage Team Seats ($0/user)
           </Link>
-          {isPaidWorkspace && (
+          {isPaidWorkspace && viewerPerms.canMutateBilling && (
             <button
               type="button"
               disabled={isProcessing}
@@ -506,12 +578,16 @@ export default function EmployerBillingPage() {
 
       {/* ACCORDION 1: Base Workspace Subscription */}
       <section
+        ref={registerPanelRef('workspace')}
         data-accordion-section="workspace"
         data-open={openSection === 'workspace' ? 'true' : 'false'}
-        className="rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
+        className="scroll-mt-36 rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
       >
         <button
           type="button"
+          ref={registerHeaderRef('workspace')}
+          data-accordion-trigger="workspace"
+          aria-expanded={openSection === 'workspace'}
           onClick={() => toggleSection('workspace')}
           className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-900/50 transition cursor-pointer"
         >
@@ -621,12 +697,16 @@ export default function EmployerBillingPage() {
 
       {/* ACCORDION 2: Active Open Roles (+$99 / 30-Day Cycle) */}
       <section
+        ref={registerPanelRef('roles')}
         data-accordion-section="roles"
         data-open={openSection === 'roles' ? 'true' : 'false'}
-        className="rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
+        className="scroll-mt-36 rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
       >
         <button
           type="button"
+          ref={registerHeaderRef('roles')}
+          data-accordion-trigger="roles"
+          aria-expanded={openSection === 'roles'}
           onClick={() => toggleSection('roles')}
           className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-900/50 transition cursor-pointer"
         >
@@ -709,15 +789,34 @@ export default function EmployerBillingPage() {
                           ⏱ {role.countdownLabel} · {role.renewalDateLabel}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                        <span>
-                          ID Checks:{' '}
-                          <strong className="text-white">
-                            {role.used} / {role.totalCap}
-                          </strong>{' '}
-                          ({role.baseLimit} base
-                          {role.assignedPackChecks > 0 ? ` + ${role.assignedPackChecks} assigned` : ''})
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                        <span
+                          className={`rounded-md border px-2 py-0.5 text-[11px] font-extrabold ${
+                            role.isDisplayedDepleted
+                              ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
+                              : role.isLowBalance
+                              ? 'border-amber-500/40 bg-amber-950/40 text-amber-200'
+                              : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+                          }`}
+                        >
+                          {role.displayedRemaining} Remaining
                         </span>
+                        <span className="rounded-md border border-slate-700 bg-[#0b1220] px-2 py-0.5 text-[11px] font-bold text-white">
+                          {role.totalCap} Allocated ({role.baseLimit} base
+                          {role.assignedPackChecks > 0 ? ` + ${role.assignedPackChecks} pack` : ''})
+                        </span>
+                        <span className="rounded-md border border-slate-700 bg-[#0b1220] px-2 py-0.5 text-[11px] font-bold text-sky-300">
+                          {Math.max(0, role.totalCap - role.displayedRemaining)} Used
+                        </span>
+                        {role.isDisplayedDepleted ? (
+                          <span className="rounded-md border border-rose-500/40 bg-rose-950/40 px-2 py-0.5 text-[10px] font-bold text-rose-200">
+                            Top-Up Needed
+                          </span>
+                        ) : role.isLowBalance ? (
+                          <span className="rounded-md border border-amber-500/40 bg-amber-950/40 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                            Low Balance
+                          </span>
+                        ) : null}
                         <span className={role.autoRenew ? 'text-emerald-300 font-semibold' : 'text-amber-300 font-semibold'}>
                           {role.autoRenew ? '● Auto-Renew On ($99 / 30d)' : '● Auto-Renew Off'}
                         </span>
@@ -728,7 +827,7 @@ export default function EmployerBillingPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setOpenSection('bridge_packs')
+                          openSectionOnly('bridge_packs')
                           setPackTargetJobId(role.id)
                         }}
                         className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-300 transition cursor-pointer"
@@ -754,12 +853,16 @@ export default function EmployerBillingPage() {
 
       {/* ACCORDION 3: Sponsored ID Check Reserve & Bridge Packs */}
       <section
+        ref={registerPanelRef('bridge_packs')}
         data-accordion-section="bridge_packs"
         data-open={openSection === 'bridge_packs' ? 'true' : 'false'}
-        className="rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
+        className="scroll-mt-36 rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
       >
         <button
           type="button"
+          ref={registerHeaderRef('bridge_packs')}
+          data-accordion-trigger="bridge_packs"
+          aria-expanded={openSection === 'bridge_packs'}
           onClick={() => toggleSection('bridge_packs')}
           className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-900/50 transition cursor-pointer"
         >

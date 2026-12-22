@@ -5,7 +5,16 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import EmployerAtsRoleBuilder from '@/components/EmployerAtsRoleBuilder'
 import { allocateBridgeReserveChecks } from '@/app/dashboard/actions'
-import { ensureActiveApplyLinkForRoleAction } from '@/app/dashboard/employer-ats-actions'
+import {
+  ensureActiveApplyLinkForRoleAction,
+  updateRoleTeamAssignmentsAction,
+} from '@/app/dashboard/employer-ats-actions'
+import {
+  EmployerAtsRole,
+  getEmployerRoleMeta,
+  getEmployerRolePermissions,
+  sanitizeSeatDisplayName,
+} from '@/lib/employer-rbac'
 import {
   SHARE_KIT_CHANNEL_PILLS,
   appendSrcTagToUrl,
@@ -37,7 +46,12 @@ export interface AtsRoleListItem {
   frontDoorToken: string | null
   sponsoredUsed: number
   sponsoredCap: number
+  displayedRemaining?: number
+  isLowBalance?: boolean
+  isDisplayedDepleted?: boolean
   assignedPackChecks?: number
+  assignedHiringManagers?: string[]
+  assignedInterviewers?: string[]
 }
 
 export default function EmployerAtsRolesWorkspaceClient({
@@ -49,6 +63,8 @@ export default function EmployerAtsRolesWorkspaceClient({
   isPracticeMode,
   unallocatedReserveChecks = 0,
   initialShowCreate = false,
+  viewerAtsRole = 'admin',
+  teamMembers = [],
   toggleOrRenewJobStatus,
 }: {
   companyName: string
@@ -59,10 +75,15 @@ export default function EmployerAtsRolesWorkspaceClient({
   isPracticeMode: boolean
   unallocatedReserveChecks?: number
   initialShowCreate?: boolean
+  viewerAtsRole?: EmployerAtsRole
+  teamMembers?: Array<{ email: string; name?: string; atsRole: EmployerAtsRole }>
   toggleOrRenewJobStatus: (formData: FormData) => Promise<void>
 }) {
+  const viewerPerms = getEmployerRolePermissions(viewerAtsRole)
   const router = useRouter()
-  const [showBuilder, setShowBuilder] = useState(initialShowCreate)
+  const [showBuilder, setShowBuilder] = useState(
+    initialShowCreate && viewerPerms.canCreateOrEditRoles
+  )
   const [statusTab, setStatusTab] = useState<'active' | 'drafts' | 'closed'>('active')
   const [searchQuery, setSearchQuery] = useState('')
   const [roleTokens, setRoleTokens] = useState<Record<string, string>>(() => {
@@ -88,6 +109,46 @@ export default function EmployerAtsRolesWorkspaceClient({
   const [assignBusy, setAssignBusy] = useState(false)
   const [assignFeedback, setAssignFeedback] = useState<string | null>(null)
   const [liveReserve, setLiveReserve] = useState<number>(unallocatedReserveChecks)
+  const [teamModalRole, setTeamModalRole] = useState<AtsRoleListItem | null>(null)
+  const [selectedHms, setSelectedHms] = useState<string[]>([])
+  const [selectedInts, setSelectedInts] = useState<string[]>([])
+  const [teamSaving, setTeamSaving] = useState(false)
+  const [teamFeedback, setTeamFeedback] = useState<string | null>(null)
+
+  const teamNameByEmail = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const tm of teamMembers) {
+      const clean = sanitizeSeatDisplayName(tm.name)
+      if (clean) map.set(tm.email.toLowerCase(), clean)
+    }
+    return map
+  }, [teamMembers])
+
+  const formatAssignedNamesSummary = (emails: string[]) => {
+    const unique = Array.from(new Set(emails.map((e) => e.toLowerCase())))
+    const labels = unique.map((em) => teamNameByEmail.get(em) || em.split('@')[0] || em)
+    if (labels.length <= 2) return labels.join(', ')
+    return `${labels.slice(0, 2).join(', ')} +${labels.length - 2} more`
+  }
+
+  const handleSaveRoleTeam = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!teamModalRole) return
+    setTeamSaving(true)
+    setTeamFeedback(null)
+    const res = await updateRoleTeamAssignmentsAction({
+      jobId: teamModalRole.id,
+      hiringManagerEmails: selectedHms,
+      interviewerEmails: selectedInts,
+    })
+    setTeamSaving(false)
+    if (!res.ok) {
+      setTeamFeedback(res.error || 'Could not update role team assignments.')
+      return
+    }
+    setTeamModalRole(null)
+    router.refresh()
+  }
 
   useEffect(() => {
     setLiveReserve(unallocatedReserveChecks)
@@ -295,7 +356,7 @@ export default function EmployerAtsRolesWorkspaceClient({
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
-          {!showBuilder && (
+          {!showBuilder && viewerPerms.canCreateOrEditRoles && (
             <button
               type="button"
               onClick={() => setShowBuilder(true)}
@@ -397,12 +458,31 @@ export default function EmployerAtsRolesWorkspaceClient({
             </div>
           ) : (
             <div className="space-y-3">
-              {filteredRoles.map((role) => (
+              {filteredRoles.map((role) => {
+                const roleRemaining =
+                  typeof role.displayedRemaining === 'number'
+                    ? Math.max(0, role.displayedRemaining)
+                    : Math.max(0, role.sponsoredCap - role.sponsoredUsed)
+                const roleAllocated = Math.max(0, role.sponsoredCap)
+                const roleDisplayedUsed = Math.max(0, roleAllocated - roleRemaining)
+                const rolePctRemaining =
+                  roleAllocated > 0
+                    ? Math.min(100, Math.round((roleRemaining / roleAllocated) * 100))
+                    : 0
+                const roleIsDepleted =
+                  role.isActive && !role.isPracticeDraft && !role.isPracticeSample && roleRemaining === 0
+                const roleIsLow =
+                  role.isActive && !role.isPracticeDraft && !role.isPracticeSample && roleRemaining >= 1 && roleRemaining <= 5
+                const hmCount = role.assignedHiringManagers?.length || 0
+                const intCount = role.assignedInterviewers?.length || 0
+                return (
                 <div
                   key={role.id}
-                  className="rounded-2xl border border-slate-800 bg-[#0f172a] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                  data-role-card-id={role.id}
+                  className="rounded-2xl border border-slate-800 bg-[#0f172a] p-4 sm:p-5 space-y-3"
                 >
-                  <div className="min-w-0 space-y-1.5">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-base font-extrabold text-white truncate">
                         {role.title}
@@ -440,19 +520,28 @@ export default function EmployerAtsRolesWorkspaceClient({
                       ) : null}
                     </div>
 
-                    <p className="text-xs text-slate-400" data-role-check-meter="true">
-                      {role.workModel} {role.location ? `· ${role.location}` : ''} · {role.formattedPay} · {role.employmentType}
-                      {role.isActive
-                        ? ` · ${role.sponsoredUsed}/${role.sponsoredCap} ID checks used${
-                            (role.assignedPackChecks || 0) > 0
-                              ? ` (25 base + ${role.assignedPackChecks} assigned)`
-                              : ' (25 base)'
-                          }`
-                        : ''}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-300">
+                      <span className="rounded-md border border-slate-800 bg-[#0b1220] px-2 py-0.5">
+                        {role.workModel}
+                      </span>
+                      {role.location && (
+                        <span className="rounded-md border border-slate-800 bg-[#0b1220] px-2 py-0.5">
+                          {role.location}
+                        </span>
+                      )}
+                      <span className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
+                        {role.formattedPay}
+                      </span>
+                      <span className="rounded-md border border-slate-800 bg-[#0b1220] px-2 py-0.5 text-slate-400">
+                        {role.employmentType}
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div
+                    data-role-actions-row="true"
+                    className="flex flex-wrap items-center gap-2 shrink-0"
+                  >
                     <Link
                       href={`/dashboard/employer/pipeline?role=${encodeURIComponent(role.id)}`}
                       className="rounded-xl border border-slate-700 bg-[#0b1220] hover:border-sky-500/50 px-3 py-2 text-xs font-bold text-slate-200 transition"
@@ -492,43 +581,261 @@ export default function EmployerAtsRolesWorkspaceClient({
                               Share &amp; QR Kit
                             </button>
 
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setAssignModalRole(role)
-                                setAssignFeedback(null)
-                                setAssignAmount(String(Math.min(10, Math.max(1, liveReserve))))
-                              }}
-                              className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-2 text-xs font-bold text-emerald-300 transition cursor-pointer"
-                            >
-                              Assign Checks
-                            </button>
+                            {viewerPerms.canMutateBilling && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAssignModalRole(role)
+                                  setAssignFeedback(null)
+                                  setAssignAmount(String(Math.min(10, Math.max(1, liveReserve))))
+                                }}
+                                className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-2 text-xs font-bold text-emerald-300 transition cursor-pointer"
+                              >
+                                Assign Checks
+                              </button>
+                            )}
+
+                            {viewerPerms.canAssignRoleTeam && (
+                              <button
+                                type="button"
+                                data-assign-team-btn={role.id}
+                                onClick={() => {
+                                  setTeamModalRole(role)
+                                  setSelectedHms(role.assignedHiringManagers || [])
+                                  setSelectedInts(role.assignedInterviewers || [])
+                                  setTeamFeedback(null)
+                                }}
+                                className="rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 px-3 py-2 text-xs font-bold text-amber-200 transition cursor-pointer"
+                              >
+                                Assign Team ({(role.assignedHiringManagers?.length || 0) + (role.assignedInterviewers?.length || 0)})
+                              </button>
+                            )}
                           </>
                         )}
 
-                        <Link
-                          href={`/dashboard/employer/roles/${encodeURIComponent(role.id)}/edit`}
-                          className="rounded-xl border border-slate-700 bg-[#0b1220] hover:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-300 transition"
-                        >
-                          Edit
-                        </Link>
+                        {viewerPerms.canCreateOrEditRoles && (
+                          <>
+                            <Link
+                              href={`/dashboard/employer/roles/${encodeURIComponent(role.id)}/edit`}
+                              className="rounded-xl border border-slate-700 bg-[#0b1220] hover:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-300 transition"
+                            >
+                              Edit
+                            </Link>
 
-                        <form action={toggleOrRenewJobStatus}>
-                          <input type="hidden" name="job_id" value={role.id} />
-                          <input type="hidden" name="current_status" value={role.isActive ? 'true' : 'false'} />
-                          <input type="hidden" name="action_type" value={role.isActive ? 'close' : 'toggle'} />
-                          <button
-                            type="submit"
-                            className="rounded-xl border border-slate-700 bg-[#0b1220] hover:border-slate-500 px-3 py-2 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
-                          >
-                            {role.isActive ? 'Close' : 'Reopen'}
-                          </button>
-                        </form>
+                            <form action={toggleOrRenewJobStatus}>
+                              <input type="hidden" name="job_id" value={role.id} />
+                              <input type="hidden" name="current_status" value={role.isActive ? 'true' : 'false'} />
+                              <input type="hidden" name="action_type" value={role.isActive ? 'close' : 'toggle'} />
+                              <button
+                                type="submit"
+                                className="rounded-xl border border-slate-700 bg-[#0b1220] hover:border-slate-500 px-3 py-2 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
+                              >
+                                {role.isActive ? 'Close' : 'Reopen'}
+                              </button>
+                            </form>
+                          </>
+                        )}
                       </>
                     )}
                   </div>
+                  </div>
+
+                  {/* Full-Width Stretched Applicant ID-Check & Capacity Strip Underneath Action Buttons */}
+                  {role.isActive && (
+                    <div
+                      data-role-id-check-strip="true"
+                      data-role-check-meter="true"
+                      data-displayed-remaining={roleRemaining}
+                      className="w-full border-t border-slate-800/80 pt-3 mt-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5"
+                    >
+                      {/* Box 1: Remaining ID Checks + Progress Bar + Low/Zero Action Pill */}
+                      <div
+                        data-id-check-segment="remaining"
+                        className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2.5 space-y-1.5"
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Remaining ID Checks
+                          </span>
+                          <span
+                            className={`text-sm font-black ${
+                              roleIsDepleted
+                                ? 'text-rose-300'
+                                : roleIsLow
+                                ? 'text-amber-300'
+                                : 'text-emerald-300'
+                            }`}
+                          >
+                            {roleRemaining} Remaining
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all ${
+                              roleIsDepleted
+                                ? 'bg-rose-500'
+                                : roleIsLow
+                                ? 'bg-amber-400'
+                                : 'bg-emerald-500'
+                            }`}
+                            style={{ width: `${rolePctRemaining}%` }}
+                          />
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <p className="text-[11px] text-slate-400">
+                            {roleRemaining} of {roleAllocated} Applicant ID Checks remaining
+                          </p>
+                          {roleIsDepleted ? (
+                            <Link
+                              href="/dashboard/employer/membership"
+                              className="inline-flex items-center rounded-md border border-rose-500/45 bg-rose-950/40 hover:bg-rose-950/70 px-2 py-0.5 text-[10px] font-extrabold text-rose-200 transition"
+                            >
+                              0 Remaining · Top Up Checks →
+                            </Link>
+                          ) : roleIsLow ? (
+                            <Link
+                              href="/dashboard/employer/membership"
+                              className="inline-flex items-center rounded-md border border-amber-500/45 bg-amber-950/35 hover:bg-amber-950/60 px-2 py-0.5 text-[10px] font-extrabold text-amber-200 transition"
+                            >
+                              Low Balance · Top Up →
+                            </Link>
+                          ) : null}
+                        </div>
+                      </div>
+
+                      {/* Box 2: Allocated Total */}
+                      <div
+                        data-id-check-segment="allocated"
+                        className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2.5 flex flex-col justify-between"
+                      >
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Allocated Total
+                        </span>
+                        <div className="mt-1 flex items-baseline justify-between gap-2">
+                          <span className="text-sm font-extrabold text-white">
+                            {roleAllocated} Allocated
+                          </span>
+                          <span className="text-[11px] text-slate-400">
+                            {(role.assignedPackChecks || 0) > 0
+                              ? `Base 25 + Pack ${role.assignedPackChecks}`
+                              : 'Base 25'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Box 3: Checks Used */}
+                      <div
+                        data-id-check-segment="used"
+                        className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2.5 flex flex-col justify-between"
+                      >
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          Checks Used
+                        </span>
+                        <div className="mt-1 flex items-baseline justify-between gap-2">
+                          <span className="text-sm font-extrabold text-sky-300">
+                            {roleDisplayedUsed} Used
+                          </span>
+                          <span className="text-[11px] text-slate-400">
+                            Verified applicants
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Box 4: Assigned Hiring Team (Plain English, Zero HM/Int Abbreviations) */}
+                      <div
+                        data-id-check-segment="team"
+                        className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2.5 flex flex-col justify-between gap-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Assigned Hiring Team
+                          </span>
+                          {viewerPerms.canAssignRoleTeam && !role.isPracticeSample && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTeamModalRole(role)
+                                setSelectedHms(role.assignedHiringManagers || [])
+                                setSelectedInts(role.assignedInterviewers || [])
+                                setTeamFeedback(null)
+                              }}
+                              className="text-[10px] font-bold text-sky-400 hover:text-sky-300 cursor-pointer"
+                            >
+                              {hmCount + intCount > 0 ? 'Edit' : 'Assign Team'}
+                            </button>
+                          )}
+                        </div>
+                        {hmCount === 0 && intCount === 0 ? (
+                          <div>
+                            <p className="text-xs font-extrabold text-white">
+                              Admins &amp; Recruiters
+                            </p>
+                            <p className="text-[11px] text-slate-400">
+                              Workspace-wide access
+                            </p>
+                          </div>
+                        ) : (
+                          <div>
+                            <p className="text-xs font-extrabold text-white">
+                              {[
+                                hmCount > 0
+                                  ? `${hmCount} ${hmCount === 1 ? 'Hiring Manager' : 'Hiring Managers'}`
+                                  : null,
+                                intCount > 0
+                                  ? `${intCount} ${intCount === 1 ? 'Interviewer' : 'Interviewers'}`
+                                  : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </p>
+                            <p className="text-[11px] text-slate-400 truncate">
+                              {formatAssignedNamesSummary([
+                                ...(role.assignedHiringManagers || []),
+                                ...(role.assignedInterviewers || []),
+                              ])}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {roleIsLow && (
+                    <div
+                      data-id-check-warning="low"
+                      className="rounded-xl border border-amber-500/40 bg-amber-950/25 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                    >
+                      <p className="text-xs font-semibold text-amber-200">
+                        Low ID Check Balance — {roleRemaining} of {role.sponsoredCap} Applicant ID Checks remaining for this opening. Add an Applicant ID Check Pack before checks run out.
+                      </p>
+                      <Link
+                        href="/dashboard/employer/membership"
+                        className="shrink-0 inline-flex items-center justify-center rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 px-3 py-1.5 text-xs font-bold text-amber-200 transition"
+                      >
+                        Add ID Check Pack →
+                      </Link>
+                    </div>
+                  )}
+
+                  {roleIsDepleted && (
+                    <div
+                      data-id-check-warning="depleted"
+                      className="rounded-xl border border-rose-500/45 bg-rose-950/35 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                    >
+                      <p className="text-xs font-bold text-rose-200">
+                        Top-Up Needed: 0 Applicant ID Checks remaining — add an Applicant ID Check Pack to keep accepting new unverified applicants.
+                      </p>
+                      <Link
+                        href="/dashboard/employer/membership"
+                        className="shrink-0 inline-flex items-center justify-center rounded-lg bg-amber-500 hover:bg-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 transition"
+                      >
+                        Top Up ID Checks →
+                      </Link>
+                    </div>
+                  )}
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </>
@@ -623,6 +930,170 @@ export default function EmployerAtsRolesWorkspaceClient({
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Assign Hiring Team Modal */}
+      {teamModalRole && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Assign Hiring Team"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setTeamModalRole(null)
+          }}
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs p-4 flex items-center justify-center"
+        >
+          <form
+            onSubmit={handleSaveRoleTeam}
+            className="w-full max-w-lg rounded-2xl border border-slate-700 bg-[#0b1220] p-5 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                  Role Hiring Team Handoffs
+                </div>
+                <h3 className="text-base font-extrabold text-white mt-0.5">
+                  {teamModalRole.title}
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Assign Hiring Managers and Interviewers to scope their Roles &amp; Pipeline access.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTeamModalRole(null)}
+                className="rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-xs font-bold text-slate-300 hover:text-white cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {teamFeedback && (
+              <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-200">
+                {teamFeedback}
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                  Assigned Hiring Managers
+                </p>
+                {teamMembers.length === 0 ? (
+                  <p className="text-xs text-slate-400">
+                    No teammates invited yet. Add seats in Company &amp; Portal.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {teamMembers.map((tm) => {
+                      const active = selectedHms.includes(tm.email)
+                      const cleanName = sanitizeSeatDisplayName(tm.name)
+                      return (
+                        <button
+                          key={`hm-${tm.email}`}
+                          type="button"
+                          onClick={() =>
+                            setSelectedHms((prev) =>
+                              prev.includes(tm.email)
+                                ? prev.filter((e) => e !== tm.email)
+                                : [...prev, tm.email]
+                            )
+                          }
+                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer text-left ${
+                            active
+                              ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                              : 'border-slate-700 bg-[#0f172a] text-slate-300 hover:border-slate-500'
+                          }`}
+                        >
+                          <span>
+                            {active ? '✓ ' : '+ '}
+                            {cleanName ? `${cleanName} · ` : ''}
+                            {getEmployerRoleMeta(tm.atsRole).shortLabel}
+                          </span>
+                          <span className="ml-1.5 font-normal text-slate-400">
+                            — {tm.email}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                  Assigned Interviewers
+                </p>
+                {teamMembers.length === 0 ? (
+                  <p className="text-xs text-slate-400">No teammates available.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {teamMembers.map((tm) => {
+                      const active = selectedInts.includes(tm.email)
+                      const cleanName = sanitizeSeatDisplayName(tm.name)
+                      return (
+                        <button
+                          key={`int-${tm.email}`}
+                          type="button"
+                          onClick={() =>
+                            setSelectedInts((prev) =>
+                              prev.includes(tm.email)
+                                ? prev.filter((e) => e !== tm.email)
+                                : [...prev, tm.email]
+                            )
+                          }
+                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer text-left ${
+                            active
+                              ? 'border-sky-400 bg-sky-500/20 text-sky-200'
+                              : 'border-slate-700 bg-[#0f172a] text-slate-300 hover:border-slate-500'
+                          }`}
+                        >
+                          <span>
+                            {active ? '✓ ' : '+ '}
+                            {cleanName ? `${cleanName} · ` : ''}
+                            {getEmployerRoleMeta(tm.atsRole).shortLabel}
+                          </span>
+                          <span className="ml-1.5 font-normal text-slate-400">
+                            — {tm.email}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedHms([])
+                  setSelectedInts([])
+                }}
+                className="text-xs font-bold text-slate-400 hover:text-rose-300 cursor-pointer"
+              >
+                Clear All Assignments
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTeamModalRole(null)}
+                  className="rounded-xl border border-slate-700 bg-[#0f172a] px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={teamSaving}
+                  className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2 text-xs font-extrabold text-white cursor-pointer"
+                >
+                  {teamSaving ? 'Saving...' : 'Save Team Assignments'}
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
       )}
 

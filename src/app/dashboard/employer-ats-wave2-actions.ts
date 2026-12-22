@@ -20,6 +20,13 @@ import {
   upsertPortalConfigInOrgDescription,
 } from '@/lib/employer-ats'
 
+import {
+  EmployerAtsRole,
+  canUserAccessApplication,
+  getEmployerRolePermissions,
+  resolveEffectiveEmployerRole,
+} from '@/lib/employer-rbac'
+
 async function getAuthenticatedEmployerContext() {
   const supabase = await createClient()
   const {
@@ -38,7 +45,7 @@ async function getAuthenticatedEmployerContext() {
 
   const { data: member } = await supabase
     .from('organization_members')
-    .select('organization_id, organizations(*)')
+    .select('organization_id, role, organizations(*)')
     .eq('user_id', user.id)
     .limit(1)
     .maybeSingle()
@@ -50,6 +57,13 @@ async function getAuthenticatedEmployerContext() {
     ? member.organizations[0]
     : member.organizations
 
+  const atsRole: EmployerAtsRole = resolveEffectiveEmployerRole({
+    memberRole: (member as any)?.role,
+    userEmail: user.email,
+    orgDescription: org?.description,
+  })
+  const perms = getEmployerRolePermissions(atsRole)
+
   return {
     supabase,
     adminDb: getOpsServiceClient() || supabase,
@@ -57,6 +71,8 @@ async function getAuthenticatedEmployerContext() {
     employerDisplayName: String(profile?.full_name || user.email || 'Hiring Team'),
     organizationId: String(member.organization_id),
     org,
+    atsRole,
+    perms,
   }
 }
 
@@ -247,7 +263,13 @@ export async function sendInterviewBookingInviteAction(params: {
   const ctx = await getAuthenticatedEmployerContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, user, organizationId, org, employerDisplayName } = ctx
+  const { adminDb, user, organizationId, org, employerDisplayName, atsRole, perms } = ctx
+  if (!perms.canScheduleInterviews) {
+    return {
+      ok: false,
+      error: 'Forbidden: Only Workspace Admins, Recruiters, or assigned Hiring Managers can schedule interviews.',
+    }
+  }
   const { data: appRow } = await adminDb
     .from('applications')
     .select(
@@ -259,7 +281,8 @@ export async function sendInterviewBookingInviteAction(params: {
       jobs!inner (
         id,
         title,
-        organization_id
+        organization_id,
+        structured_requirements
       )
     `
     )
@@ -268,6 +291,17 @@ export async function sendInterviewBookingInviteAction(params: {
     .maybeSingle()
 
   if (!appRow) return { ok: false, error: 'Application not found for your organization.' }
+  const jobObjPerm: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
+  if (
+    !canUserAccessApplication({
+      role: atsRole,
+      userEmail: user.email,
+      jobStructuredRequirements: jobObjPerm?.structured_requirements,
+      appMatchData: appRow.match_data,
+    })
+  ) {
+    return { ok: false, error: 'Forbidden: You are not assigned to this role.' }
+  }
 
   // Optionally save booking URL to current user's seat in [PORTAL_CFG:...]
   if (params.saveToSeat && user.email) {
@@ -419,15 +453,26 @@ export async function saveStructuredScorecardAction(params: {
   const ctx = await getAuthenticatedEmployerContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, organizationId, employerDisplayName } = ctx
+  const { adminDb, user, organizationId, employerDisplayName, atsRole } = ctx
   const { data: appRow } = await adminDb
     .from('applications')
-    .select('id, match_data, jobs!inner(id, organization_id)')
+    .select('id, match_data, jobs!inner(id, organization_id, structured_requirements)')
     .eq('id', cleanAppId)
     .eq('jobs.organization_id', organizationId)
     .maybeSingle()
 
   if (!appRow) return { ok: false, error: 'Application not found.' }
+  const scJobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
+  if (
+    !canUserAccessApplication({
+      role: atsRole,
+      userEmail: user.email,
+      jobStructuredRequirements: scJobObj?.structured_requirements,
+      appMatchData: appRow.match_data,
+    })
+  ) {
+    return { ok: false, error: 'Forbidden: You are not assigned to this interview.' }
+  }
 
   const clampRating = (n: number) => Math.max(1, Math.min(5, Math.round(Number(n) || 3)))
   const ratings = {
@@ -456,28 +501,45 @@ export async function saveStructuredScorecardAction(params: {
     .slice(0, 600)
   const nowIso = new Date().toISOString()
 
-  const scorecard: StructuredScorecard = {
-    id: `sc_${crypto.randomBytes(6).toString('hex')}`,
-    signal: params.signal === 'pass' ? 'pass' : 'advance',
-    ratings,
-    average_score: avg,
-    takeaway,
-    interviewer_name: interviewer,
-    created_at: nowIso,
-  }
-
+  const viewerEmail = String(user.email || '').trim().toLowerCase()
   const md = appRow.match_data && typeof appRow.match_data === 'object' ? appRow.match_data : {}
   const ssMeta = md._ss_meta && typeof md._ss_meta === 'object' ? md._ss_meta : {}
   const prevScorecards: StructuredScorecard[] = Array.isArray(ssMeta.scorecards)
     ? ssMeta.scorecards
     : []
 
+  const existingOwnIdx = viewerEmail
+    ? prevScorecards.findIndex(
+        (sc) => String(sc.interviewer_email || '').trim().toLowerCase() === viewerEmail
+      )
+    : -1
+
+  const scorecard: StructuredScorecard = {
+    id:
+      existingOwnIdx >= 0
+        ? prevScorecards[existingOwnIdx].id
+        : `sc_${crypto.randomBytes(6).toString('hex')}`,
+    signal: params.signal === 'pass' ? 'pass' : 'advance',
+    ratings,
+    average_score: avg,
+    takeaway,
+    interviewer_name: interviewer,
+    interviewer_email: viewerEmail || undefined,
+    created_at: existingOwnIdx >= 0 ? prevScorecards[existingOwnIdx].created_at : nowIso,
+    updated_at: nowIso,
+  }
+
+  const nextScorecards =
+    existingOwnIdx >= 0
+      ? [scorecard, ...prevScorecards.filter((_, i) => i !== existingOwnIdx)]
+      : [scorecard, ...prevScorecards]
+
   const nextMatchData = {
     ...md,
     _ss_meta: {
       ...ssMeta,
       interviewer_name: ssMeta.interviewer_name || interviewer,
-      scorecards: [scorecard, ...prevScorecards].slice(0, 20),
+      scorecards: nextScorecards.slice(0, 20),
     },
   }
 
@@ -527,15 +589,32 @@ export async function sendFormalOfferAction(params: {
   const ctx = await getAuthenticatedEmployerContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, user, organizationId, org, employerDisplayName } = ctx
+  const { adminDb, user, organizationId, org, employerDisplayName, atsRole, perms } = ctx
+  if (!perms.canDraftOrSendOffer) {
+    return {
+      ok: false,
+      error: 'Forbidden: Interviewers do not have access to formal offers or compensation.',
+    }
+  }
   const { data: appRow } = await adminDb
     .from('applications')
-    .select('id, candidate_id, match_data, jobs!inner(id, organization_id)')
+    .select('id, candidate_id, match_data, jobs!inner(id, organization_id, structured_requirements)')
     .eq('id', cleanAppId)
     .eq('jobs.organization_id', organizationId)
     .maybeSingle()
 
   if (!appRow) return { ok: false, error: 'Application not found.' }
+  const offerJobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
+  if (
+    !canUserAccessApplication({
+      role: atsRole,
+      userEmail: user.email,
+      jobStructuredRequirements: offerJobObj?.structured_requirements,
+      appMatchData: appRow.match_data,
+    })
+  ) {
+    return { ok: false, error: 'Forbidden: You are not assigned to this role.' }
+  }
 
   const md = appRow.match_data && typeof appRow.match_data === 'object' ? appRow.match_data : {}
   const ssMeta = md._ss_meta && typeof md._ss_meta === 'object' ? md._ss_meta : {}

@@ -1,12 +1,21 @@
 'use client'
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
+import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
 import type { FAQ } from '@/constants/faqs'
 export default function PublicFaqClient({ faqs }: { faqs: FAQ[] }) {
   const [audienceFilter, setAudienceFilter] = useState<'all' | 'employer' | 'professional'>('all')
   const [categoryFilter, setCategoryFilter] = useState<string>('All')
   const [searchQuery, setSearchQuery] = useState('')
-  const [openId, setOpenId] = useState<string | null>(faqs[0]?.id || null)
+  const {
+    openKey: openId,
+    toggleKey: toggleFaqId,
+    registerPanelRef,
+    registerHeaderRef,
+  } = useExclusiveStickyAccordion<string>({
+    initialOpenKey: faqs[0]?.id || null,
+    extraOffsetPx: 20,
+  })
   const categories = useMemo(() => {
     const set = new Set<string>()
     faqs.forEach((f) => {
@@ -97,8 +106,8 @@ export default function PublicFaqClient({ faqs }: { faqs: FAQ[] }) {
           const badgeLabel = item.target === 'candidate' ? 'Professionals' : item.target === 'employer' ? 'Employers' : 'All Members'
           const targetBadgeClass = badgeLabel === 'Employers' ? 'text-emerald-300 bg-emerald-500/15 border-emerald-400/35' : 'text-slate-300 bg-[#020617] border-slate-800'
           return (
-            <div key={item.id} className="bg-[#0f172a] rounded-2xl border border-slate-800 shadow-sm overflow-hidden transition-all">
-              <button type="button" onClick={() => setOpenId(isOpen ? null : item.id)} className="w-full px-5 py-4 text-left flex items-start justify-between gap-4 hover:bg-slate-800/50 transition-colors cursor-pointer">
+            <div key={item.id} ref={registerPanelRef(item.id)} data-open={isOpen ? 'true' : 'false'} className="scroll-mt-36 bg-[#0f172a] rounded-2xl border border-slate-800 shadow-sm overflow-hidden transition-all">
+              <button type="button" ref={registerHeaderRef(item.id)} aria-expanded={isOpen} onClick={() => toggleFaqId(item.id)} className="w-full px-5 py-4 text-left flex items-start justify-between gap-4 hover:bg-slate-800/50 transition-colors cursor-pointer">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider text-sky-300 bg-sky-500/15 border border-sky-400/35 px-2 py-0.5 rounded-md">{item.category}</span>

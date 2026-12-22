@@ -275,14 +275,14 @@ export async function POST(req: Request) {
         String(gateJobMeta?.role_pass_tier || '').toLowerCase() === 'founding_launch'
       const isSponsorActive =
         (String(orgObj?.subscription_status || '').toLowerCase() === 'active' &&
-          ['starter', 'growth', 'enterprise'].includes(String(orgObj?.subscription_tier || '').toLowerCase())) ||
+          ['employer_base', 'starter', 'growth', 'enterprise'].includes(String(orgObj?.subscription_tier || '').toLowerCase())) ||
         isFoundingLaunchSponsor
       const jobCapAvailable = target.jobId
-        ? Boolean(gateJobRow?.is_active !== false && getJobSponsoredVerificationStatus(gateJobRow).remaining > 0)
+        ? Boolean(gateJobRow?.is_active !== false && getJobSponsoredVerificationStatus(gateJobRow).hardCapRemaining > 0)
         : getEmployerSponsoredVerificationBalance(orgObj).totalAvailable > 0
       if (!isSponsorActive || !jobCapAvailable) {
         return NextResponse.json(
-          { error: 'This Protected Role has reached its Employer-Sponsored ID Verification cap. You can still verify directly with a one-time $5 ID check ($0/mo free for life) and apply with zero cap limits.' },
+          { error: 'New identity-verified submissions for this opening are temporarily paused while the hiring team updates role capacity.' },
           { status: 403 }
         )
       }

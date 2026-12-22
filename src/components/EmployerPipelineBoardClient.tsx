@@ -1,20 +1,29 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import {
   ATS_PIPELINE_STAGES,
   AtsPipelineStage,
+  InterviewHandoffRecord,
   ON_FILE_DISPOSITIONS,
   OnFileDisposition,
   normalizeAtsStage,
 } from '@/lib/employer-ats'
 import {
   UnifiedPipelineCardItem,
+  assignInterviewersToApplicationAction,
   saveApplicationArchiveMetaAction,
   updateApplicationAtsStageAction,
 } from '@/app/dashboard/employer-ats-actions'
+import {
+  EmployerAtsRole,
+  formatTeammateDisplayLabel,
+  getEmployerRoleMeta,
+  getEmployerRolePermissions,
+  sanitizeSeatDisplayName,
+} from '@/lib/employer-rbac'
 import { closeRoleAndNotifyRemainingApplicantsAction } from '@/app/dashboard/employer-ats-wave2-actions'
 import EmployerDossierWave2Accordion from '@/components/EmployerDossierWave2Accordion'
 
@@ -54,15 +63,20 @@ export default function EmployerPipelineBoardClient({
   filteredGateCount,
   orgName = 'Your Company',
   currentUserEmail = '',
+  viewerAtsRole = 'admin',
   teamBookingLinks = [],
+  teamMembers = [],
 }: {
   initialItems: UnifiedPipelineCardItem[]
   roles: Array<{ id: string; title: string; isActive: boolean; visibilityMode: string }>
   filteredGateCount: number
   orgName?: string
   currentUserEmail?: string
+  viewerAtsRole?: EmployerAtsRole
   teamBookingLinks?: Array<{ email: string; bookingUrl: string }>
+  teamMembers?: Array<{ email: string; name?: string; atsRole: EmployerAtsRole }>
 }) {
+  const viewerPerms = getEmployerRolePermissions(viewerAtsRole)
   const searchParams = useSearchParams()
   const [items, setItems] = useState<UnifiedPipelineCardItem[]>(initialItems)
   const [selectedRoleId, setSelectedRoleId] = useState<string>(
@@ -83,6 +97,47 @@ export default function EmployerPipelineBoardClient({
   const [confirmRoleCloseOpen, setConfirmRoleCloseOpen] = useState(false)
   const [closingRole, setClosingRole] = useState(false)
   const [roleCloseNotice, setRoleCloseNotice] = useState<string | null>(null)
+
+  // Pinned Dossier Header & Scrollable Body Refs + Active Handoff Edit/Cancel State
+  const dossierStickyHeaderRef = useRef<HTMLDivElement | null>(null)
+  const dossierScrollBodyRef = useRef<HTMLDivElement | null>(null)
+  const [handoffFocusInput, setHandoffFocusInput] = useState('Technical Screen')
+  const [handoffNoteInput, setHandoffNoteInput] = useState('')
+  const [handoffSaving, setHandoffSaving] = useState(false)
+  const [handoffFeedback, setHandoffFeedback] = useState<string | null>(null)
+  const [editingHandoffId, setEditingHandoffId] = useState<string | null>(null)
+  const [editAssigneeEmail, setEditAssigneeEmail] = useState('')
+  const [editFocus, setEditFocus] = useState('')
+  const [editNote, setEditNote] = useState('')
+
+  const persistHandoffs = async (appId: string, nextHandoffs: InterviewHandoffRecord[]) => {
+    setHandoffSaving(true)
+    setHandoffFeedback(null)
+    try {
+      const res = await assignInterviewersToApplicationAction({
+        applicationId: appId,
+        handoffs: nextHandoffs,
+      })
+      if (!res.ok) {
+        setHandoffFeedback(res.error || 'Could not update handoffs.')
+        return false
+      }
+      setItems((curr) =>
+        curr.map((it) =>
+          it.id === appId
+            ? {
+                ...it,
+                assignedInterviewers: res.assignedInterviewers || nextHandoffs.map((h) => h.assigneeEmail),
+                interviewHandoffs: res.interviewHandoffs || nextHandoffs,
+              }
+            : it
+        )
+      )
+      return true
+    } finally {
+      setHandoffSaving(false)
+    }
+  }
 
   const selectedRoleObj = useMemo(
     () => roles.find((r) => r.id === selectedRoleId) || null,
@@ -428,6 +483,15 @@ export default function EmployerPipelineBoardClient({
                         ? 'Accepted Invitation'
                         : 'Verified Inbound'}
                     </span>
+                    {(item.interviewHandoffs?.length || 0) > 0 && (
+                      <span
+                        data-pipeline-handoff-count={item.interviewHandoffs?.length || 0}
+                        className="rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-200"
+                      >
+                        {item.interviewHandoffs?.length}{' '}
+                        {item.interviewHandoffs?.length === 1 ? 'Handoff' : 'Handoffs'}
+                      </span>
+                    )}
                   </div>
 
                   <p className="text-xs text-slate-400">
@@ -451,27 +515,29 @@ export default function EmployerPipelineBoardClient({
 
                 {/* 1-Click Stage Controls + Open Dossier */}
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <div className="inline-flex flex-wrap gap-1">
-                    {ATS_PIPELINE_STAGES.map((st) => {
-                      const active = item.atsStage === st.id
-                      return (
-                        <button
-                          key={st.id}
-                          type="button"
-                          data-stage-btn={st.id}
-                          disabled={updatingId === item.id || active}
-                          onClick={() => handleMoveStage(item.id, st.id)}
-                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
-                            active
-                              ? 'border-emerald-500 bg-emerald-600 text-white cursor-default'
-                              : 'border-slate-700 bg-[#0b1220] text-slate-300 hover:border-emerald-500/50 hover:text-white'
-                          }`}
-                        >
-                          {st.shortLabel}
-                        </button>
-                      )
-                    })}
-                  </div>
+                  {viewerPerms.canMovePipelineStage && (
+                    <div className="inline-flex flex-wrap gap-1">
+                      {ATS_PIPELINE_STAGES.map((st) => {
+                        const active = item.atsStage === st.id
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            data-stage-btn={st.id}
+                            disabled={updatingId === item.id || active}
+                            onClick={() => handleMoveStage(item.id, st.id)}
+                            className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                              active
+                                ? 'border-emerald-500 bg-emerald-600 text-white cursor-default'
+                                : 'border-slate-700 bg-[#0b1220] text-slate-300 hover:border-emerald-500/50 hover:text-white'
+                            }`}
+                          >
+                            {st.shortLabel}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
 
                   <button
                     type="button"
@@ -487,66 +553,51 @@ export default function EmployerPipelineBoardClient({
         </div>
       )}
 
-      {/* Slide-Over Professional Dossier Drawer */}
+      {/* Slide-Over Professional Dossier Drawer (Pinned Applicant Header + Scrollable Lower Body) */}
       {activeDossier && (
         <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex justify-end">
-          <div className="w-full max-w-xl bg-[#0b1220] border-l border-slate-800 h-full overflow-y-auto p-6 space-y-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-800">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                  Verified Professional Dossier · {activeDossier.referenceId}
-                </p>
-                <h2 className="text-xl font-extrabold text-white mt-1">
-                  {activeDossier.fullName}
-                </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  {activeDossier.jobTitle} · {activeDossier.location}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveDossierId(null)}
-                className="rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-xs font-bold text-slate-300 hover:text-white cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Stage Switcher inside Drawer */}
-            <div className="space-y-2">
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Pipeline Stage
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {ATS_PIPELINE_STAGES.map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    disabled={updatingId === activeDossier.id}
-                    onClick={() => handleMoveStage(activeDossier.id, st.id)}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                      activeDossier.atsStage === st.id
-                        ? 'border-emerald-500 bg-emerald-600 text-white'
-                        : 'border-slate-700 bg-[#0f172a] text-slate-300 hover:border-emerald-500/50'
-                    }`}
+          <div className="w-full max-w-xl bg-[#0b1220] border-l border-slate-800 h-full max-h-screen flex flex-col overflow-hidden shadow-2xl">
+            {/* PINNED TOP APPLICANT HEADER — Always visible while scrolling */}
+            <div
+              ref={dossierStickyHeaderRef}
+              data-dossier-sticky-header="true"
+              className="shrink-0 z-30 bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-800 px-6 py-4 shadow-lg space-y-2.5"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">
+                      ✓ Verified Shield · {activeDossier.referenceId}
+                    </span>
+                    <span className="rounded-md bg-emerald-500/15 border border-emerald-500/40 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                      {activeDossier.matchScore}% TrueFit™
+                    </span>
+                  </div>
+                  <h2
+                    data-dossier-applicant-name="true"
+                    className="text-lg sm:text-xl font-extrabold text-white mt-1 truncate"
                   >
-                    {st.label}
-                  </button>
-                ))}
+                    {activeDossier.fullName}
+                  </h2>
+                  <p className="text-xs text-slate-400 truncate">
+                    {activeDossier.jobTitle} · {activeDossier.location}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close Dossier"
+                  data-dossier-close-btn="true"
+                  onClick={() => {
+                    setEditingHandoffId(null)
+                    setActiveDossierId(null)
+                  }}
+                  className="shrink-0 rounded-lg border border-slate-700 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-xs font-extrabold text-slate-200 hover:text-white cursor-pointer transition"
+                >
+                  ✕
+                </button>
               </div>
-            </div>
-
-            {/* TrueFit & Verification Badges */}
-            <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1 text-xs font-extrabold text-emerald-300">
-                  {activeDossier.matchScore}% TrueFit™ Score
-                </span>
-                {renderLegalMatchBadge(activeDossier.legalNameMatchStatus)}
-              </div>
-
-              {activeDossier.email && (
-                <p className="text-xs text-slate-200">
+              {activeDossier.email && viewerPerms.canViewCompensationAndOffers && (
+                <p className="text-[11px] text-slate-300 truncate">
                   Direct Email:{' '}
                   <a
                     href={`mailto:${activeDossier.email}`}
@@ -556,6 +607,45 @@ export default function EmployerPipelineBoardClient({
                   </a>
                 </p>
               )}
+            </div>
+
+            {/* INDEPENDENTLY SCROLLABLE LOWER BODY */}
+            <div
+              ref={dossierScrollBodyRef}
+              data-dossier-scroll-body="true"
+              className="flex-1 overflow-y-auto px-6 py-5 space-y-5"
+            >
+            {/* Stage Switcher inside Drawer (Hidden for Interviewers) */}
+            {viewerPerms.canMovePipelineStage && (
+              <div className="space-y-2">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Pipeline Stage
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {ATS_PIPELINE_STAGES.map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      disabled={updatingId === activeDossier.id}
+                      onClick={() => handleMoveStage(activeDossier.id, st.id)}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                        activeDossier.atsStage === st.id
+                          ? 'border-emerald-500 bg-emerald-600 text-white'
+                          : 'border-slate-700 bg-[#0f172a] text-slate-300 hover:border-emerald-500/50'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Verification Badge & Bio Summary */}
+            <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {renderLegalMatchBadge(activeDossier.legalNameMatchStatus)}
+              </div>
 
               {activeDossier.bio && (
                 <p className="text-xs text-slate-300 leading-relaxed">{activeDossier.bio}</p>
@@ -643,12 +733,257 @@ export default function EmployerPipelineBoardClient({
               </div>
             )}
 
-            {/* Wave 2 Single-Open Closing Accordion (AI Brief, Booking Invite, Scorecard, Formal Offer & Payroll Packet) */}
+            {/* Active Handoffs & Interview Assignments (Edit / Cancel / Quick Assign) */}
+            {viewerPerms.canScheduleInterviews && teamMembers.length > 0 && (() => {
+              const activeHandoffs = activeDossier.interviewHandoffs || []
+              const assignedEmailSet = new Set(activeHandoffs.map((h) => h.assigneeEmail))
+              const unassignedMembers = teamMembers.filter((tm) => !assignedEmailSet.has(tm.email))
+              return (
+                <div
+                  data-handoffs-card="true"
+                  className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-sky-400">
+                        Active Handoffs &amp; Interview Assignments
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        Assign, edit focus/assignee, or cancel interview handoffs cleanly.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="rounded-md border border-slate-700 bg-[#0b1220] px-2 py-0.5 text-[10px] font-bold text-slate-300">
+                        {activeHandoffs.length} active
+                      </span>
+                      {activeHandoffs.length >= 2 && (
+                        <button
+                          type="button"
+                          data-cancel-all-handoffs="true"
+                          disabled={handoffSaving}
+                          onClick={async () => {
+                            await persistHandoffs(activeDossier.id, [])
+                            setEditingHandoffId(null)
+                          }}
+                          className="rounded-lg border border-rose-500/40 bg-rose-950/30 hover:bg-rose-950/60 px-2 py-0.5 text-[10px] font-bold text-rose-300 cursor-pointer disabled:opacity-50"
+                        >
+                          Cancel All Handoffs
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {handoffFeedback && (
+                    <p className="text-[11px] font-semibold text-rose-300">{handoffFeedback}</p>
+                  )}
+
+                  {/* Active Handoff Rows with Edit & Cancel Handoff */}
+                  {activeHandoffs.length > 0 && (
+                    <div className="space-y-2">
+                      {activeHandoffs.map((ho) => {
+                        const memberMeta = teamMembers.find((tm) => tm.email === ho.assigneeEmail)
+                        const isEditing = editingHandoffId === ho.id
+                        return (
+                          <div
+                            key={ho.id}
+                            data-handoff-row={ho.id}
+                            className="rounded-xl border border-slate-800 bg-[#0b1220] p-3 space-y-2"
+                          >
+                            {isEditing ? (
+                              <div className="space-y-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                  <select
+                                    aria-label="Reassign teammate"
+                                    data-edit-handoff-assignee="true"
+                                    value={editAssigneeEmail}
+                                    onChange={(e) => setEditAssigneeEmail(e.target.value)}
+                                    className="rounded-lg border border-slate-700 bg-[#020617] px-2.5 py-1.5 text-xs font-semibold text-white"
+                                  >
+                                    {teamMembers.map((tm) => {
+                                      const roleLabel = getEmployerRoleMeta(tm.atsRole).shortLabel
+                                      const cleanName = sanitizeSeatDisplayName(tm.name)
+                                      return (
+                                        <option key={tm.email} value={tm.email}>
+                                          {cleanName
+                                            ? `${cleanName} (${roleLabel}) — ${tm.email}`
+                                            : `${tm.email} (${roleLabel})`}
+                                        </option>
+                                      )
+                                    })}
+                                  </select>
+                                  <input
+                                    type="text"
+                                    data-edit-handoff-focus="true"
+                                    value={editFocus}
+                                    onChange={(e) => setEditFocus(e.target.value)}
+                                    placeholder="Handoff focus (e.g., System Design)"
+                                    className="rounded-lg border border-slate-700 bg-[#020617] px-2.5 py-1.5 text-xs text-white"
+                                  />
+                                </div>
+                                <input
+                                  type="text"
+                                  data-edit-handoff-note="true"
+                                  value={editNote}
+                                  onChange={(e) => setEditNote(e.target.value)}
+                                  placeholder="Optional handoff note..."
+                                  className="w-full rounded-lg border border-slate-700 bg-[#020617] px-2.5 py-1.5 text-xs text-white"
+                                />
+                                <div className="flex justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingHandoffId(null)}
+                                    className="rounded-lg border border-slate-700 px-2.5 py-1 text-[11px] font-bold text-slate-300 cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    type="button"
+                                    data-save-handoff-edit="true"
+                                    disabled={handoffSaving}
+                                    onClick={async () => {
+                                      const updated = activeHandoffs.map((item) =>
+                                        item.id === ho.id
+                                          ? {
+                                              ...item,
+                                              assigneeEmail: editAssigneeEmail,
+                                              focus: editFocus.trim() || 'Interview Evaluation',
+                                              note: editNote.trim(),
+                                            }
+                                          : item
+                                      )
+                                      const ok = await persistHandoffs(activeDossier.id, updated)
+                                      if (ok) setEditingHandoffId(null)
+                                    }}
+                                    className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
+                                  >
+                                    {handoffSaving ? 'Saving...' : 'Save Handoff'}
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div className="min-w-0 space-y-0.5">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="text-xs font-extrabold text-white truncate">
+                                      {sanitizeSeatDisplayName(memberMeta?.name) || ho.assigneeEmail}
+                                    </span>
+                                    {memberMeta && (
+                                      <span className="rounded-md border border-slate-700 bg-[#0f172a] px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
+                                        {getEmployerRoleMeta(memberMeta.atsRole).shortLabel}
+                                      </span>
+                                    )}
+                                    <span className="rounded-md border border-sky-500/35 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-300">
+                                      {ho.focus}
+                                    </span>
+                                  </div>
+                                  {sanitizeSeatDisplayName(memberMeta?.name) && (
+                                    <p className="text-[11px] text-slate-400 truncate">
+                                      {ho.assigneeEmail}
+                                    </p>
+                                  )}
+                                  {ho.note && (
+                                    <p className="text-[11px] text-slate-300">{ho.note}</p>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    data-edit-handoff-btn={ho.id}
+                                    disabled={handoffSaving}
+                                    onClick={() => {
+                                      setEditingHandoffId(ho.id)
+                                      setEditAssigneeEmail(ho.assigneeEmail)
+                                      setEditFocus(ho.focus)
+                                      setEditNote(ho.note || '')
+                                    }}
+                                    className="rounded-lg border border-slate-700 bg-[#0f172a] hover:border-sky-400 px-2.5 py-1 text-[11px] font-bold text-sky-300 cursor-pointer"
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    data-cancel-handoff-btn={ho.id}
+                                    disabled={handoffSaving}
+                                    onClick={async () => {
+                                      const nextList = activeHandoffs.filter((item) => item.id !== ho.id)
+                                      await persistHandoffs(activeDossier.id, nextList)
+                                    }}
+                                    className="rounded-lg border border-rose-500/40 bg-rose-950/30 hover:bg-rose-950/60 px-2.5 py-1 text-[11px] font-bold text-rose-300 cursor-pointer disabled:opacity-50"
+                                  >
+                                    Cancel Handoff ×
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+
+                  {/* Fast 1-Click Assign Bar for Unassigned Teammates */}
+                  {unassignedMembers.length > 0 && (
+                    <div className="pt-2 border-t border-slate-800/80 space-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <select
+                          aria-label="Handoff Focus"
+                          value={handoffFocusInput}
+                          onChange={(e) => setHandoffFocusInput(e.target.value)}
+                          className="rounded-lg border border-slate-700 bg-[#020617] px-2.5 py-1.5 text-[11px] font-semibold text-white"
+                        >
+                          <option value="Technical Screen">Focus: Technical Screen</option>
+                          <option value="System Design">Focus: System Design</option>
+                          <option value="Culture / Final">Focus: Culture / Final</option>
+                          <option value="Hiring Manager Review">Focus: Hiring Manager Review</option>
+                        </select>
+                        <input
+                          type="text"
+                          value={handoffNoteInput}
+                          onChange={(e) => setHandoffNoteInput(e.target.value)}
+                          placeholder="Optional handoff note..."
+                          className="rounded-lg border border-slate-700 bg-[#020617] px-2.5 py-1.5 text-[11px] text-white placeholder:text-slate-500"
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {unassignedMembers.map((tm) => (
+                          <button
+                            key={tm.email}
+                            type="button"
+                            data-assign-interviewer-chip={tm.email}
+                            disabled={handoffSaving}
+                            onClick={async () => {
+                              const nextHo: InterviewHandoffRecord = {
+                                id: `ho_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                                assigneeEmail: tm.email,
+                                focus: handoffFocusInput || 'Technical Screen',
+                                note: handoffNoteInput.trim(),
+                                assignedAt: new Date().toISOString(),
+                                assignedBy: currentUserEmail || 'Hiring Team',
+                              }
+                              const ok = await persistHandoffs(activeDossier.id, [...activeHandoffs, nextHo])
+                              if (ok) setHandoffNoteInput('')
+                            }}
+                            className="rounded-lg border border-slate-700 bg-[#0b1220] hover:border-emerald-500/50 hover:text-white px-2.5 py-1 text-[11px] font-bold text-slate-300 transition cursor-pointer disabled:opacity-50"
+                          >
+                            + {formatTeammateDisplayLabel(tm, getEmployerRoleMeta(tm.atsRole).shortLabel)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
+            })()}
+
+            {/* Wave 2 Single-Open Closing Accordion (Container-Aware Scroll under Sticky Header) */}
             <EmployerDossierWave2Accordion
               dossier={activeDossier}
               orgName={orgName}
               currentUserEmail={currentUserEmail}
+              viewerAtsRole={viewerAtsRole}
               teamBookingLinks={teamBookingLinks}
+              scrollContainerRef={dossierScrollBodyRef}
+              stickyHeaderRef={dossierStickyHeaderRef}
               onDossierUpdated={(patch) => {
                 setItems((curr) =>
                   curr.map((it) => (it.id === activeDossier.id ? { ...it, ...patch } : it))
@@ -656,7 +991,8 @@ export default function EmployerPipelineBoardClient({
               }}
             />
 
-            {/* On-File Archive Disposition & Interview Notes */}
+            {/* On-File Archive Disposition & Interview Notes (Hidden for Interviewers) */}
+            {viewerPerms.canMovePipelineStage && (
             <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
@@ -743,6 +1079,7 @@ export default function EmployerPipelineBoardClient({
                 </button>
               </div>
             </div>
+            )}
 
             <div className="pt-2 flex items-center justify-between border-t border-slate-800">
               <Link
@@ -753,11 +1090,15 @@ export default function EmployerPipelineBoardClient({
               </Link>
               <button
                 type="button"
-                onClick={() => setActiveDossierId(null)}
+                onClick={() => {
+                  setEditingHandoffId(null)
+                  setActiveDossierId(null)
+                }}
                 className="rounded-xl border border-slate-700 bg-[#0f172a] px-4 py-2 text-xs font-bold text-slate-200 cursor-pointer"
               >
                 Close
               </button>
+            </div>
             </div>
           </div>
         </div>

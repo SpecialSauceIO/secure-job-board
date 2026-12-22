@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
 import {
   createStructuredJob,
   updateStructuredJob,
@@ -129,11 +130,17 @@ export default function EmployerAtsRoleBuilder({
   onPublished?: (result: { jobId: string | null; applyUrl: string | null; title: string }) => void
 }) {
   const router = useRouter()
-  // Single-open reactive mutually exclusive accordion
-  const [openSection, setOpenSection] = useState<BuilderSectionKey | null>('basics')
-  const toggleSection = (key: BuilderSectionKey) => {
-    setOpenSection((prev) => (prev === key ? null : key))
-  }
+  // Unified exclusive single-open sticky-safe accordion
+  const {
+    openKey: openSection,
+    setOpenKey: setOpenSection,
+    toggleKey: toggleSection,
+    registerPanelRef,
+    registerHeaderRef,
+  } = useExclusiveStickyAccordion<BuilderSectionKey>({
+    initialOpenKey: 'basics',
+    extraOffsetPx: 20,
+  })
   const [showImportBox, setShowImportBox] = useState(false)
   const [importNotes, setImportNotes] = useState('')
   const [isExtracting, setIsExtracting] = useState(false)
@@ -552,12 +559,14 @@ export default function EmployerAtsRoleBuilder({
       {/* SECTION 1: Import or Role Basics                                      */}
       {/* ===================================================================== */}
       <div
+        ref={registerPanelRef('basics')}
         data-accordion-section="basics"
         data-open={openSection === 'basics' ? 'true' : 'false'}
-        className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
+        className="scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
       >
         <button
           type="button"
+          ref={registerHeaderRef('basics')}
           data-accordion-trigger="basics"
           aria-expanded={openSection === 'basics'}
           onClick={() => toggleSection('basics')}
@@ -827,12 +836,14 @@ export default function EmployerAtsRoleBuilder({
       {/* SECTION 2: Brand Visibility & Careers Page Placement                  */}
       {/* ===================================================================== */}
       <div
+        ref={registerPanelRef('visibility')}
         data-accordion-section="visibility"
         data-open={openSection === 'visibility' ? 'true' : 'false'}
-        className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
+        className="scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
       >
         <button
           type="button"
+          ref={registerHeaderRef('visibility')}
           data-accordion-trigger="visibility"
           aria-expanded={openSection === 'visibility'}
           onClick={() => toggleSection('visibility')}
@@ -951,12 +962,14 @@ export default function EmployerAtsRoleBuilder({
       {/* SECTION 3: Front-Door Screening & Pre-ID Guardrails                   */}
       {/* ===================================================================== */}
       <div
+        ref={registerPanelRef('screening')}
         data-accordion-section="screening"
         data-open={openSection === 'screening' ? 'true' : 'false'}
-        className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
+        className="scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
       >
         <button
           type="button"
+          ref={registerHeaderRef('screening')}
           data-accordion-trigger="screening"
           aria-expanded={openSection === 'screening'}
           onClick={() => toggleSection('screening')}
@@ -1126,12 +1139,14 @@ export default function EmployerAtsRoleBuilder({
       {/* SECTION 4: Optional Advanced Details                                  */}
       {/* ===================================================================== */}
       <div
+        ref={registerPanelRef('advanced')}
         data-accordion-section="advanced"
         data-open={openSection === 'advanced' ? 'true' : 'false'}
-        className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
+        className="scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
       >
         <button
           type="button"
+          ref={registerHeaderRef('advanced')}
           data-accordion-trigger="advanced"
           aria-expanded={openSection === 'advanced'}
           onClick={() => toggleSection('advanced')}

@@ -91,6 +91,8 @@ export type TeamSeatRolePreset = 'owner_full' | 'interviewer' | 'hr_admin'
 
 export interface TeamSeatPortalSetting {
   rolePreset: TeamSeatRolePreset
+  atsRole?: 'admin' | 'recruiter' | 'hiring_manager' | 'interviewer'
+  name?: string
   bookingUrl: string | null
 }
 
@@ -187,8 +189,22 @@ export function parseCompanyPortalConfig(org: {
             val?.rolePreset === 'interviewer' || val?.rolePreset === 'hr_admin'
               ? val.rolePreset
               : 'owner_full'
+          const rawAtsRole = String(val?.atsRole || '').trim().toLowerCase()
+          const atsRole =
+            rawAtsRole === 'admin' ||
+            rawAtsRole === 'recruiter' ||
+            rawAtsRole === 'hiring_manager' ||
+            rawAtsRole === 'interviewer'
+              ? (rawAtsRole as 'admin' | 'recruiter' | 'hiring_manager' | 'interviewer')
+              : undefined
+          const cleanName =
+            typeof val?.name === 'string'
+              ? val.name.replace(/[<>]/g, '').trim().slice(0, 80)
+              : ''
           seatSettings[emailKey] = {
             rolePreset,
+            ...(atsRole ? { atsRole } : {}),
+            ...(cleanName ? { name: cleanName } : {}),
             bookingUrl: sanitizeHttpsUrlBasic(val?.bookingUrl),
           }
         }
@@ -370,6 +386,15 @@ export interface BookingInviteEvent {
   recipient_email: string
 }
 
+export interface InterviewHandoffRecord {
+  id: string
+  assigneeEmail: string
+  focus: string
+  note?: string
+  assignedAt: string
+  assignedBy?: string
+}
+
 export interface StructuredScorecard {
   id: string
   signal: 'advance' | 'pass'
@@ -382,7 +407,9 @@ export interface StructuredScorecard {
   average_score: number
   takeaway: string
   interviewer_name: string
+  interviewer_email?: string
   created_at: string
+  updated_at?: string
 }
 
 export type FormalOfferMode = 'w2_offer' | 'contractor_1099_c2c'

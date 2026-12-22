@@ -15,6 +15,7 @@ import {
   calculateEmployerGamification,
 } from '@/constants/gamification'
 import { sumActiveRoleSlots } from '@/constants/availability'
+import { getPublicRoleCheckDisplay } from '@/lib/employer-billing'
 import {
   claimInvitedOrganizationSeatIfAny,
   setRole,
@@ -521,17 +522,17 @@ export default async function DashboardPage({
 
     let sponsoredUsedTotal = 0
     let sponsoredCapTotal = 0
+    let sponsoredRemainingTotal = 0
+    let lowBalanceRolesCount = 0
+    let depletedRolesCount = 0
     for (const job of orgJobsList) {
       if (job.is_active !== true || isE2eTestArtifactTitle(job.title)) continue
-      const rawReqs = Array.isArray(job.structured_requirements) ? job.structured_requirements : []
-      const meta =
-        rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
-      const cap = [10, 25, 50, 100].includes(Number(meta.sponsored_cap))
-        ? Number(meta.sponsored_cap)
-        : 25
-      const used = Math.max(0, Math.floor(Number(meta.sponsored_used) || 0))
-      sponsoredUsedTotal += used
-      sponsoredCapTotal += cap
+      const displayBudget = getPublicRoleCheckDisplay(job)
+      sponsoredUsedTotal += displayBudget.displayedUsed
+      sponsoredCapTotal += displayBudget.totalAllocated
+      sponsoredRemainingTotal += displayBudget.displayedRemaining
+      if (displayBudget.isDisplayedDepleted) depletedRolesCount += 1
+      else if (displayBudget.isLowBalance) lowBalanceRolesCount += 1
     }
 
     const verifiedPipelineTotal = pipelineApps.length
@@ -570,6 +571,9 @@ export default async function DashboardPage({
           connectionCredits={connectionCredits}
           sponsoredUsedTotal={sponsoredUsedTotal}
           sponsoredCapTotal={sponsoredCapTotal}
+          sponsoredRemainingTotal={sponsoredRemainingTotal}
+          lowBalanceRolesCount={lowBalanceRolesCount}
+          depletedRolesCount={depletedRolesCount}
           analytics={analytics}
         />
         {isFounderAdminViewer && <CalibrationOpsCard />}

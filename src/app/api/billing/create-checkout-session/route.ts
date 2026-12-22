@@ -12,6 +12,7 @@ import {
   EMPLOYER_BRIDGE_TOPUP_PACKS,
   isActivePaidEmployerOrg,
 } from '@/lib/employer-billing'
+import { resolveEffectiveEmployerRole } from '@/lib/employer-rbac'
 
 export {
   ACTIVE_ROLE_CYCLE,
@@ -504,6 +505,30 @@ export async function POST(req: Request) {
         },
         { status: 400 }
       )
+    }
+
+    // Enforce Workspace Admin permission before any Employer billing checkout mutation
+    const { data: callerOrgMember } = await sbAdmin
+      .from('organization_members')
+      .select('organization_id, role, organizations(description)')
+      .eq('user_id', user.id)
+      .limit(1)
+      .maybeSingle()
+    if (callerOrgMember?.organization_id) {
+      const callerOrgObj: any = Array.isArray(callerOrgMember.organizations)
+        ? callerOrgMember.organizations[0]
+        : callerOrgMember.organizations
+      const callerAtsRole = resolveEffectiveEmployerRole({
+        memberRole: callerOrgMember.role,
+        userEmail: user.email,
+        orgDescription: callerOrgObj?.description,
+      })
+      if (callerAtsRole !== 'admin') {
+        return NextResponse.json(
+          { error: 'Ask a Workspace Admin to purchase packs or update billing.' },
+          { status: 403 }
+        )
+      }
     }
 
     // 2. EMPLOYER ROLLOVER BRIDGE CHECK TOP-UP PACKS (BRIDGE PACK 25 $50 / 50 $95 / 150 $270)

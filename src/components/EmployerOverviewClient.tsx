@@ -61,6 +61,9 @@ export default function EmployerOverviewClient({
   connectionCredits,
   sponsoredUsedTotal,
   sponsoredCapTotal,
+  sponsoredRemainingTotal,
+  lowBalanceRolesCount = 0,
+  depletedRolesCount = 0,
   analytics,
 }: {
   companyName: string
@@ -73,6 +76,9 @@ export default function EmployerOverviewClient({
   connectionCredits: number
   sponsoredUsedTotal: number
   sponsoredCapTotal: number
+  sponsoredRemainingTotal?: number
+  lowBalanceRolesCount?: number
+  depletedRolesCount?: number
   analytics: OverviewAnalyticsData
 }) {
   const [copiedPortal, setCopiedPortal] = useState(false)
@@ -92,9 +98,13 @@ export default function EmployerOverviewClient({
     }
   }
 
+  const effectiveRemainingTotal =
+    typeof sponsoredRemainingTotal === 'number'
+      ? Math.max(0, sponsoredRemainingTotal)
+      : Math.max(0, sponsoredCapTotal - sponsoredUsedTotal)
   const sponsoredPct =
     sponsoredCapTotal > 0
-      ? Math.min(100, Math.round((sponsoredUsedTotal / sponsoredCapTotal) * 100))
+      ? Math.min(100, Math.round((effectiveRemainingTotal / sponsoredCapTotal) * 100))
       : 0
 
   const funnelMax = Math.max(
@@ -598,47 +608,95 @@ export default function EmployerOverviewClient({
       </section>
 
       {/* Compact Single-Row Plan & Sponsored Verification Meter */}
-      <section className="rounded-2xl border border-slate-800 bg-[#0b1220] px-5 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-          <span className="font-bold text-white">{tierLabel}</span>
-          <span className="text-slate-600">|</span>
-          <span className="text-slate-300">
-            Active Role Slots:{' '}
-            <strong className="text-white">
-              {maxRolesCapacity > 0 && maxRolesCapacity < 500
-                ? `${activeRolesCount} / ${maxRolesCapacity}`
-                : `${activeRolesCount}`}
-            </strong>
-          </span>
-          <span className="text-slate-600">|</span>
-          <span className="text-slate-300">
-            Sponsored ID Checks:{' '}
-            <strong className="text-emerald-300">
-              {sponsoredUsedTotal} / {sponsoredCapTotal}
-            </strong>
-          </span>
-          <span className="text-slate-600">|</span>
-          <span className="text-slate-300">
-            Outbound Credits: <strong className="text-sky-300">{connectionCredits}</strong>
-          </span>
+      <section className="rounded-2xl border border-slate-800 bg-[#0b1220] px-5 py-3.5 space-y-3">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <span className="font-bold text-white">{tierLabel}</span>
+            <span className="text-slate-600">|</span>
+            <span className="text-slate-300">
+              Active Role Slots:{' '}
+              <strong className="text-white">
+                {maxRolesCapacity > 0 && maxRolesCapacity < 500
+                  ? `${activeRolesCount} / ${maxRolesCapacity}`
+                  : `${activeRolesCount}`}
+              </strong>
+            </span>
+            <span className="text-slate-600">|</span>
+            <span className="inline-flex flex-wrap items-center gap-1.5 text-slate-300">
+              <span>Applicant ID Checks:</span>
+              <span
+                className={`rounded-md border px-2 py-0.5 text-[11px] font-extrabold ${
+                  depletedRolesCount > 0
+                    ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
+                    : lowBalanceRolesCount > 0
+                    ? 'border-amber-500/40 bg-amber-950/35 text-amber-200'
+                    : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+                }`}
+              >
+                {effectiveRemainingTotal} Remaining
+              </span>
+              <span className="rounded-md border border-slate-700 bg-[#0f172a] px-2 py-0.5 text-[11px] font-bold text-white">
+                {sponsoredCapTotal} Allocated
+              </span>
+              <span className="rounded-md border border-slate-700 bg-[#0f172a] px-2 py-0.5 text-[11px] font-bold text-sky-300">
+                {Math.max(0, sponsoredCapTotal - effectiveRemainingTotal)} Used
+              </span>
+            </span>
+            <span className="text-slate-600">|</span>
+            <span className="text-slate-300">
+              Outbound Credits: <strong className="text-sky-300">{connectionCredits}</strong>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            {sponsoredCapTotal > 0 && (
+              <div className="w-24 h-1.5 rounded-full bg-slate-800 overflow-hidden hidden sm:block">
+                <div
+                  className={`h-full rounded-full ${depletedRolesCount > 0 ? 'bg-rose-500' : lowBalanceRolesCount > 0 ? 'bg-amber-400' : 'bg-emerald-500'}`}
+                  style={{ width: `${sponsoredPct}%` }}
+                />
+              </div>
+            )}
+            <Link
+              href="/dashboard/employer/membership"
+              className="text-xs font-bold text-sky-400 hover:text-sky-300 transition whitespace-nowrap"
+            >
+              Plan &amp; Billing →
+            </Link>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          {sponsoredCapTotal > 0 && (
-            <div className="w-24 h-1.5 rounded-full bg-slate-800 overflow-hidden hidden sm:block">
-              <div
-                className="h-full rounded-full bg-emerald-500"
-                style={{ width: `${sponsoredPct}%` }}
-              />
-            </div>
-          )}
-          <Link
-            href="/dashboard/employer/membership"
-            className="text-xs font-bold text-sky-400 hover:text-sky-300 transition whitespace-nowrap"
+        {depletedRolesCount > 0 ? (
+          <div
+            data-overview-id-check-warning="depleted"
+            className="rounded-xl border border-rose-500/45 bg-rose-950/35 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
           >
-            Plan &amp; Billing →
-          </Link>
-        </div>
+            <p className="text-xs font-bold text-rose-200">
+              Top-Up Needed: {depletedRolesCount} active {depletedRolesCount === 1 ? 'role has' : 'roles have'} 0 Applicant ID Checks remaining — add an Applicant ID Check Pack to keep accepting new unverified applicants.
+            </p>
+            <Link
+              href="/dashboard/employer/membership"
+              className="shrink-0 inline-flex items-center justify-center rounded-lg bg-amber-500 hover:bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 transition"
+            >
+              Add ID Check Pack →
+            </Link>
+          </div>
+        ) : lowBalanceRolesCount > 0 ? (
+          <div
+            data-overview-id-check-warning="low"
+            className="rounded-xl border border-amber-500/40 bg-amber-950/25 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+          >
+            <p className="text-xs font-semibold text-amber-200">
+              Low ID Check Balance: {lowBalanceRolesCount} active {lowBalanceRolesCount === 1 ? 'role is' : 'roles are'} down to 5 or fewer Applicant ID Checks remaining.
+            </p>
+            <Link
+              href="/dashboard/employer/membership"
+              className="shrink-0 inline-flex items-center justify-center rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 px-3 py-1.5 text-xs font-bold text-amber-200 transition"
+            >
+              Add ID Check Pack →
+            </Link>
+          </div>
+        ) : null}
       </section>
     </div>
   )

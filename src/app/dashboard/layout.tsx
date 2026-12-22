@@ -5,6 +5,10 @@ import DashboardNav from '@/components/DashboardNav'
 import { getActiveSystemStatusBanner } from '@/lib/ops-bridge'
 import { isPaidEmployerWorkspaceTier } from '@/lib/employer-billing'
 import {
+  EmployerAtsRole,
+  resolveEffectiveEmployerRole,
+} from '@/lib/employer-rbac'
+import {
   resolveCandidateTierInfo,
   resolveEmployerTierInfo,
   claimInvitedOrganizationSeatIfAny,
@@ -43,7 +47,7 @@ export default async function DashboardLayout({
       .single(),
     supabase
       .from('organization_members')
-      .select('organization_id')
+      .select('organization_id, role')
       .eq('user_id', user.id)
       .limit(1)
       .maybeSingle(),
@@ -60,7 +64,7 @@ export default async function DashboardLayout({
         .single(),
       supabase
         .from('organization_members')
-        .select('organization_id')
+        .select('organization_id, role')
         .eq('user_id', user.id)
         .limit(1)
         .maybeSingle(),
@@ -73,6 +77,7 @@ export default async function DashboardLayout({
     (profile?.role as 'candidate' | 'employer' | null) || null
   let tierLabel = ''
   let isEmployerPracticeMode = false
+  let employerAtsRole: EmployerAtsRole = 'admin'
   const statusBannerPromise = getActiveSystemStatusBanner(role)
 
   if (role === 'employer') {
@@ -86,6 +91,12 @@ export default async function DashboardLayout({
         .single()
       orgData = org
     }
+
+    employerAtsRole = resolveEffectiveEmployerRole({
+      memberRole: (member as any)?.role,
+      userEmail: user.email,
+      orgDescription: orgData?.description,
+    })
 
     const tInfo = await resolveEmployerTierInfo(orgData)
     const isPaidEmpWorkspace = isPaidEmployerWorkspaceTier(tInfo.tier)
@@ -119,6 +130,7 @@ export default async function DashboardLayout({
       {/* Persistent Top Navigation Bar with Logo, Tagline, Security, Role Links & Proactive Incident Banner */}
       <DashboardNav
         role={role}
+        employerAtsRole={role === 'employer' ? employerAtsRole : undefined}
         userEmail={user.email || ''}
         tierLabel={tierLabel}
         initialStatusBanner={initialStatusBanner}

@@ -7,10 +7,19 @@ import {
   removeOrganizationSeat,
 } from '@/app/dashboard/actions'
 
+import {
+  EmployerAtsRole,
+  EMPLOYER_ATS_ROLES,
+  getEmployerRoleMeta,
+  normalizeEmployerAtsRole,
+} from '@/lib/employer-rbac'
+
 export interface SeatMemberItem {
   id: string
   email: string
-  role: 'owner' | 'hiring_manager' | 'bpo_partner'
+  name?: string
+  role: 'owner' | 'admin' | 'recruiter' | 'hiring_manager' | 'interviewer' | 'bpo_partner'
+  atsRole?: EmployerAtsRole
   status: 'active' | 'invited'
   addedAt?: string
 }
@@ -30,7 +39,7 @@ export default function EmployerTeamSeatsPanel({
 }) {
   const [seats, setSeats] = useState<SeatMemberItem[]>(initialSeats)
   const [inviteEmail, setInviteEmail] = useState('')
-  const [inviteRole, setInviteRole] = useState<'hiring_manager' | 'bpo_partner'>('hiring_manager')
+  const [inviteRole, setInviteRole] = useState<EmployerAtsRole>('hiring_manager')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [removingId, setRemovingId] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
@@ -186,12 +195,15 @@ export default function EmployerTeamSeatsPanel({
                 disabled={!canAddMoreSeats || isSubmitting}
                 value={inviteRole}
                 onChange={(e) =>
-                  setInviteRole(e.target.value as 'hiring_manager' | 'bpo_partner')
+                  setInviteRole(e.target.value as EmployerAtsRole)
                 }
                 className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3.5 py-2.5 text-sm font-bold text-slate-200 focus:border-emerald-500 focus:outline-none disabled:opacity-50"
               >
-                <option value="hiring_manager">Internal Hiring Manager / Interviewer</option>
-                <option value="bpo_partner">External Recruiting Partner</option>
+                {EMPLOYER_ATS_ROLES.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.label}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -232,18 +244,12 @@ export default function EmployerTeamSeatsPanel({
                   <span className="text-sm font-bold text-white">{seat.email}</span>
                   <span
                     className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider border ${
-                      seat.role === 'owner'
-                        ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                        : seat.role === 'bpo_partner'
-                        ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-                        : 'bg-sky-500/10 text-sky-300 border-sky-500/30'
+                      getEmployerRoleMeta(seat.atsRole || normalizeEmployerAtsRole(seat.role)).badgeClass
                     }`}
                   >
                     {seat.role === 'owner'
-                      ? 'Owner / Full Access'
-                      : seat.role === 'bpo_partner'
-                      ? 'External Recruiter'
-                      : 'Hiring Manager / Interviewer'}
+                      ? 'Admin (Owner)'
+                      : getEmployerRoleMeta(seat.atsRole || normalizeEmployerAtsRole(seat.role)).label}
                   </span>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${

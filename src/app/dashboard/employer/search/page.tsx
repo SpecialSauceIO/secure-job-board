@@ -4,6 +4,11 @@ import EmployerTalentDirectoryClient from '@/components/EmployerTalentDirectoryC
 import { getEmployerOnFileArchiveDataAction } from '@/app/dashboard/employer-ats-actions'
 import { isPracticeModeEmployerOrg } from '@/lib/employer-billing'
 import { getPracticeSampleArchiveData } from '@/lib/employer-practice-samples'
+import {
+  canUserAccessJob,
+  getEmployerRolePermissions,
+  resolveEffectiveEmployerRole,
+} from '@/lib/employer-rbac'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +29,7 @@ export default async function EmployerSearchPage() {
   const { data: member } = await supabase
     .from('organization_members')
     .select(
-      'organization_id, organizations(connection_credits, verification_status, subscription_status, subscription_tier, description)'
+      'organization_id, role, organizations(connection_credits, verification_status, subscription_status, subscription_tier, description)'
     )
     .eq('user_id', user.id)
     .maybeSingle()
@@ -33,6 +38,16 @@ export default async function EmployerSearchPage() {
     const orgObj: any = Array.isArray(member.organizations)
       ? member.organizations[0]
       : member.organizations
+
+    const viewerAtsRole = resolveEffectiveEmployerRole({
+      memberRole: (member as any)?.role,
+      userEmail: user.email,
+      orgDescription: orgObj?.description,
+    })
+    const viewerPerms = getEmployerRolePermissions(viewerAtsRole)
+    if (!viewerPerms.canAccessTalentDirectory) {
+      redirect('/dashboard/employer/pipeline')
+    }
 
     credits = orgObj?.connection_credits || 0
     isPracticeMode = isPracticeModeEmployerOrg(orgObj)
@@ -55,7 +70,15 @@ export default async function EmployerSearchPage() {
 
       if (jobs && jobs.length > 0) {
         activeJobs = jobs
-          .filter((j) => j.is_active === true)
+          .filter(
+            (j) =>
+              j.is_active === true &&
+              canUserAccessJob({
+                role: viewerAtsRole,
+                userEmail: user.email,
+                structuredRequirements: j.structured_requirements,
+              })
+          )
           .map((j: any) => {
             const rawReqs = Array.isArray(j.structured_requirements) ? j.structured_requirements : []
             const meta = rawReqs.find((r: any) => r && r._ss_job_meta === true) || {}

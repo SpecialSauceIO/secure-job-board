@@ -2,6 +2,7 @@
 import Link from 'next/link'
 
 import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
 import {
   FAQ,
   PLAYBOOK_GUIDES,
@@ -143,7 +144,12 @@ export default function SupportCenterClient({
       : 'all'
   )
   const [searchQuery, setSearchQuery] = useState('')
-  const [expandedFaqId, setExpandedFaqId] = useState<string | null>(null)
+  const {
+    openKey: expandedFaqId,
+    toggleKey: toggleKbFaq,
+    registerPanelRef: registerKbFaqPanelRef,
+    registerHeaderRef: registerKbFaqHeaderRef,
+  } = useExclusiveStickyAccordion<string>({ initialOpenKey: null, extraOffsetPx: 20 })
 
   // Live Self-Service KB Deflector State inside New Ticket Composer
   const [draftCategory, setDraftCategory] = useState<string>(canUploadAttachments ? "General Support" : "Technical Issue / Bug Report")
@@ -155,7 +161,13 @@ export default function SupportCenterClient({
   const [draftPlatformArea, setDraftPlatformArea] = useState<string>('Onboarding & Authentication')
   const [draftSubject, setDraftSubject] = useState<string>('')
   const [draftMessage, setDraftMessage] = useState<string>('')
-  const [expandedDeflectorFaqId, setExpandedDeflectorFaqId] = useState<string | null>(null)
+  const {
+    openKey: expandedDeflectorFaqId,
+    setOpenKey: setExpandedDeflectorFaqId,
+    toggleKey: toggleDeflectorFaq,
+    registerPanelRef: registerDeflectorPanelRef,
+    registerHeaderRef: registerDeflectorHeaderRef,
+  } = useExclusiveStickyAccordion<string>({ initialOpenKey: null, extraOffsetPx: 20 })
   const [dismissedDeflectorIds, setDismissedDeflectorIds] = useState<string[]>([])
   const [ticketStatus, setTicketStatus] = useState<{
     type: 'success' | 'error'
@@ -891,13 +903,15 @@ export default function SupportCenterClient({
                           return (
                             <div
                               key={faq.id}
-                              className="rounded-xl border border-slate-300 bg-white overflow-hidden shadow-2xs"
+                              ref={registerDeflectorPanelRef(faq.id)}
+                              data-open={isOpen ? 'true' : 'false'}
+                              className="scroll-mt-36 rounded-xl border border-slate-300 bg-white overflow-hidden shadow-2xs"
                             >
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setExpandedDeflectorFaqId(isOpen ? null : faq.id)
-                                }
+                                ref={registerDeflectorHeaderRef(faq.id)}
+                                aria-expanded={isOpen}
+                                onClick={() => toggleDeflectorFaq(faq.id)}
                                 className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors cursor-pointer"
                               >
                                 <div className="min-w-0">
@@ -1887,13 +1901,15 @@ export default function SupportCenterClient({
                       return (
                         <div
                           key={faq.id}
-                          className="border border-slate-700 bg-slate-900 rounded-xl overflow-hidden transition-colors"
+                          ref={registerKbFaqPanelRef(faq.id)}
+                          data-open={isExpanded ? 'true' : 'false'}
+                          className="scroll-mt-36 border border-slate-700 bg-slate-900 rounded-xl overflow-hidden transition-colors"
                         >
                           <button
                             type="button"
-                            onClick={() =>
-                              setExpandedFaqId(isExpanded ? null : faq.id)
-                            }
+                            ref={registerKbFaqHeaderRef(faq.id)}
+                            aria-expanded={isExpanded}
+                            onClick={() => toggleKbFaq(faq.id)}
                             className="w-full px-6 py-4 text-left flex items-center justify-between bg-slate-800/75 hover:bg-slate-700/80 focus:outline-none cursor-pointer transition-colors"
                           >
                             <span className="font-extrabold text-white text-base sm:text-lg pr-4">

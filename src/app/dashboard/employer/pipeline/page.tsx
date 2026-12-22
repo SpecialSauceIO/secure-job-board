@@ -50,7 +50,9 @@ export default async function EmployerPipelinePage() {
           filteredGateCount={filteredGateCount}
           orgName={data.orgName}
           currentUserEmail={data.currentUserEmail}
+          viewerAtsRole={data.viewerAtsRole || 'admin'}
           teamBookingLinks={data.teamBookingLinks}
+          teamMembers={data.teamMembers}
         />
       </Suspense>
     </div>

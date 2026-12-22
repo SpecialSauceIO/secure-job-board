@@ -7,7 +7,13 @@ import {
   resolveEmployerTierInfo,
   stripTierTag,
 } from '@/app/dashboard/actions'
-import { parseCompanyPortalConfig } from '@/lib/employer-ats'
+import { parseCompanyPortalConfig, isE2eTestArtifactTitle } from '@/lib/employer-ats'
+import {
+  EmployerAtsRole,
+  extractRoleTeamAssignments,
+  getEmployerRolePermissions,
+  resolveEffectiveEmployerRole,
+} from '@/lib/employer-rbac'
 import { normalizeIndustryVertical } from '@/constants/industries'
 import EmployerCompanyPortalClient from '@/components/EmployerCompanyPortalClient'
 
@@ -127,7 +133,7 @@ export default async function EmployerCompanyPortalPage({
 
   const { data: member } = await supabase
     .from('organization_members')
-    .select('organization_id, organizations(*)')
+    .select('organization_id, role, organizations(*)')
     .eq('user_id', user.id)
     .limit(1)
     .maybeSingle()
@@ -137,6 +143,16 @@ export default async function EmployerCompanyPortalPage({
       ? member.organizations[0]
       : member.organizations
     : null
+
+  const viewerAtsRole: EmployerAtsRole = resolveEffectiveEmployerRole({
+    memberRole: (member as any)?.role,
+    userEmail: user.email,
+    orgDescription: org?.description,
+  })
+  const viewerPerms = getEmployerRolePermissions(viewerAtsRole)
+  if (!viewerPerms.canViewCompanyAndTeam) {
+    redirect('/dashboard')
+  }
 
   const isOrgVerified = Boolean(
     org?.verification_status === 'verified' ||
@@ -164,10 +180,35 @@ export default async function EmployerCompanyPortalPage({
       }
     : null
 
-  const [tierInfo, seats] = await Promise.all([
+  const [tierInfo, seats, activeJobsRes] = await Promise.all([
     resolveEmployerTierInfo(org),
     getOrganizationSeats(),
+    org?.id
+      ? supabase
+          .from('jobs')
+          .select('id, title, is_active, structured_requirements')
+          .eq('organization_id', org.id)
+          .eq('is_active', true)
+          .order('created_at', { ascending: false })
+      : Promise.resolve({ data: [] as any[] }),
   ])
+
+  const activeRolesForMatrix = (activeJobsRes?.data || [])
+    .filter((j: any) => {
+      if (isE2eTestArtifactTitle(j.title)) return false
+      const reqs = Array.isArray(j.structured_requirements) ? j.structured_requirements : []
+      const meta = reqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
+      return meta.practice_draft !== true
+    })
+    .map((j: any) => {
+      const assigned = extractRoleTeamAssignments(j.structured_requirements)
+      return {
+        id: String(j.id),
+        title: String(j.title || 'Active Role'),
+        assignedHiringManagers: assigned.hiringManagers,
+        assignedInterviewers: assigned.interviewers,
+      }
+    })
 
   const initialConfig = parseCompanyPortalConfig(org || { id: user.id, name: 'Your Company' })
   const sectionParam = resolvedParams?.section
@@ -196,6 +237,8 @@ export default async function EmployerCompanyPortalPage({
         maxSeats={tierInfo.maxSeats}
         initialConfig={initialConfig}
         initialSeats={seats}
+        activeRolesForMatrix={activeRolesForMatrix}
+        viewerAtsRole={viewerAtsRole}
         userEmail={user.email || ''}
         cleanOrgForVerificationForm={cleanOrgForForm}
         initialSection={initialSection}

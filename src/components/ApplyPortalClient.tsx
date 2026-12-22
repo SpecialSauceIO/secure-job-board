@@ -1112,21 +1112,45 @@ export default function ApplyPortalClient({
                           : `Verify Identity & Submit Application to ${companyName} →`}
                       </button>
                     ) : (
-                      <div className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-4 space-y-2.5">
+                      <div
+                        data-capacity-paused-banner="true"
+                        className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-4 space-y-2.5"
+                      >
                         <p className="text-xs font-bold text-amber-300">
-                          Complete Identity Verification to Submit
+                          Role Verification Capacity Temporarily Paused
                         </p>
                         <p className="text-xs text-slate-300 leading-relaxed">
-                          This employer&apos;s direct verification slots for this role are full. You can verify directly once ($5 one-time, $0/mo forever) and return to apply immediately.
+                          New identity-verified submissions for this opening are temporarily paused while the hiring team updates role capacity. Already-verified SpecialSauce Professionals can still sign in and submit a 1-click application.
                         </p>
                         <Link
-                          href="/onboarding?plan=explorer"
+                          href={`/login?next=${encodeURIComponent(returnPath)}`}
                           className="inline-flex items-center rounded-lg bg-[#0077D4] hover:bg-sky-500 px-4 py-2 text-xs font-semibold text-white transition"
                         >
-                          Verify Identity ($5 One-Time) →
+                          Already Verified? Sign In for 1-Click Apply →
                         </Link>
                       </div>
                     )}
+                  </div>
+                ) : !portal.employerSponsoredAvailable ? (
+                  <div
+                    data-capacity-paused-banner="true"
+                    className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-5 space-y-3"
+                  >
+                    <p className="text-sm font-bold text-amber-300">
+                      New Unverified Submissions Temporarily Paused
+                    </p>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      New identity-verified submissions for this opening are temporarily paused while the hiring team updates role capacity.
+                    </p>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Already have a Verified SpecialSauce profile? Sign in below to submit your 1-click application immediately.
+                    </p>
+                    <Link
+                      href={`/login?next=${encodeURIComponent(returnPath)}`}
+                      className="w-full inline-flex items-center justify-center rounded-xl bg-[#0077D4] hover:bg-sky-500 px-4 py-2.5 text-xs font-bold text-white transition"
+                    >
+                      Already Verified? Sign In for 1-Click Apply →
+                    </Link>
                   </div>
                 ) : (
                   /* STEP 1 — Guest-First Application Intake (Zero Account Wall) */
