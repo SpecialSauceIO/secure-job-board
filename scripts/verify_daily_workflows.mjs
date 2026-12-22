@@ -4,12 +4,12 @@
  *
  * Real headless Chromium (Playwright) walkthrough + backend invariants:
  *   Step 1: /api/ops-health (12 sensors: 7 core + WF1-WF5) + 45m Gmail Poller heartbeat
- *   Step 2: Professional Real-Browser Onboarding, Plan Buttons (Explorer/$5, Pro/$12, Prestige/$19),
- *           Stripe Checkout + Stripe Identity routing, immediate session expiry & /dashboard return
- *   Step 3: Employer Real-Browser Onboarding, Plan Buttons ($25 Pass/Founding, Base Workspace/$99/mo,
- *           Workspace + First Role/$198/mo, Active Open Role/+$99, Bridge Packs $50/$95/$270), Stripe Identity & /dashboard/employer return
+ *   Step 2: Professional Real-Browser Onboarding ($5 Free-for-Life button + Tab 8 $12/$19 contract),
+ *           Stripe Checkout + Stripe Identity routing, /dashboard/membership & /dashboard return
+ *   Step 3: Employer Real-Browser Onboarding ($0 Practice Mode link + Base Workspace/$99/mo +
+ *           Workspace + First Role/$198 + Active Open Role/+$99 + Reserve Bridge Packs $50/$95/$270), Stripe Identity & /dashboard/employer return
  *   Step 4: 2-Channel Decommission & $5 Career Gift Vouchers (/partners 404 + /gift 1/5/10/25 Checkout)
- *   Step 5: Real-Browser Workspace Containment (/dashboard/support) & Tab 5 Support Gating (FB- vs TKT-)
+ *   Step 5: Real-Browser Workspace Containment (/dashboard/support, KB & Support nav, Tab 3 Feedback & Blocker Support) & Tab 5 Support Gating (FB- vs TKT-)
  *   Step 6: Atomic Zero-Residue Teardown (Playwright + Stripe expiry + Supabase + Ops Vault + 12/12 audit)
  *
  * Usage:
@@ -1533,6 +1533,40 @@ async function main() {
     }
   }
 
+  async function verifyAuthenticatedCheckoutContract(page, { label, payload }) {
+    const result = await page.evaluate(async (bodyPayload) => {
+      const res = await fetch('/api/billing/create-checkout-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bodyPayload),
+      })
+      const json = await res.json().catch(() => ({}))
+      return { ok: res.ok, status: res.status, json }
+    }, payload)
+
+    const checkoutUrl = String(result?.json?.url || '')
+    if (!result?.ok || !checkoutUrl.includes('checkout.stripe.com')) {
+      throw createNonRetryableError(
+        `[${label}] Expected checkout.stripe.com URL, got HTTP ${result?.status}: ${JSON.stringify(result?.json)}`
+      )
+    }
+    const csId = extractStripeCheckoutSessionId(result?.json?.session_id || checkoutUrl)
+    if (csId) {
+      state.stripeCheckoutSessions.set(csId, { label, expired: false })
+      const expRes = await expireStripeCheckoutSession(stripeSecretKey, csId)
+      if (expRes.ok) {
+        state.stripeCheckoutSessions.set(csId, { label, expired: true })
+      } else if (!expRes.skipped) {
+        throw createNonRetryableError(
+          `[${label}] Failed to expire Stripe Checkout Session ${csId}: ${expRes.reason}`
+        )
+      }
+    }
+    const host = new URL(checkoutUrl).hostname
+    state.verifiedButtons.push(`${label} -> ${host}`)
+    return { label, host, csId }
+  }
+
   async function runStep(stepNum, title, fn, options = {}) {
     const { onTransientTimeoutTeardown = null } = options
     const t0 = Date.now()
@@ -1714,32 +1748,50 @@ async function main() {
         const page = await proCtx.newPage()
         const pageErrors = attachPageErrorCollector(page)
 
-        // 2c. Click Explorer ($5), Professional ($12/mo), Prestige ($19/mo) on /onboarding
-        const onboardingProTiers = [
-          { label: 'Step 2c: Pro Explorer ($5)', btnText: 'Verify & Start Explorer ($5 One-Time)' },
-          { label: 'Step 2c: Pro Professional ($12/mo)', btnText: 'Start Professional ($12/mo)' },
-          { label: 'Step 2c: Pro Prestige ($19/mo)', btnText: 'Start Prestige ($19/mo)' },
-        ]
+        // 2c. Click unified Free-for-Life ($5) CTA on /onboarding + verify Tab 8 legacy $12/$19 checkout contracts
+        const freeForLifeBtn = page
+          .getByRole('button', { name: 'Verify Once ($5) & Unlock Free for Life', exact: false })
+          .first()
+        await gotoHydratedPage(page, `${baseUrl}/onboarding`, {
+          label: 'Step 2c: Pro Free-for-Life ($5) load',
+          readyButton: freeForLifeBtn,
+          timeoutMs: 30000,
+        })
+        const explorerRes = await clickAndVerifyLiveStripeRedirect(page, {
+          label: 'Step 2c: Pro Free-for-Life ($5 One-Time)',
+          button: freeForLifeBtn,
+          apiPathSubstring: '/api/billing/create-checkout-session',
+          expectedHost: 'checkout.stripe.com',
+          stripeSecretKey,
+          stripeIdentityKey,
+          state,
+          responseTimeoutMs: 50000,
+          maxTransientRetries: 1,
+        })
+        state.verifiedButtons.push(`${explorerRes.label} -> ${explorerRes.host}`)
 
-        for (const tier of onboardingProTiers) {
-          const btn = page.getByRole('button', { name: tier.btnText, exact: false }).first()
-          await gotoHydratedPage(page, `${baseUrl}/onboarding`, {
-            label: `${tier.label} load`,
-            readyButton: btn,
-            timeoutMs: 30000,
+        // Preserve Tab 8 backend Stripe Checkout contract coverage for legacy $12/mo and $19/mo tiers
+        await gotoHydratedPage(page, `${baseUrl}/onboarding`, {
+          label: 'Step 2c: Tab 8 legacy contract return',
+          readyButton: freeForLifeBtn,
+          timeoutMs: 30000,
+        })
+        for (const legacyTier of [
+          { label: 'Step 2c: Tab 8 Backend Pro ($12/mo)', tierId: 'professional' },
+          { label: 'Step 2c: Tab 8 Backend Prestige ($19/mo)', tierId: 'prestige' },
+        ]) {
+          await verifyAuthenticatedCheckoutContract(page, {
+            label: legacyTier.label,
+            payload: {
+              role: 'candidate',
+              tierId: legacyTier.tierId,
+              tier: legacyTier.tierId,
+              plan: legacyTier.tierId,
+              targetId: legacyTier.tierId,
+              targetPlan: legacyTier.tierId,
+              fromOnboarding: true,
+            },
           })
-          const res = await clickAndVerifyLiveStripeRedirect(page, {
-            label: tier.label,
-            button: btn,
-            apiPathSubstring: '/api/billing/create-checkout-session',
-            expectedHost: 'checkout.stripe.com',
-            stripeSecretKey,
-            stripeIdentityKey,
-            state,
-            responseTimeoutMs: 50000,
-            maxTransientRetries: 1,
-          })
-          state.verifiedButtons.push(`${res.label} -> ${res.host}`)
         }
 
         // 2d. Trigger Stripe Identity (verify.stripe.com) via /onboarding "Verify Government ID Now"
@@ -1780,7 +1832,7 @@ async function main() {
         })
         state.verifiedButtons.push(`${proIdRes.label} -> ${proIdRes.host}`)
 
-        // 2e. Mark Explorer verified & verify /dashboard/membership upgrade button ($5 credit applied)
+        // 2e. Mark Verified Free-for-Life Professional & verify /dashboard/membership renders cleanly
         const { error: explorerVerifiedErr } = await supabase
           .from('profiles')
           .update({
@@ -1810,48 +1862,14 @@ async function main() {
           },
         })
 
-        const upgradeProBtn = page
-          .locator('button')
-          .filter({ hasText: /Upgrade for \$7 Month 1|Activate Professional \(\$12\/mo\)/i })
-          .first()
         await gotoHydratedPage(page, `${baseUrl}/dashboard/membership`, {
           label: 'Step 2e: /dashboard/membership load',
-          readyText: 'Explorer Plan Active',
-          readyButton: upgradeProBtn,
+          readyText: 'Verified Professional Active ($0/mo Forever)',
           timeoutMs: 30000,
           readyTimeoutMs: 25000,
         })
-        const memProRes = await clickAndVerifyLiveStripeRedirect(page, {
-          label: 'Step 2e: Membership Pro Upgrade ($12/mo w/ $5 credit)',
-          button: upgradeProBtn,
-          apiPathSubstring: '/api/billing/create-checkout-session',
-          expectedHost: 'checkout.stripe.com',
-          stripeSecretKey,
-          stripeIdentityKey,
-          state,
-        })
-        state.verifiedButtons.push(`${memProRes.label} -> ${memProRes.host}`)
 
-        // 2f. Apply Professional tier & verify post-verification/payment return lands on /dashboard
-        const { error: proUpgradeErr } = await supabase
-          .from('profiles')
-          .update({
-            structured_skills: [
-              {
-                _ss_meta: true,
-                plan: 'professional',
-                subscription_tier: 'professional',
-                verifiedExplorerPaid: true,
-                firstMonthCreditUsed: true,
-                qa_run_id: runId,
-              },
-            ],
-          })
-          .eq('id', state.proUserId)
-        if (proUpgradeErr) {
-          throw createNonRetryableError(`profiles professional transition failed: ${proUpgradeErr.message}`)
-        }
-
+        // 2f. Verify post-verification/payment return lands on /dashboard
         await gotoHydratedPage(page, `${baseUrl}/dashboard?verification=pending`, {
           label: 'Step 2f: Professional /dashboard return',
           readyLocator: page.locator('nav, aside').first(),
@@ -1871,7 +1889,7 @@ async function main() {
         await page.close()
         await proCtx.close()
 
-        return `Chromium verified /signup/professional, Explorer($5)+Pro($12)+Prestige($19)+Membership upgrade -> checkout.stripe.com, Identity -> verify.stripe.com, return -> /dashboard`
+        return `Chromium verified /signup/professional, Free-for-Life($5)+Tab8($12/$19) -> checkout.stripe.com, Identity -> verify.stripe.com, /dashboard/membership ($0/mo Forever), return -> /dashboard`
       },
       {
         onTransientTimeoutTeardown: async () => {
@@ -1970,7 +1988,7 @@ async function main() {
         const page = await empCtx.newPage()
         const pageErrors = attachPageErrorCollector(page)
 
-        // 3c. Employer $25 Verification Pass (wait for /api/founding-offer to settle so card doesn't swap mid-click)
+        // 3c. Verify $0 Interactive Practice Mode card on /onboarding (replaces retired $25 pass)
         const starterReadyBtn = page
           .getByRole('button', { name: 'Activate Base Workspace ($99/mo)', exact: false })
           .first()
@@ -1980,181 +1998,14 @@ async function main() {
           timeoutMs: 30000,
         })
 
-        const foundingBtn = page
-          .getByRole('button', { name: 'Claim Founding Employer Pass ($25)', exact: false })
+        const practiceModeLink = page
+          .getByRole('link', { name: 'Open Practice Mode ($0)', exact: false })
           .first()
-        const standardVerifyBtn = page
-          .getByRole('button', { name: 'Verify Company ($25)', exact: false })
-          .first()
-
-        if (await foundingBtn.isVisible().catch(() => false)) {
-          const syntheticEin = `74-${String(scriptStartMs).slice(-7)}`
-          await waitForButtonReady(foundingBtn, 15000, 'Step 3c: Claim Founding Employer Pass ($25)')
-          await foundingBtn.click()
-
-          const companyInput = page.locator('input[placeholder*="Acme Robotics"]').first()
-          const einField = page.locator('input[placeholder="XX-XXXXXXX"]').first()
-          await fillAndVerifyFields(
-            page,
-            [
-              { name: 'companyName', locator: companyInput, value: `QA Daily Org ${runId}` },
-              { name: 'ein', locator: einField, value: syntheticEin },
-            ],
-            { label: 'Step 3c: Founding Employer Form', retries: 2 }
+        const practiceHref = await practiceModeLink.getAttribute('href').catch(() => '')
+        if (!(await practiceModeLink.isVisible().catch(() => false)) || practiceHref !== '/dashboard') {
+          throw createNonRetryableError(
+            `[Step 3c: Employer Practice Mode] Expected visible link "Open Practice Mode ($0)" -> /dashboard, got href="${practiceHref}"`
           )
-
-          const submitFoundingBtn = page
-            .getByRole('button', { name: 'Continue to $25 Verification Checkout', exact: false })
-            .first()
-          await waitForButtonReady(
-            submitFoundingBtn,
-            10000,
-            'Step 3c: Continue to $25 Verification Checkout'
-          )
-
-          // Submit the Founding form and deterministically observe either:
-          //  (1) Direct Founding Stripe Checkout POST (/api/billing/create-checkout-session), OR
-          //  (2) Domain/slot fallback to the standard $25 Verification Pass button (Verify Company ($25)).
-          // Avoid racing two un-cancellable clickAndVerifyLiveStripeRedirect calls against each other.
-          let serverActionDispatched = false
-          let serverActionFailed = ''
-          let checkoutDispatched = false
-          let checkoutResponse = null
-          let serverActionStatus = null
-
-          const isOnboardingActionUrl = (rawUrl) => {
-            try {
-              const u = new URL(rawUrl)
-              return u.origin === new URL(baseUrl).origin && u.pathname === '/onboarding'
-            } catch {
-              return false
-            }
-          }
-
-          const onFoundingRequest = (req) => {
-            if (req.method() !== 'POST') return
-            if (isOnboardingActionUrl(req.url())) serverActionDispatched = true
-            if (req.url().includes('/api/billing/create-checkout-session')) checkoutDispatched = true
-          }
-          const onFoundingResponse = (res) => {
-            if (res.request().method() !== 'POST') return
-            if (isOnboardingActionUrl(res.url())) serverActionStatus = res.status()
-            if (res.url().includes('/api/billing/create-checkout-session')) checkoutResponse = res
-          }
-          const onFoundingRequestFailed = (req) => {
-            if (req.method() !== 'POST') return
-            if (isOnboardingActionUrl(req.url())) {
-              serverActionFailed = req.failure()?.errorText || 'requestfailed'
-            }
-          }
-          page.on('request', onFoundingRequest)
-          page.on('response', onFoundingResponse)
-          page.on('requestfailed', onFoundingRequestFailed)
-
-          let foundingOutcome = 'timeout'
-          let nonFallbackUiErr = ''
-          try {
-            await submitFoundingBtn.click()
-
-            // Safe 1x hydration/transport click retry: ONLY if neither Server Action nor checkout POST
-            // succeeded/fired within 5s (or the Server Action transport failed immediately).
-            const dispatchDeadline = Date.now() + 5000
-            while (!serverActionDispatched && !checkoutDispatched && Date.now() < dispatchDeadline) {
-              if (await standardVerifyBtn.isVisible().catch(() => false)) break
-              await page.waitForTimeout(150)
-            }
-            if (
-              ((!serverActionDispatched && !checkoutDispatched) || Boolean(serverActionFailed)) &&
-              !(await standardVerifyBtn.isVisible().catch(() => false))
-            ) {
-              serverActionFailed = ''
-              await waitForButtonReady(
-                submitFoundingBtn,
-                5000,
-                'Step 3c: Continue to $25 Verification Checkout (retry)'
-              ).catch(() => {})
-              await submitFoundingBtn.click()
-            }
-
-            const settleDeadline = Date.now() + 40000
-            while (Date.now() < settleDeadline) {
-              if (checkoutResponse) {
-                foundingOutcome = 'founding_checkout'
-                break
-              }
-              if (await standardVerifyBtn.isVisible().catch(() => false)) {
-                foundingOutcome = 'fallback'
-                break
-              }
-              const errBannerVisible = await page.locator('.text-rose-200').first().isVisible().catch(() => false)
-              if (errBannerVisible && !checkoutDispatched) {
-                await page.waitForTimeout(250)
-                if (await standardVerifyBtn.isVisible().catch(() => false)) {
-                  foundingOutcome = 'fallback'
-                  break
-                }
-                nonFallbackUiErr = await page
-                  .locator('.text-rose-200')
-                  .first()
-                  .innerText({ timeout: 2000 })
-                  .catch(() => '')
-                foundingOutcome = 'ui_error'
-                break
-              }
-              await page.waitForTimeout(200)
-            }
-          } finally {
-            page.off('request', onFoundingRequest)
-            page.off('response', onFoundingResponse)
-            page.off('requestfailed', onFoundingRequestFailed)
-          }
-
-          if (foundingOutcome === 'founding_checkout' && checkoutResponse) {
-            const res = await finalizeStripeRedirect(page, checkoutResponse, {
-              label: 'Step 3c: Employer Founding Verification Pass ($25)',
-              apiPathSubstring: '/api/billing/create-checkout-session',
-              expectedHost: 'checkout.stripe.com',
-              stripeSecretKey,
-              stripeIdentityKey,
-              state,
-            })
-            state.verifiedButtons.push(`${res.label} -> ${res.host}`)
-          } else if (foundingOutcome === 'fallback') {
-            const res = await clickAndVerifyLiveStripeRedirect(page, {
-              label: 'Step 3c: Employer Verification Pass ($25 Fallback)',
-              button: standardVerifyBtn,
-              apiPathSubstring: '/api/billing/create-checkout-session',
-              expectedHost: 'checkout.stripe.com',
-              stripeSecretKey,
-              stripeIdentityKey,
-              state,
-            })
-            state.verifiedButtons.push(`${res.label} -> ${res.host}`)
-          } else if (foundingOutcome === 'timeout') {
-            throw createLabeledTimeoutError(
-              'Step 3c: Employer $25 Founding Pass submit',
-              new Error('Timed out waiting for checkout or standard $25 fallback'),
-              `actionDispatched=${serverActionDispatched}, actionStatus=${serverActionStatus}, actionFailed=${serverActionFailed || 'none'}, checkoutDispatched=${checkoutDispatched}, url=${page.url()}`
-            )
-          } else {
-            const uiErr =
-              nonFallbackUiErr ||
-              (await page.locator('.text-rose-200').first().innerText({ timeout: 2000 }).catch(() => ''))
-            throw createNonRetryableError(
-              `[Step 3c: Employer $25 Founding Pass] UI error (actionDispatched=${serverActionDispatched}, actionStatus=${serverActionStatus}): ${uiErr || 'unknown error'}`
-            )
-          }
-        } else {
-          const res = await clickAndVerifyLiveStripeRedirect(page, {
-            label: 'Step 3c: Employer Verification Pass ($25)',
-            button: standardVerifyBtn,
-            apiPathSubstring: '/api/billing/create-checkout-session',
-            expectedHost: 'checkout.stripe.com',
-            stripeSecretKey,
-            stripeIdentityKey,
-            state,
-          })
-          state.verifiedButtons.push(`${res.label} -> ${res.host}`)
         }
 
         // 3d. Click Base Workspace ($99/mo) and Workspace + First Role on /onboarding
@@ -2247,9 +2098,10 @@ async function main() {
           throw createNonRetryableError(`organizations starter update failed: ${starterErr.message}`)
         }
 
-        // 3g. Visit /dashboard/employer/membership and click Add Active Open Role (+$99 / 30 days)
+        // 3g. Visit /dashboard/employer/membership, click Publish Active Role (+$99 / 30 days) & verify Reserve Bridge Packs
         const extraSlotBtn = page
-          .getByRole('button', { name: 'Add Active Open Role ($99 / 30 days)', exact: false })
+          .locator('button')
+          .filter({ hasText: /Publish Active Role \(\+\$99 \/ 30 days\)|Add Active Role \(\$99\/30d\)|Add Active Open Role/i })
           .first()
         await gotoHydratedPage(page, `${baseUrl}/dashboard/employer/membership`, {
           label: 'Step 3g: /dashboard/employer/membership load',
@@ -2258,6 +2110,16 @@ async function main() {
           timeoutMs: 30000,
           readyTimeoutMs: 25000,
         })
+        for (const pack of [
+          { label: 'Step 3g: Reserve Bridge Pack +25 ($50)', tierId: 'bridge_pack_25' },
+          { label: 'Step 3g: Reserve Bridge Pack +50 ($95)', tierId: 'bridge_pack_50' },
+          { label: 'Step 3g: Reserve Bridge Pack +150 ($270)', tierId: 'bridge_pack_150' },
+        ]) {
+          await verifyAuthenticatedCheckoutContract(page, {
+            label: pack.label,
+            payload: { tierId: pack.tierId, targetJobId: 'reserve' },
+          })
+        }
         const slotRes = await clickAndVerifyLiveStripeRedirect(page, {
           label: 'Step 3g: Employer Active Open Role (+$99 / 30 days)',
           button: extraSlotBtn,
@@ -2289,7 +2151,7 @@ async function main() {
         await page.close()
         await empCtx.close()
 
-        return `Chromium verified /signup/employer, $25 Pass+BaseWorkspace($99)+Workspace+Role+ActiveRole(+$99) -> checkout.stripe.com, Admin ID -> verify.stripe.com, return -> /dashboard/employer`
+        return `Chromium verified /signup/employer, $0 Practice Mode+BaseWorkspace($99)+Workspace+Role($198)+ActiveRole(+$99)+BridgePacks($50/$95/$270) -> checkout.stripe.com, Admin ID -> verify.stripe.com, return -> /dashboard/employer`
       },
       {
         onTransientTimeoutTeardown: async () => {
@@ -2358,8 +2220,13 @@ async function main() {
         }
         const giftSid = extractStripeCheckoutSessionId(giftJson.sessionId || giftJson.url)
         if (giftSid) {
-          state.createdCheckoutSessionIds.push(giftSid)
-          await expireStripeCheckoutSession(stripeSecretKey, giftSid)
+          const giftLabel = 'Step 4c: $5 Career Gift Voucher Checkout'
+          state.stripeCheckoutSessions.set(giftSid, { label: giftLabel, expired: false })
+          const expRes = await expireStripeCheckoutSession(stripeSecretKey, giftSid)
+          if (expRes?.ok) {
+            state.stripeCheckoutSessions.set(giftSid, { label: giftLabel, expired: true })
+          }
+          state.verifiedButtons.push(`${giftLabel} -> checkout.stripe.com`)
         }
 
         return 'Verified /partners 404 decommission + /gift Option A render + guest $5 Stripe Checkout session & immediate expiry'
@@ -2394,6 +2261,24 @@ async function main() {
         if (!new URL(supPage.url()).pathname.startsWith('/dashboard/support')) {
           throw createNonRetryableError(
             `Expected /dashboard/support, bounced to ${new URL(supPage.url()).pathname}`
+          )
+        }
+        const kbNavVisible = await supPage
+          .getByRole('link', { name: 'KB & Support', exact: false })
+          .first()
+          .isVisible()
+          .catch(() => false)
+        if (!kbNavVisible) {
+          throw createNonRetryableError('Wave 3 nav assertion failed: missing "KB & Support" link in DashboardNav')
+        }
+        const blockerTabVisible = await supPage
+          .getByRole('button', { name: '3. Feedback & Blocker Support', exact: false })
+          .first()
+          .isVisible()
+          .catch(() => false)
+        if (!blockerTabVisible) {
+          throw createNonRetryableError(
+            'Wave 3 support assertion failed: missing unlocked "3. Feedback & Blocker Support" tab for $0/mo Professional'
           )
         }
         const leakedLinks = await supPage.evaluate((banned) => {
