@@ -211,7 +211,7 @@ async function main() {
     const orgObj = Array.isArray(memRow.organizations) ? memRow.organizations[0] : memRow.organizations
 
     // Create ephemeral unverified Professional
-    const proEmail = `e2e.bridge.pro.${runId}@example.com`
+    const proEmail = `morgan.vance.${runId}@verified-pro.test`
     const proFullName = 'Morgan Vance'
     const { data: createdPro, error: proCreateErr } = await sbAdmin.auth.admin.createUser({
       email: proEmail,
@@ -295,7 +295,7 @@ async function main() {
         ],
         is_active: true,
       })
-      .select('id')
+      .select('id, title')
       .single()
     if (j1Err || !mode1Job?.id) throw new Error(`Failed creating Mode 1 E2E job: ${j1Err?.message}`)
     createdJobIds.push(mode1Job.id)
@@ -337,7 +337,7 @@ async function main() {
         ],
         is_active: true,
       })
-      .select('id')
+      .select('id, title')
       .single()
     if (j3Err || !mode3Job?.id) throw new Error(`Failed creating Mode 3 E2E job: ${j3Err?.message}`)
     createdJobIds.push(mode3Job.id)
@@ -435,20 +435,39 @@ async function main() {
     createdLinkIds.push(mint3.record.id)
 
     // =========================================================================
-    // CHECK 2: Mode 1 Sub-40% Held-for-Review + Signed 1-Click Employer Waiver
+    // CHECK 2: Logged-Out /apply/[token] + /shield/[token] Redirect + Sub-Threshold Fallback + Floor Waiver
     // =========================================================================
-    await proPage.goto(`${baseUrl}/hiring-bridge/${encodeURIComponent(mint1.token)}`, {
+    const guestCtx = await browser.newContext()
+    const guestPage = await guestCtx.newPage()
+    try {
+      await guestPage.goto(`${baseUrl}/shield/${encodeURIComponent(mint1.token)}`, {
+        waitUntil: 'networkidle',
+        timeout: 30000,
+      })
+      assert.ok(
+        guestPage.url().includes(`/apply/${encodeURIComponent(mint1.token)}`),
+        `/shield/[token] must redirect to /apply/[token], got ${guestPage.url()}`
+      )
+      const guestBody = await guestPage.evaluate(() => document.body.innerText)
+      assert.ok(guestBody.includes(mode1Job.title), 'Logged-out /apply/[token] must render exact Job Title')
+      assert.ok(guestBody.includes(String(orgObj?.name || '')), 'Logged-out /apply/[token] must render real Employer Name')
+      assert.ok(guestBody.includes('Lead zero-trust Kubernetes security'), 'Logged-out /apply/[token] must render full Job Description')
+      assert.ok(guestBody.includes('Apply for This Position'), 'Logged-out /apply/[token] must render Guest-First Apply card')
+      assert.equal(guestBody.includes('Apply at this Employer'), false, 'Must NEVER show generic Apply at this Employer boilerplate')
+      assert.equal(guestBody.includes('Sign In or Create Your Professional Account'), false, 'Must NOT show upfront account creation wall')
+      assert.equal(guestBody.includes('at $0 cost'), false, 'Must NOT contain internal at $0 cost jargon')
+      const guestHeaderText = await guestPage.locator('header').first().innerText()
+      assert.equal(guestHeaderText.includes('About') && guestHeaderText.includes('Employers') && guestHeaderText.includes('Professionals'), false, 'Portal header must NOT render marketing navbar')
+    } finally {
+      await guestCtx.close()
+    }
+
+    await proPage.goto(`${baseUrl}/apply/${encodeURIComponent(mint1.token)}`, {
       waitUntil: 'networkidle',
       timeout: 30000,
     })
 
-    // Confirm Work Model = Yes and Pay Range = Yes
-    const yesButtons = proPage.locator('button', { hasText: /^Yes$/ })
-    await yesButtons.nth(0).waitFor({ state: 'visible', timeout: 15000 })
-    await yesButtons.nth(0).click()
-    await yesButtons.nth(1).click()
-
-    // Upload a low-match culinary/pastry TXT resume so TrueFit scores < 40% against Cloud Security Architect
+    // Upload a low-match culinary/pastry TXT resume so alignment scores < 40% against Cloud Security Architect
     const lowMatchResume = [
       `${proFullName}`,
       `Artisan Pastry Chef & Bakery Operations Supervisor`,
@@ -467,11 +486,21 @@ async function main() {
     })
     await proPage.locator('button[type="submit"]').click()
 
-    // Wait for calm Held for Manual Review card
-    await proPage.getByText('Your Resume Has Been Routed for Manual Review', { exact: false }).waitFor({
+    // Wait for polite sub-threshold close-out + quiet $5 ecosystem fallback card
+    await proPage.getByText('Thank you for your interest in', { exact: false }).waitFor({
       state: 'visible',
       timeout: 45000,
     })
+    const sub40Body = await proPage.evaluate(() => document.body.innerText)
+    assert.ok(
+      sub40Body.includes('Want to match against other verified employers?'),
+      'Sub-threshold fallback card must display quiet $5 ecosystem prompt'
+    )
+    const fallbackHref = await proPage
+      .locator('a[href="/professional-pricing"]')
+      .first()
+      .getAttribute('href')
+    assert.equal(fallbackHref, '/professional-pricing', 'Sub-threshold fallback card must link to /professional-pricing')
 
     // Assert POST /api/identity/create-session is blocked with 403 while held
     const blockedStatus = await proPage.evaluate(async (tok) => {
@@ -537,16 +566,22 @@ async function main() {
     assert.equal(postWaiverStatus.locked, false)
     assert.equal(postWaiverStatus.waived, true)
 
-    // Reload Professional's Bridge page and assert Step 2 $0 ID verification is unlocked
-    await proPage.goto(`${baseUrl}/hiring-bridge/${encodeURIComponent(mint1.token)}`, {
+    // Reload Professional's /apply/[token] page and assert Step 2 ID verification is unlocked
+    await proPage.goto(`${baseUrl}/apply/${encodeURIComponent(mint1.token)}`, {
       waitUntil: 'networkidle',
       timeout: 25000,
     })
-    await proPage.getByText('Employer Floor Waiver Approved', { exact: false }).waitFor({
+    await proPage.getByText('Step 2: Verify Identity & Submit Application', { exact: false }).waitFor({
       state: 'visible',
       timeout: 15000,
     })
-    record(2, 'Mode 1 Sub-40% Held-for-Review + 1-Click Floor Waiver', 'PASS', '403 gate + GET preview + POST unlock verified')
+    const preStripeBody = await proPage.evaluate(() => document.body.innerText)
+    assert.ok(
+      preStripeBody.includes('delivers your application directly to') &&
+        preStripeBody.includes('Free-for-Life Verified profile'),
+      'Step 2 framing must clearly explain application delivery + Free-for-Life profile perk'
+    )
+    record(2, 'Logged-Out /apply/[token] + /shield Redirect + Sub-Threshold Fallback + Floor Waiver', 'PASS', 'guest portal + redirect + 403 gate + $5 fallback + POST waiver + Step 2 framing verified')
 
     // =========================================================================
     // CHECK 3: Real Stripe Identity Mint + Signed Webhook + ?identity=complete + Redirect
@@ -561,7 +596,7 @@ async function main() {
       (res) => res.url().includes('/api/identity/create-session') && res.request().method() === 'POST',
       { timeout: 25000 }
     )
-    await proPage.locator('button', { hasText: /Verify Real-Person ID for \$0/i }).click()
+    await proPage.locator('button', { hasText: /Verify Identity & Submit Application to/i }).click()
     const createSessionRes = await createSessionPromise
     assert.equal(createSessionRes.status(), 200, `POST /api/identity/create-session failed with ${createSessionRes.status()}`)
 
@@ -641,6 +676,7 @@ async function main() {
     try {
       await proPage.waitForFunction(
         () =>
+          document.body.innerText.includes('Application Delivered to') ||
           document.body.innerText.includes('Verified Dossier delivered to') ||
           document.body.innerText.includes('Verified Dossier Delivered to') ||
           document.body.innerText.includes('External Scheduler Reached'),
@@ -680,31 +716,82 @@ async function main() {
     assert.equal(app1?.is_revealed, true)
     assert.equal(app1?.match_data?.direct_bridge_release, true)
     assert.equal(app1?.match_data?.candidate_vault_released, true)
-    record(3, 'Stripe Session Mint + Signed Webhook + ?identity=complete + Redirect', 'PASS', `vs=${vsCookie.value} canceled, redirect=${capturedRedirectUrl}`)
+
+    // Confirm safe tab-close default BEFORE Option C choice: is_discoverable === false & directoryVisibility === 'this_application_only'
+    const { data: proDefaultRow } = await sbAdmin
+      .from('profiles')
+      .select('is_discoverable, structured_skills')
+      .eq('id', ephemeralProUserId)
+      .single()
+    assert.equal(
+      proDefaultRow?.is_discoverable,
+      false,
+      'Safe tab-close default must keep is_discoverable=false before Option C choice'
+    )
+    const defaultMeta = (Array.isArray(proDefaultRow?.structured_skills) ? proDefaultRow.structured_skills : []).find(
+      (s) => s && typeof s === 'object' && s._ss_meta === true
+    )
+    assert.equal(
+      defaultMeta?.directoryVisibility,
+      'this_application_only',
+      'Safe tab-close default must stamp directoryVisibility=this_application_only'
+    )
+    record(3, 'Stripe Session Mint + Signed Webhook + ?identity=complete + Safe Tab-Close Default', 'PASS', `vs=${vsCookie.value} canceled, redirect=${capturedRedirectUrl}, default=this_application_only`)
 
     // =========================================================================
-    // CHECK 4: Already-Verified 1-Click Fast Pass (Mode 3)
+    // CHECK 4: Already-Verified 1-Click Fast Pass (Mode 3) + Option C 3-Way Privacy Persistence
     // =========================================================================
-    await proPage.goto(`${baseUrl}/hiring-bridge/${encodeURIComponent(mint3.token)}`, {
+    await proPage.goto(`${baseUrl}/apply/${encodeURIComponent(mint3.token)}`, {
       waitUntil: 'networkidle',
       timeout: 30000,
     })
-    await proPage.getByText('Your SpecialSauce Verified Shield Is Active', { exact: false }).waitFor({
+    await proPage.getByText('Verified SpecialSauce Profile Active', { exact: false }).waitFor({
       state: 'visible',
       timeout: 15000,
     })
     const mode3Text = await proPage.evaluate(() => document.body.innerText)
-    assert.equal(mode3Text.includes('Complete Your $0 Real-Person ID Check'), false)
+    assert.equal(mode3Text.includes('Step 2: Verify Identity & Submit Application'), false)
 
-    await proPage.locator('button[type="submit"]', { hasText: /Send Verified Dossier to/i }).click()
-    await proPage.getByText('Verified Dossier Delivered to', { exact: false }).first().waitFor({
+    await proPage.locator('button[type="submit"]', { hasText: /Submit Verified Application to/i }).click()
+    await proPage.getByText('Application Delivered to', { exact: false }).first().waitFor({
       state: 'visible',
       timeout: 25000,
     })
-    record(4, 'Already-Verified 1-Click Fast Pass (Mode 3)', 'PASS', 'zero Stripe prompt, 1-click dossier delivered')
+    await proPage.getByText('How should SpecialSauce.io handle your Verified status?', { exact: false }).waitFor({
+      state: 'visible',
+      timeout: 15000,
+    })
+
+    // Test persisting all 3 Option C choices: private_account -> this_application_only -> open_to_employers
+    for (const [choiceKey, expectedDisc] of [
+      ['private_account', false],
+      ['this_application_only', false],
+      ['open_to_employers', true],
+    ]) {
+      await proPage.locator(`button[data-privacy-choice="${choiceKey}"]`).click()
+      await proPage.locator('button', { hasText: 'Save Privacy Choice' }).click()
+      try {
+        await proPage.getByText('Saved:', { exact: false }).waitFor({ state: 'visible', timeout: 15000 })
+      } catch (saveErr) {
+        const diagText = await proPage.evaluate(() => document.body.innerText.slice(0, 1200)).catch(() => '')
+        console.error(`[CHECK 4 DIAG choice=${choiceKey}] url=${proPage.url()}\n${diagText}`)
+        throw saveErr
+      }
+      const { data: checkProf } = await sbAdmin
+        .from('profiles')
+        .select('is_discoverable, structured_skills')
+        .eq('id', ephemeralProUserId)
+        .single()
+      const checkMeta = (Array.isArray(checkProf?.structured_skills) ? checkProf.structured_skills : []).find(
+        (s) => s && typeof s === 'object' && s._ss_meta === true
+      )
+      assert.equal(checkProf?.is_discoverable, expectedDisc, `Option C ${choiceKey} is_discoverable mismatch`)
+      assert.equal(checkMeta?.directoryVisibility, choiceKey, `Option C ${choiceKey} directoryVisibility mismatch`)
+    }
+    record(4, 'Already-Verified 1-Click Fast Pass (Mode 3) + Option C 3-Way Privacy Choice', 'PASS', 'zero Stripe prompt, 1-click dossier delivered, all 3 Option C choices persisted')
 
     // =========================================================================
-    // CHECK 5: Employer Unlocked Dossier Cards & Legal Name Match Badges
+    // CHECK 5: Employer Unlocked Dossier Cards & Legal Name Match Badges (Zero Stage-1 Reveal Gates)
     // =========================================================================
     await empPage.goto(`${baseUrl}/dashboard/employer/applications`, {
       waitUntil: 'networkidle',
@@ -718,10 +805,12 @@ async function main() {
     assert.ok(appsBody.includes(proFullName), 'Employer applications must show full name immediately')
     assert.ok(appsBody.includes(proEmail), 'Employer applications must show direct email immediately')
     assert.ok(appsBody.includes('Verified Government ID —'), 'Employer applications must show Legal Name Match badge')
-    record(5, 'Employer Unlocked Dossier Cards & Legal Name Match Badges', 'PASS', 'full name, email, and ID badge visible')
+    assert.equal(appsBody.includes('Unlock Thread'), false, 'Stage-1 Unlock Thread gate must be retired')
+    assert.equal(appsBody.includes('Request Identity Reveal'), false, 'Stage-1 Request Identity Reveal gate must be retired')
+    record(5, 'Employer Unlocked Dossier Cards & Legal Name Match Badges', 'PASS', 'full name, email, ID badge visible immediately with zero Stage-1 reveal gates')
 
     // =========================================================================
-    // CHECK 6: Employer Search 30-Day Exclusivity & Visible-by-Default / Stealth Toggle
+    // CHECK 6: Employer Search Real Name + Contact Gating & Private Account Toggle
     // =========================================================================
     // Verify 30-day exclusivity blocks non-sponsoring org IDs while allowing sponsoring org
     const { data: proAfterBridge } = await sbAdmin
@@ -743,33 +832,35 @@ async function main() {
       timeout: 20000,
     })
     const searchVisibleBody = await empPage.evaluate(() => document.body.innerText)
-    assert.ok(searchVisibleBody.includes(proFullName), 'Sponsoring Employer must see visible-by-default full_name')
+    assert.ok(searchVisibleBody.includes(proFullName), 'Sponsoring Employer must see real full_name when Open to Employers')
     assert.ok(searchVisibleBody.includes('Active in last 30 days'), 'Fresh availability badge must appear')
     assert.equal(searchVisibleBody.includes(proEmail), false, 'Raw email must never leak in searchCandidates DOM')
+    assert.equal(searchVisibleBody.includes('Vault-Staged'), false, 'Retired Vault-Staged label must not appear in Talent Directory')
+    assert.equal(searchVisibleBody.includes('Exp Staged in Vault'), false, 'Retired Exp Staged in Vault label must not appear in Talent Directory')
+    assert.equal(searchVisibleBody.toLowerCase().includes('qa_daily_'), false, 'qa_daily_* test accounts must be excluded from Live Ecosystem search')
 
-    // Professional toggles stealth masking on /dashboard
-    await proPage.goto(`${baseUrl}/dashboard`, { waitUntil: 'networkidle', timeout: 30000 })
-    const stealthLabel = proPage.locator('label', { hasText: 'Mask My Name in Passive Directory Search' })
-    await stealthLabel.waitFor({ state: 'visible', timeout: 15000 })
-    await stealthLabel.locator('input[type="checkbox"]').click()
-    await proPage.getByText('Directory visibility preferences updated.', { exact: false }).waitFor({
+    // Professional switches Employer Directory Visibility to Private Account on /dashboard/profile
+    await proPage.goto(`${baseUrl}/dashboard/profile`, { waitUntil: 'networkidle', timeout: 30000 })
+    const profileBodyText = await proPage.evaluate(() => document.body.innerText.toUpperCase())
+    assert.equal(profileBodyText.includes('PRIVATE RESUME VAULT'), false, 'Retired PRIVATE RESUME VAULT badge must not appear on /dashboard/profile')
+    assert.equal(profileBodyText.includes('ANONYMOUS PROFILE SUMMARY'), false, 'Retired ANONYMOUS PROFILE SUMMARY label must not appear on /dashboard/profile')
+    const privateRadio = proPage.locator('button[role="radio"]', { hasText: 'Private Account' }).first()
+    await privateRadio.waitFor({ state: 'visible', timeout: 15000 })
+    await privateRadio.click()
+    await proPage.getByText('Employer Directory Visibility set to Private Account.', { exact: false }).waitFor({
       state: 'visible',
       timeout: 15000,
     })
 
-    // Reload Employer Search and confirm real name is masked as Verified Professional — Stealth Listing
+    // Reload Employer Search and confirm Private Account is excluded from cold search
     await empPage.goto(`${baseUrl}/dashboard/employer/search`, {
       waitUntil: 'networkidle',
       timeout: 30000,
     })
-    await empPage.getByText('Verified Professional — Stealth Listing', { exact: false }).first().waitFor({
-      state: 'visible',
-      timeout: 20000,
-    })
-    const searchStealthBody = await empPage.evaluate(() => document.body.innerText)
-    assert.equal(searchStealthBody.includes(proFullName), false, 'Real name must be hidden when mask_name_in_search is true')
-    assert.equal(searchStealthBody.includes(proEmail), false, 'Raw email must never leak in stealth search DOM')
-    record(6, 'Employer Search 30-Day Exclusivity & Visible/Stealth Toggle', 'PASS', 'sponsor visible, non-sponsor blocked, stealth mask + zero email leak verified')
+    const searchPrivateBody = await empPage.evaluate(() => document.body.innerText)
+    assert.equal(searchPrivateBody.includes(proFullName), false, 'Private Account must be excluded from cold Employer Directory Search')
+    assert.equal(searchPrivateBody.includes(proEmail), false, 'Raw email must never leak in searchCandidates DOM')
+    record(6, 'Employer Search Real Name + Contact Gating & Private Account Toggle', 'PASS', 'Open to Employers shows real name w/ zero email leak; Private Account hides from cold search')
 
     // =========================================================================
     // CHECK 7: Employer ATS Wave 1 (5-Tab Nav, Role Builder, /careers/[slug] JSON-LD, Mobile Email Link & 5-Stage Pipeline)
@@ -887,7 +978,7 @@ async function main() {
         ],
         is_active: true,
       })
-      .select('id')
+      .select('id, title')
       .single()
     if (confJob?.id) createdJobIds.push(confJob.id)
 

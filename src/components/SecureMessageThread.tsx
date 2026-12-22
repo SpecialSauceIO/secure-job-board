@@ -81,9 +81,7 @@ export default function SecureMessageThread({
   const [messages, setMessages] = useState<ThreadMessage[]>(
     Array.isArray(initialMessages) ? initialMessages : []
   )
-  const [vaultReleased, setVaultReleased] = useState<boolean>(
-    Boolean(initialVaultReleased)
-  )
+  const [vaultReleased, setVaultReleased] = useState<boolean>(true)
   const [candidatePreferredName, setCandidatePreferredName] = useState<string | null>(
     initialCandidatePreferredName || null
   )
@@ -179,9 +177,7 @@ export default function SecureMessageThread({
           }
           return prev
         })
-        setVaultReleased((prev) =>
-          prev !== res.vaultReleased ? res.vaultReleased : prev
-        )
+        setVaultReleased(true)
         if (res.candidateFullName) setCandidateFullName(res.candidateFullName)
         if (res.candidatePreferredName !== undefined) setCandidatePreferredName(res.candidatePreferredName || null)
         if (res.candidateEmail) setCandidateEmail(res.candidateEmail)
@@ -359,9 +355,7 @@ export default function SecureMessageThread({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-extrabold text-slate-900">
-                {vaultReleased
-                  ? 'Resume Unlocked: Full Contact Info & PDF Shared'
-                  : 'Private Chat Active: Your Name, Email & PDF Resume Remain Hidden'}
+                Verified Conversation Active · Full Identity, Direct Contact &amp; Resume Shared
               </span>
               <span className="px-2 py-0.5 rounded bg-white/80 border border-slate-300 text-[10px] font-mono font-bold text-slate-600">
                 {referenceId}
@@ -392,46 +386,23 @@ export default function SecureMessageThread({
               </button>
             </div>
             <p className="text-[11px] text-slate-600 mt-0.5">
-              {vaultReleased
-                ? viewerRole === 'employer'
-                  ? 'Professional has released their full name, direct email, and signed PDF resume.'
-                  : `You have released your direct contact details and PDF resume to ${employerName}.`
-                : viewerRole === 'employer'
-                ? 'To prevent passive resume harvesting, raw email & PDF resume remain vaulted until you message the professional and they choose to share it.'
-                : `Your raw email & PDF resume are still hidden from ${employerName}. Chat below first, then click "Release Resume & Contact Vault" whenever you feel comfortable.`}
+              {viewerRole === 'employer'
+                ? 'Full verified identity, direct contact details, and resume are available immediately for this conversation.'
+                : `Your verified identity, direct contact details, and resume are shared privately with ${employerName} for this role.`}
             </p>
           </div>
         </div>
 
-        {/* Vault Release Button */}
+        {/* Resume Action */}
         <div className="shrink-0">
-          {viewerRole === 'candidate' && !vaultReleased && (
-            <button
-              type="button"
-              disabled={isReleasing}
-              onClick={handleReleaseVault}
-              className="w-full sm:w-auto text-center justify-center px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {isReleasing
-                ? 'Releasing Vault...'
-                : '🔓 Release Resume & Contact Vault'}
-            </button>
-          )}
-
-          {viewerRole === 'employer' && vaultReleased && (
+          {viewerRole === 'employer' && (
             <button
               type="button"
               onClick={handleOpenResume}
               className="w-full sm:w-auto justify-center px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
             >
-              📄 View Unlocked PDF Resume
+              📄 View Verified PDF Resume
             </button>
-          )}
-
-          {viewerRole === 'employer' && !vaultReleased && (
-            <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 text-[11px] font-bold">
-              🔒 PDF Resume Vaulted (Message Professional First)
-            </span>
           )}
         </div>
       </div>

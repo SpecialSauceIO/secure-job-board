@@ -101,11 +101,7 @@ export async function ensureActiveApplyLinkForRoleAction(jobId: string): Promise
     reqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
 
   const portalCfg = parseCompanyPortalConfig(org || {})
-  const atsMeta = extractRoleAtsMeta(reqs)
-  const buildRoleApplyPath = (tok: string) =>
-    atsMeta.visibility_mode === 'confidential'
-      ? `/shield/${encodeURIComponent(tok)}`
-      : `/careers/${encodeURIComponent(portalCfg.slug)}/apply/${encodeURIComponent(tok)}`
+  const buildRoleApplyPath = (tok: string) => `/apply/${encodeURIComponent(tok)}`
   const existingToken = typeof meta.front_door_token === 'string' ? meta.front_door_token.trim() : ''
 
   if (existingToken && existingToken.startsWith('ss_inv_')) {
@@ -345,11 +341,11 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
     return app.is_revealed === true || st === 'accepted' || st === 'shortlisted' || st === 'interviewing' || st === 'offer' || st === 'hired'
   })
 
-  // Resolve contact emails for revealed professionals
+  // Resolve contact emails for all eligible pipeline professionals (full identity from second one)
   const revealedIds = Array.from(
     new Set(
       eligibleApps
-        .filter((a: any) => a.is_revealed === true && a.candidate_id)
+        .filter((a: any) => Boolean(a.candidate_id))
         .map((a: any) => String(a.candidate_id))
     )
   )
@@ -373,11 +369,7 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
     const profObj = Array.isArray(app.profiles) ? app.profiles[0] : app.profiles
     const md = app.match_data && typeof app.match_data === 'object' ? app.match_data : {}
     const proMeta = extractProfessionalBridgeMeta(profObj?.structured_skills)
-    const isRevealed = Boolean(
-      app.is_revealed === true ||
-        md.direct_bridge_release === true ||
-        md.candidate_vault_released === true
-    )
+    const isRevealed = true
     const refId =
       md.reference_id || `SS-${String(app.id || '').replace(/-/g, '').slice(0, 6).toUpperCase()}`
     const matchedSkills = Array.isArray(md.matched_skills)

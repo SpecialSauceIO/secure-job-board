@@ -118,25 +118,15 @@ export function ApplicationRevealCard({
   const app = appProp || applicationProp || {}
 
   const [isMounted, setIsMounted] = useState(false)
-  const [isRevealed, setIsRevealed] = useState<boolean>(
-    Boolean(
-      app?.is_revealed ||
-        app?.match_data?.direct_bridge_release === true ||
-        app?.normalized_status === 'unlocked' ||
-        app?.normalized_status === 'shortlisted'
-    )
-  )
+  const [isRevealed, setIsRevealed] = useState<boolean>(true)
   const [status, setStatus] = useState<
     'unrevealed' | 'unlocked' | 'shortlisted' | 'rejected'
   >(
-    app?.normalized_status ||
-      (app?.status === 'rejected' || app?.status === 'declined'
-        ? 'rejected'
-        : app?.status === 'accepted' || app?.status === 'shortlisted'
-        ? 'shortlisted'
-        : app?.is_revealed
-        ? 'unlocked'
-        : 'unrevealed')
+    app?.status === 'rejected' || app?.status === 'declined'
+      ? 'rejected'
+      : app?.status === 'accepted' || app?.status === 'shortlisted' || app?.normalized_status === 'shortlisted'
+      ? 'shortlisted'
+      : 'unlocked'
   )
   const [isProcessing, setIsProcessing] = useState(false)
   const [showRadar, setShowRadar] = useState(false)
@@ -161,18 +151,12 @@ export function ApplicationRevealCard({
   }, [])
 
   useEffect(() => {
-    setIsRevealed(
-      Boolean(
-        app?.is_revealed ||
-          app?.normalized_status === 'unlocked' ||
-          app?.normalized_status === 'shortlisted'
-      )
-    )
+    setIsRevealed(true)
     if (app?.normalized_status) {
-      setStatus(app.normalized_status)
+      setStatus(app.normalized_status === 'unrevealed' ? 'unlocked' : app.normalized_status)
     }
-    if (app?.unlocked_candidate_name) {
-      setUnlockedName(app.unlocked_candidate_name)
+    if (app?.unlocked_candidate_name || app?.profiles?.full_name) {
+      setUnlockedName(app.unlocked_candidate_name || app.profiles?.full_name)
     }
     if (app?.unlocked_candidate_email) {
       setUnlockedEmail(app.unlocked_candidate_email)
@@ -212,12 +196,7 @@ export function ApplicationRevealCard({
       "Professional profile evaluated against role requirements."
   )
 
-  const directBridgeRelease = Boolean(
-    app?.match_data?.direct_bridge_release === true
-  )
-  const vaultReleased = Boolean(
-    app?.match_data?.candidate_vault_released === true || directBridgeRelease
-  )
+  const vaultReleased = true
   const legalNameMatchStatus = String(
     app?.match_data?.legal_name_match_status || ''
   )
@@ -276,17 +255,11 @@ export function ApplicationRevealCard({
       String(candidate?.is_verified) === 'true'
   )
 
-  const stageAwareDisplayName = isRevealed
-    ? vaultReleased
-      ? unlockedName ||
-        app?.match_data?.candidate_full_name ||
-        `Verified Professional #${displayId}`
-      : maskFirstInitial(
-          unlockedName ||
-            app?.match_data?.candidate_full_name ||
-            `Verified Professional #${displayId}`
-        )
-    : `Anonymous Applicant #${displayId}`
+  const stageAwareDisplayName =
+    unlockedName ||
+    app?.match_data?.candidate_full_name ||
+    candidate?.full_name ||
+    'Verified Professional'
 
   const handleUnlock = async () => {
     if (!app?.id) return
@@ -558,13 +531,13 @@ export function ApplicationRevealCard({
           </div>
         )}
 
-        {/* DIRECT BRIDGE / RELEASED VERIFIED DOSSIER BAR */}
-        {isRevealed && vaultReleased && status !== 'rejected' && (
+        {/* VERIFIED DOSSIER BAR (FULL IDENTITY FROM SECOND ONE) */}
+        {status !== 'rejected' && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
                 <span className="font-extrabold text-slate-900">
-                  {unlockedName || app?.match_data?.candidate_full_name || 'Verified Professional'}
+                  {stageAwareDisplayName}
                 </span>
                 {unlockedEmail && (
                   <>
@@ -606,23 +579,19 @@ export function ApplicationRevealCard({
           </div>
         )}
 
-        {/* STAGE 1 / STAGE 2 SECURE MESSAGE THREAD & VAULT */}
-        {isRevealed && status !== 'rejected' && app?.id && (
+        {/* SECURE MESSAGE THREAD */}
+        {status !== 'rejected' && app?.id && (
           <SecureMessageThread
             applicationId={String(app.id)}
             referenceId={referenceId}
             viewerRole="employer"
             initialMessages={threadMessages}
-            initialVaultReleased={vaultReleased}
+            initialVaultReleased={true}
             candidateDisplayName={stageAwareDisplayName}
-            candidateFullName={
-              vaultReleased
-                ? unlockedName || app?.match_data?.candidate_full_name || null
-                : null
-            }
-            candidateEmail={vaultReleased ? unlockedEmail : null}
+            candidateFullName={stageAwareDisplayName}
+            candidateEmail={unlockedEmail}
             employerEmail={app?.unlocked_employer_email || null}
-            initialResumeUrl={vaultReleased ? unlockedResumeUrl : null}
+            initialResumeUrl={unlockedResumeUrl}
           />
         )}
 
@@ -782,38 +751,6 @@ export function ApplicationRevealCard({
                 </button>
               </div>
             </div>
-          ) : !isRevealed && status !== 'rejected' ? (
-            <>
-              <span className="text-slate-500">
-                <strong>Free Unlock:</strong> Opening a private chat costs 0 credits.
-              </span>
-              <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto shrink-0">
-                <button
-                  type="button"
-                  disabled={isProcessing}
-                  onClick={() => setShowArchivePrompt(true)}
-                  className="px-3 py-2.5 sm:py-2 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-bold hover:bg-rose-50 transition-colors cursor-pointer whitespace-nowrap text-center justify-center"
-                >
-                  Not a Fit
-                </button>
-                <button
-                  type="button"
-                  disabled={isProcessing}
-                  onClick={() => handleDecision('shortlisted')}
-                  className="px-3 py-2.5 sm:py-2 rounded-xl bg-emerald-600 text-white font-extrabold hover:bg-emerald-700 transition-colors shadow-2xs cursor-pointer whitespace-nowrap text-center justify-center"
-                >
-                  ★ Shortlist
-                </button>
-                <button
-                  type="button"
-                  disabled={isProcessing}
-                  onClick={handleUnlock}
-                  className="col-span-2 sm:col-span-1 px-4 py-2.5 sm:py-2 rounded-xl bg-slate-900 text-white font-extrabold hover:bg-indigo-600 transition-colors shadow-2xs cursor-pointer whitespace-nowrap text-center justify-center"
-                >
-                  {isProcessing ? 'Unlocking...' : '🔓 Unlock Thread'}
-                </button>
-              </div>
-            </>
           ) : (
             <div className="flex items-center justify-between w-full">
               <span className="text-slate-600 font-medium">
@@ -821,7 +758,7 @@ export function ApplicationRevealCard({
                   ? '★ Professional is Shortlisted.'
                   : status === 'rejected'
                   ? `Archived (${archiveReason})`
-                  : '✓ Private Chat Open.'}
+                  : '✓ Verified Dossier & Private Chat Active.'}
               </span>
               <div className="flex items-center gap-2">
                 {status !== 'shortlisted' && status !== 'rejected' && (

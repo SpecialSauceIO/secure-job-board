@@ -814,7 +814,7 @@ export default function CandidateRequestsInboxPage() {
                       referenceId={req.reference_id}
                       viewerRole="candidate"
                       initialMessages={threadMessages}
-                      initialVaultReleased={vaultReleased}
+                      initialVaultReleased={true}
                       employerName={
                         req.unlocked_employer_name ||
                         job.organizations?.name ||

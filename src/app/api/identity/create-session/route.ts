@@ -313,7 +313,7 @@ export async function POST(req: Request) {
               ? `${origin}${safeBridgeCustom}`
               : `${origin}${safeBridgeCustom}${safeBridgeCustom.includes('?') ? '&' : '?'}identity=complete`
           }
-          return `${origin}/hiring-bridge/${encodeURIComponent(bridgeToken)}?identity=complete`
+          return `${origin}/apply/${encodeURIComponent(bridgeToken)}?identity=complete`
         })()
       : null
 
@@ -545,6 +545,9 @@ export async function PUT() {
                 verifiedExplorerPaid: alreadyFullEcosystem,
                 ecosystemScope: alreadyFullEcosystem ? 'full' : 'employer_scoped',
                 ecosystemActivated: alreadyFullEcosystem,
+                directoryVisibility: alreadyFullEcosystem
+                  ? existingMeta.directoryVisibility || 'open_to_employers'
+                  : 'this_application_only',
                 sponsoredByOrgId: sponsoredByOrgIdMeta,
                 sponsoredOrgIds: Array.from(new Set([...prevOrgIds, sponsoredByOrgIdMeta])),
               },

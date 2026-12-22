@@ -479,20 +479,13 @@ export default function CandidateApplicationsPage() {
 
                         {normStatus === 'shortlisted' && (
                           <span className="px-3 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
-                            ★ Shortlisted{' '}
-                            {vaultReleased ? '• Resume Shared' : ''}
+                            ★ Shortlisted • Resume Shared
                           </span>
                         )}
 
-                        {normStatus === 'unlocked' && !vaultReleased && (
-                          <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-sky-50 dark:bg-sky-950/60 text-[#0077D4] dark:text-sky-300 border border-sky-200 dark:border-sky-500/30">
-                            💬 Private Chat Open (Resume Hidden)
-                          </span>
-                        )}
-
-                        {normStatus === 'unlocked' && vaultReleased && (
+                        {normStatus === 'unlocked' && (
                           <span className="px-3 py-0.5 rounded-full text-xs font-extrabold bg-emerald-600 text-white">
-                            🔓 Full Resume &amp; Contact Shared
+                            ✓ Verified Application Active
                           </span>
                         )}
 
@@ -568,7 +561,7 @@ export default function CandidateApplicationsPage() {
                       referenceId={app.reference_id}
                       viewerRole="candidate"
                       initialMessages={threadMessages}
-                      initialVaultReleased={vaultReleased}
+                      initialVaultReleased={true}
                       employerName={
                         app.unlocked_employer_name ||
                         job.organizations?.name ||

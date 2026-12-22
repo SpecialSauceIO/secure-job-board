@@ -212,7 +212,7 @@ export default async function PublicCompanyCareersPage({
         createdAtIso: String(job.created_at || new Date().toISOString()),
         validThroughIso,
         applyHref: token
-          ? `/careers/${encodeURIComponent(portalCfg.slug)}/apply/${encodeURIComponent(token)}?src=${encodeURIComponent(forwardedSrc)}`
+          ? `/apply/${encodeURIComponent(token)}?src=${encodeURIComponent(forwardedSrc)}`
           : '/login',
       }
     })

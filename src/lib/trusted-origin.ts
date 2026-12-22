@@ -69,7 +69,7 @@ export function sanitizeInternalReturnPath(rawPath?: unknown): string | null {
 export const BRIDGE_RETURN_COOKIE = 'ss_bridge_return_to'
 export const BRIDGE_RETURN_STORAGE_KEY = 'ss_shield_return_to'
 
-const BRIDGE_PATHNAME_RE = /^\/(?:hiring-bridge|shield)\/ss_inv_[A-Za-z0-9_-]+$/
+const BRIDGE_PATHNAME_RE = /^\/(?:apply|hiring-bridge|shield)\/ss_inv_[A-Za-z0-9_-]+$/
 
 export function sanitizeBridgeReturnPath(rawPath?: unknown): string | null {
   const internal = sanitizeInternalReturnPath(rawPath)

@@ -316,7 +316,7 @@ export async function POST(req: Request) {
   } catch {}
 
   const baseUrl = getAppBaseUrl(req)
-  const bridgeUrl = `${baseUrl}/hiring-bridge/${encodeURIComponent(bridgeToken)}`
+  const bridgeUrl = `${baseUrl}/apply/${encodeURIComponent(bridgeToken)}`
   if (professionalEmail) {
     await sendWaiverUnlockedEmail({
       to: professionalEmail,

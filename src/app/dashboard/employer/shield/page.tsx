@@ -100,7 +100,7 @@ export default function EmployerTalentShieldPage() {
     const origin =
       typeof window !== 'undefined' ? window.location.origin : 'https://www.specialsauce.io'
     setFreshLinkId(res.record.id)
-    setFreshLinkUrl(`${origin}/hiring-bridge/${res.token}`)
+    setFreshLinkUrl(`${origin}/apply/${res.token}`)
     setFreshLinkMemo(res.record.private_memo || '')
     setFreshRoleTitle(res.record.job_title || 'Protected Role')
     setPrivateMemo('')

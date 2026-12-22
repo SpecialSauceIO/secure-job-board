@@ -953,13 +953,6 @@ export async function getVaultReleasedResumeUrl(
     return { error: 'Forbidden: You do not have permission to access this resume vault.' }
   }
 
-  if (appRow.match_data?.candidate_vault_released !== true) {
-    return {
-      error:
-        'Vault Locked: The professional has not released their PDF resume yet. Send them a message in the thread to introduce your team and request vault release.',
-    }
-  }
-
   const profileObj: any = Array.isArray(appRow.profiles)
     ? appRow.profiles[0]
     : appRow.profiles
@@ -1004,7 +997,7 @@ export async function getApplicationThreadState(
   const adminDb = getAdminSupabaseClient() || supabase
   const { data: appRow, error } = await adminDb
     .from('applications')
-    .select('id, candidate_id, is_revealed, status, match_data, profiles (structured_skills), jobs (id, is_active, title, employer_id, organization_id, salary_min, salary_max, location, structured_requirements, organizations:organization_id (name, subscription_tier, description))')
+    .select('id, candidate_id, is_revealed, initiated_by, status, match_data, profiles (full_name, structured_skills), jobs (id, is_active, title, employer_id, organization_id, salary_min, salary_max, location, structured_requirements, organizations:organization_id (name, subscription_tier, description))')
     .eq('id', applicationId)
     .single()
 
@@ -1045,7 +1038,15 @@ export async function getApplicationThreadState(
   const messages: ThreadMessage[] = Array.isArray(matchData.messages)
     ? matchData.messages
     : []
-  const vaultReleased = Boolean(matchData.candidate_vault_released === true)
+  const isAcceptedOrInbound =
+    (appRow as any).initiated_by !== 'employer' ||
+    ['accepted', 'shortlisted', 'interviewing', 'offer', 'hired'].includes(
+      String(appRow.status || '').toLowerCase()
+    ) ||
+    appRow.is_revealed === true
+  const vaultReleased = Boolean(
+    isAcceptedOrInbound || matchData.candidate_vault_released === true
+  )
 
   const lastMsg = messages.length > 0 ? messages[messages.length - 1] : null
   const role: 'employer' | 'candidate' = isThreadCandidate ? 'candidate' : 'employer'
@@ -1099,15 +1100,24 @@ export async function getApplicationThreadState(
     : (appRow as any).profiles
   const candidatePreferredName =
     extractPreferredNameFromStructuredSkills(threadProfileObj?.structured_skills) || null
+  const resolvedCandidateFullName =
+    matchData.candidate_full_name || threadProfileObj?.full_name || null
+  let resolvedCandidateEmail: string | null = matchData.candidate_contact_email || null
+  if (vaultReleased && !resolvedCandidateEmail && appRow.candidate_id && adminDb.auth?.admin?.getUserById) {
+    try {
+      const { data: candAuth } = await adminDb.auth.admin.getUserById(String(appRow.candidate_id))
+      if (candAuth?.user?.email) resolvedCandidateEmail = candAuth.user.email
+    } catch {}
+  }
 
   return {
     messages,
     vaultReleased,
-    isRevealed: Boolean(appRow.is_revealed),
+    isRevealed: Boolean(isAcceptedOrInbound || appRow.is_revealed),
     status: appRow.status,
-    candidateFullName: vaultReleased ? matchData.candidate_full_name || null : null,
+    candidateFullName: vaultReleased ? resolvedCandidateFullName : null,
     candidatePreferredName,
-    candidateEmail: vaultReleased ? matchData.candidate_contact_email || null : null,
+    candidateEmail: vaultReleased ? resolvedCandidateEmail : null,
     employerEmail: vaultReleased ? resolvedEmployerEmail : null,
     jobEmploymentType: empTypeStr || null,
     employerPlanActive,
@@ -1348,12 +1358,6 @@ export async function recordDirectHirePlacement(
   if (!isEmployer) return { error: 'Only the hiring team can update placement status.' }
 
   const matchData = appRow.match_data || {}
-  if (matchData.candidate_vault_released !== true) {
-    return {
-      error:
-        'The Professional must unlock their Resume & Contact Vault before recording a Direct Hire placement.',
-    }
-  }
 
   if (placed && !isApplicationSeatPlaced(appRow) && jobObj?.id) {
     const { data: currentApps } = await adminDb

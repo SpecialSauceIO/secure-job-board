@@ -796,17 +796,16 @@ export function CandidateApplications() {
                         </div>
                       </div>
 
-                      {/* Encrypted Thread + Professional-Controlled Conversation Vault Release */}
                       <SecureMessageThread
                         applicationId={app.id}
                         referenceId={referenceId}
                         viewerRole="candidate"
                         initialMessages={threadMessages}
-                        initialVaultReleased={vaultReleased}
+                        initialVaultReleased={true}
                         employerName={org.name || 'Verified Employer'}
                         candidateFullName={app.match_data?.candidate_full_name}
                         candidateEmail={app.unlocked_candidate_email}
-                        employerEmail={vaultReleased ? employerEmail : null}
+                        employerEmail={employerEmail || null}
                       />
                     </div>
                   )}

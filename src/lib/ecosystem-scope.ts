@@ -1,10 +1,52 @@
 export const ECOSYSTEM_ACTIVATION_REQUIRED_MESSAGE =
   'Your identity is already verified. Unlock full ecosystem access to every Employer and Protected Role for a one-time $5 activation (or redeem a $5 Career Gift code)—no second ID scan required.'
 
+export type ProfessionalDirectoryVisibility =
+  | 'open_to_employers'
+  | 'private_account'
+  | 'this_application_only'
+
 export interface EcosystemScopeStatus {
   isEmployerScoped: boolean
   ecosystemActivated: boolean
   sponsoredOrgIds: string[]
+  directoryVisibility: ProfessionalDirectoryVisibility
+}
+
+export function extractProfessionalDirectoryVisibility(
+  structuredSkills?: unknown,
+  isDiscoverable?: boolean | null
+): ProfessionalDirectoryVisibility {
+  const arr = Array.isArray(structuredSkills) ? structuredSkills : []
+  const meta =
+    arr.find((s: any) => s && typeof s === 'object' && s._ss_meta === true) || {}
+
+  const explicit = String(meta.directoryVisibility || meta.directory_visibility || '')
+    .trim()
+    .toLowerCase()
+  if (
+    explicit === 'open_to_employers' ||
+    explicit === 'private_account' ||
+    explicit === 'this_application_only'
+  ) {
+    return explicit
+  }
+
+  const ecosystemActivated = Boolean(
+    meta.ecosystemActivated === true ||
+      meta.ecosystemScope === 'full' ||
+      meta.gift_voucher_code ||
+      meta.stripeSubscriptionId ||
+      ['professional', 'prestige', 'pro'].includes(String(meta.plan || '').toLowerCase())
+  )
+
+  if (meta.ecosystemScope === 'employer_scoped' && !ecosystemActivated) {
+    return 'this_application_only'
+  }
+  if (isDiscoverable === false) {
+    return 'private_account'
+  }
+  return 'open_to_employers'
 }
 
 export function extractEcosystemScope(structuredSkills?: unknown): EcosystemScopeStatus {
@@ -23,23 +65,36 @@ export function extractEcosystemScope(structuredSkills?: unknown): EcosystemScop
     }
   }
 
+  const explicitVisibility = String(meta.directoryVisibility || meta.directory_visibility || '')
+    .trim()
+    .toLowerCase()
+
   const ecosystemActivated = Boolean(
-    meta.ecosystemActivated === true ||
+    explicitVisibility === 'open_to_employers' ||
+      explicitVisibility === 'private_account' ||
+      meta.ecosystemActivated === true ||
       meta.ecosystemScope === 'full' ||
       meta.gift_voucher_code ||
       meta.stripeSubscriptionId ||
       ['professional', 'prestige', 'pro'].includes(String(meta.plan || '').toLowerCase())
   )
 
-  // Backward-compatible: ONLY accounts explicitly marked 'employer_scoped' without activation are restricted.
+  // Backward-compatible: ONLY accounts explicitly marked 'employer_scoped' / 'this_application_only' without activation are restricted.
   const isEmployerScoped = Boolean(
-    meta.ecosystemScope === 'employer_scoped' && !ecosystemActivated
+    (meta.ecosystemScope === 'employer_scoped' || explicitVisibility === 'this_application_only') &&
+      !ecosystemActivated
+  )
+
+  const directoryVisibility = extractProfessionalDirectoryVisibility(
+    structuredSkills,
+    isEmployerScoped ? false : undefined
   )
 
   return {
     isEmployerScoped,
     ecosystemActivated: !isEmployerScoped,
     sponsoredOrgIds: Array.from(orgIds),
+    directoryVisibility,
   }
 }
 

@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
       else if (maxS) payBand = `Up to ${maxS}`
     }
 
-    const baseApplyUrl = `https://www.specialsauce.io/hiring-bridge/${encodeURIComponent(token)}`
+    const baseApplyUrl = `https://www.specialsauce.io/apply/${encodeURIComponent(token)}`
     const applyUrl = rawSrc && rawSrc !== 'direct' ? appendSrcTagToUrl(baseApplyUrl, rawSrc) : baseApplyUrl
     const resendKey = String(process.env.RESEND_API_KEY || '').trim()
 

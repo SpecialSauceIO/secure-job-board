@@ -5,10 +5,8 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import Link from 'next/link'
 import AiResumeScanner from '@/components/AiResumeScanner'
-import { SubmitButton } from '@/components/SubmitButton'
 import { StructuredSkillEditor } from '@/components/StructuredSkillEditor'
 import { StructuredLanguageEditor } from '@/components/StructuredLanguageEditor'
-import UsLocationSelector from '@/components/UsLocationSelector'
 import { updateProfile } from '@/app/dashboard/actions'
 import {
   STANDARD_INDUSTRY_VERTICALS,
@@ -19,10 +17,7 @@ import {
   normalizeCandidateEducation,
 } from '@/constants/education'
 import { normalizeLanguageList } from '@/constants/languages'
-import {
-  CANDIDATE_AVAILABILITY_STATUSES,
-  normalizeCandidateAvailability,
-} from '@/constants/availability'
+import { normalizeCandidateAvailability } from '@/constants/availability'
 import { normalizeWorkAuthStatus } from '@/constants/work-auth'
 import {
   MAX_PREFERRED_NAME_LENGTH,
@@ -30,6 +25,16 @@ import {
   sanitizePreferredName,
 } from '@/lib/preferred-name'
 import LegalNameRecheckModal from '@/components/LegalNameRecheckModal'
+import ProfessionalDirectoryControlsCard from '@/components/ProfessionalDirectoryControlsCard'
+import ProfessionalProfileAccordion, {
+  type ProfilePanelKey,
+  type ProfilePanelMeta,
+} from '@/components/ProfessionalProfileAccordion'
+import { extractProfessionalDirectoryVisibility } from '@/lib/ecosystem-scope'
+import {
+  extractProfessionalBridgeMeta,
+  isProfessionalAvailabilityFresh,
+} from '@/lib/inbound-shield'
 
 export const dynamic = 'force-dynamic'
 
@@ -219,6 +224,14 @@ async function saveCandidateProfilePreservingMeta(formData: FormData) {
   revalidatePath('/dashboard/employer/search')
 }
 
+function formatWorkModelPill(raw?: string | null): string {
+  const s = String(raw || 'remote').toLowerCase()
+  if (s.includes('hybrid')) return 'Hybrid'
+  if (s.includes('site')) return 'On-Site'
+  if (s.includes('any')) return 'Any Model'
+  return 'Remote'
+}
+
 export default async function ProfilePage() {
   const supabase = await createClient()
 
@@ -277,18 +290,54 @@ export default async function ProfilePage() {
       ? ssMetaObj.legal_name_recheck_completed_at
       : null
 
-  const hasProfileData = Boolean(profile?.bio && String(profile.bio).trim().length > 0 && visibleStructuredSkills.length > 0)
-  const normalizedProfileYears = profile?.experience_years != null && String(profile.experience_years).trim() !== '' && Number.isFinite(Number(profile.experience_years))
-    ? Math.max(0, Math.round(Number(profile.experience_years)))
-    : ''
-  const activeCertNorms = String(prefMetaObj?.certifications || '')
+  const hasProfileData = Boolean(
+    profile?.bio &&
+      String(profile.bio).trim().length > 0 &&
+      visibleStructuredSkills.length > 0
+  )
+  const normalizedProfileYears =
+    profile?.experience_years != null &&
+    String(profile.experience_years).trim() !== '' &&
+    Number.isFinite(Number(profile.experience_years))
+      ? Math.max(0, Math.round(Number(profile.experience_years)))
+      : ''
+
+  const activeCertList = String(prefMetaObj?.certifications || '')
     .split(/[,;|\n]+/)
-    .map((c: string) => c.toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9+\s]/g, ' ').replace(/\s+/g, ' ').trim())
+    .map((c: string) => c.trim())
+    .filter(Boolean)
+  const activeCertNorms = activeCertList
+    .map((c: string) =>
+      c
+        .toLowerCase()
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/[^a-z0-9+\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+    )
     .filter((c: string) => c.length >= 3)
-  const certTitleRegex = /^(certified\s+|comptia\s+|career\s+essentials\s+in\s+|microsoft\s+certified\b|microsoft\s+accessibility\s+in\s+action\b|aws\s+certified\b|cisco\s+certified\b|google\s+cloud\s+certified\b|pmp\b|itil\b|cissp\b|scrum\s+master\b|six\s+sigma\b)/i
+  const certTitleRegex =
+    /^(certified\s+|comptia\s+|career\s+essentials\s+in\s+|microsoft\s+certified\b|microsoft\s+accessibility\s+in\s+action\b|aws\s+certified\b|cisco\s+certified\b|google\s+cloud\s+certified\b|pmp\b|itil\b|cissp\b|scrum\s+master\b|six\s+sigma\b)/i
+
+  const dedupedVisibleSkills = visibleStructuredSkills.filter((item: any) => {
+    const raw = String(item?.skill || '').trim()
+    if (!raw || certTitleRegex.test(raw)) return false
+    const b = raw
+      .toLowerCase()
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/[^a-z0-9+\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    return !activeCertNorms.some(
+      (c: string) =>
+        b === c || (c.length >= 6 && b.length >= 6 && (b.includes(c) || c.includes(b)))
+    )
+  })
+
   const formSyncKey = JSON.stringify({
     b: profile?.bio || '',
-    e: normalizedProfileYears, sk: JSON.stringify(profile?.structured_skills || []),
+    e: normalizedProfileYears,
+    sk: JSON.stringify(profile?.structured_skills || []),
     c: currentCertifications || '',
     s: visibleStructuredSkills.length,
     u: profile?.resume_url || '',
@@ -317,61 +366,125 @@ export default async function ProfilePage() {
       )
   )
 
-  const AiSection = (
-    <div className="relative bg-white dark:bg-slate-900 p-4 sm:p-6 md:p-8 rounded-2xl border border-sky-200 dark:border-sky-500/30 shadow-sm overflow-hidden">
-      {!isProfileVerified && (
-        <div className="mb-5 rounded-xl border border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-950/35 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-300">
-              🔒 Locked Until One-Time ID Verification Is Complete
-            </p>
-            <p className="text-xs text-amber-800 dark:text-amber-200/90 mt-0.5">
-              Resume parsing and profile saving are disabled until your $5 one-time Stripe ID check is completed.
-            </p>
-          </div>
-          <Link
-            href="/dashboard/membership?select=explorer"
-            className="shrink-0 inline-flex items-center justify-center rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2.5 text-xs font-black text-slate-950 shadow-sm transition"
-          >
-            Unlock Profile ($5 One-Time) →
-          </Link>
-        </div>
-      )}
-      <div className={!isProfileVerified ? 'opacity-45 pointer-events-none select-none grayscale' : ''}>
-      <div className="mb-6">
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-          {hasProfileData
-            ? 'Update via Resume (Optional)'
-            : 'Step 1: One-Click Profile Builder™'}
-        </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-          {hasProfileData
-            ? 'Upload a new resume to overwrite your current profile with fresh extracted skills, education, certifications, and languages.'
-            : 'Upload your PDF resume to instantly build your anonymous skill matrix with our One-Click Profile Builder™.'}
-        </p>
-      </div>
-      <AiResumeScanner profile={profile} />
-      </div>
-    </div>
+  const proBridgeMeta = extractProfessionalBridgeMeta(profile?.structured_skills)
+  const dirVis = extractProfessionalDirectoryVisibility(
+    profile?.structured_skills,
+    profile?.is_discoverable
+  )
+  const isOpenToEmployers =
+    dirVis === 'open_to_employers' && profile?.is_discoverable !== false
+  const isAvailabilityFresh = isProfessionalAvailabilityFresh(
+    proBridgeMeta,
+    profile?.created_at
   )
 
-  const FormSection = (
-    <form
-      key={formSyncKey}
-      action={saveCandidateProfilePreservingMeta}
-      className="bg-white dark:bg-slate-900 p-4 sm:p-6 md:p-8 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6"
-    >
-      <div>
-        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-          {hasProfileData ? 'Profile Details' : 'Step 2: Manual Review'}
-        </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-          Review and manually adjust your public anonymous profile, primary industry vertical, education, active certifications, language proficiencies, and vaulted contact details.
-        </p>
-      </div>
+  const minSalaryNum = Number(profile?.min_salary_expectation || 0)
+  const minSalaryPill =
+    Number.isFinite(minSalaryNum) && minSalaryNum > 0
+      ? `$${Math.round(minSalaryNum / 1000)}k+`
+      : 'Flexible Pay'
+  const shortAvailabilityPill = currentAvailability.includes('Immediate')
+    ? 'Immediate'
+    : currentAvailability.includes('Paused')
+    ? 'Paused'
+    : currentAvailability.includes('30+')
+    ? 'Open (30+ Days)'
+    : '2 Weeks Notice'
 
-      {/* Private Identity Box (Protected by 2-Stage Privacy Vault) */}
-      <div className="p-5 rounded-xl bg-sky-50/60 dark:bg-sky-950/35 border border-sky-200 dark:border-sky-500/30 space-y-5">
+  const panelMetas: Record<ProfilePanelKey, ProfilePanelMeta> = {
+    identity: {
+      key: 'identity',
+      number: 1,
+      title: 'Directory Visibility & Verified Identity',
+      subtitle:
+        'Employer Directory Visibility, active availability, Verified Legal Name & Preferred Name',
+      pills: [
+        isOpenToEmployers
+          ? { label: 'Open to Employers', tone: 'emerald' }
+          : { label: 'Private Account', tone: 'sky' },
+        isAvailabilityFresh
+          ? { label: 'Active (30d)', tone: 'emerald' }
+          : { label: 'Confirm Availability', tone: 'amber' },
+      ],
+    },
+    preferences: {
+      key: 'preferences',
+      number: 2,
+      title: 'Match Preferences & Dealbreakers',
+      subtitle:
+        'Minimum salary, employment types, work model, availability, work authorization & location',
+      pills: [
+        { label: minSalaryPill, tone: 'emerald' },
+        { label: formatWorkModelPill(profile?.preferred_work_model), tone: 'sky' },
+        { label: shortAvailabilityPill, tone: 'slate' },
+      ],
+    },
+    credentials: {
+      key: 'credentials',
+      number: 3,
+      title: 'Experience, Credentials & Languages',
+      subtitle:
+        'Years of experience, primary industry vertical, education, certifications & languages',
+      pills: [
+        {
+          label:
+            normalizedProfileYears !== ''
+              ? `${normalizedProfileYears} Yrs Exp`
+              : 'Set Experience',
+          tone: normalizedProfileYears !== '' ? 'sky' : 'slate',
+        },
+        ...(currentIndustryVertical
+          ? [{ label: currentIndustryVertical.split(',')[0], tone: 'slate' as const }]
+          : []),
+        {
+          label: `${activeCertList.length} Certs · ${currentLanguages.length} Lang`,
+          tone: 'slate',
+        },
+      ],
+    },
+    skills: {
+      key: 'skills',
+      number: 4,
+      title: 'Skills & Professional Bio',
+      subtitle: 'Structured skill matrix and verified career summary',
+      pills: [
+        {
+          label: `${dedupedVisibleSkills.length} ${
+            dedupedVisibleSkills.length === 1 ? 'Skill' : 'Skills'
+          }`,
+          tone: dedupedVisibleSkills.length > 0 ? 'sky' : 'slate',
+        },
+        profile?.bio && String(profile.bio).trim().length > 0
+          ? { label: 'Bio Complete', tone: 'emerald' }
+          : { label: 'Add Bio', tone: 'amber' },
+      ],
+    },
+    resume: {
+      key: 'resume',
+      number: 5,
+      title: 'Update via Resume (Auto-Populate)',
+      subtitle:
+        'Upload an updated PDF resume to refresh your structured work summary & skills',
+      pills: [
+        hasProfileData || Boolean(profile?.resume_url)
+          ? { label: 'Profile Synced', tone: 'emerald' }
+          : { label: 'Upload PDF', tone: 'sky' },
+      ],
+    },
+  }
+
+  const panel1Content = (
+    <div className="space-y-5">
+      {isProfileVerified && (
+        <ProfessionalDirectoryControlsCard
+          initialDiscoverable={isOpenToEmployers}
+          initialAvailabilityFresh={isAvailabilityFresh}
+          initialAvailabilityConfirmedAt={proBridgeMeta.availability_confirmed_at}
+        />
+      )}
+
+      {/* Verified Identity Box */}
+      <div className="p-5 rounded-xl bg-[#0f172a] border border-sky-500/30 space-y-5">
         <div className="flex items-start gap-3">
           <div className="w-8 h-8 rounded-lg bg-[#0077D4] text-white flex items-center justify-center shrink-0 mt-0.5">
             <svg
@@ -389,26 +502,26 @@ export default async function ProfilePage() {
             </svg>
           </div>
           <div className="flex-1 space-y-4">
-            {/* Verified Legal Name (Read-Only Once ID-Verified) */}
+            {/* Verified Legal Name */}
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <label className="block text-sm font-bold text-sky-950 dark:text-white">
+                <label className="block text-sm font-bold text-white">
                   Verified Legal Name
                 </label>
                 {isProfileVerified ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
                     🔒 Locked to Verified Government ID (ATS, Offers &amp; Payroll)
                   </span>
                 ) : (
-                  <span className="text-xs font-extrabold text-[#0077D4] dark:text-sky-400 uppercase tracking-wider">
-                    (Protected by 2-Stage Privacy Vault)
+                  <span className="text-xs font-extrabold text-sky-400 uppercase tracking-wider">
+                    (Verified via Government ID)
                   </span>
                 )}
               </div>
-              <p className="text-xs text-sky-900/80 dark:text-sky-200/85 mt-1 mb-2.5">
+              <p className="text-xs text-slate-300 mt-1 mb-2.5">
                 {isProfileVerified
                   ? 'Locked to your verified government ID. All official ATS records, offer letters, 1099 summaries, and Ready-for-Payroll packets strictly use your verified legal name.'
-                  : 'Employers cannot see your name while browsing the talent pool or reviewing Protected Applications. Your full legal name and PDF resume are only shared when you explicitly approve releasing them.'}
+                  : 'Complete your one-time government ID check to verify your legal name. When you set Employer Directory Visibility to Open to Employers, verified Employers see your real name and work summary while your personal email and phone stay private until you apply or accept an invite.'}
               </p>
               <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                 <input
@@ -420,8 +533,8 @@ export default async function ProfilePage() {
                   placeholder="e.g. Jordan Taylor"
                   className={`block w-full sm:w-2/3 rounded-lg border py-2.5 px-3.5 text-sm font-semibold shadow-sm ${
                     isProfileVerified
-                      ? 'border-emerald-500/40 bg-slate-100 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 cursor-not-allowed'
-                      : 'border-sky-300 dark:border-sky-500/40 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:border-sky-500 focus:ring-sky-500'
+                      ? 'border-emerald-500/40 bg-[#020617]/80 text-slate-200 cursor-not-allowed'
+                      : 'border-sky-500/40 bg-[#020617] text-white focus:border-sky-400 focus:outline-none'
                   }`}
                 />
               </div>
@@ -438,17 +551,17 @@ export default async function ProfilePage() {
             </div>
 
             {/* Optional Preferred Name (Profile + Secure Chat Only) */}
-            <div className="pt-4 border-t border-sky-200/80 dark:border-sky-500/25">
+            <div className="pt-4 border-t border-slate-800">
               <label
                 htmlFor="preferred_name"
-                className="block text-sm font-bold text-sky-950 dark:text-white"
+                className="block text-sm font-bold text-white"
               >
                 Preferred Name{' '}
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <span className="text-xs font-semibold text-slate-400">
                   (Optional · Profile &amp; Secure Chat Only)
                 </span>
               </label>
-              <p className="text-xs text-sky-900/80 dark:text-sky-200/85 mt-1 mb-2.5">
+              <p className="text-xs text-slate-300 mt-1 mb-2.5">
                 Used on your profile and in Secure Chat messages with employers. All official ATS records, offer letters, and payroll packets strictly use your verified legal name.
               </p>
               <input
@@ -458,168 +571,199 @@ export default async function ProfilePage() {
                 maxLength={MAX_PREFERRED_NAME_LENGTH}
                 defaultValue={currentPreferredName}
                 placeholder="e.g. Alex (optional)"
-                className="block w-full sm:w-2/3 rounded-lg border border-sky-300 dark:border-sky-500/40 bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-sm focus:border-sky-500 focus:ring-sky-500 py-2.5 px-3.5 text-sm font-medium"
+                className="block w-full sm:w-2/3 rounded-lg border border-slate-700 bg-[#020617] text-white shadow-sm focus:border-sky-500 focus:outline-none py-2.5 px-3.5 text-sm font-medium"
               />
             </div>
 
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-2 border-t border-sky-200/60 dark:border-sky-500/20">
+            <p className="text-[11px] text-slate-400 leading-relaxed pt-2 border-t border-slate-800">
               One-time $5 identity verification unlocks free-for-life application access under your verified legal name. Updating your legal name later (such as after marriage or a legal name change) requires a new $5 government ID check with your updated ID.
             </p>
           </div>
         </div>
       </div>
+    </div>
+  )
 
-      <div className="space-y-6 bg-slate-50 dark:bg-[#0b1220] p-4 sm:p-6 border border-slate-200 dark:border-slate-800 rounded-xl">
-        {/* Match Preferences & Dealbreakers Section */}
-        <div id="preferences" className="p-4 sm:p-6 rounded-xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-500/30 space-y-5 shadow-2xs scroll-mt-24">
-          <div className="border-b border-slate-200 dark:border-slate-800 pb-3">
-            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-              Match Preferences &amp; Dealbreakers
-            </h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              Set your compensation floor, accepted employment arrangements, work model, availability status, and target US location. Roles below your dealbreakers are blocked automatically.
-            </p>
-          </div>
-          <CandidatePreferencesForm
-            embedded
-            isVerified={isProfileVerified}
-            initialMinSalary={
-              profile?.min_salary_expectation
-                ? String(profile.min_salary_expectation)
-                : ''
-            }
-            initialEmploymentTypes={currentEmploymentTypes}
-            employmentTypeOptions={CANDIDATE_EMPLOYMENT_TYPE_OPTIONS}
-            initialWorkModel={profile?.preferred_work_model || 'remote'}
-            initialAvailabilityWindow={currentAvailability}
-            initialLocation={profile?.location || ''}
-            initialWorkAuthStatus={currentWorkAuthStatus}
+  const panel2Content = (
+    <div id="preferences" className="p-4 sm:p-5 rounded-xl bg-[#0f172a] border border-slate-800 space-y-4">
+      <p className="text-xs text-slate-300">
+        Set your compensation floor, accepted employment arrangements, work model, availability status, and target US location. Roles below your dealbreakers are filtered automatically.
+      </p>
+      <CandidatePreferencesForm
+        embedded
+        isVerified={isProfileVerified}
+        initialMinSalary={
+          profile?.min_salary_expectation
+            ? String(profile.min_salary_expectation)
+            : ''
+        }
+        initialEmploymentTypes={currentEmploymentTypes}
+        employmentTypeOptions={CANDIDATE_EMPLOYMENT_TYPE_OPTIONS}
+        initialWorkModel={profile?.preferred_work_model || 'remote'}
+        initialAvailabilityWindow={currentAvailability}
+        initialLocation={profile?.location || ''}
+        initialWorkAuthStatus={currentWorkAuthStatus}
+      />
+    </div>
+  )
+
+  const panel3Content = (
+    <div className="space-y-6 rounded-xl bg-[#0f172a] border border-slate-800 p-4 sm:p-6">
+      {/* Row 1: Experience Years + Primary Industry Vertical */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div>
+          <label className="block text-sm font-bold text-slate-200 mb-1.5">
+            Overall Years of Experience
+          </label>
+          <p className="text-xs text-slate-400 mb-2">
+            Total years of professional experience across your career.
+          </p>
+          <input
+            type="number"
+            name="experience_years"
+            defaultValue={normalizedProfileYears}
+            placeholder="e.g. 5"
+            className="block w-full rounded-lg border border-slate-700 bg-[#020617] text-white shadow-sm focus:border-sky-500 focus:outline-none py-2.5 px-3.5 text-sm font-medium"
           />
-        </div>
-
-        {/* Row 1: Experience Years + Primary Industry Vertical */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <div>
-            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
-              Overall Years of Experience
-            </label>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-              Total years of professional experience across your career.
-            </p>
-            <input
-              type="number"
-              name="experience_years"
-              defaultValue={normalizedProfileYears}
-              placeholder="e.g. 5"
-              className="block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-sm focus:border-sky-500 focus:ring-sky-500 py-2.5 px-3.5 text-sm font-medium"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
-              Primary Industry Vertical
-            </label>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-              Helps employers filter passive talent and boosts domain expertise scoring.
-            </p>
-            <select
-              name="industry_vertical"
-              defaultValue={currentIndustryVertical}
-              className="block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-sm focus:border-sky-500 focus:ring-sky-500 py-2.5 px-3.5 text-sm font-medium cursor-pointer"
-            >
-              {STANDARD_INDUSTRY_VERTICALS.map((vertical) => (
-                <option key={vertical} value={vertical}>
-                  {vertical}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Row 2: Education & Academic Background + Active Certifications & Licenses */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <div>
-            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
-              🎓 Education &amp; Academic Background
-            </label>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-              Practical experience is weighted equally for roles accepting equivalent experience.
-            </p>
-            <select
-              name="education_level"
-              defaultValue={currentEducationLevel}
-              className="block w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-sm focus:border-sky-500 focus:ring-sky-500 py-2.5 px-3.5 text-sm font-medium cursor-pointer"
-            >
-              {CANDIDATE_EDUCATION_LEVELS.map((level) => (
-                <option key={level} value={level}>
-                  {level}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
-              🏅 Active Certifications &amp; Licenses (Optional)
-            </label>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-              Select standardized credentials by industry vertical or search by keyword for exact TrueFit Score™ matching.
-            </p>
-            <StructuredCertificationSelector
-              name="certifications"
-              initialValue={currentCertifications}
-              industryVertical={currentIndustryVertical}
-            />
-          </div>
-
-        </div>
-
-        {/* Row 3: The Structured Language Proficiency Matrix */}
-        <StructuredLanguageEditor
-          name="languages"
-          initialLanguages={currentLanguages}
-        />
-
-        {/* The Dynamic Skills Editor */}
-        <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
-          <StructuredSkillEditor key={formSyncKey} initialSkills={(visibleStructuredSkills).filter((item: any) => { const raw = String(item?.skill || '').trim(); if (!raw || certTitleRegex.test(raw)) return false; const b = raw.toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9+\s]/g, ' ').replace(/\s+/g, ' ').trim(); return !activeCertNorms.some((c: string) => b === c || (c.length >= 6 && b.length >= 6 && (b.includes(c) || c.includes(b)))); })} />
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-2">
-            Professional Bio
+          <label className="block text-sm font-bold text-slate-200 mb-1.5">
+            Primary Industry Vertical
           </label>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-            A short, third-person summary of your achievements. Keep it anonymous (no names or current company names).
+          <p className="text-xs text-slate-400 mb-2">
+            Helps employers filter talent and boosts domain expertise scoring.
           </p>
-          <textarea
-            name="bio"
-            rows={6}
-            defaultValue={typeof profile?.bio === "string" ? profile.bio.replace(/(\d+)\.\d+(\+?\s+years)/gi, (_: string, d: string, r: string) => String(Math.round(Number(profile?.experience_years) || Number(d))) + r).replace(/^Accomplished professional bringing\s+/i, "Seasoned professional bringing ") : ""}
-            placeholder="An experienced professional with a track record of..."
-            className="block w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-sm focus:border-sky-500 focus:ring-sky-500 py-2.5 px-3"
+          <select
+            name="industry_vertical"
+            defaultValue={currentIndustryVertical}
+            className="block w-full rounded-lg border border-slate-700 bg-[#020617] text-white shadow-sm focus:border-sky-500 focus:outline-none py-2.5 px-3.5 text-sm font-medium cursor-pointer"
+          >
+            {STANDARD_INDUSTRY_VERTICALS.map((vertical) => (
+              <option key={vertical} value={vertical}>
+                {vertical}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Row 2: Education + Active Certifications */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-slate-800">
+        <div>
+          <label className="block text-sm font-bold text-slate-200 mb-1.5">
+            🎓 Education &amp; Academic Background
+          </label>
+          <p className="text-xs text-slate-400 mb-2">
+            Practical experience is weighted equally for roles accepting equivalent experience.
+          </p>
+          <select
+            name="education_level"
+            defaultValue={currentEducationLevel}
+            className="block w-full rounded-lg border border-slate-700 bg-[#020617] text-white shadow-sm focus:border-sky-500 focus:outline-none py-2.5 px-3.5 text-sm font-medium cursor-pointer"
+          >
+            {CANDIDATE_EDUCATION_LEVELS.map((level) => (
+              <option key={level} value={level}>
+                {level}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-bold text-slate-200 mb-1.5">
+            🏅 Active Certifications &amp; Licenses (Optional)
+          </label>
+          <p className="text-xs text-slate-400 mb-2">
+            Select standardized credentials by industry vertical or search by keyword for exact TrueFit Score™ matching.
+          </p>
+          <StructuredCertificationSelector
+            name="certifications"
+            initialValue={currentCertifications}
+            industryVertical={currentIndustryVertical}
           />
         </div>
       </div>
 
-      <div className="pt-2 flex justify-end">
-        <SubmitButton
-          pendingText="Saving Profile & Preferences..."
-          className="w-full sm:w-auto rounded-xl bg-[#0077D4] px-8 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-sky-600 transition-colors cursor-pointer"
-        >
-          Save Profile &amp; Preferences
-        </SubmitButton>
+      {/* Row 3: Structured Language Proficiency Matrix */}
+      <StructuredLanguageEditor
+        name="languages"
+        initialLanguages={currentLanguages}
+      />
+    </div>
+  )
+
+  const panel4Content = (
+    <div className="space-y-6 rounded-xl bg-[#0f172a] border border-slate-800 p-4 sm:p-6">
+      <StructuredSkillEditor
+        key={formSyncKey}
+        initialSkills={dedupedVisibleSkills}
+      />
+
+      <div className="pt-4 border-t border-slate-800">
+        <label className="block text-sm font-bold text-slate-200 mb-2">
+          Professional Bio
+        </label>
+        <p className="text-xs text-slate-400 mb-2">
+          A concise summary of your career achievements, domain expertise, and target impact.
+        </p>
+        <textarea
+          name="bio"
+          rows={6}
+          defaultValue={
+            typeof profile?.bio === 'string'
+              ? profile.bio
+                  .replace(
+                    /(\d+)\.\d+(\+?\s+years)/gi,
+                    (_: string, d: string, r: string) =>
+                      String(Math.round(Number(profile?.experience_years) || Number(d))) + r
+                  )
+                  .replace(
+                    /^Accomplished professional bringing\s+/i,
+                    'Seasoned professional bringing '
+                  )
+              : ''
+          }
+          placeholder="An experienced professional with a track record of..."
+          className="block w-full rounded-md border border-slate-700 bg-[#020617] text-white shadow-sm focus:border-sky-500 focus:outline-none py-2.5 px-3 text-sm"
+        />
       </div>
-    </form>
+    </div>
+  )
+
+  const panel5Content = (
+    <div className="space-y-4">
+      {!isProfileVerified && (
+        <div className="rounded-xl border border-amber-500/40 bg-amber-950/35 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+              🔒 Locked Until One-Time ID Verification Is Complete
+            </p>
+            <p className="text-xs text-amber-200/90 mt-0.5">
+              Resume parsing and profile saving are disabled until your $5 one-time Stripe ID check is completed.
+            </p>
+          </div>
+          <Link
+            href="/dashboard/membership?select=explorer"
+            className="shrink-0 inline-flex items-center justify-center rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2.5 text-xs font-black text-slate-950 shadow-sm transition"
+          >
+            Unlock Profile ($5 One-Time) →
+          </Link>
+        </div>
+      )}
+      <div className={!isProfileVerified ? 'opacity-45 pointer-events-none select-none grayscale' : ''}>
+        <AiResumeScanner profile={profile} />
+      </div>
+    </div>
   )
 
   return (
     <div className="py-2">
       <div className="max-w-6xl mx-auto py-3 space-y-6">
-        <header className="mb-8 pb-5 border-b border-slate-200 dark:border-slate-800">
+        <header className="pb-5 border-b border-slate-800">
           <Link
             href="/dashboard"
-            className="text-[#0077D4] dark:text-sky-400 font-bold text-sm inline-flex items-center gap-1 mb-3 hover:text-sky-700 dark:hover:text-sky-300 transition-colors"
+            className="text-sky-400 font-bold text-sm inline-flex items-center gap-1 mb-3 hover:text-sky-300 transition-colors"
           >
             <svg
               className="w-4 h-4"
@@ -636,49 +780,46 @@ export default async function ProfilePage() {
             </svg>
             Back to Professional Dashboard
           </Link>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
             My Profile &amp; Match Preferences
           </h1>
-          <p className="text-slate-600 dark:text-slate-400 mt-2 text-sm">
-            Manage your anonymous credentials, extracted skills, compensation floor, work model, availability dealbreakers, and vaulted contact identity in one place.
+          <p className="text-slate-400 mt-1.5 text-sm">
+            Manage your verified profile, Employer Directory Visibility, match preferences, credentials, skills, and resume in one organized workspace.
           </p>
         </header>
 
-        {!(profile?.identity_verified === true || String(profile?.identity_verified) === 'true' || profile?.is_verified === true || String(profile?.is_verified) === 'true') && (
-          <div className="p-6 sm:p-8 rounded-2xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-500/40 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        {!isProfileVerified && (
+          <div className="p-6 sm:p-7 rounded-2xl bg-amber-950/35 border border-amber-500/40 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div className="space-y-1.5">
-              <span className="inline-block px-2.5 py-0.5 rounded-md bg-amber-200/80 dark:bg-amber-900/60 text-amber-950 dark:text-amber-200 text-[11px] font-extrabold uppercase tracking-wider">
+              <span className="inline-block px-2.5 py-0.5 rounded-md bg-amber-900/60 text-amber-200 text-[11px] font-extrabold uppercase tracking-wider">
                 Step 1 Required • $5 One-Time ID Check Pending
               </span>
-              <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">
+              <h2 className="text-lg font-extrabold text-white">
                 Verify Your Identity to Build &amp; Publish Your Profile
               </h2>
-              <p className="text-xs sm:text-sm text-slate-700 dark:text-amber-200/90 leading-relaxed max-w-2xl">
+              <p className="text-xs sm:text-sm text-amber-200/90 leading-relaxed max-w-2xl">
                 Every professional completes a one-time $5 Stripe ID check before running the One-Click Profile Builder™, saving skills, or entering employer search.
               </p>
             </div>
             <Link
               href="/dashboard/membership?select=explorer"
-              className="shrink-0 inline-flex items-center justify-center px-5 py-3 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-xs sm:text-sm font-extrabold shadow-sm transition-colors"
+              className="shrink-0 inline-flex items-center justify-center px-5 py-3 rounded-xl bg-[#0077D4] hover:bg-sky-500 text-white text-xs sm:text-sm font-extrabold shadow-sm transition-colors"
             >
               Complete $5 ID Check →
             </Link>
           </div>
         )}
 
-        <div className="space-y-8">
-          {hasProfileData ? (
-            <>
-              {FormSection}
-              {AiSection}
-            </>
-          ) : (
-            <>
-              {AiSection}
-              {FormSection}
-            </>
-          )}
-        </div>
+        <ProfessionalProfileAccordion
+          formSyncKey={formSyncKey}
+          formAction={saveCandidateProfilePreservingMeta}
+          panelMetas={panelMetas}
+          panel1Content={panel1Content}
+          panel2Content={panel2Content}
+          panel3Content={panel3Content}
+          panel4Content={panel4Content}
+          panel5Content={panel5Content}
+        />
       </div>
     </div>
   )

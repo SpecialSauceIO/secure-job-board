@@ -280,27 +280,6 @@ export default function EmployerInboundApplicationsPage() {
 
               <button
                 type="button"
-                onClick={() => setStatusFilter('unrevealed')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                  statusFilter === 'unrevealed'
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                Pending Review (Locked)
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] ${
-                    statusFilter === 'unrevealed'
-                      ? 'bg-amber-500 text-white'
-                      : 'bg-slate-200 text-slate-700'
-                  }`}
-                >
-                  {unrevealedCount}
-                </span>
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setStatusFilter('unlocked')}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                   statusFilter === 'unlocked'
@@ -308,15 +287,15 @@ export default function EmployerInboundApplicationsPage() {
                     : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
                 }`}
               >
-                Unlocked &amp; Reviewing
+                Active Review
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] ${
                     statusFilter === 'unlocked'
-                      ? 'bg-indigo-500 text-white'
+                      ? 'bg-[#0077D4] text-white'
                       : 'bg-slate-200 text-slate-700'
                   }`}
                 >
-                  {unlockedCount}
+                  {unlockedCount + unrevealedCount}
                 </span>
               </button>
 
@@ -384,7 +363,7 @@ export default function EmployerInboundApplicationsPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search applications by Reference ID (SS-...), role title, skill, certification, bio, or unlocked professional name..."
+              placeholder="Search applications by Reference ID (SS-...), role title, skill, certification, bio, or verified professional name..."
               className="w-full min-w-0 sm:flex-1 rounded-xl border-2 border-slate-300 bg-slate-50 px-3.5 sm:px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
             />
             <div className="flex items-center gap-2 shrink-0">

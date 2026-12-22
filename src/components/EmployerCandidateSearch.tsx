@@ -1421,10 +1421,8 @@ export default function EmployerCandidateSearch({
                     <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                       <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight truncate">
                         {(candidate.is_sandbox_benchmark || String(candidate.bio || '').includes('(Demo)'))
-                          ? `Verified Professional #${displayId} (Demo)`
-                          : candidate.mask_name_in_search
-                            ? 'Verified Professional — Stealth Listing'
-                            : candidate.full_name || `Verified Professional #${displayId}`}
+                          ? `Sample Practice Professional #${displayId} (Demo)`
+                          : candidate.full_name || 'Verified Professional'}
                       </h3>
 
                       {candidate.is_availability_fresh && !candidate.is_sandbox_benchmark && (
@@ -1495,7 +1493,7 @@ export default function EmployerCandidateSearch({
                   {/* Row 2: Dedicated Trust, Industry & Availability Sub-Bar */}
                   <div className="pb-3 border-b border-slate-300 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
                     <span className={isCandidateVerified ? "text-emerald-700 font-bold" : "text-sky-700 font-bold"}>
-                      {isCandidateVerified ? '✓ Biometric ID Verified' : '🛡️ Vault-Staged (ID Gate on Connect)'}
+                      {isCandidateVerified ? '✓ Verified Professional' : 'Verified Profile'}
                     </span>
                     <span className="text-slate-300">•</span>
                     <span className="font-bold text-slate-800">
@@ -1536,7 +1534,7 @@ export default function EmployerCandidateSearch({
                         Experience &amp; Model
                       </span>
                       <span className="font-bold text-slate-900 leading-snug block mt-0.5 capitalize">
-                        {candidate.experience_years ? `${candidate.experience_years} Yrs Exp` : 'Exp Staged in Vault'} • {candidate.preferred_work_model || 'Flexible'} Model
+                        {candidate.experience_years ? `${candidate.experience_years} Yrs Exp` : 'Work summary pending'} • {candidate.preferred_work_model || 'Flexible'} Model
                       </span>
                     </div>
 

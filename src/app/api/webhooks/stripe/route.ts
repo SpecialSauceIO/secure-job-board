@@ -1117,6 +1117,9 @@ export async function POST(req: Request) {
           verifiedExplorerPaid: alreadyFullEcosystem,
           ecosystemScope: alreadyFullEcosystem ? 'full' : 'employer_scoped',
           ecosystemActivated: alreadyFullEcosystem,
+          directoryVisibility: alreadyFullEcosystem
+            ? existingMeta.directoryVisibility || 'open_to_employers'
+            : 'this_application_only',
           sponsoredByOrgId,
           sponsoredOrgIds: mergedOrgIds,
         }

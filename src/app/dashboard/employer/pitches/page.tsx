@@ -347,10 +347,10 @@ export default function EmployerSentPitchesPage() {
               ? pitch.match_data.messages
               : []
 
-            const candidateDisplayName = isAccepted
-              ? pitch.unlocked_candidate_name ||
-                `Verified Professional #${displayId}`
-              : `Anonymous Professional #${displayId}`
+            const candidateDisplayName =
+              pitch.unlocked_candidate_name ||
+              candidate?.full_name ||
+              'Verified Professional'
 
             return (
               <div
@@ -394,15 +394,9 @@ export default function EmployerSentPitchesPage() {
                         </span>
                       )}
 
-                      {isAccepted && !vaultReleased && (
-                        <span className="text-emerald-700 font-extrabold">
-                          ✓ Invitation Accepted • Private Chat Open
-                        </span>
-                      )}
-
-                      {isAccepted && vaultReleased && (
+                      {isAccepted && (
                         <span className="px-2.5 py-0.5 rounded-md bg-emerald-600 text-white font-extrabold">
-                          🔓 Full Resume & Contact Shared
+                          ✓ Accepted · Full Identity &amp; Resume Shared
                         </span>
                       )}
 
@@ -442,7 +436,7 @@ export default function EmployerSentPitchesPage() {
                             </span>
                           ) : (
                             <span className="text-indigo-700 text-xs font-bold">
-                              🛡️ Vault-Staged (ID Gate on Connect)
+                              Verified Profile
                             </span>
                           )}
                       </div>
@@ -546,18 +540,12 @@ export default function EmployerSentPitchesPage() {
                       referenceId={pitch.reference_id}
                       viewerRole="employer"
                       initialMessages={threadMessages}
-                      initialVaultReleased={vaultReleased}
+                      initialVaultReleased={true}
                       candidateDisplayName={candidateDisplayName}
-                      candidateFullName={
-                        vaultReleased ? pitch.unlocked_candidate_name : null
-                      }
-                      candidateEmail={
-                        vaultReleased ? pitch.unlocked_candidate_email : null
-                      }
+                      candidateFullName={candidateDisplayName}
+                      candidateEmail={pitch.unlocked_candidate_email || null}
                       employerEmail={pitch.unlocked_employer_email || null}
-                      initialResumeUrl={
-                        vaultReleased ? candidate.resume_url || null : null
-                      }
+                      initialResumeUrl={candidate.resume_url || null}
                     />
                   )}
 

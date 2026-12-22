@@ -167,11 +167,7 @@ export default function EmployerAtsRolesWorkspaceClient({
     const origin =
       typeof window !== 'undefined' ? window.location.origin : 'https://www.specialsauce.io'
     if (roleTokens[role.id]) {
-      const path =
-        role.visibilityMode === 'confidential'
-          ? `/shield/${encodeURIComponent(roleTokens[role.id])}`
-          : `/careers/${encodeURIComponent(portalSlug)}/apply/${encodeURIComponent(roleTokens[role.id])}`
-      return `${origin}${path}`
+      return `${origin}/apply/${encodeURIComponent(roleTokens[role.id])}`
     }
     const res = await ensureActiveApplyLinkForRoleAction(role.id)
     if (!res.ok || !res.token || !res.applyPath) {

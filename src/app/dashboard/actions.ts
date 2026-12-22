@@ -11,9 +11,11 @@ import { isServerBlockedEmployerDomain } from '@/lib/server/employer-domain-gate
 import { sanitizePreferredName } from '@/lib/preferred-name'
 import {
   ECOSYSTEM_ACTIVATION_REQUIRED_MESSAGE,
+  ProfessionalDirectoryVisibility,
   buildFrozenResumeSnapshot,
   canAccessEmployerInEcosystem,
   extractEcosystemScope,
+  extractProfessionalDirectoryVisibility,
 } from '@/lib/ecosystem-scope'
 import { createClient } from '@/utils/supabase/server'
 import { createClient as createSupabaseAdminClient } from '@supabase/supabase-js'
@@ -6096,7 +6098,7 @@ export async function searchCandidates(
   let dbQuery = supabase
     .from('profiles')
     .select(
-      'id, created_at, full_name, experience_years, skills, structured_skills, bio, min_salary_expectation, preferred_work_model, location, identity_verified, is_verified'
+      'id, created_at, full_name, experience_years, skills, structured_skills, bio, min_salary_expectation, preferred_work_model, location, identity_verified, is_verified, is_discoverable'
     )
     .eq('role', 'candidate')
     .eq('is_discoverable', true)
@@ -6142,8 +6144,68 @@ export async function searchCandidates(
     return { error: error.message }
   }
 
+  // Exclude automated QA / daily verifier / synthetic test stub accounts from Live Ecosystem search
+  const qaExcludedUserIds = new Set<string>()
+  const adminDbForFilter = getAdminSupabaseClient()
+  if (adminDbForFilter?.auth?.admin?.listUsers) {
+    try {
+      const { data: usersPage } = await adminDbForFilter.auth.admin.listUsers({
+        page: 1,
+        perPage: 500,
+      })
+      for (const u of usersPage?.users || []) {
+        const em = String(u.email || '').trim().toLowerCase()
+        if (
+          !em ||
+          em.startsWith('qa_daily_') ||
+          em.startsWith('qa_bypass_') ||
+          em.startsWith('e2e_') ||
+          em.startsWith('e2e.') ||
+          em.includes('qa_daily_') ||
+          em.includes('qa_bypass') ||
+          em.endsWith('@example.com') ||
+          em.endsWith('.demo@specialsauce.io') ||
+          em.includes('+e2e')
+        ) {
+          qaExcludedUserIds.add(String(u.id))
+        }
+      }
+    } catch {}
+  }
+
   const allMappedCandidates = (data || [])
     .filter((candidate) => {
+      const prefMetaCheck: any = extractCandidatePrefMeta(candidate.structured_skills)
+      const rawMetaCheck: any = extractCandidateMeta(candidate.structured_skills)
+      const isPracticeBenchmark = Boolean(
+        prefMetaCheck?.is_sandbox_benchmark ||
+          rawMetaCheck?.is_sandbox_benchmark ||
+          String(candidate.bio || '').includes('[DEMO') ||
+          String(candidate.bio || '').includes('(Demo)')
+      )
+      if (!isPracticeBenchmark) {
+        if (qaExcludedUserIds.has(String(candidate.id))) {
+          return false
+        }
+        const lowerName = String(candidate.full_name || '').trim().toLowerCase()
+        const lowerBio = String(candidate.bio || '').trim().toLowerCase()
+        if (
+          lowerName.startsWith('qa_daily_') ||
+          lowerName.startsWith('e2e_') ||
+          lowerName.includes('qa_bypass') ||
+          lowerBio.includes('qa_daily_') ||
+          ((!lowerName || lowerName === 'verified professional') && !lowerBio)
+        ) {
+          return false
+        }
+      }
+      const dirVisibility = extractProfessionalDirectoryVisibility(
+        candidate.structured_skills,
+        candidate.is_discoverable
+      )
+      if (dirVisibility !== 'open_to_employers') {
+        return false
+      }
       if (!canAccessEmployerInEcosystem(candidate.structured_skills, member.organization_id)) {
         return false
       }
@@ -6154,7 +6216,6 @@ export async function searchCandidates(
       const prefMeta: any = extractCandidatePrefMeta(candidate.structured_skills)
       const rawMeta: any = extractCandidateMeta(candidate.structured_skills)
       const proBridgeMeta = extractProfessionalBridgeMeta(candidate.structured_skills)
-      const isMaskedInSearch = Boolean(proBridgeMeta.mask_name_in_search === true)
       const isAvailabilityFresh = isProfessionalAvailabilityFresh(
         proBridgeMeta,
         candidate.created_at
@@ -6191,8 +6252,8 @@ export async function searchCandidates(
         location: candidate.location,
         identity_verified: candidate.identity_verified,
         is_verified: candidate.is_verified,
-        full_name: isMaskedInSearch ? null : (candidate.full_name || null),
-        mask_name_in_search: isMaskedInSearch,
+        full_name: candidate.full_name || null,
+        mask_name_in_search: false,
         is_availability_fresh: isAvailabilityFresh,
         legal_name_match_status: proBridgeMeta.legal_name_match_status || null,
         subscription_tier: resolvedSubTier,
@@ -6774,26 +6835,31 @@ export async function getEmployerPitches(
           : 'pending'
 
       const isUnlocked = normalizedStatus === 'accepted'
-      const vaultReleased = Boolean(
-        app.match_data?.candidate_vault_released === true
-      )
       const directBridgeReleased = Boolean(
         app.match_data?.direct_bridge_release === true
       )
-      const fullIdentityReleased = Boolean(
-        (isUnlocked && vaultReleased) || directBridgeReleased
-      )
+      // Tune-Up #1: Accepted invitations unlock full verified identity, resume & direct contact immediately;
+      // pending cold invitations still show real name while gating raw contact info & resume until accepted.
+      const fullIdentityReleased = Boolean(isUnlocked || directBridgeReleased)
       const rawProfile = app.profiles || {}
       const resolvedFullName =
         rawProfile.full_name ||
         app.match_data?.candidate_full_name ||
         null
 
-      const stageAwareName = fullIdentityReleased
-        ? resolvedFullName
-        : isUnlocked
-        ? maskCandidateFirstInitial(resolvedFullName)
-        : null
+      const stageAwareName = resolvedFullName
+
+      let resolvedCandidateEmail: string | null =
+        app.match_data?.candidate_contact_email ||
+        rawProfile.contact_email ||
+        rawProfile.email ||
+        null
+      if (fullIdentityReleased && !resolvedCandidateEmail && app.candidate_id && db.auth?.admin?.getUserById) {
+        try {
+          const { data: candAuth } = await db.auth.admin.getUserById(String(app.candidate_id))
+          if (candAuth?.user?.email) resolvedCandidateEmail = candAuth.user.email
+        } catch {}
+      }
 
       const signedResumeUrl =
         fullIdentityReleased && rawProfile.resume_url
@@ -6805,7 +6871,12 @@ export async function getEmployerPitches(
       const safeMatchData =
         app.match_data && typeof app.match_data === 'object'
           ? fullIdentityReleased
-            ? app.match_data
+            ? {
+                ...app.match_data,
+                candidate_vault_released: true,
+                candidate_full_name: resolvedFullName || app.match_data.candidate_full_name || null,
+                candidate_contact_email: resolvedCandidateEmail || app.match_data.candidate_contact_email || null,
+              }
             : {
                 ...app.match_data,
                 email: null,
@@ -6813,7 +6884,6 @@ export async function getEmployerPitches(
                 phone: null,
                 resume_url: null,
                 candidate_resume_url: null,
-                candidate_full_name: null,
                 candidate_contact_email: null,
                 candidate_email: null,
               }
@@ -6840,26 +6910,21 @@ export async function getEmployerPitches(
             structured_skills: filterVisibleSkills(rawProfile.structured_skills),
             full_name: stageAwareName,
             resume_url: signedResumeUrl,
-            email: fullIdentityReleased ? (rawProfile.email ?? null) : null,
-            contact_email: fullIdentityReleased ? (rawProfile.contact_email ?? null) : null,
+            email: fullIdentityReleased ? (resolvedCandidateEmail ?? null) : null,
+            contact_email: fullIdentityReleased ? (resolvedCandidateEmail ?? null) : null,
             phone: null,
           }
         : null
 
       return {
         ...app,
+        is_revealed: fullIdentityReleased ? true : Boolean(app.is_revealed),
         match_data: safeMatchData,
         jobs: app.jobs ? enrichJobRecord(app.jobs) : null,
         normalized_status: normalizedStatus,
         reference_id: formatReferenceId(app.id),
         unlocked_candidate_name: stageAwareName,
-        unlocked_candidate_email:
-          fullIdentityReleased
-            ? app.match_data?.candidate_contact_email ||
-              rawProfile.contact_email ||
-              rawProfile.email ||
-              null
-            : null,
+        unlocked_candidate_email: fullIdentityReleased ? resolvedCandidateEmail : null,
         unlocked_employer_email: isUnlocked
           ? app.match_data?.employer_contact_email || user.email || null
           : null,
@@ -7014,7 +7079,7 @@ export async function getEmployerInboundApplications(
         | 'unrevealed'
         | 'unlocked'
         | 'shortlisted'
-        | 'rejected' = 'unrevealed'
+        | 'rejected' = 'unlocked'
 
       if (app.status === 'rejected' || app.status === 'declined') {
         normalizedStatus = 'rejected'
@@ -7025,79 +7090,67 @@ export async function getEmployerInboundApplications(
         app.match_data?.employer_decision === 'shortlisted'
       ) {
         normalizedStatus = 'shortlisted'
-      } else if (app.is_revealed === true) {
-        normalizedStatus = 'unlocked'
       } else {
-        normalizedStatus = 'unrevealed'
+        // Tune-Up #1: Inbound applications expose full verified identity from second one (zero Stage-1 masking).
+        normalizedStatus = 'unlocked'
       }
 
-      const isUnlocked = Boolean(
-        app.is_revealed ||
-          normalizedStatus === 'unlocked' ||
-          normalizedStatus === 'shortlisted'
-      )
-      const vaultReleased = Boolean(
-        app.match_data?.candidate_vault_released === true
-      )
-      const directBridgeReleased = Boolean(
-        app.match_data?.direct_bridge_release === true
-      )
-      const fullIdentityReleased = Boolean(
-        (isUnlocked && vaultReleased) || directBridgeReleased
-      )
+      const isUnlocked = true
+      const fullIdentityReleased = true
       const rawProfile = app.profiles || {}
       const resolvedFullName =
         rawProfile.full_name ||
         app.match_data?.candidate_full_name ||
         null
 
-      const stageAwareName = fullIdentityReleased
-        ? resolvedFullName
-        : isUnlocked
-        ? maskCandidateFirstInitial(resolvedFullName)
-        : null
+      let resolvedCandidateEmail: string | null =
+        app.match_data?.candidate_contact_email ||
+        rawProfile.contact_email ||
+        rawProfile.email ||
+        null
+      if (!resolvedCandidateEmail && app.candidate_id && db.auth?.admin?.getUserById) {
+        try {
+          const { data: candAuth } = await db.auth.admin.getUserById(String(app.candidate_id))
+          if (candAuth?.user?.email) resolvedCandidateEmail = candAuth.user.email
+        } catch {}
+      }
 
-      const signedResumeUrl =
-        fullIdentityReleased && rawProfile.resume_url
-          ? await resolveSignedResumeUrl(rawProfile.resume_url)
-          : null
+      const stageAwareName = resolvedFullName
+
+      const signedResumeUrl = rawProfile.resume_url
+        ? await resolveSignedResumeUrl(rawProfile.resume_url)
+        : null
 
       const prefMeta = extractCandidatePrefMeta(rawProfile.structured_skills)
 
       const safeMatchData =
         app.match_data && typeof app.match_data === 'object'
-          ? fullIdentityReleased
-            ? app.match_data
-            : {
-                ...app.match_data,
-                email: null,
-                contact_email: null,
-                phone: null,
-                resume_url: null,
-                candidate_resume_url: null,
-                candidate_full_name: null,
-                candidate_contact_email: null,
-                candidate_email: null,
-              }
-          : app.match_data ?? null
+          ? {
+              ...app.match_data,
+              candidate_vault_released: true,
+              direct_bridge_release: true,
+              candidate_full_name: resolvedFullName || app.match_data.candidate_full_name || null,
+              candidate_contact_email:
+                resolvedCandidateEmail || app.match_data.candidate_contact_email || null,
+            }
+          : {
+              candidate_vault_released: true,
+              direct_bridge_release: true,
+              candidate_full_name: resolvedFullName,
+              candidate_contact_email: resolvedCandidateEmail,
+            }
 
       return {
         ...app,
+        is_revealed: true,
         match_data: safeMatchData,
         jobs: app.jobs ? enrichJobRecord(app.jobs) : null,
         normalized_status: normalizedStatus,
         reference_id: formatReferenceId(app.id),
         unlocked_candidate_name: stageAwareName,
-        unlocked_candidate_email:
-          fullIdentityReleased
-            ? app.match_data?.candidate_contact_email ||
-              rawProfile.contact_email ||
-              rawProfile.email ||
-              null
-            : null,
-        unlocked_employer_email: isUnlocked
-          ? app.match_data?.employer_contact_email || user.email || null
-          : null,
+        unlocked_candidate_email: resolvedCandidateEmail,
+        unlocked_employer_email:
+          app.match_data?.employer_contact_email || user.email || null,
         profiles: app.profiles
           ? {
               id: rawProfile.id,
@@ -7122,8 +7175,8 @@ export async function getEmployerInboundApplications(
               ),
               full_name: stageAwareName,
               resume_url: signedResumeUrl,
-              email: fullIdentityReleased ? (rawProfile.email ?? null) : null,
-              contact_email: fullIdentityReleased ? (rawProfile.contact_email ?? null) : null,
+              email: fullIdentityReleased ? (resolvedCandidateEmail ?? null) : null,
+              contact_email: fullIdentityReleased ? (resolvedCandidateEmail ?? null) : null,
               phone: null,
             }
           : null,
@@ -10669,9 +10722,14 @@ export async function getTalentShieldProfessionalContextAction(rawToken: string,
     : []
   const hasStructuredSkills = visibleProfileSkills.length > 0
   const proBridgeMeta = extractProfessionalBridgeMeta(profile?.structured_skills)
+  const directoryVisibility = extractProfessionalDirectoryVisibility(
+    profile?.structured_skills,
+    profile?.is_discoverable
+  )
   const directoryPreferences = {
-    isDiscoverable: profile?.is_discoverable !== false,
-    maskNameInSearch: Boolean(proBridgeMeta.mask_name_in_search),
+    isDiscoverable: directoryVisibility === 'open_to_employers' && profile?.is_discoverable !== false,
+    maskNameInSearch: false,
+    directoryVisibility,
   }
 
   const resolved = await resolveActiveEmployerTalentShieldTarget(rawToken)
@@ -12240,18 +12298,28 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       console.warn('Bridge role activity stamp warning:', jobStampErr)
     }
 
-    // 2. Stamp Professional 30-day exclusivity (if no active future window) + availability + directory preferences
+    // 2. Safe tab-close privacy default (Option C):
+    // Newly sponsored applicants default strictly to `this_application_only` (is_discoverable = false)
+    // BEFORE interacting with the post-verification selector. Existing full-ecosystem Verified
+    // Professionals keep their current visibility preference.
+    const currentScope = extractEcosystemScope(memberProfile.structured_skills)
+    const initialPrivacyChoice: ProfessionalDirectoryVisibility = currentScope.isEmployerScoped
+      ? 'this_application_only'
+      : extractProfessionalDirectoryVisibility(
+          memberProfile.structured_skills,
+          memberProfile.is_discoverable
+        )
     try {
       const existingDiscoverableMs = proBridgeMeta.discoverable_after
         ? new Date(proBridgeMeta.discoverable_after).getTime()
         : 0
       const hasActiveFutureExclusivity =
         Number.isFinite(existingDiscoverableMs) && existingDiscoverableMs > Date.now()
-      const nextStructuredSkills = mergeProfessionalBridgeMeta(
+      let nextStructuredSkills = mergeProfessionalBridgeMeta(
         memberProfile.structured_skills,
         {
           availability_confirmed_at: nowIso,
-          mask_name_in_search: Boolean(params.maskNameInSearch === true),
+          mask_name_in_search: false,
           ...(hasActiveFutureExclusivity
             ? {}
             : {
@@ -12260,10 +12328,25 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
               }),
         }
       )
+      const existingMetaObj =
+        nextStructuredSkills.find((s: any) => s && typeof s === 'object' && s._ss_meta === true) || {}
+      const withoutMetaObj = nextStructuredSkills.filter(
+        (s: any) => !(s && typeof s === 'object' && s._ss_meta === true)
+      )
+      nextStructuredSkills = [
+        ...withoutMetaObj,
+        {
+          ...existingMetaObj,
+          _ss_meta: true,
+          directoryVisibility: initialPrivacyChoice,
+          ecosystemScope: initialPrivacyChoice === 'this_application_only' ? 'employer_scoped' : 'full',
+          ecosystemActivated: initialPrivacyChoice !== 'this_application_only',
+        },
+      ]
       await db
         .from('profiles')
         .update({
-          is_discoverable: params.allowDirectoryDiscoverable !== false,
+          is_discoverable: initialPrivacyChoice === 'open_to_employers',
           structured_skills: nextStructuredSkills,
         })
         .eq('id', user.id)
@@ -12349,22 +12432,30 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       }
     }
 
-    // 5. Reusable Passport Confirmation Email to Professional
+    // 5. Post-Apply Confirmation Email to Professional (with Current Privacy Setting & Secure Profile Link)
     if (candidateLiveEmail) {
+      const privacySettingLabel =
+        initialPrivacyChoice === 'open_to_employers'
+          ? 'Open to Employers (Discoverable in Employer Directory Search; email & phone remain private until you apply or accept an invite)'
+          : initialPrivacyChoice === 'private_account'
+            ? 'Private Account (Free-for-Life Verified profile saved; hidden from Employer Directory Search)'
+            : `This Application Only (Scoped strictly to ${orgName}'s private hiring pipeline; hidden from Employer Directory Search)`
+
       await sendPlatformNotification({
         to: candidateLiveEmail,
-        subject: `SpecialSauce Verified Shield: Your Verified Dossier was delivered to ${orgName}`,
+        subject: `Application Delivered to ${orgName} — ${job.title}`,
         referenceId: args.refId,
-        heading: `Verified Dossier Delivered to ${orgName}`,
+        heading: `Application Delivered to ${orgName}`,
         bodyLines: [
-          `Your Real-Person Verified Dossier for "${job.title}" has been delivered directly to ${orgName}.`,
-          `Your reusable SpecialSauce Verified Shield is now active — use it for $0 1-click fast-pass verification on future roles.`,
-          `Visit your Dashboard anytime to manage your profile, adjust directory visibility, or explore other verified roles at ${orgName} and across The World's First Secured Workforce Ecosystem™.`,
+          `Your Verified Dossier and resume for "${job.title}" have been delivered directly to ${orgName}'s hiring pipeline.`,
+          `Current Privacy Setting: ${privacySettingLabel}.`,
+          `Sign in anytime to track your application or claim and adjust your Free-for-Life Verified Professional profile visibility (Open to Employers or Private Account) whenever you choose.`,
         ],
-        ctaUrl: '/dashboard',
-        ctaLabel: 'Open My Verified Dashboard →',
+        ctaUrl: '/dashboard/profile',
+        ctaLabel: 'Track Application or Manage Visibility →',
       })
     }
+    return { initialPrivacyChoice }
   }
 
   if (target.mode === 'outbound_sourcing') {
@@ -12448,7 +12539,7 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       .eq('id', target.organizationId)
 
     const refId = formatReferenceId(insertedPitch.id)
-    await finalizeBridgeDelivery({
+    const { initialPrivacyChoice } = await finalizeBridgeDelivery({
       applicationId: String(insertedPitch.id),
       refId,
       dashboardCtaUrl: '/dashboard/employer/invitations',
@@ -12476,6 +12567,8 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       referenceId: refId,
       matchScore,
       organizationName: orgName,
+      jobTitle: String(job.title || 'Open Role'),
+      initialPrivacyChoice,
       postVerifyRedirectUrl,
       destinationUrl: '/dashboard/invitations',
     }
@@ -12537,7 +12630,7 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
   }
 
   const refId = formatReferenceId(insertedApp.id)
-  await finalizeBridgeDelivery({
+  const { initialPrivacyChoice } = await finalizeBridgeDelivery({
     applicationId: String(insertedApp.id),
     refId,
     dashboardCtaUrl: '/dashboard/employer/applications',
@@ -12568,6 +12661,8 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
     referenceId: refId,
     matchScore,
     organizationName: orgName,
+    jobTitle: String(job.title || 'Open Role'),
+    initialPrivacyChoice,
     postVerifyRedirectUrl,
     destinationUrl: '/dashboard/applications',
   }
@@ -12620,6 +12715,7 @@ export async function releaseSponsorExclusivityForCandidates(params: {
 
 export async function updateProfessionalDirectorySettingsAction(params: {
   isDiscoverable?: boolean
+  directoryVisibility?: ProfessionalDirectoryVisibility
   maskNameInSearch?: boolean
   confirmAvailability?: boolean
 }) {
@@ -12641,18 +12737,46 @@ export async function updateProfessionalDirectorySettingsAction(params: {
   }
 
   const nowIso = new Date().toISOString()
-  const nextStructuredSkills = mergeProfessionalBridgeMeta(profile.structured_skills, {
-    ...(params.maskNameInSearch !== undefined
-      ? { mask_name_in_search: Boolean(params.maskNameInSearch) }
-      : {}),
+  const resolvedVisibility: ProfessionalDirectoryVisibility | undefined =
+    params.directoryVisibility ??
+    (params.isDiscoverable !== undefined
+      ? params.isDiscoverable
+        ? 'open_to_employers'
+        : 'private_account'
+      : undefined)
+
+  let nextStructuredSkills = mergeProfessionalBridgeMeta(profile.structured_skills, {
+    mask_name_in_search: false,
     ...(params.confirmAvailability ? { availability_confirmed_at: nowIso } : {}),
   })
+
+  if (resolvedVisibility) {
+    const existingMeta =
+      nextStructuredSkills.find((s: any) => s && typeof s === 'object' && s._ss_meta === true) || {}
+    const filteredWithoutMeta = nextStructuredSkills.filter(
+      (s: any) => !(s && typeof s === 'object' && s._ss_meta === true)
+    )
+    const isFullProfile =
+      resolvedVisibility === 'open_to_employers' || resolvedVisibility === 'private_account'
+    nextStructuredSkills = [
+      ...filteredWithoutMeta,
+      {
+        ...existingMeta,
+        _ss_meta: true,
+        plan: existingMeta.plan || 'explorer',
+        directoryVisibility: resolvedVisibility,
+        ecosystemScope: isFullProfile ? 'full' : 'employer_scoped',
+        ecosystemActivated: isFullProfile,
+        verifiedExplorerPaid: isFullProfile ? true : Boolean(existingMeta.verifiedExplorerPaid),
+      },
+    ]
+  }
 
   const updatePayload: Record<string, any> = {
     structured_skills: nextStructuredSkills,
   }
-  if (params.isDiscoverable !== undefined) {
-    updatePayload.is_discoverable = Boolean(params.isDiscoverable)
+  if (resolvedVisibility) {
+    updatePayload.is_discoverable = resolvedVisibility === 'open_to_employers'
   }
 
   const { error } = await db
@@ -12664,19 +12788,50 @@ export async function updateProfessionalDirectorySettingsAction(params: {
     return { error: error.message || 'Unable to update directory settings.' }
   }
 
+  const finalVisibility =
+    resolvedVisibility ||
+    extractProfessionalDirectoryVisibility(nextStructuredSkills, profile.is_discoverable)
+
   revalidatePath('/dashboard')
   revalidatePath('/dashboard/profile')
   revalidatePath('/dashboard/employer/search')
+  revalidatePath('/dashboard/employer/directory')
   return {
     success: true,
-    isDiscoverable:
-      params.isDiscoverable !== undefined
-        ? Boolean(params.isDiscoverable)
-        : Boolean(profile.is_discoverable !== false),
-    maskNameInSearch:
-      params.maskNameInSearch !== undefined
-        ? Boolean(params.maskNameInSearch)
-        : extractProfessionalBridgeMeta(profile.structured_skills).mask_name_in_search,
+    isDiscoverable: finalVisibility === 'open_to_employers',
+    directoryVisibility: finalVisibility,
+    maskNameInSearch: false,
     availabilityConfirmedAt: params.confirmAvailability ? nowIso : undefined,
+  }
+}
+
+export async function savePostApplyPrivacyChoiceAction(params: {
+  choice: ProfessionalDirectoryVisibility
+  organizationName?: string
+  jobTitle?: string
+  referenceId?: string
+}) {
+  const validChoices: ProfessionalDirectoryVisibility[] = [
+    'open_to_employers',
+    'private_account',
+    'this_application_only',
+  ]
+  if (!validChoices.includes(params.choice)) {
+    return { error: 'Invalid privacy choice.' }
+  }
+
+  const res = await updateProfessionalDirectorySettingsAction({
+    directoryVisibility: params.choice,
+    isDiscoverable: params.choice === 'open_to_employers',
+  })
+
+  if (res?.error) {
+    return { error: res.error }
+  }
+
+  return {
+    success: true,
+    choice: params.choice,
+    isDiscoverable: params.choice === 'open_to_employers',
   }
 }

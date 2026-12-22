@@ -31,7 +31,9 @@ export default function EmployerSignupPage({
       : ''
   const nextPath =
     typeof resolvedParams.next === 'string' &&
-    (resolvedParams.next.startsWith('/hiring-bridge/') || resolvedParams.next.startsWith('/shield/'))
+    (resolvedParams.next.startsWith('/apply/') ||
+      resolvedParams.next.startsWith('/hiring-bridge/') ||
+      resolvedParams.next.startsWith('/shield/'))
       ? resolvedParams.next
       : ''
   const router = useRouter()

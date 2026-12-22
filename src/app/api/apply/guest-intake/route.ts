@@ -1,0 +1,235 @@
+import { NextResponse } from 'next/server'
+import { createServerClient } from '@supabase/ssr'
+import { cookies } from 'next/headers'
+import { getOpsServiceClient } from '@/lib/ops-bridge'
+import { resolveActiveEmployerTalentShieldTarget } from '@/lib/inbound-shield'
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export async function POST(req: Request) {
+  try {
+    const body = await req.json().catch(() => ({}))
+    const token = String(body?.token || '').trim()
+    const fullName = String(body?.fullName || '').trim().slice(0, 120)
+    const email = String(body?.email || '').trim().toLowerCase().slice(0, 180)
+    const phone = String(body?.phone || '').trim().slice(0, 40)
+
+    if (!token || !token.startsWith('ss_inv_')) {
+      return NextResponse.json({ ok: false, error: 'Invalid application link.' }, { status: 400 })
+    }
+    if (fullName.length < 2) {
+      return NextResponse.json({ ok: false, error: 'Please enter your full name.' }, { status: 400 })
+    }
+    if (!EMAIL_RE.test(email)) {
+      return NextResponse.json(
+        { ok: false, error: 'Please enter a valid email address.' },
+        { status: 400 }
+      )
+    }
+
+    const adminDb = getOpsServiceClient()
+    if (!adminDb) {
+      return NextResponse.json(
+        { ok: false, error: 'Application service is temporarily unavailable.' },
+        { status: 503 }
+      )
+    }
+
+    const target = await resolveActiveEmployerTalentShieldTarget(token)
+    if (!target.active || !target.organizationId || !target.jobId) {
+      return NextResponse.json(
+        { ok: false, error: 'This position is no longer accepting applications.' },
+        { status: 404 }
+      )
+    }
+
+    const cookieStore = await cookies()
+    const pendingCookies: Array<{ name: string; value: string; options: any }> = []
+    const ssrClient = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return cookieStore.getAll()
+          },
+          setAll(cookiesToSet) {
+            for (const c of cookiesToSet) pendingCookies.push(c)
+          },
+        },
+      }
+    )
+
+    const {
+      data: { user: currentUser },
+    } = await ssrClient.auth.getUser()
+
+    // Check if an account already exists with this email
+    let existingUser: any = null
+    if (currentUser && String(currentUser.email || '').toLowerCase() === email) {
+      existingUser = currentUser
+    } else if (adminDb.auth?.admin?.listUsers) {
+      const { data: usersList } = await adminDb.auth.admin.listUsers({
+        page: 1,
+        perPage: 1000,
+      })
+      existingUser =
+        (usersList?.users || []).find(
+          (u: any) => String(u.email || '').trim().toLowerCase() === email
+        ) || null
+    }
+
+    if (existingUser) {
+      const { data: existingProf } = await adminDb
+        .from('profiles')
+        .select('id, role, full_name, identity_verified, is_verified, structured_skills')
+        .eq('id', existingUser.id)
+        .maybeSingle()
+
+      const alreadyVerified = Boolean(
+        existingProf?.identity_verified === true ||
+          String(existingProf?.identity_verified) === 'true' ||
+          existingProf?.is_verified === true ||
+          String(existingProf?.is_verified) === 'true'
+      )
+
+      if (alreadyVerified && currentUser?.id !== existingUser.id) {
+        return NextResponse.json({
+          ok: true,
+          alreadyVerifiedAccount: true,
+          email,
+          message:
+            'This email already has a Verified SpecialSauce profile. Sign in for instant 1-click application.',
+        })
+      }
+
+      if (existingProf?.role === 'employer') {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              'This email belongs to an Employer account. Please use a personal email address to apply.',
+          },
+          { status: 400 }
+        )
+      }
+
+      // Update unverified existing profile's name & optional phone before continuing
+      const existingSkills = Array.isArray(existingProf?.structured_skills)
+        ? existingProf.structured_skills
+        : []
+      const existingPref =
+        existingSkills.find((s: any) => s && typeof s === 'object' && s._ss_pref_meta === true) || {
+          _ss_pref_meta: true,
+        }
+      const otherSkills = existingSkills.filter(
+        (s: any) => !(s && typeof s === 'object' && s._ss_pref_meta === true)
+      )
+      await adminDb
+        .from('profiles')
+        .upsert(
+          {
+            id: existingUser.id,
+            role: 'candidate',
+            full_name: fullName,
+            is_discoverable: false,
+            structured_skills: [
+              ...otherSkills,
+              {
+                ...existingPref,
+                _ss_pref_meta: true,
+                ...(phone ? { guest_phone: phone } : {}),
+              },
+            ],
+          },
+          { onConflict: 'id' }
+        )
+    } else {
+      // Provision passwordless guest applicant account behind the scenes
+      const { data: created, error: createErr } = await adminDb.auth.admin.createUser({
+        email,
+        email_confirm: true,
+        user_metadata: {
+          full_name: fullName,
+          role: 'candidate',
+          guest_apply: true,
+        },
+      })
+      if (createErr || !created?.user?.id) {
+        return NextResponse.json(
+          { ok: false, error: createErr?.message || 'Unable to start application session.' },
+          { status: 500 }
+        )
+      }
+      existingUser = created.user
+
+      await adminDb.from('profiles').upsert(
+        {
+          id: existingUser.id,
+          role: 'candidate',
+          full_name: fullName,
+          is_discoverable: false,
+          identity_verified: false,
+          is_verified: false,
+          structured_skills: [
+            {
+              _ss_meta: true,
+              plan: 'explorer',
+              ecosystemScope: 'employer_scoped',
+              ecosystemActivated: false,
+              directoryVisibility: 'this_application_only',
+              sponsoredByOrgId: target.organizationId,
+              sponsoredOrgIds: [target.organizationId],
+            },
+            {
+              _ss_pref_meta: true,
+              ...(phone ? { guest_phone: phone } : {}),
+            },
+          ],
+        },
+        { onConflict: 'id' }
+      )
+    }
+
+    // Mint a live session cookie for this guest applicant if not already signed in as them
+    if (currentUser?.id !== existingUser.id) {
+      const { data: linkData, error: linkErr } = await adminDb.auth.admin.generateLink({
+        type: 'magiclink',
+        email,
+      })
+      const tokenHash = linkData?.properties?.hashed_token
+      if (linkErr || !tokenHash) {
+        return NextResponse.json(
+          { ok: false, error: 'Unable to initialize secure application session.' },
+          { status: 500 }
+        )
+      }
+      const { error: otpErr } = await ssrClient.auth.verifyOtp({
+        token_hash: tokenHash,
+        type: 'magiclink',
+      })
+      if (otpErr) {
+        return NextResponse.json(
+          { ok: false, error: 'Unable to verify secure application session.' },
+          { status: 500 }
+        )
+      }
+    }
+
+    const res = NextResponse.json({
+      ok: true,
+      sessionReady: true,
+      userId: existingUser.id,
+      email,
+    })
+    for (const c of pendingCookies) {
+      res.cookies.set(c.name, c.value, c.options)
+    }
+    return res
+  } catch (err: any) {
+    return NextResponse.json(
+      { ok: false, error: err?.message || 'Unable to process application intake.' },
+      { status: 500 }
+    )
+  }
+}
