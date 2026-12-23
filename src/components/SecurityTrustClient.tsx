@@ -24,11 +24,11 @@ const DATA_BOUNDARY_COLUMNS = [
     badge: "Encrypted on Special Sauce",
     badgeClass: "bg-sky-500/15 text-sky-300 border-sky-400/35",
     borderClass: "border-slate-800",
-    title: "2-Stage Privacy & Match Vault",
+    title: "Private Resume & Account Protection",
     items: [
-      "Private PDF resume locked until you click unlock",
-      "Anonymized skills, tenure & TrueFit™ match profile",
-      "AES-256 encrypted threads & 1-hour signed PDF links",
+      "Resumes stored in private, encrypted storage (never public or indexed)",
+      "Skills and automatic resume match (TrueFit™) data isolated to your account",
+      "Encrypted private messages and expiring download links",
     ],
   },
   {
@@ -46,15 +46,15 @@ const DATA_BOUNDARY_COLUMNS = [
 
 const STANDARD_PILLARS = [
   {
-    badge: "1. Private Resume & Identity Vault",
+    badge: "1. Private Resume & Visibility Controls",
     badgeColor: "bg-sky-500/15 text-sky-300 border-sky-400/35",
     dotColor: "bg-sky-400",
-    title: "You Decide Who Sees Your Resume",
-    summary: "Your PDF resume stays locked inside your private vault. Employers only see your skills, experience, certifications, and languages while matching.",
+    title: "You Decide Who Sees Your Profile & Resume",
+    summary: "Your PDF resume stays in private, encrypted storage—never searchable on the open web. Choose the exact visibility setting that fits your search.",
     bullets: [
-      "The Introduction: Opens private chat showing the verified company name and only your First Name + Last Initial.",
-      "The Conversation: Shares your PDF resume and contact info only when you click Release Resume & Contact Vault.",
-      "Direct ATS Role Links: Screens external LinkedIn and Careers Portal leads with real-person ID checks and 40%+ TrueFit™.",
+      "3-Way Visibility Controls: Set your account to Open to Employers, Private Account, or This Application Only anytime.",
+      "Direct Shareable Apply Links: Applicant Tracking System (ATS) apply links screen external applicants with automatic resume matching (TrueFit™) and Stripe photo ID checks.",
+      "Private In-Platform Chat: Message verified hiring teams directly without exposing your personal phone number.",
     ],
   },
   {
@@ -65,27 +65,27 @@ const STANDARD_PILLARS = [
     summary: "We never store raw driver's licenses, passports, selfies, or SSNs—every government-ID check runs at the perimeter via Stripe Identity.",
     bullets: [
       "Professionals: Verified directly by Stripe Identity; we store only a simple verified confirmation.",
-      "Employers: Verified via corporate domain, Federal EIN, and admin Stripe Identity before publishing roles.",
+      "Employers: Verified via corporate domain, Federal Employer ID Number (EIN), and admin Stripe Identity before publishing roles.",
       "Zero Raw Document Storage: Government IDs, selfies, and SSNs never touch SpecialSauce.io servers.",
     ],
   },
   {
-    badge: "3. Active Protected Roles & Anti-Scraping",
+    badge: "3. Fresh Open Roles & Anti-Scraping",
     badgeColor: "bg-emerald-500/15 text-emerald-300 border-emerald-400/35",
     dotColor: "bg-emerald-400",
     title: "No Ghost Listings or Bulk Scraping",
-    summary: "Every Protected Role and connection stays fresh and accountable:",
+    summary: "Every open role and employer workspace stays fresh and accountable:",
     bullets: [
       "30-Day Role Auto-Expiry: Roles close automatically after 30 days unless actively renewed.",
-      "5-Unlock Response Rule: Employers must message unlocked Professionals before unlocking more profiles.",
-      "Direct Hiring: Interview and hire through your own HR workflow with $0 hiring commission.",
+      "Verified-Employer Anti-Scraping Controls: Automated rate limits and domain verification block bulk data harvesting.",
+      "Built-In Hiring & Payroll Handoff: Interview, send e-sign offers, and export payroll-ready packets at $0 hiring commission.",
     ],
   },
   {
     badge: "4. Fair Matching & Dealbreaker Protection",
     badgeColor: "bg-sky-500/20 text-sky-300 border-sky-400/40",
     dotColor: "bg-sky-400",
-    title: "TrueFit Score\u2122 & Automatic Dealbreakers",
+    title: "Automatic Resume Matching (TrueFit™) & Dealbreakers",
     summary: "Matching evaluates real skills, tenure, pay alignment, credentials, and communication.",
     bullets: [
       "Hands-On Experience Counts: Roles accepting experience in place of a degree weight practical history fairly.",
@@ -96,14 +96,14 @@ const STANDARD_PILLARS = [
 
 const TECHNICAL_PILLARS = [
   {
-    badge: "1. 2-Stage Privacy & Resume Vault",
+    badge: "1. Private Resume Storage & 3-Way Visibility",
     badgeColor: "bg-sky-500/15 text-sky-300 border-sky-400/35",
     dotColor: "bg-sky-400",
-    title: "Staged Disclosure & Ephemeral Signed Resume URLs",
-    summary: "Your uploaded PDF resume stays locked inside a private, non-public Supabase Storage bucket protected by PostgreSQL Row-Level Security (RLS). During discovery, employers only query your anonymized skill, tenure, certification, and language matrix.",
+    title: "Server-Enforced Visibility & Ephemeral Signed Resume URLs",
+    summary: "Uploaded PDF resumes stay inside a private, non-public Supabase Storage bucket protected by PostgreSQL Row-Level Security (RLS). Server-side queries enforce each Professional's 3-way visibility mode (Open to Employers, Private Account, or This Application Only).",
     bullets: [
-      "The Introduction (Safe Thread): Reveals the verified company entity and opens encrypted chat while exposing only First Name + Last Initial.",
-      "The Conversation (Professional-Controlled Release): Generates a 1-hour (3,600s TTL) cryptographically signed PDF resume URL only when you explicitly trigger Release Resume & Contact Vault.",
+      "Encrypted Threads: Verified company entities and Professionals communicate inside encrypted workspace threads with heuristic phishing and SSN-lure filtering.",
+      "Ephemeral Signed URLs: Authorized hiring teams access resumes exclusively via 1-hour (3,600s TTL) cryptographically signed PDF URLs—never public links.",
     ],
   },
   {
@@ -115,18 +115,18 @@ const TECHNICAL_PILLARS = [
     bullets: [
       "Professional Verification: Processed inside Stripe Identity (SOC 2 Type II & ISO 27001 certified); Special Sauce receives an HMAC-SHA256 signed webhook and persists only a boolean identity_verified flag.",
       "Employer 3-Pillar Verification: Enforces corporate domain DNS MX/TXT verification, 90-day RDAP domain registration age checks, IRS EIN attestation, and admin Stripe Identity verification.",
-      "Seat License Roster & Aggregate Outcome Reporting (FERPA & WIOA Privacy By Design): Sponsoring institutions can audit which participant emails and employer domains claimed their funded seats or passes (and rotate codes or revoke unauthorized claims for grant/P-Card accountability) plus view aggregate hiring handshakes—while Private Resume Vault files, confidential 1-on-1 messages, individual job application transcripts, salary preferences, and perimeter Stripe Identity documents remain strictly isolated and inaccessible to sponsors.",
+      "Institutional Workforce & Education Partner Isolation (FERPA & WIOA Privacy By Design): Sponsoring workforce or education partners using funded voucher blocks can audit aggregate claim/outcome metrics—while private resume files, 1-on-1 messages, individual job application transcripts, salary preferences, and perimeter Stripe Identity documents remain strictly isolated and inaccessible to sponsors.",
     ],
   },
   {
     badge: "3. Anti-Harvesting & Freshness Guardrails",
     badgeColor: "bg-emerald-500/15 text-emerald-300 border-emerald-400/35",
     dotColor: "bg-emerald-400",
-    title: "30-Day TTL Job Expiry & 5-Unlock Anti-Scraping Ceiling",
+    title: "30-Day TTL Job Expiry & Verified-Employer Anti-Scraping Limits",
     summary: "Traditional job boards reward 6-month-old ghost jobs and automated bulk resume scraping. Special Sauce enforces deterministic state-machine guardrails:",
     bullets: [
       "30-Day Auto-Expiry: Every active job listing enforces a hard 30-day TTL and transitions out of active search unless renewed by the hiring team.",
-      "5-Unlock Anti-Scraping Ceiling: Employer outbound unlocks are automatically rate-limited and paused if 5 unlocked professionals sit unmessaged, neutralizing bulk harvesting.",
+      "Verified-Employer Anti-Scraping Rate Limits: Directory queries, profile views, and message dispatches are rate-limited server-side and scoped strictly to verified workspaces, neutralizing bulk harvesting.",
     ],
   },
   {
@@ -251,7 +251,7 @@ export function SecurityTrustClient() {
         </div>
       </section>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 md:px-12 py-10 sm:py-14 space-y-12">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 md:px-12 py-12 lg:py-14 space-y-12">
         <SecurityDefenseScrollStage mode={mode} />
 
         <section className="rounded-3xl bg-[#0b1220] border border-slate-800 p-5 sm:p-8 space-y-5 shadow-xl">
@@ -268,7 +268,7 @@ export function SecurityTrustClient() {
               href="/how-it-works"
               className="text-xs sm:text-sm font-extrabold text-sky-300 hover:text-sky-200 underline underline-offset-4 w-fit"
             >
-              Explore the 2-Stage Privacy Vault Lifecycle →
+              See How Special Sauce Works Step-by-Step →
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -425,12 +425,12 @@ export function SecurityTrustClient() {
               Join the World&apos;s First Secured Workforce Ecosystem™
             </h3>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Employers start in $0 Interactive Practice Mode (no card). Professionals verify once for $5 (or $0 via an Employer link) and stay $0/mo free for life.
+              Employers can test-drive a pre-filled workspace free with a work email (no credit card). Professionals verify once for $5 (or $0 via an Employer link) and stay $0/mo free for life.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
             <Link href="/signup/employer" className="px-5 py-3 rounded-xl bg-emerald-600 text-white text-sm font-extrabold text-center hover:bg-emerald-500 transition-colors">
-              Employer Practice Mode ($0) →
+              Try Employer Workspace Free ($0) →
             </Link>
             <Link href="/signup/professional" className="px-5 py-3 rounded-xl bg-[#0077D4] text-white text-sm font-extrabold text-center hover:bg-sky-500 transition-colors">
               Join as Professional ($5) →

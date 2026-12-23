@@ -43,7 +43,7 @@ export default function WorkflowsPage() {
       <PublicHeader />
       <div className="flex-1">
         {/* Distinct Flat-2D Ecosystem Schematic Hero (Zero 3D Tilted Screenshots) */}
-        <section className="relative overflow-hidden bg-[#0b1220] border-b border-slate-800 py-12 sm:py-16 md:py-20">
+        <section className="relative overflow-hidden bg-[#0b1220] border-b border-slate-800 py-12 sm:py-16">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 opacity-20"
@@ -65,7 +65,7 @@ export default function WorkflowsPage() {
               </span>
             </h1>
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Move from upfront pay and skill alignment to private chat, unlocked resumes, and direct off-platform hiring through your own HR workflow—repeatable for every role.
+              An all-in-one Applicant Tracking System (ATS) built for real people. Post a role with upfront pay, automatically screen and ID-verify applicants, chat and schedule interviews, and send signed offers—all in one place.
             </p>
             <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
               <Link
@@ -84,7 +84,7 @@ export default function WorkflowsPage() {
           </div>
         </section>
 
-        <main className="max-w-6xl mx-auto px-4 sm:px-6 md:px-12 py-10 sm:py-14">
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 md:px-12 py-12 lg:py-14">
           <PlatformWorkflowsView
             isDashboard={false}
             activeTabProp={activeTab}
@@ -100,7 +100,7 @@ export default function WorkflowsPage() {
                 Ready to Try Special Sauce?
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed">
-                Employers explore at $0 in Interactive Practice Mode (no card). Professionals verify once for $5 ($0/mo free for life).
+                Test-drive the employer workspace free with your work email (no credit card). Professionals verify once for $5 ($0/mo free for life).
               </p>
             </div>
             <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-1">
@@ -108,7 +108,7 @@ export default function WorkflowsPage() {
                 href="/signup/employer"
                 className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition-colors shadow-md"
               >
-                Employer Practice Mode ($0) →
+                Try Employer Workspace Free ($0) →
               </Link>
               <Link
                 href="/signup/professional"

@@ -47,7 +47,7 @@ export const SECURITY_ARCHITECTURE_DATA = {
   ],
   platformStoredItems: [
     {
-      title: 'Option C 3-Way Directory Visibility & Protected Resumes',
+      title: '3-Way Directory Visibility & Protected Resumes',
       detail:
         'Verified Professionals choose between Open to Employers (discoverable in the Employer Talent Directory), Private Account (hidden from directory search; visible only on roles you apply to), or This Application Only (scoped strictly to the single employer you applied to). Your Preferred Name displays in Profile and Secure Chat, while your Verified Legal Name is reserved for official ATS records, offer documents, and Ready-for-Payroll packets.',
     },
@@ -94,7 +94,7 @@ Special Sauce never stores government ID images, verification selfies, credit ca
 - Layer 3 (Admin ID Check): 1-time Stripe ID check for the Employer Account Admin.
 
 4. PROFESSIONAL PRIVACY & DIRECT-HIRE BOUNDARY:
-- Option C 3-Way Visibility: Open to Employers, Private Account, or This Application Only.
+- 3-Way Professional Visibility Controls: Open to Employers, Private Account, or This Application Only.
 - Preferred vs. Legal Name: Preferred Name appears in Profile and Secure Chat; Verified Legal Name is used on official ATS records, Offers, and Ready-for-Payroll exports.
 - Clean Handoff: Special Sauce never collects W-4/W-9, Form I-9, SSNs, or bank routing numbers.
 ====================================================================`,
@@ -143,9 +143,9 @@ export const TECHNICAL_SECURITY_ARCHITECTURE_DATA = {
         'Employer Workspaces enforce 4 distinct roles (Admin, Recruiter / HR, Hiring Manager, Interviewer) server-side. Interviewer seats see assigned interviews, resumes, and scorecards only—billing, stage moves, and compensation/offer figures remain strictly masked.',
     },
     {
-      title: 'Zero Raw ID Custody & Option C Visibility Isolation',
+      title: 'Zero Raw ID Custody & 3-Way Visibility Isolation',
       detail:
-        'Special Sauce Solutions LLC never persists raw driver’s license images, passport scans, selfie biometrics, or Social Security Numbers on SpecialSauce.io infrastructure—identity verification executes strictly at the perimeter inside Stripe Identity. Option C directory visibility (Open to Employers, Private Account, This Application Only) is enforced server-side on every query.',
+        'Special Sauce Solutions LLC never persists raw driver’s license images, passport scans, selfie biometrics, or Social Security Numbers on SpecialSauce.io infrastructure—identity verification executes strictly at the perimeter inside Stripe Identity. 3-way directory visibility (Open to Employers, Private Account, This Application Only) is enforced server-side on every query.',
     },
   ],
   copyPasteSecurityBrief: `====================================================================
@@ -169,7 +169,7 @@ SPECIAL SAUCE — TECHNICAL SECURITY, CRYPTOGRAPHY & STRIPE COMPLIANCE BRIEF
 
 4. ACCESS CONTROL, RLS & ANTI-SCRAPING GUARDRAILS:
 - 4-Role Employer RBAC: Admin, Recruiter / HR, Hiring Manager, and Interviewer (compensation/offer masking enforced server-side).
-- Option C 3-Way Visibility: Open to Employers, Private Account, or This Application Only.
+- 3-Way Professional Visibility Controls: Open to Employers, Private Account, or This Application Only.
 - Signed Resume URLs: 1-hour (3,600s TTL) cryptographically signed PDF links with PostgreSQL RLS.
 ====================================================================`,
 }
@@ -246,7 +246,7 @@ SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
       },
       {
         step: 'Step 3',
-        title: 'Upload Your Resume & Choose Option C Visibility',
+        title: 'Upload Your Resume & Choose Your 3-Way Visibility',
         description:
           'Upload your PDF resume, set a Preferred Name for Profile and Secure Chat (while your Verified Legal Name stays reserved for official ATS/offer records), and pick Open to Employers, Private Account, or This Application Only.',
       },
@@ -300,7 +300,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'public',
     category: 'Verification & Privacy',
     question:
-      'How does Option C 3-way directory visibility protect my privacy and contact info?',
+      'How does 3-way directory visibility protect my privacy and contact info?',
     answer:
       'You choose exactly how employers can find you in Match Preferences or when applying through a direct link: (1) Open to Employers makes your verified profile discoverable in the Employer Talent Directory for 40%+ TrueFit™ invitations; (2) Private Account hides you from directory browsing so only employers you actively apply to can review your application; and (3) This Application Only scopes your submission strictly to that single employer. In Profile and Secure Chat, your Preferred Name displays first, while your Verified Legal Name is reserved for official ATS records, offer documents, and Ready-for-Payroll exports.',
   },
@@ -402,7 +402,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How do I update my PDF resume or change my directory visibility?',
     answer:
-      'To replace your resume, open "My Profile" and upload your latest unlocked PDF—you can auto-fill updated skills or keep your edited profile summary intact. To pause inbound outreach without losing your Verified Shield, switch your Option C visibility to Private Account (or set availability to Paused) in Match Preferences and save.',
+      'To replace your resume, open "My Profile" and upload your latest unlocked PDF—you can auto-fill updated skills or keep your edited profile summary intact. To pause inbound outreach without losing your Verified Shield, switch your 3-way visibility to Private Account (or set availability to Paused) in Match Preferences and save.',
   },
 
   // ------------------------------------------------------------------
@@ -608,7 +608,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How do I update my login email address or pause my account without losing verification?',
     answer:
-      'Because your login email is tied to your Verified Professional Shield or verified corporate domain, email changes are handled carefully so your verification history stays intact. Professionals who want to step back from outreach never need to delete their account—your Verified Professional access is $0/mo forever, so simply switch your Option C visibility to Private Account (or Paused) in Match Preferences anytime.',
+      'Because your login email is tied to your Verified Professional Shield or verified corporate domain, email changes are handled carefully so your verification history stays intact. Professionals who want to step back from outreach never need to delete their account—your Verified Professional access is $0/mo forever, so simply switch your 3-way visibility to Private Account (or Paused) in Match Preferences anytime.',
   },
   {
     id: 'all7',
@@ -653,7 +653,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Chapter 3: Configuring /careers/[slug] Company Careers Portals & /apply/[token] Direct Intake Links',
     answer:
-      'From Company Settings → Careers Portal, publish your branded /careers/[slug] portal with your company logo, overview, and live open roles. Every active role also generates a dedicated /apply/[token] direct intake link for LinkedIn, Indeed, job boards, or direct outreach.\n\nBefore any Sponsored ID Check is consumed, external applicants complete Pre-ID logistics confirmation and upload their PDF resume to pass the 40%+ TrueFit™ gate. Applicants scoring below 40% are stopped at 0 checks used, and already-verified Ecosystem Professionals apply in 1 click at $0. During intake, applicants choose their Option C visibility (Open to Employers, Private Account, or This Application Only), which is enforced automatically.',
+      'From Company Settings → Careers Portal, publish your branded /careers/[slug] portal with your company logo, overview, and live open roles. Every active role also generates a dedicated /apply/[token] direct intake link for LinkedIn, Indeed, job boards, or direct outreach.\n\nBefore any Sponsored ID Check is consumed, external applicants complete Pre-ID logistics confirmation and upload their PDF resume to pass the 40%+ TrueFit™ gate. Applicants scoring below 40% are stopped at 0 checks used, and already-verified Ecosystem Professionals apply in 1 click at $0. During intake, applicants choose their 3-way visibility (Open to Employers, Private Account, or This Application Only), which is enforced automatically.',
   },
   {
     id: 'ats4',
@@ -663,7 +663,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Chapter 4: Searching the Two-Lane Talent Directory, Direct Invitations & Preferred vs. Legal Names',
     answer:
-      'Open Talent Directory to search verified Professionals who opted into "Open to Employers" visibility. Search combines whole-word matching with TrueFit v2.2 scoring across skills, tenure, credentials, location, work model, and pay alignment.\n\nWhile you have an Active Open Role, you can send direct single-profile invitations at $0 to Professionals scoring 40%+ TrueFit™. Inside directory cards and Secure Chat, the Professional’s Preferred Name is displayed for comfortable day-to-day communication; once they apply or enter your hiring pipeline, their Verified Legal Name is shown alongside official ATS records, offer letters, and payroll packets.',
+      'Open Talent Directory to search verified Professionals who opted into "Open to Employers" visibility. Search combines whole-word matching with TrueFit™ scoring across skills, tenure, credentials, location, work model, and pay alignment.\n\nWhile you have an Active Open Role, you can send direct single-profile invitations at $0 to Professionals scoring 40%+ TrueFit™. Inside directory cards and Secure Chat, the Professional’s Preferred Name is displayed for comfortable day-to-day communication; once they apply or enter your hiring pipeline, their Verified Legal Name is shown alongside official ATS records, offer letters, and payroll packets.',
   },
   {
     id: 'ats5',

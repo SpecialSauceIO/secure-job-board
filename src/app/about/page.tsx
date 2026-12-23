@@ -40,7 +40,7 @@ export default function AboutPage() {
 
       <main className="flex-1">
         <section className="bg-[#0b1220] text-white py-12 sm:py-16 px-4 sm:px-6 md:px-12 border-b border-slate-800">
-          <div className="max-w-5xl mx-auto space-y-4">
+          <div className="max-w-6xl mx-auto space-y-4">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-extrabold uppercase tracking-wider w-fit">
               About Special Sauce • Secured Workforce Ecosystem™
             </div>
@@ -53,8 +53,8 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="py-10 sm:py-14 px-4 sm:px-6 md:px-12">
-          <div className="max-w-5xl mx-auto space-y-10">
+        <section className="py-12 lg:py-14 px-4 sm:px-6 md:px-12">
+          <div className="max-w-6xl mx-auto space-y-10">
             <div className="bg-[#0f172a] text-white rounded-2xl border border-slate-800 shadow-lg p-6 sm:p-8 space-y-5">
               <div>
                 <p className="text-xs font-extrabold uppercase tracking-wider text-sky-400">
@@ -82,9 +82,9 @@ export default function AboutPage() {
                   </span>
                   <ul className="space-y-2 text-sm text-slate-100">
                     <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Stripe Identity verification on both sides</span></li>
-                    <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>2-Stage Privacy Vault protects personal details</span></li>
-                    <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Upfront pay &amp; 40%+ TrueFit Score™ alignment</span></li>
-                    <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>$0 hiring commission—hire directly through your HR stack</span></li>
+                    <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>You control your visibility—your contact details and resume are never exposed publicly</span></li>
+                    <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Upfront pay ranges and automatic resume matching (TrueFit™)</span></li>
+                    <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>$0 hiring commission—send e-sign offers and export payroll-ready new-hire packets directly</span></li>
                   </ul>
                 </div>
               </div>
@@ -110,8 +110,8 @@ export default function AboutPage() {
                     </div>
                     <ul className="space-y-2 text-sm text-slate-200">
                       <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>One-time Stripe ID check keeps bots out ($0 via an Employer link)</span></li>
-                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>$0/mo free for life with uncapped 40%+ Protected Applications</span></li>
-                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Private vault locks your resume until you release it</span></li>
+                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>$0/mo free for life with unlimited applications to matching roles</span></li>
+                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Choose whether your profile is open to verified employers, kept private, or shared only when you apply</span></li>
                     </ul>
                   </div>
                   <div className="rounded-lg bg-emerald-500/15 border border-emerald-400/30 px-3.5 py-2 text-xs font-extrabold text-emerald-300">
@@ -123,11 +123,11 @@ export default function AboutPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/80">
                       <h3 className="text-lg font-extrabold text-white">For Employers</h3>
                       <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/35 text-xs font-extrabold text-emerald-300">
-                        $0 Practice • $99/mo Live
+                        $0 Free Test-Drive • $99/mo Live
                       </span>
                     </div>
                     <ul className="space-y-2 text-sm text-slate-200">
-                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Try $0 Interactive Practice Mode with your work email (no card)</span></li>
+                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Test-drive a pre-filled hiring workspace free with your work email (no credit card)</span></li>
                       <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>$99/mo Base Workspace (Verification Included, Unlimited Seats)</span></li>
                       <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>+$99 per 30-day Active Open Role (25 Sponsored ID Checks)</span></li>
                     </ul>
@@ -180,7 +180,7 @@ export default function AboutPage() {
                   href="/signup/employer"
                   className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold transition-colors"
                 >
-                  Try Practice Mode ($0) →
+                  Try the Workspace Free ($0) →
                 </Link>
                 <Link
                   href="/signup/professional"

@@ -13,18 +13,17 @@
 - True Horizon™ (`horizon` DLC): Gated off until 2027 (`NEXT_PUBLIC_ENABLE_TRUE_HORIZON` unset).
 
 ## Completed & Live on Production (`origin/main`)
-- [x] Core Platform, Security & Verified Hiring Bridge (Waves 1–9, `6905256`..`4a258b3`) — Resume Auto-Fill, Role Generator, Talent Search, Org Verification, Support Desk, Hiring Bridge (`ss_inv_`), 40%+ TrueFit Gate, Legal Name Match, Tab 7 Containment, AES-256-GCM Ops Vault, 12/12 `ops-health` sensors.
-- [x] Employer ATS Waves 1–4C (`66a5ff4`..`30d4731`) — ATS nav, Two-Lane Talent Directory, `/careers/[slug]`, Pipeline Dossier, scorecards, W-2/1099 e-sign offers, Ready-for-Payroll ZIP/CSV, Reporting Studio, $0 Practice Mode, $99/mo Base + $99/Active Role, `[BRIDGE_RESERVE:N]` close rollback.
-- [x] Public Copy Declutter, 3-Layer Work-Domain Gate, Free-for-Life Unification, Preferred Name Chat, Split Pricing & $5 Career Gift Vouchers (`51f5fed`, `80e438b`, `7cec681`).
-- [x] Special Sauce 1.5 — Wave 1 (`000c82d`) — Retired legacy vault masking; 5-panel `/dashboard/profile` accordion; `/apply/[token]` direct-hire ATS portal (`apply-portal.ts`, `/api/apply/guest-intake`, `ApplyPortalClient.tsx`) with 3-way privacy selector and Turbopack-safe redirects.
-- [x] Special Sauce 1.5 — Wave 2 + UX Polish (`545cc88`) — Tab 9b Turbopack guard; ID-check ledger (`25 to 0`) + `+10` grace cushion + plain-English Roles strip; 4-role RBAC (`employer-rbac.ts`) + Team Seats Matrix + pinned Dossier header + `useExclusiveStickyAccordion`.
-- [x] Special Sauce 1.5 — Wave 3 (`6207740`) — Inherited 2-way support for 4-role ATS seats (`support/page.tsx`, `dashboard/actions.ts`, `ops-bridge.ts`), Tab-5 `$0/mo` Blocker intake (`SupportCenterClient.tsx`, `support/actions.ts`), logged-out `/apply/[token]` drawer + `/api/apply/blocker-report`, `12/12` healthy `ops-health`.
-- [x] Knowledge Base Overhaul, Paid Employer ATS Manual Paygate, Tier-1 Deflection & Daily E2E Sync (`d571f37`, `b674ab1`, `82bf41f`) — Synced `faqs.ts` + `ops-store.ts`, 8-chapter Paid ATS Manual (`ats1`..`ats8`, `includePaidEmployerAts`), `resolveSupportEntitlementForUser`, Groq `120b`/`20b` Concierge (`$0` fallback), `/api/kb/telemetry`, 6/6 `verify_daily_workflows.mjs`.
-- [x] Homepage Redesign, Version Scrub & Plain-English Copy Polish (`1aedba1`, `5a2b94d`) — 6-slide Option A hero, `Problem Solved.` (`ATS (Applicant Tracking System)` defined on first body appearance), `DirectHireScrollStage`, `HiringCostComparator`, `PublicHeader`/`PublicFooter` plain-English pass, and customer-facing `1.5` scrub.
+- [x] Core Platform, Security & Verified Hiring Bridge (Waves 1–9, `6905256`..`4a258b3`) — Resume Auto-Fill, Role Generator, Talent Search, Org Verification, Support Desk, Hiring Bridge (`ss_inv_`), 40%+ TrueFit Gate, Tab 7 Containment, AES-256-GCM Ops Vault, 12/12 `ops-health`.
+- [x] Employer ATS Waves 1–4C (`66a5ff4`..`30d4731`) — ATS nav, Two-Lane Talent Directory, `/careers/[slug]`, Dossier, scorecards, W-2/1099 e-sign offers, Ready-for-Payroll ZIP/CSV, Reporting Studio, $0 Practice Mode, $99/mo Base + $99/Active Role, `[BRIDGE_RESERVE:N]` rollback.
+- [x] Public Copy Declutter, 3-Layer Work-Domain Gate, Free-for-Life Unification, Preferred Name Chat, Split Pricing & $5 Career Gifts (`51f5fed`, `80e438b`, `7cec681`).
+- [x] Special Sauce 1.5 Waves 1–3 (`000c82d`, `545cc88`, `6207740`) — Retired vault masking; `/apply/[token]` portal + 3-way privacy; Tab 9b Turbopack guard; ID-check ledger (`25 to 0`) + `+10` grace; 4-role RBAC + inherited 2-way support + Tab-5 `$0/mo` Blocker intake; `12/12` healthy `ops-health`.
+- [x] Knowledge Base Overhaul, Paid ATS Manual Paygate & Daily E2E Sync (`d571f37`, `b674ab1`, `82bf41f`) — Synced `faqs.ts` + `ops-store.ts`, `ats1`..`ats8`, Groq Concierge, `/api/kb/telemetry`, 6/6 `verify_daily_workflows.mjs`.
+- [x] Homepage Redesign, Version Scrub & Plain-English Polish (`1aedba1`, `5a2b94d`, `7fbb3ce`) — 6-slide Option A hero (Slide 1 `h1`: `AI Broke Hiring. We Built Special Sauce to Fix It.`), `Problem Solved.`, `DirectHireScrollStage`, `HiringCostComparator`, `PublicHeader`/`PublicFooter` polish.
 
 ## Pending Localhost / Staging QA (`staging`)
-- [ ] Hero Slide 1 `h1` Headline Update (`src/app/page.tsx`) — Updated Slide 1 (`post_ai_hook`) headline to `AI Broke Hiring. We Built Special Sauce to Fix It.` while preserving all other slides, CTAs, and layout invariants.
+- [ ] Secondary Public Pages Plain-English & Live-Workflow Parity Polish (`/employer-pricing`, `/professional-pricing`, `/about`, `/how-it-works`, `/security`, `PlatformWorkflowsView`, `SecurityTrustClient`, `SecurityDefenseScrollStage`, `faqs.ts`) — Inline acronym & `TrueFit™` plain-English definitions, test-drive CTAs, retired vault-masking/5-unlock/stale `$25`/`v2.2`/`Option C` scrub, end-to-end ATS offer/payroll framing, and Option A spacing alignment.
+- [ ] Pricing Full-Feature Itemization & Card-Free Hierarchy (`/employer-pricing`, `/professional-pricing`) — Moved tight word-conservative grouped checklists inside each tier column and replaced lower mini-card grids and boxed FAQs with clean unboxed hairline-divided reference rows (`divide-y`).
 
 ## Next Feature Queue & Deferred Modules
-- [ ] Secondary public pages alignment (`/employer-pricing`, `/how-it-works`, `/about`) and compact tablet-style Secure Chat UI restyle
+- [ ] Compact tablet-style Secure Chat UI restyle
 - [ ] True Horizon™ (`horizon` — deferred until 2027; `NEXT_PUBLIC_ENABLE_TRUE_HORIZON` stays unset)

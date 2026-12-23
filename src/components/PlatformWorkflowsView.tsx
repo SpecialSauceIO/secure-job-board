@@ -14,62 +14,62 @@ interface CycleNode {
 }
 
 const EMPLOYER_CYCLE: CycleNode[] = [
-  { num: "01", label: "Publish Role", sub: "Set Pay & Skills", cx: 340, cy: 62 },
-  { num: "02", label: "ATS Role Links", sub: "Bring Outside Leads", cx: 526, cy: 197 },
-  { num: "03", label: "Chat with Talent", sub: "Qualified Matches", cx: 455, cy: 416 },
-  { num: "04", label: "Interview & Vet", sub: "Resume Unlocked", cx: 225, cy: 416 },
-  { num: "05", label: "Hire Directly", sub: "Your Own HR Stack", cx: 154, cy: 197 },
+  { num: "01", label: "Post Role", sub: "Set Pay & Skills", cx: 340, cy: 62 },
+  { num: "02", label: "Share Apply Link", sub: "Post on Any Job Site", cx: 526, cy: 197 },
+  { num: "03", label: "Chat with Talent", sub: "Verified Matches", cx: 455, cy: 416 },
+  { num: "04", label: "Interview & Score", sub: "Schedule in 1 Click", cx: 225, cy: 416 },
+  { num: "05", label: "Send Offer", sub: "Payroll-Ready Export", cx: 154, cy: 197 },
 ]
 
 const PROFESSIONAL_CYCLE: CycleNode[] = [
   { num: "01", label: "Set Preferences", sub: "Pay & Work Floor", cx: 340, cy: 62 },
-  { num: "02", label: "Match Roles", sub: "Check TrueFit™", cx: 526, cy: 197 },
-  { num: "03", label: "Chat Privately", sub: "First Name Only", cx: 455, cy: 416 },
-  { num: "04", label: "Unlock Resume", sub: "Interview Ready", cx: 225, cy: 416 },
-  { num: "05", label: "Accept Offer", sub: "Direct With Team", cx: 154, cy: 197 },
+  { num: "02", label: "Match Roles", sub: "Auto Match (TrueFit™)", cx: 526, cy: 197 },
+  { num: "03", label: "Choose Privacy", sub: "3 Visibility Controls", cx: 455, cy: 416 },
+  { num: "04", label: "Chat & Interview", sub: "Direct With Team", cx: 225, cy: 416 },
+  { num: "05", label: "Sign Offer", sub: "W-2 or 1099 Direct", cx: 154, cy: 197 },
 ]
 
 const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v))
 
 const VAULT_STAGES = [
   {
-    badge: "Stage 1",
-    shortLabel: "Match",
-    title: "Anonymous Skill Discovery",
-    summary: "Skills and upfront pay align first—personal identity stays sealed inside the vault.",
-    proIdentity: "Professional #4821",
-    proSkills: "Verified Skills, Tenure & Certs Visible",
-    proVault: "Name, Email, Phone & PDF Locked",
+    badge: "Step 1",
+    shortLabel: "Privacy",
+    title: "3-Way Privacy & Direct Discovery",
+    summary: "Professionals control exactly who can see their profile, while Employers post upfront pay and share one apply link anywhere.",
+    proIdentity: "3 Visibility Controls",
+    proSkills: "Open to Employers, Private Account, or This Application Only",
+    proVault: "Never Public, Indexed, or Sold to Brokers",
     proVaultTone: "locked" as const,
     empIdentity: "Verified Company Name Visible Day 1",
     empPay: "Upfront Pay Band & Work Model Shown",
-    empAction: "40%+ TrueFit™ Floor Blocks Noise",
+    empAction: "Share One Apply Link on Any Job Site",
   },
   {
-    badge: "Stage 2",
-    shortLabel: "Chat",
-    title: "First-Name Private Chat",
-    summary: "Both sides talk directly in-platform without exposing personal phone numbers or emails.",
-    proIdentity: "Jordan M. (First Name + Initial)",
-    proSkills: "1-on-1 Direct Thread Active",
-    proVault: "PDF Resume & Contact Info Still Locked",
+    badge: "Step 2",
+    shortLabel: "Screening",
+    title: "Two-Step Automatic Screening",
+    summary: "Resumes are matched against role requirements at $0 first—only qualified matches move on to Stripe photo ID verification.",
+    proIdentity: "Stripe Photo ID Verified",
+    proSkills: "40%+ Automatic Resume Match (TrueFit™)",
+    proVault: "One-Time Verification Covers You for Life",
     proVaultTone: "chat" as const,
-    empIdentity: "Verified Hiring Team Member",
-    empPay: "Confirm Scope, Timing & Pay Fit",
-    empAction: "Declined Invites Auto-Refund Credit",
+    empIdentity: "25 Stripe Photo ID Checks Included",
+    empPay: "0 Checks Spent on Mismatches or Bots",
+    empAction: "Message Qualified Matches Directly at $0",
   },
   {
-    badge: "Stage 3",
-    shortLabel: "Release",
-    title: "One-Click Vault Release",
-    summary: "The professional unlocks their full resume only when ready to interview and close.",
-    proIdentity: "Jordan Miller (Full Identity Shared)",
-    proSkills: "Full PDF Resume & Direct Email Released",
-    proVault: "Unlocked by Professional Click",
+    badge: "Step 3",
+    shortLabel: "Hire",
+    title: "Chat, Offers & Payroll Export",
+    summary: "Interview with structured scorecards, send W-2 or 1099 e-sign offers, and export new-hire packets ready for your payroll system.",
+    proIdentity: "Direct Team Interviews",
+    proSkills: "Secured Chat & 1-Click Calendar Booking",
+    proVault: "Sign W-2 or 1099 Offers in Minutes",
     proVaultTone: "open" as const,
-    empIdentity: "Download Full PDF Resume",
-    empPay: "Interview & Hire Off-Platform",
-    empAction: "Your Own Team & HR Workflow",
+    empIdentity: "E-Sign W-2 & 1099 Offers Built In",
+    empPay: "Ready for Gusto, ADP & QuickBooks",
+    empAction: "$0 Recruiter or Placement Commission",
   },
 ]
 
@@ -219,7 +219,7 @@ export default function PlatformWorkflowsView({
             <div>
               <div className="text-sm sm:text-base font-black">Employer Lifecycle (5 Steps)</div>
               <div className={`text-xs font-bold ${isEmployer ? "text-emerald-100" : "text-slate-400"}`}>
-                Publish, Bridge, Chat, Interview & Hire
+                Post Role, Share Link, Chat, Interview &amp; Hire
               </div>
             </div>
           </div>
@@ -244,7 +244,7 @@ export default function PlatformWorkflowsView({
             <div>
               <div className="text-sm sm:text-base font-black">Professional Lifecycle (5 Steps)</div>
               <div className={`text-xs font-bold ${!isEmployer ? "text-sky-100" : "text-slate-400"}`}>
-                Preferences, Match, Chat, Unlock & Offer
+                Preferences, Match, Privacy, Interview &amp; Offer
               </div>
             </div>
           </div>
@@ -435,34 +435,34 @@ export default function PlatformWorkflowsView({
         </div>
       </section>
 
-      {/* Compact Direct Off-Platform Hiring Strip (Employer Tab Only) */}
+      {/* Compact End-to-End ATS & Payroll Handoff Strip (Employer Tab Only) */}
       {isEmployer && (
         <div className="bg-slate-950 rounded-2xl p-5 sm:p-6 border border-emerald-500/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-              ⚡ Secured Matching &amp; Verification Ecosystem
+              ⚡ Secured Matching &amp; End-to-End Hiring
             </div>
             <h3 className="text-lg sm:text-xl font-black text-white">
-              We Verify &amp; Match Real Professionals — You Hire Directly Through Your Own HR Workflow
+              We Screen &amp; ID-Verify Real Humans — You Interview, Send Offers &amp; Export to Payroll
             </h3>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
             <span className="px-3 py-2 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300">100% ID-Verified</span>
-            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">40%+ TrueFit™ Floor</span>
-            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">Your Own HR Stack</span>
+            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">40%+ Automatic Resume Match (TrueFit™)</span>
+            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">Ready for Gusto, ADP &amp; QuickBooks</span>
           </div>
         </div>
       )}
 
-      {/* Graphic 2: Interactive Dual-Side Privacy Vault Convergence Hub */}
+      {/* Graphic 2: Interactive End-to-End Privacy & Hiring Flow */}
       <section className="rounded-3xl border border-slate-800 bg-slate-950 p-6 sm:p-10 shadow-xl space-y-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-slate-800">
           <div className="space-y-1.5">
             <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
-              Where Both Sides Meet • Interactive Privacy Vault
+              Where Both Sides Meet • End-to-End Hiring Flow
             </span>
             <h2 className="text-xl sm:text-3xl font-black text-white">
-              Verified Employers Upfront. Professional Identity on Your Schedule.
+              Privacy Controls, Automatic Screening &amp; Signed Offers in One Place.
             </h2>
           </div>
 
@@ -503,14 +503,14 @@ export default function PlatformWorkflowsView({
                 }`}
               >
                 {currentVault.proVaultTone === "open"
-                  ? "Vault Unlocked"
+                  ? "Offer Ready"
                   : currentVault.proVaultTone === "chat"
-                  ? "Initials Only"
-                  : "Vault Sealed"}
+                  ? "ID Verified"
+                  : "Privacy First"}
               </span>
             </div>
             <div className="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
-              <div className="text-xs text-slate-400 font-bold">Displayed Identity</div>
+              <div className="text-xs text-slate-400 font-bold">Professional Experience</div>
               <div className="text-base font-black text-white mt-0.5">{currentVault.proIdentity}</div>
             </div>
             <div className="space-y-2 text-xs sm:text-sm">

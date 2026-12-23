@@ -39,7 +39,7 @@ const DEFENSE_LAYERS: ReadonlyArray<DefenseLayerStage> = [
     nodeX: 115,
     standard: {
       subtitle: "Stripe handles every ID check and payment directly",
-      enters: "One-time Professional ID check ($5) or 3-step Employer verification ($25).",
+      enters: "One-time Professional ID check ($5) or 3-step Employer verification (included in your $99/mo workspace).",
       protection: "Stripe Identity and Billing verify real humans and businesses inside Stripe's certified vault.",
       neverLeaks: "Zero driver's licenses, passports, selfies, SSNs, or card numbers ever touch Special Sauce servers.",
       footerBadge: "Stripe Identity & Billing • Zero Raw ID Storage",
@@ -64,23 +64,23 @@ const DEFENSE_LAYERS: ReadonlyArray<DefenseLayerStage> = [
     nodeX: 290,
     standard: {
       subtitle: "Blocks bots, low-ball pay, and mismatched outreach automatically",
-      enters: "Inbound Employer invitations, Protected Applications, and direct ATS role link applicants.",
-      protection: "Enforces a 40%+ TrueFit Score™ floor and checks your minimum pay and work-model dealbreakers first.",
+      enters: "Inbound Employer invitations, open role applications, and shareable Applicant Tracking System (ATS) apply links.",
+      protection: "Enforces a 40%+ automatic resume matching (TrueFit™) floor and checks your minimum pay and work-model dealbreakers first.",
       neverLeaks: "Your private compensation floor stays hidden while below-threshold spam is stopped at the gate.",
       footerBadge: "40%+ TrueFit™ Floor • Hard Dealbreaker Filter",
     },
     technical: {
-      subtitle: "Deterministic 5-pillar TrueFit™ v2.2 & Pre-Stripe Bridge gate",
+      subtitle: "Deterministic 5-pillar TrueFit™ & Pre-Stripe Verification Gate",
       enters: "Outbound invitation requests, Protected Role searches, and external ATS role link traffic.",
       protection: "Server-side pre-flight validation evaluates pay floor, work model, and 5-pillar skill/tenure alignment.",
       neverLeaks: "Exact minimum compensation thresholds remain server-isolated and are never exposed in client payloads.",
-      footerBadge: "TrueFit™ v2.2 • Server-Side Pre-Flight Gate",
+      footerBadge: "TrueFit™ Engine • Server-Side Pre-Flight Gate",
     },
   },
   {
     num: "03",
-    badge: "Layer 3 • 2-Stage Privacy Handshake",
-    shortLabel: "Privacy Vault",
+    badge: "Layer 3 • 3-Way Privacy & Resume Protection",
+    shortLabel: "Privacy Controls",
     title: "You Control Your Resume & Contact Info",
     accentHex: "#38bdf8",
     pillClass: "bg-sky-500/15 text-sky-300 border-sky-400/40",
@@ -88,16 +88,16 @@ const DEFENSE_LAYERS: ReadonlyArray<DefenseLayerStage> = [
     footerClass: "bg-sky-500/15 border-sky-400/35 text-sky-300",
     nodeX: 465,
     standard: {
-      subtitle: "Chat safely by initials before revealing your full identity",
-      enters: "Mutual interest between a verified Employer (company name visible Day 1) and an employed Professional.",
-      protection: "Stage 1 opens private chat with First Name + Last Initial; Stage 2 unlocks your PDF resume on your click.",
-      neverLeaks: "Current employers, scrapers, and unapproved recruiters never see your full name, email, phone, or PDF resume.",
-      footerBadge: "Stage 1 Initials Chat • Stage 2 One-Click Unlock",
+      subtitle: "Choose exactly who can see your profile and resume",
+      enters: "Verified Professionals choosing between Open to Employers, Private Account, or This Application Only.",
+      protection: "Your resume stays in private, encrypted storage and is shared only with verified employers you choose or apply to.",
+      neverLeaks: "Public search engines, scrapers, and unverified recruiters never see your contact details or PDF resume.",
+      footerBadge: "3-Way Visibility • Encrypted Resume Storage",
     },
     technical: {
       subtitle: "Non-public RLS bucket & 1-hour ephemeral signed PDF URLs",
-      enters: "Authenticated thread state transition (Ref: SS-XXXXXXXX) initiated explicitly by the Professional.",
-      protection: "PostgreSQL Row-Level Security (RLS) guards private storage; Stage 2 mints a 3,600s TTL signed PDF URL.",
+      enters: "Authenticated thread state transition (Ref: SS-XXXXXXXX) and server-enforced 3-way visibility queries.",
+      protection: "PostgreSQL Row-Level Security (RLS) guards private storage and mints time-bound 3,600s TTL signed PDF URLs.",
       neverLeaks: "Zero public resume URLs, zero indexable profile pages, and automatic heuristic phishing/SSN lure blocking.",
       footerBadge: "PostgreSQL RLS • 3,600s Signed Object TTL",
     },
@@ -106,7 +106,7 @@ const DEFENSE_LAYERS: ReadonlyArray<DefenseLayerStage> = [
     num: "04",
     badge: "Layer 4 • Anti-Scraping & AI Governance",
     shortLabel: "Anti-Scrape",
-    title: "Fresh Protected Roles & Zero AI Resale",
+    title: "Fresh Open Roles & Zero AI Resale",
     accentHex: "#10b981",
     pillClass: "bg-emerald-500/15 text-emerald-300 border-emerald-400/40",
     cardActiveClass: "border-emerald-400 bg-emerald-500/10 shadow-[0_0_24px_rgba(16,185,129,0.18)]",
@@ -114,17 +114,17 @@ const DEFENSE_LAYERS: ReadonlyArray<DefenseLayerStage> = [
     nodeX: 640,
     standard: {
       subtitle: "Active human accountability with zero data brokering",
-      enters: "Live Protected Roles, unlocked talent threads, and direct off-platform hiring through your own team.",
-      protection: "Protected Roles expire after 30 days unless renewed, and Employers must message unlocked matches to continue.",
+      enters: "Live open roles, verified employer workspaces, e-sign offers, and payroll-ready export packets.",
+      protection: "Open roles expire after 30 days unless renewed, and verified-employer rate limits block automated scraping.",
       neverLeaks: "Your resume, salary targets, and chat history are never sold to brokers or used to train public AI models.",
       footerBadge: "30-Day Role Expiry • Zero Public AI Training",
     },
     technical: {
-      subtitle: "30-day TTL state machine, 5-unlock ceiling & DNS-pinned webhooks",
-      enters: "Active role lifecycles, Employer outbound unlock quotas, and Enterprise HR/ATS webhook dispatches.",
-      protection: "Enforces 30-day role TTL, 5-unmessaged unlock rate ceiling, and SSRF-safe DNS-pinned HTTPS ATS webhooks.",
+      subtitle: "30-day TTL state machine, anti-scraping limits & DNS-pinned webhooks",
+      enters: "Active role lifecycles, verified employer anti-scraping rate limits, and HTTPS webhook dispatches.",
+      protection: "Enforces 30-day role TTL, verified-employer anti-scraping rate limits, and SSRF-safe DNS-pinned HTTPS ATS webhooks.",
       neverLeaks: "Strict tenant isolation across resumes and threads with zero external LLM training or third-party syndication.",
-      footerBadge: "5-Unlock Ceiling • DNS-Pinned TLS Webhooks",
+      footerBadge: "Anti-Scraping Limits • DNS-Pinned TLS Webhooks",
     },
   },
 ]
@@ -279,7 +279,7 @@ export function SecurityDefenseScrollStage({ mode }: { mode: SecurityStageMode }
               viewBox="0 0 755 104"
               className="w-full h-auto max-h-[96px] select-none"
               role="img"
-              aria-label="Four-layer security pipeline: Stripe Isolated Vault, TrueFit and Dealbreaker Firewall, 2-Stage Privacy Handshake, and Anti-Scraping plus Zero AI Training"
+              aria-label="Four-layer security pipeline: Stripe Isolated Vault, TrueFit and Dealbreaker Firewall, 3-Way Privacy Controls, and Anti-Scraping plus Zero AI Training"
             >
               <circle cx="26" cy="52" r="9" fill="#0f172a" stroke="#64748b" strokeWidth="2" />
               <circle cx="26" cy="52" r="3.5" fill="#10b981" />
@@ -395,7 +395,7 @@ export function SecurityDefenseScrollStage({ mode }: { mode: SecurityStageMode }
                       fontSize="9.5"
                       fontWeight="700"
                     >
-                      {idx === 0 ? "STRIPE" : idx === 1 ? "TRUEFIT" : idx === 2 ? "VAULT" : "TTL"}
+                      {idx === 0 ? "STRIPE" : idx === 1 ? "TRUEFIT" : idx === 2 ? "PRIVACY" : mode === "technical" ? "TTL" : "30-DAY"}
                     </text>
                   </g>
                 )
