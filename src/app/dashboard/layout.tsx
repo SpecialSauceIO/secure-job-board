@@ -1,7 +1,22 @@
 import { createClient } from '@/utils/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import { Manrope, JetBrains_Mono } from 'next/font/google'
 import DashboardNav from '@/components/DashboardNav'
+
+const manrope = Manrope({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-manrope',
+  display: 'swap',
+})
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+})
 import { getActiveSystemStatusBanner } from '@/lib/ops-bridge'
 import { isPaidEmployerWorkspaceTier } from '@/lib/employer-billing'
 import {
@@ -126,7 +141,9 @@ export default async function DashboardLayout({
   const initialStatusBanner = await statusBannerPromise
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div
+      className={`${manrope.variable} ${jetbrainsMono.variable} ss-internal-ui min-h-screen bg-[#020617] text-slate-100 flex flex-col`}
+    >
       {/* Persistent Top Navigation Bar with Logo, Tagline, Security, Role Links & Proactive Incident Banner */}
       <DashboardNav
         role={role}
@@ -141,20 +158,20 @@ export default async function DashboardLayout({
       {isEmployerPracticeMode && (
         <div
           data-practice-mode-banner="true"
-          className="w-full border-b border-amber-500/30 bg-[#0b1220] px-4 sm:px-6 md:px-8 py-2.5"
+          className="w-full border-b border-slate-800 bg-[#0b1220] px-4 sm:px-6 md:px-8 py-3 ss-rail-amber"
         >
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 text-xs text-slate-200">
-              <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300 shrink-0">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-slate-300">
+              <span className="ss-pill-amber shrink-0">
                 Practice Sample
               </span>
               <span>
-                <strong className="text-white">Interactive Practice Mode ($0)</strong> — Exploring pre-filled sample hiring data. Your own portal settings and up to 5 role drafts save automatically.
+                <strong className="text-slate-100 font-semibold">Interactive Practice Mode ($0)</strong> — Exploring pre-filled sample hiring data. Your own portal settings and up to 5 role drafts save automatically.
               </span>
             </div>
             <Link
               href="/dashboard/employer/membership"
-              className="shrink-0 inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-extrabold text-white transition shadow-xs"
+              className="shrink-0 inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white transition"
             >
               Activate Live Workspace ($99/mo)
             </Link>
@@ -163,50 +180,50 @@ export default async function DashboardLayout({
       )}
 
       {/* Main Page Content */}
-      <main className="flex-1 px-4 pt-6 pb-8 sm:px-6 sm:pt-7 md:px-8 md:pt-8">{children}</main>
+      <main className="flex-1 px-4 pt-6 pb-10 sm:px-6 sm:pt-7 md:px-8 md:pt-8">{children}</main>
 
       {/* Subtle Dashboard Footer */}
-      <footer className="border-t border-slate-300 bg-white py-5 px-6 sm:px-8 mt-auto w-full [overflow-anchor:none]">
-          <div className="max-w-7xl w-full mx-auto flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 text-xs font-medium text-slate-500">
-            <div className="w-full xl:w-auto text-xs font-medium text-slate-500 text-left leading-tight space-y-1 shrink-0">
+      <footer className="border-t border-slate-800 bg-[#0b1220] py-5 px-6 sm:px-8 mt-auto w-full [overflow-anchor:none]">
+          <div className="max-w-7xl w-full mx-auto flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 text-[13px] font-medium text-slate-400">
+            <div className="w-full xl:w-auto text-[13px] font-medium text-slate-400 text-left leading-relaxed space-y-0.5 shrink-0">
               <p className="whitespace-nowrap">5900 Balcones Dr #34619</p>
               <p className="whitespace-nowrap">Austin, TX 78731</p>
               <p className="whitespace-nowrap">
                 <a
                   href="mailto:info@specialsauce.io"
-                  className="text-slate-500 hover:text-slate-900 transition-colors underline-offset-4 hover:underline"
+                  className="text-slate-400 hover:text-slate-100 transition-colors underline-offset-4 hover:underline"
                 >
                   info@specialsauce.io
                 </a>
               </p>
             </div>
-            <div className="min-w-0 flex flex-wrap items-center justify-start xl:justify-center gap-x-5 gap-y-2 text-left xl:text-center">
+            <div className="min-w-0 flex flex-wrap items-center justify-start xl:justify-center gap-x-6 gap-y-2 text-left xl:text-center">
               <Link
                 href="/dashboard/support"
-                className="text-xs font-bold text-[#0077D4] dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 transition-colors whitespace-nowrap"
+                className="text-[13px] font-semibold text-sky-400 hover:text-sky-300 transition-colors whitespace-nowrap"
               >
                 Help Center &amp; Playbooks
               </Link>
               <Link
                 href="/dashboard/support?tab=security"
-                className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors whitespace-nowrap"
+                className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 transition-colors whitespace-nowrap"
               >
                 Data Security &amp; Stripe Vault
               </Link>
               <Link
                 href="/terms"
-                className="text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors whitespace-nowrap"
+                className="text-[13px] font-medium text-slate-400 hover:text-slate-100 transition-colors whitespace-nowrap"
               >
                 Terms of Service
               </Link>
               <Link
                 href="/privacy"
-                className="text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors whitespace-nowrap"
+                className="text-[13px] font-medium text-slate-400 hover:text-slate-100 transition-colors whitespace-nowrap"
               >
                 Privacy Policy
               </Link>
             </div>
-            <p className="w-full xl:w-auto text-xs font-medium text-slate-500 text-left xl:text-right whitespace-nowrap shrink-0">
+            <p className="w-full xl:w-auto text-[13px] font-medium text-slate-400 text-left xl:text-right whitespace-nowrap shrink-0">
               © {new Date().getFullYear()} Special Sauce Solutions LLC. All rights reserved.
             </p>
           </div>

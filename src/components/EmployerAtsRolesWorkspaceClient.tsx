@@ -338,19 +338,19 @@ export default function EmployerAtsRolesWorkspaceClient({
   return (
     <div className="space-y-6">
       {/* Compact Operational Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl sm:text-[28px] font-bold text-slate-100 tracking-tight">
               Roles
             </h1>
-            <span className="rounded-full border border-slate-700 bg-[#0f172a] px-2.5 py-0.5 text-[11px] font-bold text-slate-300">
+            <span className="ss-pill-slate font-mono">
               {maxActiveSlots > 0 && maxActiveSlots < 500
                 ? `${activeSlotsUsed} / ${maxActiveSlots} Active Slots`
                 : `${activeSlotsUsed} Active`}
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-[14px] text-slate-400 mt-1">
             Publish Public Branded or Confidential roles, copy front-door apply links, and manage active openings.
           </p>
         </div>
@@ -360,7 +360,7 @@ export default function EmployerAtsRolesWorkspaceClient({
             <button
               type="button"
               onClick={() => setShowBuilder(true)}
-              className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition cursor-pointer"
+              className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-[13px] font-semibold text-white transition cursor-pointer"
             >
               + New Role
             </button>
@@ -384,7 +384,7 @@ export default function EmployerAtsRolesWorkspaceClient({
       ) : (
         <>
           {actionError && (
-            <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2.5 text-xs font-semibold text-rose-200">
+            <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-rose px-4 py-3 text-[13px] font-medium text-rose-300">
               {actionError}
             </div>
           )}
@@ -395,10 +395,10 @@ export default function EmployerAtsRolesWorkspaceClient({
               <button
                 type="button"
                 onClick={() => setStatusTab('active')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition cursor-pointer ${
                   statusTab === 'active'
                     ? 'bg-emerald-600 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 Active ({activeCount})
@@ -406,10 +406,10 @@ export default function EmployerAtsRolesWorkspaceClient({
               <button
                 type="button"
                 onClick={() => setStatusTab('drafts')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition cursor-pointer ${
                   statusTab === 'drafts'
-                    ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-amber-500/15 text-amber-300'
+                    : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 Practice Mode / Drafts ({draftCount})
@@ -417,10 +417,10 @@ export default function EmployerAtsRolesWorkspaceClient({
               <button
                 type="button"
                 onClick={() => setStatusTab('closed')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition cursor-pointer ${
                   statusTab === 'closed'
-                    ? 'bg-slate-800 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-slate-800 text-slate-100'
+                    : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 Closed ({closedCount})
@@ -432,14 +432,14 @@ export default function EmployerAtsRolesWorkspaceClient({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter roles by title or location..."
-              className="w-full sm:w-64 rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+              className="w-full sm:w-72 rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2 text-[13px] text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
             />
           </div>
 
           {/* Roles List */}
           {filteredRoles.length === 0 ? (
-            <div className="rounded-2xl border border-slate-800 bg-[#0b1220] p-10 text-center space-y-3">
-              <p className="text-sm font-bold text-slate-200">
+            <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-10 text-center space-y-3">
+              <p className="text-[15px] font-semibold text-slate-200">
                 {statusTab === 'active'
                   ? 'No active roles yet.'
                   : statusTab === 'drafts'
@@ -450,14 +450,14 @@ export default function EmployerAtsRolesWorkspaceClient({
                 <button
                   type="button"
                   onClick={() => setShowBuilder(true)}
-                  className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                  className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white cursor-pointer"
                 >
                   + New Role
                 </button>
               )}
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               {filteredRoles.map((role) => {
                 const roleRemaining =
                   typeof role.displayedRemaining === 'number'
@@ -479,60 +479,62 @@ export default function EmployerAtsRolesWorkspaceClient({
                 <div
                   key={role.id}
                   data-role-card-id={role.id}
-                  className="rounded-2xl border border-slate-800 bg-[#0f172a] p-4 sm:p-5 space-y-3"
+                  className={`rounded-xl border border-slate-800 bg-[#0f172a] p-5 space-y-4 ${
+                    role.isActive ? 'ss-rail-emerald' : role.isPracticeDraft ? 'ss-rail-amber' : ''
+                  }`}
                 >
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="min-w-0 space-y-2">
+                  <div className="min-w-0 space-y-2.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-base font-extrabold text-white truncate">
+                      <h3 className="text-[16px] font-semibold text-slate-100 truncate">
                         {role.title}
                       </h3>
                       {role.isPracticeSample && (
-                        <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                        <span className="ss-pill-amber">
                           Practice Sample
                         </span>
                       )}
                       {role.visibilityMode === 'confidential' ? (
-                        <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                        <span className="ss-pill-amber">
                           Confidential Role
                         </span>
                       ) : (
-                        <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                        <span className="ss-pill-emerald">
                           Public Branded
                         </span>
                       )}
                       {role.isActive ? (
                         <span
                           data-role-cycle-timer="true"
-                          className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                          className={`font-mono ${
                             role.autoRenew === false || role.cycleIsUrgent
-                              ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                              : 'border-emerald-500/30 bg-[#0b1220] text-emerald-300'
+                              ? 'ss-pill-amber'
+                              : 'ss-pill-emerald'
                           }`}
                         >
                           ⏱ {role.cycleCountdownLabel || `${role.daysRemaining}d 00h left`}
                           {role.cycleRenewalLabel ? ` · ${role.cycleRenewalLabel}` : ''}
                         </span>
                       ) : !role.isPracticeDraft ? (
-                        <span className="rounded-md border border-slate-700 bg-[#0b1220] px-2 py-0.5 text-[10px] font-semibold text-slate-400">
+                        <span className="ss-pill-slate">
                           Closed · Auto-renew halted
                         </span>
                       ) : null}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-300">
-                      <span className="rounded-md border border-slate-800 bg-[#0b1220] px-2 py-0.5">
+                    <div className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-slate-300">
+                      <span className="ss-pill-slate">
                         {role.workModel}
                       </span>
                       {role.location && (
-                        <span className="rounded-md border border-slate-800 bg-[#0b1220] px-2 py-0.5">
+                        <span className="ss-pill-slate">
                           {role.location}
                         </span>
                       )}
-                      <span className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
+                      <span className="ss-pill-emerald font-mono">
                         {role.formattedPay}
                       </span>
-                      <span className="rounded-md border border-slate-800 bg-[#0b1220] px-2 py-0.5 text-slate-400">
+                      <span className="ss-pill-slate">
                         {role.employmentType}
                       </span>
                     </div>
@@ -544,7 +546,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                   >
                     <Link
                       href={`/dashboard/employer/pipeline?role=${encodeURIComponent(role.id)}`}
-                      className="rounded-xl border border-slate-700 bg-[#0b1220] hover:border-sky-500/50 px-3 py-2 text-xs font-bold text-slate-200 transition"
+                      className="rounded-xl border border-slate-800 bg-[#0b1220] hover:border-emerald-500/50 px-3.5 py-2 text-[13px] font-semibold text-slate-200 transition"
                     >
                       Pipeline ({role.applicantCount})
                     </Link>
@@ -552,7 +554,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                     {role.isPracticeSample ? (
                       <Link
                         href="/dashboard/employer/membership"
-                        className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-white transition"
+                        className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-[13px] font-semibold text-white transition"
                       >
                         Activate Live Workspace ($99/mo)
                       </Link>
@@ -564,7 +566,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                               type="button"
                               disabled={copyingId === role.id}
                               onClick={() => handleCopyApplyLink(role)}
-                              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-3.5 py-2 text-xs font-bold text-white transition cursor-pointer"
+                              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-3.5 py-2 text-[13px] font-semibold text-white transition cursor-pointer"
                             >
                               {copiedId === role.id
                                 ? '✓ Copied'
@@ -576,7 +578,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                             <button
                               type="button"
                               onClick={() => openShareKit(role)}
-                              className="rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 px-3 py-2 text-xs font-bold text-sky-300 transition cursor-pointer"
+                              className="rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 px-3.5 py-2 text-[13px] font-semibold text-emerald-300 transition cursor-pointer"
                             >
                               Share &amp; QR Kit
                             </button>
@@ -589,7 +591,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                                   setAssignFeedback(null)
                                   setAssignAmount(String(Math.min(10, Math.max(1, liveReserve))))
                                 }}
-                                className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-2 text-xs font-bold text-emerald-300 transition cursor-pointer"
+                                className="rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 px-3.5 py-2 text-[13px] font-semibold text-emerald-300 transition cursor-pointer"
                               >
                                 Assign Checks
                               </button>
@@ -605,7 +607,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                                   setSelectedInts(role.assignedInterviewers || [])
                                   setTeamFeedback(null)
                                 }}
-                                className="rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 px-3 py-2 text-xs font-bold text-amber-200 transition cursor-pointer"
+                                className="rounded-xl bg-amber-500/12 hover:bg-amber-500/20 px-3.5 py-2 text-[13px] font-semibold text-amber-300 transition cursor-pointer"
                               >
                                 Assign Team ({(role.assignedHiringManagers?.length || 0) + (role.assignedInterviewers?.length || 0)})
                               </button>
@@ -617,7 +619,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                           <>
                             <Link
                               href={`/dashboard/employer/roles/${encodeURIComponent(role.id)}/edit`}
-                              className="rounded-xl border border-slate-700 bg-[#0b1220] hover:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-300 transition"
+                              className="rounded-xl border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-3.5 py-2 text-[13px] font-medium text-slate-300 hover:text-white transition"
                             >
                               Edit
                             </Link>
@@ -628,7 +630,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                               <input type="hidden" name="action_type" value={role.isActive ? 'close' : 'toggle'} />
                               <button
                                 type="submit"
-                                className="rounded-xl border border-slate-700 bg-[#0b1220] hover:border-slate-500 px-3 py-2 text-xs font-semibold text-slate-400 hover:text-white transition cursor-pointer"
+                                className="rounded-xl border border-slate-800 bg-[#0b1220] hover:border-slate-700 px-3.5 py-2 text-[13px] font-medium text-slate-400 hover:text-white transition cursor-pointer"
                               >
                                 {role.isActive ? 'Close' : 'Reopen'}
                               </button>
@@ -640,25 +642,25 @@ export default function EmployerAtsRolesWorkspaceClient({
                   </div>
                   </div>
 
-                  {/* Full-Width Stretched Applicant ID-Check & Capacity Strip Underneath Action Buttons */}
+                  {/* Cohesive Hairline-Divided Applicant ID-Check & Capacity Ledger Strip */}
                   {role.isActive && (
                     <div
                       data-role-id-check-strip="true"
                       data-role-check-meter="true"
                       data-displayed-remaining={roleRemaining}
-                      className="w-full border-t border-slate-800/80 pt-3 mt-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5"
+                      className="w-full rounded-xl border border-slate-800 bg-[#0b1220] grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-800"
                     >
-                      {/* Box 1: Remaining ID Checks + Progress Bar + Low/Zero Action Pill */}
+                      {/* Segment 1: Remaining ID Checks + Progress Bar + Low/Zero Action Pill */}
                       <div
                         data-id-check-segment="remaining"
-                        className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2.5 space-y-1.5"
+                        className="px-4 py-3 space-y-2"
                       >
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          <span className="text-[13px] font-medium text-slate-400">
                             Remaining ID Checks
                           </span>
                           <span
-                            className={`text-sm font-black ${
+                            className={`text-[15px] font-semibold font-mono ${
                               roleIsDepleted
                                 ? 'text-rose-300'
                                 : roleIsLow
@@ -682,40 +684,40 @@ export default function EmployerAtsRolesWorkspaceClient({
                           />
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
-                          <p className="text-[11px] text-slate-400">
-                            {roleRemaining} of {roleAllocated} Applicant ID Checks remaining
+                          <p className="text-[13px] text-slate-400">
+                            {roleRemaining} of {roleAllocated} remaining
                           </p>
                           {roleIsDepleted ? (
                             <Link
                               href="/dashboard/employer/membership"
-                              className="inline-flex items-center rounded-md border border-rose-500/45 bg-rose-950/40 hover:bg-rose-950/70 px-2 py-0.5 text-[10px] font-extrabold text-rose-200 transition"
+                              className="ss-pill-rose hover:bg-rose-500/20 transition"
                             >
-                              0 Remaining · Top Up Checks →
+                              Top Up Checks →
                             </Link>
                           ) : roleIsLow ? (
                             <Link
                               href="/dashboard/employer/membership"
-                              className="inline-flex items-center rounded-md border border-amber-500/45 bg-amber-950/35 hover:bg-amber-950/60 px-2 py-0.5 text-[10px] font-extrabold text-amber-200 transition"
+                              className="ss-pill-amber hover:bg-amber-500/20 transition"
                             >
-                              Low Balance · Top Up →
+                              Top Up →
                             </Link>
                           ) : null}
                         </div>
                       </div>
 
-                      {/* Box 2: Allocated Total */}
+                      {/* Segment 2: Allocated Total */}
                       <div
                         data-id-check-segment="allocated"
-                        className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2.5 flex flex-col justify-between"
+                        className="px-4 py-3 flex flex-col justify-between"
                       >
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <span className="text-[13px] font-medium text-slate-400">
                           Allocated Total
                         </span>
-                        <div className="mt-1 flex items-baseline justify-between gap-2">
-                          <span className="text-sm font-extrabold text-white">
+                        <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                          <span className="text-[15px] font-semibold font-mono text-slate-100">
                             {roleAllocated} Allocated
                           </span>
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-[13px] text-slate-400">
                             {(role.assignedPackChecks || 0) > 0
                               ? `Base 25 + Pack ${role.assignedPackChecks}`
                               : 'Base 25'}
@@ -723,31 +725,31 @@ export default function EmployerAtsRolesWorkspaceClient({
                         </div>
                       </div>
 
-                      {/* Box 3: Checks Used */}
+                      {/* Segment 3: Checks Used */}
                       <div
                         data-id-check-segment="used"
-                        className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2.5 flex flex-col justify-between"
+                        className="px-4 py-3 flex flex-col justify-between"
                       >
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <span className="text-[13px] font-medium text-slate-400">
                           Checks Used
                         </span>
-                        <div className="mt-1 flex items-baseline justify-between gap-2">
-                          <span className="text-sm font-extrabold text-sky-300">
+                        <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                          <span className="text-[15px] font-semibold font-mono text-sky-300">
                             {roleDisplayedUsed} Used
                           </span>
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-[13px] text-slate-400">
                             Verified applicants
                           </span>
                         </div>
                       </div>
 
-                      {/* Box 4: Assigned Hiring Team (Plain English, Zero HM/Int Abbreviations) */}
+                      {/* Segment 4: Assigned Hiring Team (Plain English) */}
                       <div
                         data-id-check-segment="team"
-                        className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2.5 flex flex-col justify-between gap-1"
+                        className="px-4 py-3 flex flex-col justify-between gap-1"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          <span className="text-[13px] font-medium text-slate-400">
                             Assigned Hiring Team
                           </span>
                           {viewerPerms.canAssignRoleTeam && !role.isPracticeSample && (
@@ -759,7 +761,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                                 setSelectedInts(role.assignedInterviewers || [])
                                 setTeamFeedback(null)
                               }}
-                              className="text-[10px] font-bold text-sky-400 hover:text-sky-300 cursor-pointer"
+                              className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer"
                             >
                               {hmCount + intCount > 0 ? 'Edit' : 'Assign Team'}
                             </button>
@@ -767,16 +769,16 @@ export default function EmployerAtsRolesWorkspaceClient({
                         </div>
                         {hmCount === 0 && intCount === 0 ? (
                           <div>
-                            <p className="text-xs font-extrabold text-white">
+                            <p className="text-[14px] font-semibold text-slate-100">
                               Admins &amp; Recruiters
                             </p>
-                            <p className="text-[11px] text-slate-400">
+                            <p className="text-[13px] text-slate-400">
                               Workspace-wide access
                             </p>
                           </div>
                         ) : (
                           <div>
-                            <p className="text-xs font-extrabold text-white">
+                            <p className="text-[14px] font-semibold text-slate-100">
                               {[
                                 hmCount > 0
                                   ? `${hmCount} ${hmCount === 1 ? 'Hiring Manager' : 'Hiring Managers'}`
@@ -788,7 +790,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                                 .filter(Boolean)
                                 .join(' · ')}
                             </p>
-                            <p className="text-[11px] text-slate-400 truncate">
+                            <p className="text-[13px] text-slate-400 truncate">
                               {formatAssignedNamesSummary([
                                 ...(role.assignedHiringManagers || []),
                                 ...(role.assignedInterviewers || []),
@@ -803,14 +805,14 @@ export default function EmployerAtsRolesWorkspaceClient({
                   {roleIsLow && (
                     <div
                       data-id-check-warning="low"
-                      className="rounded-xl border border-amber-500/40 bg-amber-950/25 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-amber px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                     >
-                      <p className="text-xs font-semibold text-amber-200">
+                      <p className="text-[13px] font-medium text-amber-300">
                         Low ID Check Balance — {roleRemaining} of {role.sponsoredCap} Applicant ID Checks remaining for this opening. Add an Applicant ID Check Pack before checks run out.
                       </p>
                       <Link
                         href="/dashboard/employer/membership"
-                        className="shrink-0 inline-flex items-center justify-center rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 px-3 py-1.5 text-xs font-bold text-amber-200 transition"
+                        className="shrink-0 inline-flex items-center justify-center rounded-xl bg-amber-500/15 hover:bg-amber-500/25 px-3.5 py-1.5 text-[13px] font-semibold text-amber-300 transition"
                       >
                         Add ID Check Pack →
                       </Link>
@@ -820,14 +822,14 @@ export default function EmployerAtsRolesWorkspaceClient({
                   {roleIsDepleted && (
                     <div
                       data-id-check-warning="depleted"
-                      className="rounded-xl border border-rose-500/45 bg-rose-950/35 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-rose px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                     >
-                      <p className="text-xs font-bold text-rose-200">
+                      <p className="text-[13px] font-medium text-rose-300">
                         Top-Up Needed: 0 Applicant ID Checks remaining — add an Applicant ID Check Pack to keep accepting new unverified applicants.
                       </p>
                       <Link
                         href="/dashboard/employer/membership"
-                        className="shrink-0 inline-flex items-center justify-center rounded-lg bg-amber-500 hover:bg-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-slate-950 transition"
+                        className="shrink-0 inline-flex items-center justify-center rounded-xl bg-amber-500 hover:bg-amber-400 px-3.5 py-1.5 text-[13px] font-semibold text-slate-950 transition"
                       >
                         Top Up ID Checks →
                       </Link>
@@ -852,35 +854,35 @@ export default function EmployerAtsRolesWorkspaceClient({
           }}
           className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs p-4 flex items-center justify-center"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-[#0b1220] p-5 space-y-4 shadow-2xl">
+          <div className="w-full max-w-md rounded-xl border border-slate-800 bg-[#0f172a] p-5 space-y-4 shadow-lg">
             <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                <div className="text-[13px] font-semibold text-emerald-400">
                   Assign Sponsored ID Checks
                 </div>
-                <h3 className="text-base font-extrabold text-white mt-0.5">
+                <h3 className="text-[16px] font-semibold text-slate-100 mt-0.5">
                   {assignModalRole.title}
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-[13px] text-slate-400 mt-0.5">
                   Current: {assignModalRole.sponsoredUsed}/{assignModalRole.sponsoredCap} used (25 base + {assignModalRole.assignedPackChecks || 0} assigned)
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAssignModalRole(null)}
-                className="rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-xs font-bold text-slate-300 hover:text-white cursor-pointer"
+                className="rounded-lg border border-slate-800 bg-[#0b1220] px-2.5 py-1 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2.5 flex items-center justify-between text-xs">
-              <span className="text-slate-300 font-semibold">Unallocated Reserve Bucket</span>
-              <span className="font-black text-emerald-300">{liveReserve} paid checks</span>
+            <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-3 flex items-center justify-between text-[13px]">
+              <span className="text-slate-300 font-medium">Unallocated Reserve Bucket</span>
+              <span className="font-mono font-semibold text-emerald-300">{liveReserve} paid checks</span>
             </div>
 
             {assignFeedback && (
-              <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-200">
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-rose px-3.5 py-2.5 text-[13px] font-medium text-rose-300">
                 {assignFeedback}
               </div>
             )}
@@ -888,7 +890,7 @@ export default function EmployerAtsRolesWorkspaceClient({
             {liveReserve > 0 ? (
               <form onSubmit={handleAssignChecksToRole} className="space-y-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                  <label className="block text-[13px] font-medium text-slate-300 mb-1.5">
                     Checks to assign from Reserve Bucket (max {liveReserve})
                   </label>
                   <input
@@ -897,20 +899,20 @@ export default function EmployerAtsRolesWorkspaceClient({
                     max={liveReserve}
                     value={assignAmount}
                     onChange={(e) => setAssignAmount(e.target.value)}
-                    className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-sm font-bold text-white focus:border-emerald-500 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-800 bg-[#020617] px-3.5 py-2 text-[14px] font-mono font-semibold text-slate-100 focus:border-emerald-500 focus:outline-none"
                   />
                 </div>
                 <div className="flex items-center justify-end gap-2">
                   <Link
                     href="/dashboard/employer/membership"
-                    className="rounded-xl border border-slate-700 bg-[#0f172a] px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white"
+                    className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[13px] font-semibold text-slate-300 hover:text-white"
                   >
                     Buy ID Check Pack →
                   </Link>
                   <button
                     type="submit"
                     disabled={assignBusy}
-                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2 text-xs font-extrabold text-white cursor-pointer"
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2 text-[13px] font-semibold text-white cursor-pointer"
                   >
                     {assignBusy ? 'Assigning...' : 'Assign Checks'}
                   </button>
@@ -918,12 +920,12 @@ export default function EmployerAtsRolesWorkspaceClient({
               </form>
             ) : (
               <div className="space-y-3">
-                <p className="text-xs text-slate-400">
+                <p className="text-[13px] text-slate-400">
                   Your Unallocated Reserve Bucket is currently 0. Purchase an Applicant ID Check Pack ($50 / $95 / $270) in Membership &amp; Billing to assign extra checks directly to this role or split across roles.
                 </p>
                 <Link
                   href="/dashboard/employer/membership"
-                  className="block w-full text-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-white"
+                  className="block w-full text-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-[13px] font-semibold text-white"
                 >
                   Open Reserve &amp; ID Check Packs →
                 </Link>
@@ -946,46 +948,46 @@ export default function EmployerAtsRolesWorkspaceClient({
         >
           <form
             onSubmit={handleSaveRoleTeam}
-            className="w-full max-w-lg rounded-2xl border border-slate-700 bg-[#0b1220] p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-lg rounded-xl border border-slate-800 bg-[#0f172a] p-5 space-y-4 shadow-lg"
           >
             <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                <div className="text-[13px] font-semibold text-amber-300">
                   Role Hiring Team Handoffs
                 </div>
-                <h3 className="text-base font-extrabold text-white mt-0.5">
+                <h3 className="text-[16px] font-semibold text-slate-100 mt-0.5">
                   {teamModalRole.title}
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-[13px] text-slate-400 mt-0.5">
                   Assign Hiring Managers and Interviewers to scope their Roles &amp; Pipeline access.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setTeamModalRole(null)}
-                className="rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-xs font-bold text-slate-300 hover:text-white cursor-pointer"
+                className="rounded-lg border border-slate-800 bg-[#0b1220] px-2.5 py-1 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             {teamFeedback && (
-              <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs font-semibold text-rose-200">
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-rose px-3.5 py-2.5 text-[13px] font-medium text-rose-300">
                 {teamFeedback}
               </div>
             )}
 
             <div className="space-y-3">
-              <div className="space-y-1.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              <div className="space-y-2">
+                <p className="text-[13px] font-semibold text-amber-300">
                   Assigned Hiring Managers
                 </p>
                 {teamMembers.length === 0 ? (
-                  <p className="text-xs text-slate-400">
+                  <p className="text-[13px] text-slate-400">
                     No teammates invited yet. Add seats in Company &amp; Portal.
                   </p>
                 ) : (
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     {teamMembers.map((tm) => {
                       const active = selectedHms.includes(tm.email)
                       const cleanName = sanitizeSeatDisplayName(tm.name)
@@ -1000,10 +1002,10 @@ export default function EmployerAtsRolesWorkspaceClient({
                                 : [...prev, tm.email]
                             )
                           }
-                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer text-left ${
+                          className={`rounded-xl border px-3 py-1.5 text-[13px] font-medium transition cursor-pointer text-left ${
                             active
-                              ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                              : 'border-slate-700 bg-[#0f172a] text-slate-300 hover:border-slate-500'
+                              ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
+                              : 'border-slate-800 bg-[#0b1220] text-slate-300 hover:border-slate-700'
                           }`}
                         >
                           <span>
@@ -1021,14 +1023,14 @@ export default function EmployerAtsRolesWorkspaceClient({
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+              <div className="space-y-2">
+                <p className="text-[13px] font-semibold text-sky-300">
                   Assigned Interviewers
                 </p>
                 {teamMembers.length === 0 ? (
-                  <p className="text-xs text-slate-400">No teammates available.</p>
+                  <p className="text-[13px] text-slate-400">No teammates available.</p>
                 ) : (
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     {teamMembers.map((tm) => {
                       const active = selectedInts.includes(tm.email)
                       const cleanName = sanitizeSeatDisplayName(tm.name)
@@ -1043,10 +1045,10 @@ export default function EmployerAtsRolesWorkspaceClient({
                                 : [...prev, tm.email]
                             )
                           }
-                          className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer text-left ${
+                          className={`rounded-xl border px-3 py-1.5 text-[13px] font-medium transition cursor-pointer text-left ${
                             active
-                              ? 'border-sky-400 bg-sky-500/20 text-sky-200'
-                              : 'border-slate-700 bg-[#0f172a] text-slate-300 hover:border-slate-500'
+                              ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
+                              : 'border-slate-800 bg-[#0b1220] text-slate-300 hover:border-slate-700'
                           }`}
                         >
                           <span>
@@ -1065,14 +1067,14 @@ export default function EmployerAtsRolesWorkspaceClient({
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-800">
               <button
                 type="button"
                 onClick={() => {
                   setSelectedHms([])
                   setSelectedInts([])
                 }}
-                className="text-xs font-bold text-slate-400 hover:text-rose-300 cursor-pointer"
+                className="text-[13px] font-semibold text-slate-400 hover:text-rose-300 cursor-pointer"
               >
                 Clear All Assignments
               </button>
@@ -1080,14 +1082,14 @@ export default function EmployerAtsRolesWorkspaceClient({
                 <button
                   type="button"
                   onClick={() => setTeamModalRole(null)}
-                  className="rounded-xl border border-slate-700 bg-[#0f172a] px-3.5 py-2 text-xs font-bold text-slate-300 hover:text-white cursor-pointer"
+                  className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={teamSaving}
-                  className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2 text-xs font-extrabold text-white cursor-pointer"
+                  className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2 text-[13px] font-semibold text-white cursor-pointer"
                 >
                   {teamSaving ? 'Saving...' : 'Save Team Assignments'}
                 </button>
@@ -1108,13 +1110,13 @@ export default function EmployerAtsRolesWorkspaceClient({
           }}
           className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs overflow-y-auto p-4 sm:p-6 flex items-start sm:items-center justify-center"
         >
-          <div className="w-full max-w-lg max-h-[calc(100vh-2.5rem)] flex flex-col overflow-hidden my-auto rounded-2xl border border-slate-700 bg-[#0b1220] shadow-2xl">
-            <div className="flex-shrink-0 flex items-start justify-between gap-3 px-5 py-3.5 border-b border-slate-800 bg-[#0b1220]">
+          <div className="w-full max-w-lg max-h-[calc(100vh-2.5rem)] flex flex-col overflow-hidden my-auto rounded-xl border border-slate-800 bg-[#0f172a] shadow-lg">
+            <div className="flex-shrink-0 flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-800 bg-[#0b1220]">
               <div className="min-w-0">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                <span className="text-[13px] font-semibold text-emerald-400">
                   Share &amp; QR Kit
                 </span>
-                <h3 className="text-base sm:text-lg font-extrabold text-white mt-0.5 truncate">
+                <h3 className="text-[16px] sm:text-lg font-semibold text-slate-100 mt-0.5 truncate">
                   {shareKitRole.title}
                 </h3>
               </div>
@@ -1123,15 +1125,15 @@ export default function EmployerAtsRolesWorkspaceClient({
                 aria-label="Close Share & QR Kit"
                 data-close-share-kit="true"
                 onClick={() => setShareKitRole(null)}
-                className="shrink-0 rounded-lg border border-slate-600 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-xs font-extrabold text-slate-200 hover:text-white cursor-pointer"
+                className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <div className="overflow-y-auto p-5 space-y-3.5">
+            <div className="overflow-y-auto p-5 space-y-4">
             {shareKitLoading || !shareKitUrl ? (
-              <p className="text-xs text-slate-400 py-6 text-center">
+              <p className="text-[13px] text-slate-400 py-6 text-center">
                 Generating verified front-door apply URL and QR code...
               </p>
             ) : (
@@ -1139,12 +1141,12 @@ export default function EmployerAtsRolesWorkspaceClient({
                 {/* Channel Attribution Tag Selector */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <label className="text-[13px] font-semibold text-slate-300">
                       Channel Attribution Tag
                     </label>
                     <span
                       data-share-active-tag={activeShareTag}
-                      className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300"
+                      className="ss-pill-emerald font-mono"
                     >
                       Tagged: {formatChannelTagLabel(activeShareTag)} (?src={activeShareTag})
                     </span>
@@ -1163,10 +1165,10 @@ export default function EmployerAtsRolesWorkspaceClient({
                             setCopiedKitUrl(false)
                             setCopiedSnippet(false)
                           }}
-                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                          className={`rounded-xl border px-3 py-1.5 text-[13px] font-medium transition cursor-pointer ${
                             active
                               ? 'border-emerald-500 bg-emerald-600 text-white'
-                              : 'border-slate-700 bg-[#0f172a] text-slate-300 hover:border-slate-500 hover:text-white'
+                              : 'border-slate-800 bg-[#0b1220] text-slate-300 hover:border-slate-700 hover:text-white'
                           }`}
                         >
                           {pill.label}
@@ -1181,10 +1183,10 @@ export default function EmployerAtsRolesWorkspaceClient({
                         setCopiedKitUrl(false)
                         setCopiedSnippet(false)
                       }}
-                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                      className={`rounded-xl border px-3 py-1.5 text-[13px] font-medium transition cursor-pointer ${
                         shareKitCustomMode
-                          ? 'border-sky-500 bg-sky-600 text-white'
-                          : 'border-slate-700 bg-[#0f172a] text-sky-300 hover:border-sky-500/50'
+                          ? 'border-emerald-500 bg-emerald-600 text-white'
+                          : 'border-slate-800 bg-[#0b1220] text-emerald-300 hover:border-emerald-500/50'
                       }`}
                     >
                       + Custom Tag
@@ -1203,7 +1205,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                         }}
                         maxLength={32}
                         placeholder="e.g. dfw_job_fair or austin_expo"
-                        className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+                        className="w-full rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 text-[13px] text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                       />
                     </div>
                   )}
@@ -1211,7 +1213,7 @@ export default function EmployerAtsRolesWorkspaceClient({
 
                 {/* Copyable Direct Apply URL */}
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <label className="block text-[13px] font-semibold text-slate-300">
                     Direct Apply URL ({formatChannelTagLabel(activeShareTag)})
                   </label>
                   <div className="flex gap-2">
@@ -1220,7 +1222,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                       readOnly
                       data-share-apply-url="true"
                       value={taggedShareKitUrl}
-                      className="flex-1 rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 font-mono text-xs text-sky-300"
+                      className="flex-1 rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 font-mono text-[13px] text-sky-300"
                     />
                     <button
                       type="button"
@@ -1229,7 +1231,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                         setCopiedKitUrl(true)
                         setTimeout(() => setCopiedKitUrl(false), 2500)
                       }}
-                      className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+                      className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white cursor-pointer"
                     >
                       {copiedKitUrl ? '✓ Copied' : 'Copy URL'}
                     </button>
@@ -1239,7 +1241,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                 {/* Ready-to-Paste 2-Sentence External Job-Post Snippet */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <label className="text-[13px] font-semibold text-slate-300">
                       External Job-Post Snippet
                     </label>
                     <button
@@ -1249,41 +1251,41 @@ export default function EmployerAtsRolesWorkspaceClient({
                         setCopiedSnippet(true)
                         setTimeout(() => setCopiedSnippet(false), 2500)
                       }}
-                      className="text-xs font-bold text-sky-400 hover:text-sky-300 cursor-pointer"
+                      className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer"
                     >
                       {copiedSnippet ? '✓ Snippet Copied' : 'Copy Snippet'}
                     </button>
                   </div>
-                  <p className="rounded-xl border border-slate-800 bg-[#0f172a] p-3 text-xs text-slate-200 leading-relaxed">
+                  <p className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5 text-[13px] text-slate-200 leading-relaxed">
                     {externalSnippet}
                   </p>
                 </div>
 
                 {/* Scannable SVG QR Code */}
-                <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5 flex flex-col sm:flex-row items-center gap-3.5">
+                <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-4 flex flex-col sm:flex-row items-center gap-4">
                   <div
                     className="rounded-xl bg-white p-1.5 shrink-0"
                     dangerouslySetInnerHTML={{ __html: qrSvgMarkup }}
                   />
-                  <div className="space-y-1.5 text-center sm:text-left">
-                    <p className="text-xs font-bold text-white">
+                  <div className="space-y-2 text-center sm:text-left">
+                    <p className="text-[14px] font-semibold text-slate-100">
                       Printable Workplace &amp; Event QR Code
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[13px] text-slate-400">
                       Scan to open the direct verified apply page on mobile (with 1-tap Email Link for Desktop).
                     </p>
                     <div className="flex flex-wrap justify-center sm:justify-start gap-2 pt-0.5">
                       <button
                         type="button"
                         onClick={handleDownloadQrSvg}
-                        className="rounded-lg border border-slate-700 bg-[#0b1220] hover:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 cursor-pointer"
+                        className="rounded-xl border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-3.5 py-1.5 text-[13px] font-semibold text-slate-200 cursor-pointer"
                       >
                         Download SVG
                       </button>
                       <button
                         type="button"
                         onClick={handlePrintQr}
-                        className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-300 cursor-pointer"
+                        className="rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 px-3.5 py-1.5 text-[13px] font-semibold text-emerald-300 cursor-pointer"
                       >
                         Print Poster
                       </button>
@@ -1292,7 +1294,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                 </div>
 
                 {shareKitRole.visibilityMode === 'public_branded' && (
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[13px] text-slate-400">
                     Also live on your Company Careers Portal:{' '}
                     <span className="font-mono text-sky-300">/careers/{portalSlug}</span>
                   </p>

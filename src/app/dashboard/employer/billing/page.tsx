@@ -427,8 +427,8 @@ export default function EmployerBillingPage() {
   if (isLoading) {
     return (
       <div className="max-w-5xl mx-auto py-8 px-4 space-y-4">
-        <div className="h-10 w-64 rounded-xl bg-slate-900 animate-pulse" />
-        <div className="h-40 rounded-2xl bg-slate-900 border border-slate-800 animate-pulse" />
+        <div className="h-10 w-64 rounded-xl bg-[#0f172a] animate-pulse" />
+        <div className="h-40 rounded-xl bg-[#0f172a] border border-slate-800 animate-pulse" />
       </div>
     )
   }
@@ -438,21 +438,21 @@ export default function EmployerBillingPage() {
       <div className="max-w-3xl mx-auto py-12 px-4">
         <div
           data-billing-access-restricted="true"
-          className="rounded-2xl border border-amber-500/40 bg-[#0b1220] p-8 text-center space-y-3"
+          className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-amber p-8 text-center space-y-3"
         >
-          <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300">
+          <span className="ss-pill-amber inline-flex items-center">
             Workspace Billing Restricted
           </span>
-          <h1 className="text-xl font-extrabold text-white">
+          <h1 className="text-xl font-bold text-white">
             Billing &amp; Plan Settings Are Managed by Workspace Admins
           </h1>
-          <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">
+          <p className="text-[15px] text-slate-300 max-w-md mx-auto leading-relaxed">
             Your current seat role does not include billing access. Ask a Workspace Admin to purchase Applicant ID Check Packs or update workspace billing.
           </p>
           <div className="pt-2">
             <Link
               href="/dashboard/employer/pipeline"
-              className="inline-flex items-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold text-white transition"
+              className="inline-flex items-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-[13px] font-semibold text-white transition"
             >
               Return to Hiring Pipeline →
             </Link>
@@ -467,7 +467,7 @@ export default function EmployerBillingPage() {
       {!viewerPerms.canMutateBilling && (
         <div
           data-billing-readonly-banner="true"
-          className="rounded-xl border border-amber-500/40 bg-amber-950/30 px-4 py-3 text-xs font-semibold text-amber-200 flex flex-wrap items-center justify-between gap-2"
+          className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-amber px-4 py-3 text-[13px] font-medium text-amber-200 flex flex-wrap items-center justify-between gap-2"
         >
           <span>
             View-Only Billing Access (Recruiter / HR): You can inspect workspace balances and active role usage. Ask a Workspace Admin to purchase packs or update billing.
@@ -475,31 +475,31 @@ export default function EmployerBillingPage() {
         </div>
       )}
       {/* Compact Operational Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
               Membership &amp; Billing
             </h1>
             <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
+              className={
                 isPaidWorkspace
-                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                  : 'border-amber-500/40 bg-amber-500/15 text-amber-300'
-              }`}
+                  ? 'ss-pill-emerald'
+                  : 'ss-pill-amber'
+              }
             >
               {isPaidWorkspace ? '● Employer Workspace Active ($99/mo)' : tierLabel}
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-[15px] text-slate-400 mt-1.5">
             Flat-access Employer ATS billing: $99/mo Employer Workspace (Verification Included · Unlimited Team Seats) + $99 per active 30-day open role.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Link
             href="/dashboard/employer/company?section=seats"
-            className="rounded-xl border border-slate-700 bg-[#0f172a] hover:border-emerald-500/50 px-3.5 py-2 text-xs font-bold text-slate-200 transition"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] hover:border-emerald-500/50 px-4 py-2 text-[13px] font-semibold text-slate-200 transition"
           >
             Manage Team Seats ($0/user)
           </Link>
@@ -508,7 +508,7 @@ export default function EmployerBillingPage() {
               type="button"
               disabled={isProcessing}
               onClick={openStripePortal}
-              className="rounded-xl border border-slate-700 bg-[#0f172a] hover:border-emerald-400 px-3.5 py-2 text-xs font-bold text-emerald-300 transition cursor-pointer disabled:opacity-50"
+              className="rounded-xl border border-slate-800 bg-[#0f172a] hover:border-emerald-400 px-4 py-2 text-[13px] font-semibold text-emerald-300 transition cursor-pointer disabled:opacity-50"
             >
               {processingTarget === 'portal' ? 'Opening Portal...' : 'Stripe Billing Portal ↗'}
             </button>
@@ -516,49 +516,70 @@ export default function EmployerBillingPage() {
         </div>
       </header>
 
-      {/* Live Billing Telemetry Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-2xl border border-slate-800 bg-[#0f172a] p-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Workspace Plan
+      {/* Live Billing Telemetry Cards — Individual B2 Accent-Rail KPI Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div
+          className={`rounded-xl border border-slate-800 bg-[#0f172a] ${
+            isPaidWorkspace ? 'ss-rail-emerald' : 'ss-rail-amber'
+          } p-5 flex flex-col justify-between`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-slate-400">Workspace Plan</span>
+            <span className={isPaidWorkspace ? 'ss-pill-emerald shrink-0' : 'ss-pill-amber shrink-0'}>
+              {isPaidWorkspace ? 'Active' : 'Practice'}
+            </span>
           </div>
-          <div className="text-lg font-black text-white mt-1">
-            {isPaidWorkspace ? '$99 / mo' : '$0 / mo'}
+          <div className="text-3xl font-bold font-mono tabular-nums text-white mt-4">
+            {isPaidWorkspace ? '$99' : '$0'}
+            <span className="text-[15px] font-sans font-medium text-slate-400">/mo</span>
           </div>
-          <div className="text-[11px] text-emerald-300 font-semibold mt-0.5">
+          <div className="text-[13px] text-emerald-300 font-medium mt-3">
             {isPaidWorkspace ? 'Unlimited Team Seats ($0)' : 'Interactive Practice Mode'}
           </div>
         </div>
-        <div className="rounded-2xl border border-slate-800 bg-[#0f172a] p-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Active Open Roles
+
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-slate-400">Active Open Roles</span>
+            <span className={activeJobsCount > 0 ? 'ss-pill-emerald shrink-0' : 'ss-pill-slate shrink-0'}>
+              {activeJobsCount > 0 ? 'Live' : '0 Live'}
+            </span>
           </div>
-          <div className="text-lg font-black text-white mt-1">
-            {activeJobsCount} {activeJobsCount === 1 ? 'Role' : 'Roles'}
+          <div className="text-3xl font-bold font-mono tabular-nums text-white mt-4">
+            {activeJobsCount}
+            <span className="text-[15px] font-sans font-medium text-slate-400 ml-1.5">
+              {activeJobsCount === 1 ? 'Role' : 'Roles'}
+            </span>
           </div>
-          <div className="text-[11px] text-slate-400 font-semibold mt-0.5">
+          <div className="text-[13px] text-slate-400 mt-3">
             +$99 / 30d each · Stops on close
           </div>
         </div>
-        <div className="rounded-2xl border border-slate-800 bg-[#0f172a] p-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Unallocated Reserve
+
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-slate-400">Unallocated Reserve</span>
+            <span className="ss-pill-emerald shrink-0">Rollover</span>
           </div>
-          <div className="text-lg font-black text-emerald-300 mt-1" data-unallocated-reserve="true">
-            {unallocatedReserve} Checks
+          <div className="text-3xl font-bold font-mono tabular-nums text-emerald-300 mt-4" data-unallocated-reserve="true">
+            {unallocatedReserve}
+            <span className="text-[15px] font-sans font-medium text-slate-400 ml-1.5">Checks</span>
           </div>
-          <div className="text-[11px] text-slate-400 font-semibold mt-0.5">
+          <div className="text-[13px] text-slate-400 mt-3">
             +25 base included per active role
           </div>
         </div>
-        <div className="rounded-2xl border border-slate-800 bg-[#0f172a] p-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Current Monthly Run-Rate
+
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-slate-400">Monthly Run-Rate</span>
+            <span className="ss-pill-slate shrink-0">$0 Fee</span>
           </div>
-          <div className="text-lg font-black text-white mt-1">
-            ${estimatedMonthlyTotal}/mo
+          <div className="text-3xl font-bold font-mono tabular-nums text-white mt-4">
+            ${estimatedMonthlyTotal}
+            <span className="text-[15px] font-sans font-medium text-slate-400">/mo</span>
           </div>
-          <div className="text-[11px] text-slate-400 font-semibold mt-0.5">
+          <div className="text-[13px] text-slate-400 mt-3">
             $0 Direct W-2 &amp; 1099 Commission
           </div>
         </div>
@@ -566,10 +587,10 @@ export default function EmployerBillingPage() {
 
       {feedback && (
         <div
-          className={`rounded-xl border px-4 py-3 text-xs font-bold ${
+          className={`rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-3 text-[13px] font-medium ${
             feedback.type === 'success'
-              ? 'border-emerald-500/40 bg-emerald-950/50 text-emerald-200'
-              : 'border-rose-500/40 bg-rose-950/50 text-rose-200'
+              ? 'ss-rail-emerald text-emerald-200'
+              : 'ss-rail-rose text-rose-200'
           }`}
         >
           {feedback.text}
@@ -581,7 +602,9 @@ export default function EmployerBillingPage() {
         ref={registerPanelRef('workspace')}
         data-accordion-section="workspace"
         data-open={openSection === 'workspace' ? 'true' : 'false'}
-        className="scroll-mt-36 rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
+        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
+          openSection === 'workspace' ? 'ss-rail-emerald' : ''
+        }`}
       >
         <button
           type="button"
@@ -589,35 +612,35 @@ export default function EmployerBillingPage() {
           data-accordion-trigger="workspace"
           aria-expanded={openSection === 'workspace'}
           onClick={() => toggleSection('workspace')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-900/50 transition cursor-pointer"
+          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
         >
           <div className="min-w-0">
-            <div className="text-sm font-extrabold text-white">
+            <div className="text-[15px] font-bold text-white">
               1. Employer Workspace Subscription ($99/mo · Verification Included)
             </div>
-            <div className="text-xs text-slate-400 truncate mt-0.5">
+            <div className="text-[13px] text-slate-400 truncate mt-0.5">
               {isPaidWorkspace
                 ? 'Active — Company & Admin ID Verified, Unlimited Team Seats ($0/user), Branded Portal, Custom Reporting Studio & On-File Archive.'
                 : 'Currently in $0 Interactive Practice Mode — activate $99/mo Employer Workspace (verification included, zero separate activation fee) to go live.'}
             </div>
           </div>
-          <span className="shrink-0 rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-[11px] font-bold text-slate-300">
+          <span className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] px-3 py-1.5 text-[13px] font-semibold text-slate-300">
             {openSection === 'workspace' ? 'Collapse' : 'Expand'}
           </span>
         </button>
 
         {openSection === 'workspace' && (
-          <div className="px-5 pb-5 pt-3 border-t border-slate-800 space-y-4">
+          <div className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-4">
             {isPaidWorkspace ? (
               <div
                 data-active-workspace-card="true"
-                className="rounded-xl border border-emerald-500/40 bg-[#0f172a] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
                 <div className="space-y-1.5 max-w-2xl">
-                  <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+                  <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-emerald-300">
                     <span>✓ $99/mo Employer Workspace Active</span>
                   </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">
+                  <p className="text-[13px] text-slate-300 leading-relaxed">
                     Company &amp; Admin ID Verification included. Unlimited Team Seats ($0/user), live Branded Company Careers Portal, 24/7 Custom Reporting Studio, private On-File Archive, Ecosystem Search browsing, and $0 Direct W-2 &amp; 1099 / C2C Hiring Commission are active.
                   </p>
                 </div>
@@ -626,7 +649,7 @@ export default function EmployerBillingPage() {
                     type="button"
                     disabled={isProcessing}
                     onClick={() => launchCheckout('active_role_cycle')}
-                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-white transition cursor-pointer disabled:opacity-50"
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-[13px] font-semibold text-white transition cursor-pointer disabled:opacity-50"
                   >
                     {processingTarget === 'active_role_cycle'
                       ? 'Launching Stripe...'
@@ -634,7 +657,7 @@ export default function EmployerBillingPage() {
                   </button>
                   <Link
                     href="/dashboard/employer/company?section=seats"
-                    className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-4 py-2.5 text-xs font-extrabold text-emerald-300 transition"
+                    className="rounded-xl border border-slate-800 bg-[#0b1220] hover:border-emerald-500/50 px-4 py-2.5 text-[13px] font-semibold text-emerald-300 transition"
                   >
                     Manage Team Seats ($0/user)
                   </Link>
@@ -642,15 +665,15 @@ export default function EmployerBillingPage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-xl border border-emerald-500/40 bg-[#0f172a] p-5 flex flex-col justify-between gap-4">
+                <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-5 flex flex-col justify-between gap-4">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+                      <span className="text-[13px] font-semibold text-emerald-300">
                         Employer Workspace
                       </span>
-                      <span className="text-xl font-black text-white">$99/mo</span>
+                      <span className="text-3xl font-bold font-mono tabular-nums text-white">$99/mo</span>
                     </div>
-                    <p className="text-xs text-slate-300 leading-relaxed">
+                    <p className="text-[13px] text-slate-300 leading-relaxed">
                       Company &amp; Admin ID Verification is included with zero separate activation fee. Unlocks Unlimited Team Seats ($0/user), live Branded Careers Portal, 24/7 Custom Reporting Studio, private On-File Archive, Ecosystem Search browsing, and 2-way U.S. human support.
                     </p>
                   </div>
@@ -658,7 +681,7 @@ export default function EmployerBillingPage() {
                     type="button"
                     disabled={isProcessing}
                     onClick={() => launchCheckout('employer_base')}
-                    className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-white transition cursor-pointer disabled:opacity-50"
+                    className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-[13px] font-semibold text-white transition cursor-pointer disabled:opacity-50"
                   >
                     {processingTarget === 'employer_base'
                       ? 'Launching Stripe...'
@@ -669,12 +692,12 @@ export default function EmployerBillingPage() {
                 <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 flex flex-col justify-between gap-4">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+                      <span className="text-[13px] font-semibold text-emerald-300">
                         Go Live + Start Hiring Now
                       </span>
-                      <span className="text-xl font-black text-white">$198</span>
+                      <span className="text-3xl font-bold font-mono tabular-nums text-white">$198</span>
                     </div>
-                    <p className="text-xs text-slate-300 leading-relaxed">
+                    <p className="text-[13px] text-slate-300 leading-relaxed">
                       Activate your $99/mo Employer Workspace (verification included) together with your first +$99 30-day Active Open Role (includes 25 pre-gated Sponsored Stripe ID Checks and $0 unlimited single-profile 40%+ TrueFit™ Ecosystem Search outreach). Close the role anytime to drop right back to $99/mo.
                     </p>
                   </div>
@@ -682,7 +705,7 @@ export default function EmployerBillingPage() {
                     type="button"
                     disabled={isProcessing}
                     onClick={() => launchCheckout('employer_base_plus_role')}
-                    className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-white transition cursor-pointer disabled:opacity-50"
+                    className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-[13px] font-semibold text-white transition cursor-pointer disabled:opacity-50"
                   >
                     {processingTarget === 'employer_base_plus_role'
                       ? 'Launching Stripe...'
@@ -700,7 +723,9 @@ export default function EmployerBillingPage() {
         ref={registerPanelRef('roles')}
         data-accordion-section="roles"
         data-open={openSection === 'roles' ? 'true' : 'false'}
-        className="scroll-mt-36 rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
+        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
+          openSection === 'roles' ? 'ss-rail-emerald' : ''
+        }`}
       >
         <button
           type="button"
@@ -708,33 +733,33 @@ export default function EmployerBillingPage() {
           data-accordion-trigger="roles"
           aria-expanded={openSection === 'roles'}
           onClick={() => toggleSection('roles')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-900/50 transition cursor-pointer"
+          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
         >
           <div className="min-w-0">
-            <div className="text-sm font-extrabold text-white">
+            <div className="text-[15px] font-bold text-white">
               2. Active Open Roles (+$99 / 30-Day Active Hiring Cycle)
             </div>
-            <div className="text-xs text-slate-400 truncate mt-0.5">
+            <div className="text-[13px] text-slate-400 truncate mt-0.5">
               {activeJobsCount} active {activeJobsCount === 1 ? 'role' : 'roles'} live
               {paidRoleCredits > 0 ? ` · ${paidRoleCredits} prepaid role cycle(s) ready` : ''} · Closing any role stops auto-renewal &amp; returns unused paid checks to reserve.
             </div>
           </div>
-          <span className="shrink-0 rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-[11px] font-bold text-slate-300">
+          <span className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] px-3 py-1.5 text-[13px] font-semibold text-slate-300">
             {openSection === 'roles' ? 'Collapse' : 'Expand'}
           </span>
         </button>
 
         {openSection === 'roles' && (
-          <div className="px-5 pb-5 pt-3 border-t border-slate-800 space-y-4">
+          <div className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p className="text-xs text-slate-300 max-w-2xl">
+              <p className="text-[13px] text-slate-300 max-w-2xl leading-relaxed">
                 Each active role bills <strong className="text-white">$99 per 30-day cycle</strong> with{' '}
                 <strong className="text-emerald-300">25 pre-gated Sponsored Stripe ID Checks</strong> + $0 single-profile 40%+ TrueFit™ Ecosystem Search outreach. Close any role anytime to stop renewal immediately and roll unused paid checks back to your Unallocated Reserve Bucket.
               </p>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                 <Link
                   href="/dashboard/employer/roles"
-                  className="rounded-xl border border-slate-700 bg-[#0f172a] hover:border-emerald-500/50 px-3.5 py-2 text-xs font-bold text-white transition"
+                  className="rounded-xl border border-slate-800 bg-[#0f172a] hover:border-emerald-500/50 px-4 py-2 text-[13px] font-semibold text-white transition"
                 >
                   Open Roles Manager →
                 </Link>
@@ -743,7 +768,7 @@ export default function EmployerBillingPage() {
                     type="button"
                     disabled={isProcessing}
                     onClick={() => launchCheckout('active_role_cycle')}
-                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-white transition cursor-pointer disabled:opacity-50"
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white transition cursor-pointer disabled:opacity-50"
                   >
                     {processingTarget === 'active_role_cycle'
                       ? 'Launching Stripe...'
@@ -754,70 +779,76 @@ export default function EmployerBillingPage() {
             </div>
 
             {activeRoles.length === 0 ? (
-              <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 text-center text-xs text-slate-400">
+              <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 text-center text-[13px] text-slate-400">
                 No active open roles right now. Publish a role from Roles Manager when you are ready to hire (+$99 / 30 days).
               </div>
             ) : (
-              <div className="space-y-2.5" data-active-roles-billing-list="true">
+              <div className="space-y-3" data-active-roles-billing-list="true">
                 {activeRoles.map((role) => (
                   <div
                     key={role.id}
                     data-billing-role-row={role.id}
-                    className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                    className={`rounded-xl border border-slate-800 bg-[#0f172a] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
+                      role.isDisplayedDepleted
+                        ? 'ss-rail-rose'
+                        : role.isLowBalance || !role.autoRenew
+                        ? 'ss-rail-amber'
+                        : 'ss-rail-emerald'
+                    }`}
                   >
-                    <div className="space-y-1.5 min-w-0">
+                    <div className="space-y-2 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-extrabold text-white truncate">
+                        <span className="text-[15px] font-bold text-white truncate">
                           {role.title}
                         </span>
                         <span
-                          className={`rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                          className={
                             role.visibilityMode === 'confidential'
-                              ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
-                              : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                          }`}
+                              ? 'ss-pill-amber'
+                              : 'ss-pill-emerald'
+                          }
                         >
                           {role.visibilityMode === 'confidential' ? 'Confidential Role' : 'Public Branded'}
                         </span>
                         <span
-                          className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                          className={
                             !role.autoRenew || role.isUrgent
-                              ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                              : 'border-emerald-500/30 bg-[#0b1220] text-emerald-300'
-                          }`}
+                              ? 'ss-pill-amber'
+                              : 'ss-pill-slate'
+                          }
                         >
                           ⏱ {role.countdownLabel} · {role.renewalDateLabel}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                      <div className="flex flex-wrap items-center gap-2 text-[13px] text-slate-400">
                         <span
-                          className={`rounded-md border px-2 py-0.5 text-[11px] font-extrabold ${
+                          className={
                             role.isDisplayedDepleted
-                              ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
+                              ? 'ss-pill-rose'
                               : role.isLowBalance
-                              ? 'border-amber-500/40 bg-amber-950/40 text-amber-200'
-                              : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
-                          }`}
+                              ? 'ss-pill-amber'
+                              : 'ss-pill-emerald'
+                          }
                         >
                           {role.displayedRemaining} Remaining
                         </span>
-                        <span className="rounded-md border border-slate-700 bg-[#0b1220] px-2 py-0.5 text-[11px] font-bold text-white">
+                        <span className="ss-pill-slate font-mono">
                           {role.totalCap} Allocated ({role.baseLimit} base
                           {role.assignedPackChecks > 0 ? ` + ${role.assignedPackChecks} pack` : ''})
                         </span>
-                        <span className="rounded-md border border-slate-700 bg-[#0b1220] px-2 py-0.5 text-[11px] font-bold text-sky-300">
+                        <span className="ss-pill-sky font-mono">
                           {Math.max(0, role.totalCap - role.displayedRemaining)} Used
                         </span>
                         {role.isDisplayedDepleted ? (
-                          <span className="rounded-md border border-rose-500/40 bg-rose-950/40 px-2 py-0.5 text-[10px] font-bold text-rose-200">
+                          <span className="ss-pill-rose">
                             Top-Up Needed
                           </span>
                         ) : role.isLowBalance ? (
-                          <span className="rounded-md border border-amber-500/40 bg-amber-950/40 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                          <span className="ss-pill-amber">
                             Low Balance
                           </span>
                         ) : null}
-                        <span className={role.autoRenew ? 'text-emerald-300 font-semibold' : 'text-amber-300 font-semibold'}>
+                        <span className={role.autoRenew ? 'text-emerald-300 font-medium' : 'text-amber-300 font-medium'}>
                           {role.autoRenew ? '● Auto-Renew On ($99 / 30d)' : '● Auto-Renew Off'}
                         </span>
                       </div>
@@ -830,7 +861,7 @@ export default function EmployerBillingPage() {
                           openSectionOnly('bridge_packs')
                           setPackTargetJobId(role.id)
                         }}
-                        className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-300 transition cursor-pointer"
+                        className="rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 px-3.5 py-2 text-[13px] font-semibold text-emerald-300 transition cursor-pointer"
                       >
                         + Assign Checks
                       </button>
@@ -838,7 +869,7 @@ export default function EmployerBillingPage() {
                         type="button"
                         disabled={isProcessing}
                         onClick={() => handleCloseRole(role)}
-                        className="rounded-xl border border-slate-700 bg-[#0b1220] hover:border-rose-500/50 hover:text-rose-200 px-3 py-1.5 text-xs font-bold text-slate-300 transition cursor-pointer disabled:opacity-50"
+                        className="rounded-xl border border-slate-800 bg-[#0b1220] hover:border-rose-500/50 hover:text-rose-200 px-3.5 py-2 text-[13px] font-semibold text-slate-300 transition cursor-pointer disabled:opacity-50"
                       >
                         {processingTarget === `close_${role.id}` ? 'Closing...' : 'Close & Stop Renewal'}
                       </button>
@@ -856,7 +887,9 @@ export default function EmployerBillingPage() {
         ref={registerPanelRef('bridge_packs')}
         data-accordion-section="bridge_packs"
         data-open={openSection === 'bridge_packs' ? 'true' : 'false'}
-        className="scroll-mt-36 rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
+        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
+          openSection === 'bridge_packs' ? 'ss-rail-emerald' : ''
+        }`}
       >
         <button
           type="button"
@@ -864,33 +897,36 @@ export default function EmployerBillingPage() {
           data-accordion-trigger="bridge_packs"
           aria-expanded={openSection === 'bridge_packs'}
           onClick={() => toggleSection('bridge_packs')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-900/50 transition cursor-pointer"
+          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
         >
           <div className="min-w-0">
-            <div className="text-sm font-extrabold text-white">
+            <div className="text-[15px] font-bold text-white">
               3. Applicant ID Check Reserve &amp; Packs
             </div>
-            <div className="text-xs text-slate-400 truncate mt-0.5">
+            <div className="text-[13px] text-slate-400 truncate mt-0.5">
               Unallocated Reserve Bucket: {unallocatedReserve} paid checks ready to assign · 25 Checks ($50), 50 Checks ($95), 150 Checks ($270).
             </div>
           </div>
-          <span className="shrink-0 rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-[11px] font-bold text-slate-300">
+          <span className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] px-3 py-1.5 text-[13px] font-semibold text-slate-300">
             {openSection === 'bridge_packs' ? 'Collapse' : 'Expand'}
           </span>
         </button>
 
         {openSection === 'bridge_packs' && (
-          <div className="px-5 pb-5 pt-3 border-t border-slate-800 space-y-5">
+          <div className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-5">
             {/* Prominent Unallocated Reserve Bucket Banner */}
-            <div className="rounded-xl border border-emerald-500/40 bg-[#0f172a] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">
+                <div className="text-[13px] font-semibold text-emerald-400">
                   Unallocated Reserve Bucket
                 </div>
-                <div className="text-lg font-black text-white mt-0.5">
-                  {unallocatedReserve} Paid Checks Ready to Assign
+                <div className="text-2xl font-bold font-mono tabular-nums text-white mt-0.5">
+                  {unallocatedReserve}{' '}
+                  <span className="text-[15px] font-sans font-semibold text-slate-300">
+                    Paid Checks Ready to Assign
+                  </span>
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-[13px] text-slate-400 mt-1">
                   Checks stay strictly isolated per role—one busy role can never drain another role or your reserve. Unused paid checks roll right back here when a role closes.
                 </p>
               </div>
@@ -899,14 +935,14 @@ export default function EmployerBillingPage() {
                   <button
                     type="button"
                     onClick={handleSplitEvenly}
-                    className="rounded-lg border border-slate-700 bg-[#0b1220] hover:border-emerald-500/50 px-3 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer"
+                    className="rounded-xl border border-slate-800 bg-[#0b1220] hover:border-emerald-500/50 px-3.5 py-2 text-[13px] font-semibold text-slate-200 cursor-pointer"
                   >
                     Split Evenly Across Active Roles
                   </button>
                   <button
                     type="button"
                     onClick={() => handleAssignAllToRole(activeRoles[0].id)}
-                    className="rounded-lg border border-slate-700 bg-[#0b1220] hover:border-emerald-500/50 px-3 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer"
+                    className="rounded-xl border border-slate-800 bg-[#0b1220] hover:border-emerald-500/50 px-3.5 py-2 text-[13px] font-semibold text-slate-200 cursor-pointer"
                   >
                     Assign All to First Role
                   </button>
@@ -918,11 +954,11 @@ export default function EmployerBillingPage() {
             {activeRoles.length > 0 && (
               <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+                  <div className="text-[13px] font-semibold text-slate-200">
                     Assign &amp; Distribute Reserve Checks
                   </div>
                   <div
-                    className={`text-xs font-bold ${
+                    className={`text-[13px] font-semibold ${
                       allocExceedsReserve ? 'text-rose-300' : 'text-emerald-300'
                     }`}
                   >
@@ -932,22 +968,22 @@ export default function EmployerBillingPage() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
+                <div className="rounded-xl border border-slate-800 bg-[#0b1220] divide-y divide-slate-800 overflow-hidden">
                   {activeRoles.map((role) => (
                     <div
                       key={role.id}
-                      className="rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                     >
                       <div className="min-w-0">
-                        <div className="text-xs font-extrabold text-white truncate">
+                        <div className="text-[15px] font-semibold text-white truncate">
                           {role.title}
                         </div>
-                        <div className="text-[11px] text-slate-400">
+                        <div className="text-[13px] text-slate-400 font-mono">
                           Current: {role.used} / {role.totalCap} ({role.baseLimit} base + {role.assignedPackChecks} assigned)
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <label className="text-[11px] font-bold text-slate-400">
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <label className="text-[13px] font-medium text-slate-400">
                           + Add checks
                         </label>
                         <input
@@ -961,7 +997,7 @@ export default function EmployerBillingPage() {
                           }
                           placeholder="0"
                           aria-label={`Add checks to ${role.title}`}
-                          className="w-20 rounded-lg border border-slate-700 bg-[#020617] px-2.5 py-1.5 text-xs font-bold text-white text-right focus:border-emerald-500 focus:outline-none disabled:opacity-40"
+                          className="w-24 rounded-xl border border-slate-800 bg-[#020617] px-3 py-1.5 text-[13px] font-mono font-semibold text-white text-right focus:border-emerald-500 focus:outline-none disabled:opacity-40"
                         />
                       </div>
                     </div>
@@ -973,7 +1009,7 @@ export default function EmployerBillingPage() {
                     type="button"
                     disabled={isProcessing || plannedAllocTotal <= 0 || allocExceedsReserve}
                     onClick={handleApplyAllocation}
-                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 px-4 py-2 text-xs font-extrabold text-white transition cursor-pointer"
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 px-4 py-2.5 text-[13px] font-semibold text-white transition cursor-pointer"
                   >
                     {processingTarget === 'allocate'
                       ? 'Applying Allocation...'
@@ -985,10 +1021,10 @@ export default function EmployerBillingPage() {
 
             {/* Target Selector + Bridge Pack Purchase Cards */}
             <div className="space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-3">
                 <label
                   htmlFor="bridge-pack-target"
-                  className="text-xs font-bold text-slate-200"
+                  className="text-[13px] font-semibold text-slate-200"
                 >
                   Deliver new pack to:
                 </label>
@@ -996,7 +1032,7 @@ export default function EmployerBillingPage() {
                   id="bridge-pack-target"
                   value={packTargetJobId}
                   onChange={(e) => setPackTargetJobId(e.target.value)}
-                  className="rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs font-bold text-white focus:border-emerald-500 focus:outline-none"
+                  className="rounded-xl border border-slate-800 bg-[#020617] px-3.5 py-2 text-[13px] font-medium text-white focus:border-emerald-500 focus:outline-none"
                 >
                   <option value="reserve">Unallocated Reserve Bucket (Split Anytime)</option>
                   {activeRoles.map((r) => (
@@ -1011,21 +1047,21 @@ export default function EmployerBillingPage() {
                 {Object.values(EMPLOYER_BRIDGE_TOPUP_PACKS).map((pack) => (
                   <div
                     key={pack.id}
-                    className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 flex flex-col justify-between gap-3"
+                    className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-5 flex flex-col justify-between gap-4"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+                        <span className="text-[13px] font-semibold text-emerald-300">
                           {pack.shortLabel.split(' (')[0]}
                         </span>
-                        <span className="text-[11px] font-bold text-slate-300">
+                        <span className="ss-pill-slate font-mono">
                           {pack.perCheckLabel}
                         </span>
                       </div>
-                      <div className="text-2xl font-black text-white mt-1">
+                      <div className="text-3xl font-bold font-mono tabular-nums text-white mt-3">
                         {pack.priceFormatted}
                       </div>
-                      <div className="text-xs font-bold text-slate-300 mt-0.5">
+                      <div className="text-[13px] font-medium text-slate-300 mt-1.5">
                         +{pack.checks} Rollover Applicant ID Checks
                       </div>
                     </div>
@@ -1033,7 +1069,7 @@ export default function EmployerBillingPage() {
                       type="button"
                       disabled={isProcessing}
                       onClick={() => launchCheckout(pack.id)}
-                      className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-white transition cursor-pointer disabled:opacity-50"
+                      className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-[13px] font-semibold text-white transition cursor-pointer disabled:opacity-50"
                     >
                       {processingTarget === pack.id
                         ? 'Launching Stripe...'
@@ -1049,8 +1085,8 @@ export default function EmployerBillingPage() {
 
       {/* Local Dev / QA Controls */}
       {showQaControls && (
-        <div className="rounded-2xl border border-amber-500/30 bg-[#0b1220] p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs font-bold text-amber-300">
+        <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-amber p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-[13px] font-semibold text-amber-300">
             Local QA Controls (Dev Only) · Org: {orgData?.name || 'N/A'}
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -1058,7 +1094,7 @@ export default function EmployerBillingPage() {
               type="button"
               disabled={isProcessing}
               onClick={() => handleQaSwitch('free')}
-              className="rounded-lg border border-slate-700 bg-[#0f172a] hover:border-amber-400 px-3 py-1.5 text-[11px] font-bold text-slate-200 cursor-pointer"
+              className="rounded-xl border border-slate-800 bg-[#0f172a] hover:border-amber-400 px-3.5 py-2 text-[13px] font-semibold text-slate-200 cursor-pointer"
             >
               Set Practice Mode ($0/mo)
             </button>
@@ -1066,7 +1102,7 @@ export default function EmployerBillingPage() {
               type="button"
               disabled={isProcessing}
               onClick={() => handleQaSwitch('employer_base')}
-              className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
+              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-[13px] font-semibold text-white cursor-pointer"
             >
               Set Employer Workspace ($99/mo)
             </button>

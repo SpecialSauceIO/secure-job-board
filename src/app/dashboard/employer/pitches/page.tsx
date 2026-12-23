@@ -155,29 +155,29 @@ export default function EmployerSentPitchesPage() {
   return (
     <div className="max-w-6xl mx-auto py-3 space-y-6 [overflow-anchor:none]">
       {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-300">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-[28px] font-bold text-slate-100 tracking-tight">
             Sent Professional Invitations
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-[14px] text-slate-400 mt-1">
             Track role invitations sent to matched professionals, message accepted matches in private chat, and access unlocked resumes and contact info.
           </p>
         </div>
 
         <Link
           href="/dashboard/employer/search"
-          className="shrink-0 inline-flex items-center px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-indigo-600 transition-colors shadow-sm"
+          className="shrink-0 inline-flex items-center px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-[13px] font-semibold hover:bg-emerald-500 transition-colors"
         >
           + Search &amp; Invite Talent →
         </Link>
       </header>
 
       {/* Filter & Search Bar */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border-2 border-slate-300 shadow-xs space-y-4 border-slate-300">
+      <div className="bg-[#0f172a] p-4 sm:p-5 rounded-xl border border-slate-800 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Status Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0b1220] p-1">
             {[
               { id: 'all', label: `All Sent Invitations (${statusCounts.all})` },
               { id: 'accepted', label: `🔓 Accepted / Thread Open (${statusCounts.accepted})` },
@@ -188,10 +188,10 @@ export default function EmployerSentPitchesPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition-all cursor-pointer ${
                   statusFilter === tab.id
-                    ? 'bg-slate-900 text-white shadow-2xs'
-                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-300'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 {tab.label}
@@ -201,13 +201,13 @@ export default function EmployerSentPitchesPage() {
 
           {/* Timeframe Filter */}
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            <span className="text-[13px] font-medium text-slate-400">
               Timeframe:
             </span>
             <select
               value={daysFilter}
               onChange={(e) => setDaysFilter(Number(e.target.value))}
-              className="rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-extrabold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer border-slate-300"
+              className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
             >
               <option value={0}>All Time</option>
               <option value={7}>Last 7 Days</option>
@@ -220,18 +220,18 @@ export default function EmployerSentPitchesPage() {
         {/* Keyword Search */}
         <form
           onSubmit={handleSearchSubmit}
-          className="pt-3 border-t border-slate-300 flex flex-col sm:flex-row gap-2"
+          className="pt-3.5 border-t border-slate-800 flex flex-col sm:flex-row gap-2.5"
         >
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter by role title, skill, certification, language, Reference ID (SS-...), or unlocked professional name..."
-            className="w-full min-w-0 sm:flex-1 rounded-xl border-2 border-slate-300 bg-slate-50 px-3.5 sm:px-4 py-2.5 sm:py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+            className="w-full min-w-0 sm:flex-1 rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 sm:px-4 py-2.5 text-[14px] font-medium text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
           />
           <button
             type="submit"
-            className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-indigo-600 transition-colors cursor-pointer shrink-0"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-[13px] font-semibold hover:bg-emerald-500 transition-colors cursor-pointer shrink-0"
           >
             Filter
           </button>
@@ -239,7 +239,7 @@ export default function EmployerSentPitchesPage() {
             <button
               type="button"
               onClick={clearAllFilters}
-              className="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200 cursor-pointer shrink-0"
+              className="px-4 py-2.5 rounded-xl border border-slate-800 bg-[#0b1220] text-slate-300 text-[13px] font-semibold hover:bg-slate-800 cursor-pointer shrink-0"
             >
               Clear Filters
             </button>
@@ -249,18 +249,18 @@ export default function EmployerSentPitchesPage() {
 
       {/* Pitches List */}
       {isLoading ? (
-        <div className="bg-white p-12 rounded-2xl border-2 border-slate-300 text-center shadow-xs border-slate-300">
-          <div className="inline-block w-8 h-8 border-4 border-slate-300 border-t-indigo-600 rounded-full animate-spin mb-3" />
-          <p className="text-sm font-bold text-slate-500">
+        <div className="bg-[#0f172a] p-12 rounded-xl border border-slate-800 text-center">
+          <div className="inline-block w-8 h-8 border-4 border-slate-800 border-t-emerald-500 rounded-full animate-spin mb-3" />
+          <p className="text-[14px] font-medium text-slate-400">
             Loading sent invitations...
           </p>
         </div>
       ) : filteredPitches.length === 0 ? (
-        <div className="bg-white p-12 rounded-2xl border-2 border-slate-300 text-center shadow-xs space-y-3 border-slate-300">
-          <h3 className="text-lg font-extrabold text-slate-900">
+        <div className="bg-[#0f172a] p-12 rounded-xl border border-slate-800 text-center space-y-3">
+          <h3 className="text-lg font-semibold text-slate-100">
             No sent invitations match your current filter
           </h3>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
+          <p className="text-[14px] text-slate-400 max-w-md mx-auto">
             Browse the anonymous passive talent directory to run TrueFit Score™ checks and send direct Professional Invitations.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -268,14 +268,14 @@ export default function EmployerSentPitchesPage() {
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="inline-flex items-center px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold hover:bg-slate-200 transition-colors cursor-pointer"
+                className="inline-flex items-center px-4 py-2.5 rounded-xl border border-slate-800 bg-[#0b1220] text-slate-300 text-[13px] font-semibold hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 Clear Filters
               </button>
             )}
             <Link
               href="/dashboard/employer/search"
-              className="inline-flex items-center px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-indigo-600 transition-colors"
+              className="inline-flex items-center px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-[13px] font-semibold hover:bg-emerald-500 transition-colors"
             >
               Search Passive Talent Pool →
             </Link>
@@ -355,59 +355,57 @@ export default function EmployerSentPitchesPage() {
             return (
               <div
                 key={pitch.id}
-                className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all ${
+                className={`bg-[#0f172a] rounded-xl border border-slate-800 overflow-hidden transition-all ${
                   isAccepted
-                    ? 'border-emerald-300 ring-2 ring-emerald-50'
+                    ? 'ss-rail-emerald'
                     : isDeclined
-                    ? 'border-slate-300 opacity-75'
-                    : rankInfo.isFounder
-                    ? 'border-2 border-slate-300 shadow-sm '
-                    : 'border-slate-300 hover:border-slate-400'
+                    ? 'ss-rail-rose opacity-85'
+                    : 'ss-rail-amber'
                 }`}
               >
-                <div className="p-4 sm:p-6 md:p-8 space-y-4">
+                <div className="p-5 sm:p-6 space-y-4">
                   {/* Top Bar: Clean Inline Role, Ref, Date + Match & Status */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-300 text-xs font-semibold text-slate-500">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-800 text-[13px] font-medium text-slate-400">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-slate-900 font-extrabold">
+                      <span className="text-slate-100 font-semibold">
                         Invited Role: {job.title || 'Open Role'}
                       </span>
-                      <span>•</span>
-                      <span className="font-mono text-slate-600">
+                      <span className="text-slate-700">·</span>
+                      <span className="font-mono text-slate-400">
                         Ref: {pitch.reference_id}
                       </span>
-                      <span>•</span>
+                      <span className="text-slate-700">·</span>
                       <span>
                         Sent {new Date(pitch.created_at).toLocaleDateString()}
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       {Boolean(pitch?.via_talent_shield || pitch?.match_data?.via_talent_shield) && (
-                        <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-bold border border-emerald-300">
+                        <span className="ss-pill-emerald">
                           🛡️ Verified Hiring Bridge
                         </span>
                       )}
                       {matchScore !== null && (
-                        <span className="px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold border border-indigo-300">
-                          {matchScore}% TrueFit
+                        <span className="ss-pill-sky font-mono">
+                          {matchScore}% TrueFit™
                         </span>
                       )}
 
                       {isAccepted && (
-                        <span className="px-2.5 py-0.5 rounded-md bg-emerald-600 text-white font-extrabold">
+                        <span className="ss-pill-emerald">
                           ✓ Accepted · Full Identity &amp; Resume Shared
                         </span>
                       )}
 
                       {!isAccepted && !isDeclined && (
-                        <span className="text-amber-700 font-bold">
+                        <span className="ss-pill-amber">
                           ⏳ Awaiting Professional Reply
                         </span>
                       )}
 
                       {isDeclined && (
-                        <span className="text-rose-600 font-bold">
+                        <span className="ss-pill-rose">
                           Declined
                         </span>
                       )}
@@ -418,7 +416,7 @@ export default function EmployerSentPitchesPage() {
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <h2 className="text-xl font-black text-slate-900">
+                        <h2 className="text-xl font-semibold text-slate-100">
                           {candidateDisplayName}
                         </h2>
 
@@ -431,31 +429,31 @@ export default function EmployerSentPitchesPage() {
                         />
 
                         {(Boolean(candidate?.identity_verified === true || String(candidate?.identity_verified) === "true" || candidate?.is_verified === true || String(candidate?.is_verified) === "true" || isAccepted)) ? (
-                            <span className="text-emerald-700 text-xs font-bold">
+                            <span className="ss-pill-emerald">
                               ✓ Biometric ID Verified
                             </span>
                           ) : (
-                            <span className="text-indigo-700 text-xs font-bold">
+                            <span className="ss-pill-sky">
                               Verified Profile
                             </span>
                           )}
                       </div>
 
                       {/* Clean Inline Metadata Row */}
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
+                      <div className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-slate-400">
                         {industryLabel && (
                           <>
-                            <span>{industryLabel}</span>
-                            <span>•</span>
+                            <span className="text-slate-200">{industryLabel}</span>
+                            <span className="text-slate-700">·</span>
                           </>
                         )}
                         {candidate.experience_years && (
                           <>
-                            <span>{candidate.experience_years} Yrs Exp</span>
-                            <span>•</span>
+                            <span className="font-mono text-slate-200">{candidate.experience_years} Yrs Exp</span>
+                            <span className="text-slate-700">·</span>
                           </>
                         )}
-                        <span className="text-emerald-700 font-semibold">
+                        <span className="text-emerald-300 font-mono font-semibold">
                           Min: $
                           {candidate.min_salary_expectation
                             ? (candidate.min_salary_expectation / 1000).toFixed(
@@ -463,13 +461,13 @@ export default function EmployerSentPitchesPage() {
                               ) + 'k'
                             : 'Open'}
                         </span>
-                        <span>•</span>
+                        <span className="text-slate-700">·</span>
                         <span className="capitalize">
                           Prefers {candidate.preferred_work_model || 'Flexible'}
                         </span>
                         {candidate.location && (
                           <>
-                            <span>•</span>
+                            <span className="text-slate-700">·</span>
                             <span>{candidate.location}</span>
                           </>
                         )}
@@ -478,8 +476,8 @@ export default function EmployerSentPitchesPage() {
                   </div>
 
                   {Boolean(pitch?.talent_shield_memo) && (
-                    <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs sm:text-sm text-slate-700">
-                      <strong className="text-indigo-950 font-bold">🔒 Private Hiring-Team Note (Employer-Only):</strong>{' '}
+                    <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-amber px-4 py-3 text-[13px] text-slate-300">
+                      <strong className="text-amber-300 font-semibold">🔒 Private Hiring-Team Note (Employer-Only):</strong>{' '}
                       {String(pitch.talent_shield_memo)}
                     </div>
                   )}
@@ -489,26 +487,26 @@ export default function EmployerSentPitchesPage() {
                     candidateCerts ||
                     candidateLanguages.length > 0 ||
                     jobEduReq) && (
-                    <div className="text-xs text-slate-600 pt-1 font-medium flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <div className="text-[13px] text-slate-400 pt-1 font-medium flex flex-wrap items-center gap-x-4 gap-y-1.5">
                       {candidateEdu && (
                         <span>
-                          <strong className="text-slate-800">Education:</strong>{' '}
+                          <strong className="text-slate-200">Education:</strong>{' '}
                           {candidateEdu}
                         </span>
                       )}
                       {candidateCerts && (
                         <span>
-                          <strong className="text-slate-800">Certs:</strong>{' '}
+                          <strong className="text-slate-200">Certs:</strong>{' '}
                           {candidateCerts}
                         </span>
                       )}
                       {candidateLanguages.length > 0 && (
                         <span>
-                          <strong className="text-slate-800">Languages:</strong>{' '}
+                          <strong className="text-slate-200">Languages:</strong>{' '}
                           {candidateLanguages
                             .map(
                               (l) =>
-                                `${l.language} (${l.modality.split(' ')[0]} • ${
+                                `${l.language} (${l.modality.split(' ')[0]} · ${
                                   l.proficiency
                                 })`
                             )
@@ -520,12 +518,12 @@ export default function EmployerSentPitchesPage() {
 
                   {/* Professional Decline Feedback Banner */}
                   {isDeclined && (
-                    <div className="px-4 py-3 rounded-xl bg-rose-50/90 border border-rose-300 text-xs text-rose-900 flex flex-wrap items-center justify-between gap-2">
+                    <div className="px-4 py-3 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-rose text-[13px] text-rose-300 flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="font-extrabold uppercase tracking-wider text-[11px] text-rose-700 mr-2">
+                        <span className="font-semibold text-rose-200 mr-2">
                           📋 Professional Decline Reason:
                         </span>
-                        <span className="font-bold">
+                        <span className="font-medium">
                           {pitch.match_data?.candidate_decline_reason ||
                             'Professional passed on this Professional Invitation'}
                         </span>
@@ -550,14 +548,14 @@ export default function EmployerSentPitchesPage() {
                   )}
 
                   {/* TrueFit Score™ Summary & 5-Point Radar Toggle */}
-                  <div className="p-3.5 rounded-xl bg-slate-50 border-2 border-slate-300/80 text-xs text-slate-700 space-y-1 border-slate-300">
-                    <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-indigo-700">
+                  <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-sky text-[13px] text-slate-300 space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-sky-300">
                       <span>5-Point TrueFit Score™ Assessment</span>
                       {radarData && (
                         <button
                           type="button"
                           onClick={() => toggleRadar(pitch.id)}
-                          className="underline cursor-pointer"
+                          className="underline cursor-pointer hover:text-sky-200"
                         >
                           {showRadar ? 'Hide TrueFit™ Breakdown' : 'View TrueFit™ Breakdown'}
                         </button>
@@ -573,17 +571,17 @@ export default function EmployerSentPitchesPage() {
                   </div>
 
                   {isMounted && showRadar && radarData && (
-                    <div className="p-4 rounded-xl bg-slate-50 border-2 border-slate-300 flex flex-col lg:flex-row items-center gap-4 border-slate-300">
+                    <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800 flex flex-col lg:flex-row items-center gap-4">
                       <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {radarData.map((item: any, idx: number) => (
                           <div
                             key={idx}
-                            className="bg-white px-3 py-2 rounded-md border border-slate-300 flex justify-between items-center text-xs"
+                            className="bg-[#0f172a] px-3.5 py-2.5 rounded-xl border border-slate-800 flex justify-between items-center text-[13px]"
                           >
-                            <span className="font-semibold text-slate-600">
+                            <span className="font-medium text-slate-300">
                               {item.subject}
                             </span>
-                            <span className="font-black text-indigo-600">
+                            <span className="font-mono font-semibold text-sky-300">
                               {item.score}%
                             </span>
                           </div>
@@ -597,12 +595,12 @@ export default function EmployerSentPitchesPage() {
                             outerRadius="44%" margin={{ top: 14, right: 62, bottom: 14, left: 62 }}
                             data={radarData}
                           >
-                            <PolarGrid stroke="#cbd5e1" />
+                            <PolarGrid stroke="#334155" />
                             <PolarAngleAxis
                               dataKey="subject"
                               tick={{
-                                fill: '#475569',
-                                fontSize: 9,
+                                fill: '#cbd5e1',
+                                fontSize: 10,
                                 fontWeight: 600,
                               }}
                             />
@@ -616,7 +614,7 @@ export default function EmployerSentPitchesPage() {
                             <Radar
                               name="Match"
                               dataKey="score"
-                              stroke="#4f46e5"
+                              stroke="#38bdf8"
                               strokeWidth={2}
                               fill="#10b981"
                               fillOpacity={0.3}
@@ -629,36 +627,36 @@ export default function EmployerSentPitchesPage() {
 
                   {/* Professional Bio & Clean Skill List */}
                   {candidate.bio && (
-                    <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
+                    <p className="text-[14px] text-slate-300 leading-relaxed line-clamp-2">
                       {candidate.bio}
                     </p>
                   )}
 
                   {candidateSkills.length > 0 && (
-                    <div className="text-xs text-slate-500 pt-1 border-t border-slate-300">
-                      <strong className="text-slate-700">Core Skills:</strong>{' '}
-                      {candidateSkills.join(' • ')}
+                    <div className="text-[13px] text-slate-400 pt-2 border-t border-slate-800">
+                      <strong className="text-slate-200">Core Skills:</strong>{' '}
+                      {candidateSkills.join(' · ')}
                     </div>
                   )}
                 </div>
               </div>
             )
           })}
-          <div className="bg-white px-5 py-4 rounded-2xl border-2 border-slate-300 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-            <div className="flex flex-wrap items-center gap-3 text-slate-600 font-medium">
+          <div className="bg-[#0f172a] px-5 py-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px]">
+            <div className="flex flex-wrap items-center gap-3 text-slate-400 font-medium">
               <span>
                 Showing{' '}
-                <strong className="text-slate-900 font-extrabold">
+                <strong className="text-slate-100 font-mono font-semibold">
                   {startIndex + 1}–{endIndex}
                 </strong>{' '}
                 of{' '}
-                <strong className="text-slate-900 font-extrabold">
+                <strong className="text-slate-100 font-mono font-semibold">
                   {totalSentPitches}
                 </strong>{' '}
                 {totalSentPitches === 1 ? 'invitation' : 'invitations'}
               </span>
-              <span className="hidden sm:inline text-slate-300">|</span>
-              <label className="inline-flex items-center gap-2 font-bold text-slate-700">
+              <span className="hidden sm:inline text-slate-700">|</span>
+              <label className="inline-flex items-center gap-2 font-medium text-slate-300">
                 <span>Per page:</span>
                 <select
                   value={itemsPerPage}
@@ -670,7 +668,7 @@ export default function EmployerSentPitchesPage() {
                       localStorage.setItem('ss_emp_pitches_per_page_v1', String(nextSize))
                     } catch {}
                   }}
-                  className="rounded-lg border-2 border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                  className="rounded-lg border border-slate-800 bg-[#0b1220] px-2.5 py-1 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
                 >
                   <option value={5}>5</option>
                   <option value={10}>10</option>
@@ -688,7 +686,7 @@ export default function EmployerSentPitchesPage() {
                   setCurrentPage(Math.max(1, safeCurrentPage - 1))
                   if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
                 }}
-                className="px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 rounded-xl border border-slate-800 bg-[#0b1220] text-slate-300 font-semibold hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
               >
                 ← Prev
               </button>
@@ -705,7 +703,7 @@ export default function EmployerSentPitchesPage() {
                   }, [])
                   .map((item, idx) =>
                     item === '...' ? (
-                      <span key={`ellipsis-${idx}`} className="px-1.5 text-slate-400 font-bold">
+                      <span key={`ellipsis-${idx}`} className="px-1.5 text-slate-500 font-semibold">
                         …
                       </span>
                     ) : (
@@ -716,10 +714,10 @@ export default function EmployerSentPitchesPage() {
                           setCurrentPage(Number(item))
                           if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
                         }}
-                        className={`min-w-[32px] h-8 px-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
+                        className={`min-w-[32px] h-8 px-2 rounded-xl text-[13px] font-mono font-semibold border transition-colors cursor-pointer ${
                           safeCurrentPage === item
-                            ? 'bg-slate-900 text-white border-slate-900'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-[#0b1220] text-slate-300 border-slate-800 hover:bg-slate-800'
                         }`}
                       >
                         {item}
@@ -735,7 +733,7 @@ export default function EmployerSentPitchesPage() {
                   setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))
                   if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
                 }}
-                className="px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 rounded-xl border border-slate-800 bg-[#0b1220] text-slate-300 font-semibold hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
               >
                 Next →
               </button>

@@ -233,33 +233,33 @@ export default async function EmployerReportingPage() {
 
   return (
     <div className="max-w-6xl mx-auto py-3 space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl sm:text-[28px] font-bold text-slate-100 tracking-tight">
               Reporting Studio
             </h1>
             {isPracticeMode && (
-              <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+              <span className="ss-pill-amber">
                 Practice Sample
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-[14px] text-slate-400 mt-1">
             {companyDisplayName} · Auto-Tagged Channel Attribution, Front-Gate ROI &amp; Custom Insights
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Link
             href="/dashboard/employer/roles"
-            className="rounded-xl border border-slate-700 bg-[#0f172a] hover:bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-200 hover:text-white transition"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-4 py-2 text-[13px] font-semibold text-slate-200 hover:text-white transition"
           >
             Share &amp; QR Kits
           </Link>
           <Link
             href="/dashboard/employer/pipeline"
-            className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3.5 py-2 text-xs font-bold text-emerald-300 transition"
+            className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white transition"
           >
             Open Pipeline →
           </Link>

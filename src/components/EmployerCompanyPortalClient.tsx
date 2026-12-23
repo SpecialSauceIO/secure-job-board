@@ -327,33 +327,33 @@ export default function EmployerCompanyPortalClient({
   return (
     <div className="space-y-4">
       {/* Compact Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
               Company &amp; Portal
             </h1>
             {isOrgVerified ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+              <span className="ss-pill-emerald inline-flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 {domain || 'Verified Employer'}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
+              <span className="ss-pill-amber inline-flex items-center gap-1.5">
                 Verification Needed
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-[15px] text-slate-400 mt-1.5">
             Manage your public Company Careers Portal, team booking links, and verification in one place.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={handleCopyPortalUrl}
-            className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-bold text-white transition cursor-pointer"
+            className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white transition cursor-pointer"
           >
             {copiedPortal ? '✓ Copied Portal URL' : 'Copy Portal URL'}
           </button>
@@ -361,7 +361,7 @@ export default function EmployerCompanyPortalClient({
             href={`/careers/${encodeURIComponent(normalizedSlugPreview)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3.5 py-2 text-xs font-bold text-emerald-300 transition"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] hover:border-emerald-500/50 px-4 py-2 text-[13px] font-semibold text-emerald-300 transition"
           >
             Open Live Portal ↗
           </a>
@@ -371,7 +371,7 @@ export default function EmployerCompanyPortalClient({
       {!canManageWorkspace && (
         <div
           data-company-readonly-banner="true"
-          className="rounded-xl border border-amber-500/40 bg-amber-950/30 px-4 py-3 text-xs font-semibold text-amber-200"
+          className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-amber px-4 py-3 text-[13px] font-medium text-amber-200"
         >
           View-Only Roster &amp; Portal Access ({getEmployerRoleMeta(viewerAtsRole).label}): Workspace Admins manage company settings, verification, and team seats.
         </div>
@@ -379,10 +379,10 @@ export default function EmployerCompanyPortalClient({
 
       {feedback && (
         <div
-          className={`rounded-xl border px-4 py-2.5 text-xs font-semibold ${
+          className={`rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-3 text-[13px] font-medium ${
             feedback.type === 'ok'
-              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
-              : 'border-rose-500/40 bg-rose-950/40 text-rose-200'
+              ? 'ss-rail-emerald text-emerald-200'
+              : 'ss-rail-rose text-rose-200'
           }`}
         >
           {feedback.text}
@@ -396,7 +396,9 @@ export default function EmployerCompanyPortalClient({
         ref={registerPanelRef('portal')}
         data-accordion-section="portal"
         data-open={openSection === 'portal' ? 'true' : 'false'}
-        className="scroll-mt-36 rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
+        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
+          openSection === 'portal' ? 'ss-rail-emerald' : ''
+        }`}
       >
         <button
           type="button"
@@ -406,26 +408,26 @@ export default function EmployerCompanyPortalClient({
           onClick={() => toggleSection('portal')}
           className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
         >
-          <div className="min-w-0 flex items-center gap-3">
-            <span className="h-7 w-7 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+          <div className="min-w-0 flex items-center gap-3.5">
+            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0f172a] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
               1
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-extrabold text-white">
+              <p className="text-[15px] font-bold text-white">
                 Company Profile &amp; Public Careers Portal
               </p>
-              <p className="text-xs text-slate-400 truncate mt-0.5">
-                {orgName} · <span className="font-mono text-sky-300">/careers/{normalizedSlugPreview}</span>
+              <p className="text-[13px] text-slate-400 truncate mt-0.5">
+                {orgName} · <span className="font-mono text-emerald-300">/careers/{normalizedSlugPreview}</span>
                 {location ? ` · ${location}` : ''}
               </p>
             </div>
           </div>
           <span
             data-accordion-label="portal"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold shrink-0 transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-semibold shrink-0 transition ${
               openSection === 'portal'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-700 bg-[#0f172a] text-slate-300'
+                ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300'
+                : 'border-slate-800 bg-[#0f172a] text-slate-300'
             }`}
           >
             <span>{openSection === 'portal' ? 'Collapse' : 'Expand'}</span>
@@ -443,33 +445,33 @@ export default function EmployerCompanyPortalClient({
         {openSection === 'portal' && (
           <form
             onSubmit={handleSavePortalAndSeats}
-            className="px-5 pb-5 pt-2 border-t border-slate-800 space-y-4"
+            className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-4"
           >
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-[13px] text-slate-400 leading-relaxed">
               <strong className="text-slate-200">Public Branded roles</strong> appear automatically on{' '}
-              <span className="font-mono text-sky-300">/careers/{normalizedSlugPreview}</span> under your company name.{' '}
+              <span className="font-mono text-emerald-300">/careers/{normalizedSlugPreview}</span> under your company name.{' '}
               <strong className="text-slate-200">Confidential roles</strong> stay hidden from this page and use the 2-Stage Privacy Handshake.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                   Custom Careers Slug
                 </label>
-                <div className="flex items-center rounded-xl border border-slate-700 bg-[#0f172a] px-3 py-2">
-                  <span className="text-xs font-mono text-slate-500 shrink-0">/careers/</span>
+                <div className="flex items-center rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2.5 focus-within:border-emerald-500">
+                  <span className="text-[13px] font-mono text-slate-500 shrink-0">/careers/</span>
                   <input
                     type="text"
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
                     placeholder="apex-cloud-systems"
-                    className="w-full bg-transparent font-mono text-xs text-white focus:outline-none ml-0.5"
+                    className="w-full bg-transparent font-mono text-[13px] text-white focus:outline-none ml-0.5"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                   Company Website URL (HTTPS)
                 </label>
                 <input
@@ -477,12 +479,12 @@ export default function EmployerCompanyPortalClient({
                   value={websiteUrl}
                   onChange={(e) => setWebsiteUrl(e.target.value)}
                   placeholder="https://company.com"
-                  className="w-full rounded-xl border border-slate-700 bg-[#0f172a] px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2.5 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                   Company Logo URL (HTTPS, Optional)
                 </label>
                 <input
@@ -490,12 +492,12 @@ export default function EmployerCompanyPortalClient({
                   value={logoUrl}
                   onChange={(e) => setLogoUrl(e.target.value)}
                   placeholder="https://company.com/logo.png"
-                  className="w-full rounded-xl border border-slate-700 bg-[#0f172a] px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2.5 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                   Headquarters / Location
                 </label>
                 <input
@@ -503,12 +505,12 @@ export default function EmployerCompanyPortalClient({
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="e.g., Austin, TX · Remote-First"
-                  className="w-full rounded-xl border border-slate-700 bg-[#0f172a] px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2.5 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                   Primary Industry
                 </label>
                 <input
@@ -516,12 +518,12 @@ export default function EmployerCompanyPortalClient({
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
                   placeholder="Technology, Software & SaaS"
-                  className="w-full rounded-xl border border-slate-700 bg-[#0f172a] px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2.5 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                   Plain-English Company Overview
                 </label>
                 <textarea
@@ -530,7 +532,7 @@ export default function EmployerCompanyPortalClient({
                   value={overview}
                   onChange={(e) => setOverview(e.target.value)}
                   placeholder={`Share what ${orgName} builds and what makes your team great to work with...`}
-                  className="w-full rounded-xl border border-slate-700 bg-[#0f172a] px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2.5 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -539,14 +541,14 @@ export default function EmployerCompanyPortalClient({
               <button
                 type="button"
                 onClick={() => openSectionOnly('seats')}
-                className="text-xs font-bold text-sky-400 hover:text-sky-300 cursor-pointer"
+                className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer"
               >
                 Continue to Team Seats →
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-5 py-2 text-xs font-extrabold text-white transition cursor-pointer"
+                className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-5 py-2.5 text-[13px] font-semibold text-white transition cursor-pointer"
               >
                 {saving ? 'Saving...' : 'Save Portal Profile'}
               </button>
@@ -562,7 +564,9 @@ export default function EmployerCompanyPortalClient({
         ref={registerPanelRef('seats')}
         data-accordion-section="seats"
         data-open={openSection === 'seats' ? 'true' : 'false'}
-        className="scroll-mt-36 rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
+        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
+          openSection === 'seats' ? 'ss-rail-emerald' : ''
+        }`}
       >
         <button
           type="button"
@@ -572,15 +576,15 @@ export default function EmployerCompanyPortalClient({
           onClick={() => toggleSection('seats')}
           className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
         >
-          <div className="min-w-0 flex items-center gap-3">
-            <span className="h-7 w-7 rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+          <div className="min-w-0 flex items-center gap-3.5">
+            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0f172a] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
               2
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-extrabold text-white">
+              <p className="text-[15px] font-bold text-white">
                 Team Seats &amp; Interview Booking Links
               </p>
-              <p className="text-xs text-slate-400 truncate mt-0.5">
+              <p className="text-[13px] text-slate-400 truncate mt-0.5">
                 {seatsUsed} / {isUnlimitedSeats ? 'Unlimited' : maxSeats} Seats ({tierLabel}) · {bookedSeatsCount} calendar{' '}
                 {bookedSeatsCount === 1 ? 'link' : 'links'} configured
               </p>
@@ -588,10 +592,10 @@ export default function EmployerCompanyPortalClient({
           </div>
           <span
             data-accordion-label="seats"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold shrink-0 transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-semibold shrink-0 transition ${
               openSection === 'seats'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-700 bg-[#0f172a] text-slate-300'
+                ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300'
+                : 'border-slate-800 bg-[#0f172a] text-slate-300'
             }`}
           >
             <span>{openSection === 'seats' ? 'Collapse' : 'Expand'}</span>
@@ -607,18 +611,15 @@ export default function EmployerCompanyPortalClient({
         </button>
 
         {openSection === 'seats' && (
-          <div className="px-5 pb-5 pt-3 border-t border-slate-800 space-y-4">
-            {/* 4-Role ATS Permission Summary */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-4">
+            {/* 4-Role ATS Permission Summary — Cohesive Hairline-Divided Strip */}
+            <div className="rounded-xl border border-slate-800 bg-[#0f172a] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-800 overflow-hidden">
               {EMPLOYER_ATS_ROLES.map((r) => (
-                <div
-                  key={r.id}
-                  className="rounded-xl border border-slate-800 bg-[#0f172a] p-3 space-y-1"
-                >
-                  <span className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${r.badgeClass}`}>
+                <div key={r.id} className="p-4 space-y-1.5">
+                  <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${r.badgeClass}`}>
                     {r.label}
                   </span>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">{r.summary}</p>
+                  <p className="text-[13px] text-slate-400 leading-relaxed">{r.summary}</p>
                 </div>
               ))}
             </div>
@@ -627,11 +628,11 @@ export default function EmployerCompanyPortalClient({
             {isPaidWorkspace && canManageWorkspace ? (
               <form
                 onSubmit={handleInviteSeat}
-                className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5 space-y-3"
+                className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-3"
               >
                 <div
                   data-invite-seat-bar="true"
-                  className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_190px_148px] items-center gap-3"
+                  className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_200px_156px] items-center gap-3"
                 >
                   <input
                     type="text"
@@ -642,7 +643,7 @@ export default function EmployerCompanyPortalClient({
                     value={inviteName}
                     onChange={(e) => setInviteName(e.target.value)}
                     placeholder="Teammate full name (e.g. Jordan Lee)"
-                    className="h-10 w-full rounded-xl border border-slate-700 bg-[#020617] px-3 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none disabled:opacity-50"
+                    className="h-10 w-full rounded-xl border border-slate-800 bg-[#020617] px-3.5 text-[13px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none disabled:opacity-50"
                   />
                   <input
                     type="email"
@@ -652,7 +653,7 @@ export default function EmployerCompanyPortalClient({
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
                     placeholder="teammate@company.com"
-                    className="h-10 w-full rounded-xl border border-slate-700 bg-[#020617] px-3 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none disabled:opacity-50"
+                    className="h-10 w-full rounded-xl border border-slate-800 bg-[#020617] px-3.5 text-[13px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none disabled:opacity-50"
                   />
                   <select
                     aria-label="Seat Role"
@@ -660,7 +661,7 @@ export default function EmployerCompanyPortalClient({
                     disabled={!canAddMoreSeats || invitingSeat}
                     value={inviteRole}
                     onChange={(e) => setInviteRole(e.target.value as EmployerAtsRole)}
-                    className="h-10 w-full rounded-xl border border-slate-700 bg-[#020617] px-3 text-xs font-semibold text-white focus:border-emerald-500 focus:outline-none disabled:opacity-50"
+                    className="h-10 w-full rounded-xl border border-slate-800 bg-[#020617] px-3 text-[13px] font-medium text-white focus:border-emerald-500 focus:outline-none disabled:opacity-50"
                   >
                     {EMPLOYER_ATS_ROLES.map((r) => (
                       <option key={r.id} value={r.id}>
@@ -672,7 +673,7 @@ export default function EmployerCompanyPortalClient({
                     type="submit"
                     data-invite-seat-submit="true"
                     disabled={!canAddMoreSeats || invitingSeat}
-                    className="h-10 w-full inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-3 text-xs font-bold text-white cursor-pointer transition"
+                    className="h-10 w-full inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-3.5 text-[13px] font-semibold text-white cursor-pointer transition"
                   >
                     {invitingSeat ? 'Inviting...' : canAddMoreSeats ? '+ Invite Seat' : 'Seat Limit Full'}
                   </button>
@@ -680,11 +681,11 @@ export default function EmployerCompanyPortalClient({
 
                 {(inviteRole === 'hiring_manager' || inviteRole === 'interviewer') &&
                   activeRolesForMatrix.length > 0 && (
-                    <div className="pt-2 border-t border-slate-800/80 space-y-1.5">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <div className="pt-3 border-t border-slate-800 space-y-2">
+                      <p className="text-[13px] font-semibold text-slate-400">
                         Optional: Pre-Assign Active Roles on Invite
                       </p>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-2">
                         {activeRolesForMatrix.map((roleItem) => {
                           const picked = inviteRoleIds.includes(roleItem.id)
                           return (
@@ -698,10 +699,10 @@ export default function EmployerCompanyPortalClient({
                                     : [...prev, roleItem.id]
                                 )
                               }
-                              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                              className={`rounded-full px-3 py-1 text-[13px] font-medium transition cursor-pointer ${
                                 picked
-                                  ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
-                                  : 'border-slate-700 bg-[#0b1220] text-slate-300 hover:border-slate-500'
+                                  ? 'bg-emerald-500/15 text-emerald-300'
+                                  : 'bg-[#0b1220] text-slate-300 hover:text-white'
                               }`}
                             >
                               {picked ? '✓ ' : '+ '}
@@ -714,13 +715,13 @@ export default function EmployerCompanyPortalClient({
                   )}
               </form>
             ) : !isPaidWorkspace ? (
-              <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5 flex items-center justify-between gap-3">
-                <p className="text-xs text-slate-300">
+              <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-amber p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-[13px] text-slate-300">
                   Practice Mode includes 1 admin seat. Activate your $99/mo Employer Workspace to invite unlimited interviewers, hiring managers, and recruiters at $0/user.
                 </p>
                 <Link
                   href="/dashboard/employer/membership"
-                  className="shrink-0 rounded-xl bg-sky-600 hover:bg-sky-500 px-3.5 py-1.5 text-xs font-bold text-white"
+                  className="shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white transition"
                 >
                   View Plans →
                 </Link>
@@ -755,9 +756,11 @@ export default function EmployerCompanyPortalClient({
                   <div
                     key={seat.id}
                     data-seat-row-email={key}
-                    className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-3"
+                    className={`rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-3 ${
+                      seat.role === 'owner' ? 'ss-rail-emerald' : ''
+                    }`}
                   >
-                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_190px_minmax(0,1.35fr)_136px] lg:items-start gap-3">
+                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_200px_minmax(0,1.35fr)_148px] lg:items-start gap-3">
                       {/* Column 1: Teammate Name (h-10 top rail) + Email/Status sub-row */}
                       <div className="min-w-0">
                         {canManageWorkspace ? (
@@ -774,10 +777,10 @@ export default function EmployerCompanyPortalClient({
                               }))
                             }
                             placeholder="Add teammate name (e.g. Jordan Lee)"
-                            className="h-10 w-full rounded-xl border border-slate-700 bg-[#020617] px-3 text-xs font-bold text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                            className="h-10 w-full rounded-xl border border-slate-800 bg-[#020617] px-3.5 text-[15px] font-semibold text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                           />
                         ) : (
-                          <div className="h-10 w-full flex items-center rounded-xl border border-slate-800 bg-[#0b1220] px-3 text-xs font-extrabold text-white truncate">
+                          <div className="h-10 w-full flex items-center rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 text-[15px] font-semibold text-white truncate">
                             {cfg.name || seat.email}
                           </div>
                         )}
@@ -785,15 +788,15 @@ export default function EmployerCompanyPortalClient({
                           data-seat-meta-subrow={key}
                           className="mt-1.5 flex flex-wrap items-center gap-2 pl-1"
                         >
-                          <p className="text-[11px] text-slate-400 truncate">{seat.email}</p>
+                          <p className="text-[13px] text-slate-400 truncate">{seat.email}</p>
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            className={
                               seat.role === 'owner'
-                                ? 'bg-emerald-500/15 text-emerald-300'
+                                ? 'ss-pill-emerald'
                                 : seat.status === 'active'
-                                ? 'bg-sky-500/15 text-sky-300'
-                                : 'bg-amber-500/15 text-amber-300'
-                            }`}
+                                ? 'ss-pill-sky'
+                                : 'ss-pill-amber'
+                            }
                           >
                             {seat.role === 'owner'
                               ? 'Workspace Owner'
@@ -828,7 +831,7 @@ export default function EmployerCompanyPortalClient({
                               },
                             }))
                           }}
-                          className="h-10 w-full rounded-xl border border-slate-700 bg-[#020617] px-3 text-xs font-semibold text-white focus:border-emerald-500 focus:outline-none disabled:opacity-60"
+                          className="h-10 w-full rounded-xl border border-slate-800 bg-[#020617] px-3 text-[13px] font-medium text-white focus:border-emerald-500 focus:outline-none disabled:opacity-60"
                         >
                           {EMPLOYER_ATS_ROLES.map((r) => (
                             <option key={r.id} value={r.id}>
@@ -852,7 +855,7 @@ export default function EmployerCompanyPortalClient({
                             }))
                           }
                           placeholder="https://calendly.com/your-name"
-                          className="h-10 w-full rounded-xl border border-slate-700 bg-[#020617] px-3 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none disabled:opacity-60"
+                          className="h-10 w-full rounded-xl border border-slate-800 bg-[#020617] px-3.5 text-[13px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none disabled:opacity-60"
                         />
                       </div>
 
@@ -864,19 +867,19 @@ export default function EmployerCompanyPortalClient({
                             data-remove-seat-btn={key}
                             disabled={removingSeatId === seat.id}
                             onClick={() => handleRemoveSeat(seat.id, seat.email)}
-                            className="h-10 w-full inline-flex items-center justify-center rounded-xl border border-rose-500/40 bg-rose-950/30 hover:bg-rose-950/60 px-3 text-[11px] font-bold text-rose-300 disabled:opacity-50 cursor-pointer transition"
+                            className="h-10 w-full inline-flex items-center justify-center rounded-xl bg-rose-500/12 hover:bg-rose-500/20 px-3 text-[13px] font-semibold text-rose-300 disabled:opacity-50 cursor-pointer transition"
                           >
                             {removingSeatId === seat.id ? 'Removing...' : 'Remove Seat'}
                           </button>
                         ) : seat.role === 'owner' ? (
                           <span
                             data-primary-owner-badge={key}
-                            className="h-10 w-full inline-flex items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 text-[11px] font-semibold uppercase tracking-wider text-emerald-300"
+                            className="h-10 w-full inline-flex items-center justify-center rounded-xl bg-emerald-500/12 px-3 text-[13px] font-semibold text-emerald-300"
                           >
                             Primary Owner
                           </span>
                         ) : (
-                          <span className="h-10 w-full inline-flex items-center justify-center rounded-xl border border-slate-800 bg-[#0b1220] px-3 text-[11px] font-semibold text-slate-400">
+                          <span className="h-10 w-full inline-flex items-center justify-center rounded-xl border border-slate-800 bg-[#0b1220] px-3 text-[13px] font-medium text-slate-400">
                             {getEmployerRoleMeta(effectiveRole).shortLabel}
                           </span>
                         )}
@@ -884,17 +887,17 @@ export default function EmployerCompanyPortalClient({
                     </div>
 
                     {/* Per-Role Assignment Matrix Row */}
-                    <div className="pt-2.5 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                    <div className="pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[13px] font-semibold text-slate-400 mr-1">
                           Role Access:
                         </span>
                         {!isRoleScopedSeat ? (
-                          <span className="inline-flex items-center rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                          <span className="ss-pill-emerald">
                             All Active Roles (Workspace-Wide Access)
                           </span>
                         ) : activeRolesForMatrix.length === 0 ? (
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-[13px] text-slate-500">
                             No active open roles yet.
                           </span>
                         ) : (
@@ -917,12 +920,12 @@ export default function EmployerCompanyPortalClient({
                                     return { ...prev, [key]: next }
                                   })
                                 }}
-                                className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                                className={`rounded-full px-3 py-1 text-[13px] font-medium transition ${
                                   isAssigned
                                     ? effectiveRole === 'hiring_manager'
-                                      ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                                      : 'border-sky-400 bg-sky-500/20 text-sky-200'
-                                    : 'border-slate-700 bg-[#0b1220] text-slate-400 hover:border-slate-500 hover:text-slate-200'
+                                      ? 'bg-amber-500/15 text-amber-300'
+                                      : 'bg-sky-500/15 text-sky-300'
+                                    : 'bg-[#0b1220] text-slate-400 hover:text-slate-200'
                                 } ${canManageWorkspace ? 'cursor-pointer' : 'cursor-default opacity-80'}`}
                               >
                                 {isAssigned ? '✓ ' : '+ '}
@@ -934,7 +937,7 @@ export default function EmployerCompanyPortalClient({
                       </div>
 
                       {isRoleScopedSeat && canManageWorkspace && activeRolesForMatrix.length > 0 && (
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-2.5 shrink-0">
                           <button
                             type="button"
                             onClick={() =>
@@ -943,7 +946,7 @@ export default function EmployerCompanyPortalClient({
                                 [key]: activeRolesForMatrix.map((r) => r.id),
                               }))
                             }
-                            className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 cursor-pointer"
+                            className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer"
                           >
                             Assign All
                           </button>
@@ -956,7 +959,7 @@ export default function EmployerCompanyPortalClient({
                                 [key]: [],
                               }))
                             }
-                            className="text-[11px] font-bold text-slate-400 hover:text-rose-300 cursor-pointer"
+                            className="text-[13px] font-semibold text-slate-400 hover:text-rose-300 cursor-pointer"
                           >
                             Clear Roles
                           </button>
@@ -972,7 +975,7 @@ export default function EmployerCompanyPortalClient({
               <button
                 type="button"
                 onClick={() => openSectionOnly('verification')}
-                className="text-xs font-bold text-sky-400 hover:text-sky-300 cursor-pointer"
+                className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer"
               >
                 Continue to Business Verification →
               </button>
@@ -982,7 +985,7 @@ export default function EmployerCompanyPortalClient({
                   data-save-seats-matrix="true"
                   disabled={savingMatrix}
                   onClick={handleSaveTeamMatrix}
-                  className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-5 py-2 text-xs font-extrabold text-white transition cursor-pointer"
+                  className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-5 py-2.5 text-[13px] font-semibold text-white transition cursor-pointer"
                 >
                   {savingMatrix ? 'Saving Matrix...' : 'Save Seat Roles & Role Assignments'}
                 </button>
@@ -999,7 +1002,9 @@ export default function EmployerCompanyPortalClient({
         ref={registerPanelRef('verification')}
         data-accordion-section="verification"
         data-open={openSection === 'verification' ? 'true' : 'false'}
-        className="scroll-mt-36 rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
+        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
+          openSection === 'verification' ? (isFullyVerified ? 'ss-rail-emerald' : 'ss-rail-amber') : ''
+        }`}
       >
         <button
           type="button"
@@ -1009,26 +1014,26 @@ export default function EmployerCompanyPortalClient({
           onClick={() => toggleSection('verification')}
           className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
         >
-          <div className="min-w-0 flex items-center gap-3">
-            <span className="h-7 w-7 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+          <div className="min-w-0 flex items-center gap-3.5">
+            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0f172a] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
               3
             </span>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-extrabold text-white">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <p className="text-[15px] font-bold text-white">
                   Business &amp; Domain Verification
                 </p>
                 {isFullyVerified ? (
-                  <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                  <span className="ss-pill-emerald">
                     3/3 Verified
                   </span>
                 ) : (
-                  <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-300">
+                  <span className="ss-pill-amber">
                     {verifiedChecksCount}/3 Complete
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400 truncate mt-0.5">
+              <p className="text-[13px] text-slate-400 truncate mt-0.5">
                 Domain: {isDomainVerified ? domain || 'Verified' : 'Pending'} · Business Entity:{' '}
                 {hasEntityVerified ? `${incorporationState || 'On File'}` : 'Pending'} · Admin ID:{' '}
                 {isAdminIdVerified ? 'Verified' : 'Pending'}
@@ -1037,10 +1042,10 @@ export default function EmployerCompanyPortalClient({
           </div>
           <span
             data-accordion-label="verification"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold shrink-0 transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-semibold shrink-0 transition ${
               openSection === 'verification'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-700 bg-[#0f172a] text-slate-300'
+                ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300'
+                : 'border-slate-800 bg-[#0f172a] text-slate-300'
             }`}
           >
             <span>{openSection === 'verification' ? 'Collapse' : 'Expand'}</span>
@@ -1056,69 +1061,69 @@ export default function EmployerCompanyPortalClient({
         </button>
 
         {openSection === 'verification' && (
-          <div className="px-5 pb-5 pt-3 border-t border-slate-800 space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Corporate Domain
-                </p>
-                <p className="text-xs font-extrabold text-white mt-1">
+          <div className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div
+                className={`rounded-xl border border-slate-800 bg-[#0f172a] ${
+                  isDomainVerified ? 'ss-rail-emerald' : 'ss-rail-amber'
+                } p-4`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13px] font-medium text-slate-400">Corporate Domain</p>
+                  <span className={isDomainVerified ? 'ss-pill-emerald shrink-0' : 'ss-pill-amber shrink-0'}>
+                    {isDomainVerified ? '✓ Verified' : 'Action Needed'}
+                  </span>
+                </div>
+                <p className="text-[15px] font-bold text-white mt-3 truncate">
                   {domain || 'Not configured'}
                 </p>
-                <span
-                  className={`inline-block mt-1.5 text-[11px] font-bold ${
-                    isDomainVerified ? 'text-emerald-400' : 'text-amber-300'
-                  }`}
-                >
-                  {isDomainVerified ? '✓ Verified' : 'Action Needed'}
-                </span>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Business Tax ID (EIN)
-                </p>
-                <p className="text-xs font-extrabold text-white mt-1">
+              <div
+                className={`rounded-xl border border-slate-800 bg-[#0f172a] ${
+                  hasEntityVerified ? 'ss-rail-emerald' : 'ss-rail-amber'
+                } p-4`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13px] font-medium text-slate-400">Business Tax ID (EIN)</p>
+                  <span className={hasEntityVerified ? 'ss-pill-emerald shrink-0' : 'ss-pill-amber shrink-0'}>
+                    {hasEntityVerified ? '✓ Verified' : 'Action Needed'}
+                  </span>
+                </div>
+                <p className="text-[15px] font-bold text-white font-mono mt-3">
                   {einDisplay ? `••-••••${einDisplay.slice(-3)}` : 'Not on file'}
                   {incorporationState ? ` (${incorporationState})` : ''}
                 </p>
-                <span
-                  className={`inline-block mt-1.5 text-[11px] font-bold ${
-                    hasEntityVerified ? 'text-emerald-400' : 'text-amber-300'
-                  }`}
-                >
-                  {hasEntityVerified ? '✓ Verified' : 'Action Needed'}
-                </span>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Admin Identity
-                </p>
-                <p className="text-xs font-extrabold text-white mt-1 truncate">{userEmail}</p>
-                <span
-                  className={`inline-block mt-1.5 text-[11px] font-bold ${
-                    isAdminIdVerified ? 'text-emerald-400' : 'text-amber-300'
-                  }`}
-                >
-                  {isAdminIdVerified ? '✓ Verified via Stripe ID' : 'Action Needed'}
-                </span>
+              <div
+                className={`rounded-xl border border-slate-800 bg-[#0f172a] ${
+                  isAdminIdVerified ? 'ss-rail-emerald' : 'ss-rail-amber'
+                } p-4`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13px] font-medium text-slate-400">Admin Identity</p>
+                  <span className={isAdminIdVerified ? 'ss-pill-emerald shrink-0' : 'ss-pill-amber shrink-0'}>
+                    {isAdminIdVerified ? '✓ Verified' : 'Action Needed'}
+                  </span>
+                </div>
+                <p className="text-[15px] font-bold text-white mt-3 truncate">{userEmail}</p>
               </div>
             </div>
 
             {isOrgVerified && !showVerificationEditor ? (
-              <div className="flex items-center justify-between pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => setShowVerificationEditor(true)}
-                  className="text-xs font-bold text-slate-400 hover:text-white cursor-pointer"
+                  className="text-[13px] font-semibold text-slate-400 hover:text-white cursor-pointer"
                 >
                   Update domain or entity verification records
                 </button>
                 <button
                   type="button"
                   onClick={() => openSectionOnly('support')}
-                  className="text-xs font-bold text-sky-400 hover:text-sky-300 cursor-pointer"
+                  className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer"
                 >
                   Continue to Plan &amp; Security →
                 </button>
@@ -1143,7 +1148,9 @@ export default function EmployerCompanyPortalClient({
         ref={registerPanelRef('support')}
         data-accordion-section="support"
         data-open={openSection === 'support' ? 'true' : 'false'}
-        className="scroll-mt-36 rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
+        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
+          openSection === 'support' ? 'ss-rail-emerald' : ''
+        }`}
       >
         <button
           type="button"
@@ -1153,25 +1160,25 @@ export default function EmployerCompanyPortalClient({
           onClick={() => toggleSection('support')}
           className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
         >
-          <div className="min-w-0 flex items-center gap-3">
-            <span className="h-7 w-7 rounded-lg border border-slate-700 bg-[#0f172a] text-slate-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+          <div className="min-w-0 flex items-center gap-3.5">
+            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0f172a] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
               4
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-extrabold text-white">
+              <p className="text-[15px] font-bold text-white">
                 Plan, Billing &amp; Security
               </p>
-              <p className="text-xs text-slate-400 truncate mt-0.5">
+              <p className="text-[13px] text-slate-400 truncate mt-0.5">
                 Active Plan: {tierLabel} · Workflows &amp; Data Security
               </p>
             </div>
           </div>
           <span
             data-accordion-label="support"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold shrink-0 transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-semibold shrink-0 transition ${
               openSection === 'support'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-700 bg-[#0f172a] text-slate-300'
+                ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300'
+                : 'border-slate-800 bg-[#0f172a] text-slate-300'
             }`}
           >
             <span>{openSection === 'support' ? 'Collapse' : 'Expand'}</span>
@@ -1187,36 +1194,38 @@ export default function EmployerCompanyPortalClient({
         </button>
 
         {openSection === 'support' && (
-          <div className="px-5 pb-5 pt-3 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Link
-              href="/dashboard/employer/membership"
-              className="rounded-xl border border-slate-800 bg-[#0f172a] hover:border-emerald-500/50 p-4 transition space-y-1.5"
-            >
-              <p className="text-xs font-extrabold text-white">Plan &amp; Billing →</p>
-              <p className="text-[11px] text-slate-400">
-                Manage {tierLabel}, role slots, and outbound credit top-ups.
-              </p>
-            </Link>
+          <div className="px-5 pb-5 pt-4 border-t border-slate-800">
+            <div className="rounded-xl border border-slate-800 bg-[#0f172a] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-800 overflow-hidden">
+              <Link
+                href="/dashboard/employer/membership"
+                className="p-4 hover:bg-[#0b1220]/70 transition space-y-1.5"
+              >
+                <p className="text-[15px] font-bold text-white">Plan &amp; Billing →</p>
+                <p className="text-[13px] text-slate-400 leading-relaxed">
+                  Manage {tierLabel}, role slots, and outbound credit top-ups.
+                </p>
+              </Link>
 
-            <Link
-              href="/dashboard/how-it-works"
-              className="rounded-xl border border-slate-800 bg-[#0f172a] hover:border-sky-500/50 p-4 transition space-y-1.5"
-            >
-              <p className="text-xs font-extrabold text-white">How SpecialSauce Works →</p>
-              <p className="text-[11px] text-slate-400">
-                Quick walkthrough of front-door screening and 2-Stage Privacy Handshakes.
-              </p>
-            </Link>
+              <Link
+                href="/dashboard/how-it-works"
+                className="p-4 hover:bg-[#0b1220]/70 transition space-y-1.5"
+              >
+                <p className="text-[15px] font-bold text-white">How SpecialSauce Works →</p>
+                <p className="text-[13px] text-slate-400 leading-relaxed">
+                  Quick walkthrough of front-door screening and 2-Stage Privacy Handshakes.
+                </p>
+              </Link>
 
-            <Link
-              href="/dashboard/support?tab=security"
-              className="rounded-xl border border-slate-800 bg-[#0f172a] hover:border-emerald-500/50 p-4 transition space-y-1.5"
-            >
-              <p className="text-xs font-extrabold text-white">Security →</p>
-              <p className="text-[11px] text-slate-400">
-                Stripe Identity verification, encrypted vault architecture, and workspace privacy controls.
-              </p>
-            </Link>
+              <Link
+                href="/dashboard/support?tab=security"
+                className="p-4 hover:bg-[#0b1220]/70 transition space-y-1.5"
+              >
+                <p className="text-[15px] font-bold text-white">Security →</p>
+                <p className="text-[13px] text-slate-400 leading-relaxed">
+                  Stripe Identity verification, encrypted vault architecture, and workspace privacy controls.
+                </p>
+              </Link>
+            </div>
           </div>
         )}
       </section>

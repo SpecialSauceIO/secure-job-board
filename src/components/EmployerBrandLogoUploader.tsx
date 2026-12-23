@@ -61,7 +61,7 @@ export default function EmployerBrandLogoUploader({
             ? 'Click to upload or update your company white-label logo'
             : 'Set up your company first to upload a logo'
         }
-        className="w-16 h-16 rounded-2xl border-2 border-slate-300 bg-white shadow-xs hover:border-indigo-400 transition-all flex items-center justify-center overflow-hidden relative cursor-pointer"
+        className="w-16 h-16 rounded-xl border border-slate-800 bg-[#0b1220] hover:border-emerald-500/60 transition-all flex items-center justify-center overflow-hidden relative cursor-pointer"
       >
         {logoUrl ? (
           <img
@@ -70,12 +70,12 @@ export default function EmployerBrandLogoUploader({
             className="w-full h-full object-contain p-1.5"
           />
         ) : (
-          <div className="flex flex-col items-center justify-center text-slate-700">
-            <span className="text-lg font-black tracking-tight leading-none">
+          <div className="flex flex-col items-center justify-center text-slate-200">
+            <span className="text-lg font-bold tracking-tight leading-none">
               {initials || '🏢'}
             </span>
             {hasOrg && (
-              <span className="text-[9px] font-extrabold text-indigo-600 uppercase tracking-tighter mt-1">
+              <span className="text-[11px] font-semibold text-emerald-400 mt-1">
                 + Logo
               </span>
             )}
@@ -83,8 +83,8 @@ export default function EmployerBrandLogoUploader({
         )}
 
         {hasOrg && (
-          <div className="absolute inset-0 bg-slate-900/75 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-1 text-center">
-            <span className="text-[10px] font-extrabold text-white leading-tight">
+          <div className="absolute inset-0 bg-slate-950/80 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-1 text-center">
+            <span className="text-[12px] font-semibold text-slate-100 leading-tight">
               {isUploading ? 'Uploading...' : logoUrl ? 'Change Logo' : 'Upload Logo'}
             </span>
           </div>

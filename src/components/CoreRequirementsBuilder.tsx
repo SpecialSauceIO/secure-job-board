@@ -70,9 +70,9 @@ export function CoreRequirementsBuilder({ initialData }: { initialData: any }) {
   )
 
   return (
-    <div className="rounded-xl bg-white p-6 border-2 border-slate-300 shadow-sm border-slate-300">
-      <h3 className="text-sm font-bold text-slate-800">Core Requirements</h3>
-      <p className="text-xs text-slate-500 mt-1 mb-4">
+    <div className="rounded-xl bg-[#0f172a] p-6 border border-slate-800">
+      <h3 className="text-[15px] font-semibold text-slate-100">Core Requirements</h3>
+      <p className="text-[13px] text-slate-400 mt-1 mb-4">
         List the critical technical skills needed for this role. This powers the instant TrueFit Score™ matching engine.
       </p>
 
@@ -86,13 +86,13 @@ export function CoreRequirementsBuilder({ initialData }: { initialData: any }) {
               value={req.skill}
               onChange={(e) => handleChange(index, 'skill', e.target.value)}
               placeholder="e.g. React, Agile, Node.js"
-              className="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="flex-1 rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2.5 text-[14px] text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
             />
 
             <select
               value={req.level}
               onChange={(e) => handleChange(index, 'level', e.target.value)}
-              className="w-40 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-40 rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2.5 text-[14px] text-slate-200 focus:border-emerald-500 focus:outline-none"
             >
               <option value="Beginner">Beginner</option>
               <option value="Intermediate">Intermediate</option>
@@ -102,7 +102,7 @@ export function CoreRequirementsBuilder({ initialData }: { initialData: any }) {
             <button
               type="button"
               onClick={() => handleRemoveSkill(index)}
-              className="p-2 text-slate-400 hover:text-rose-500 transition-colors"
+              className="p-2 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
               title="Remove Skill"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -116,7 +116,7 @@ export function CoreRequirementsBuilder({ initialData }: { initialData: any }) {
       <button
         type="button"
         onClick={handleAddSkill}
-        className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:text-indigo-700 transition-colors"
+        className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />

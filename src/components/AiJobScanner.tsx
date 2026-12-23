@@ -48,25 +48,25 @@ export default function AiJobScanner({ onDataExtracted }: { onDataExtracted: (da
   }
 
   return (
-    <div className="bg-[#0f172a] text-white p-6 rounded-2xl border-2 border-slate-800 shadow-sm relative overflow-hidden">
+    <div className="bg-[#0f172a] text-slate-100 p-6 rounded-xl border border-slate-800 ss-rail-emerald relative overflow-hidden">
       <div className="relative z-10 flex flex-col md:flex-row gap-6 items-start md:items-center justify-between">
         <div className="flex-1">
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-[11px] font-extrabold uppercase tracking-wider mb-2">
-            One-Click Role Generator™ • Integrated Employer Tools
+          <div className="ss-pill-emerald mb-2.5">
+            One-Click Role Generator™ · Integrated Employer Tools
           </div>
-          <h3 className="text-base font-extrabold text-white">
+          <h3 className="text-[16px] font-semibold text-slate-100">
             Have an Existing PDF Job Description?
           </h3>
-          <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+          <p className="text-[14px] text-slate-400 mt-1 leading-relaxed">
             Upload your PDF job description and let our One-Click Role Generator™ automatically populate required skills, role tenure, certifications, language fluency, US metro location, and upfront compensation bands below.
           </p>
           {error && (
-            <p className="text-xs text-rose-400 font-bold mt-2 bg-rose-950/50 border border-rose-800 px-3 py-1.5 rounded-lg inline-block">
+            <p className="text-[13px] text-rose-300 font-medium mt-2.5 bg-rose-500/12 px-3.5 py-2 rounded-xl inline-block">
               {error}
             </p>
           )}
           {scanComplete && !isScanning && !error && (
-            <p className="text-xs text-emerald-400 font-bold mt-2 flex items-center gap-1.5">
+            <p className="text-[13px] text-emerald-300 font-medium mt-2.5 flex items-center gap-1.5">
               <span>✓</span> Extracted structured requirements from <span className="underline">{lastFileName}</span> into the form below.
             </p>
           )}
@@ -74,10 +74,10 @@ export default function AiJobScanner({ onDataExtracted }: { onDataExtracted: (da
 
         <div className="shrink-0 w-full md:w-auto">
           <label
-            className={`cursor-pointer inline-flex items-center justify-center w-full md:w-auto px-6 py-3 text-sm font-extrabold rounded-xl shadow-sm transition-all ${
+            className={`cursor-pointer inline-flex items-center justify-center w-full md:w-auto px-5 py-3 text-[14px] font-semibold rounded-xl transition-all ${
               isScanning
-                ? 'bg-indigo-500/80 text-white cursor-wait'
-                : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                ? 'bg-emerald-600/80 text-white cursor-wait'
+                : 'bg-emerald-600 hover:bg-emerald-500 text-white'
             }`}
           >
             {isScanning ? (
@@ -104,15 +104,15 @@ export default function AiJobScanner({ onDataExtracted }: { onDataExtracted: (da
 
       {isScanning && (
         <div className="mt-5 pt-4 border-t border-slate-800">
-          <div className="h-1.5 w-full rounded-full bg-slate-900 overflow-hidden">
+          <div className="h-1.5 w-full rounded-full bg-[#0b1220] overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400 transition-all duration-200"
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-sky-400 to-emerald-400 transition-all duration-200"
               style={{ width: `${progress}%` }}
             />
           </div>
-          <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-medium">
+          <div className="mt-2.5 flex items-center justify-between text-[13px] text-slate-400 font-medium">
             <span>Parsing core skills, experience tenure, credentials, and pay band from {lastFileName}...</span>
-            <span className="text-sky-400 font-bold">≥40% TrueFit Score™ Gate Active</span>
+            <span className="text-sky-300 font-semibold">≥40% TrueFit Score™ Gate Active</span>
           </div>
         </div>
       )}

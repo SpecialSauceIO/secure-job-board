@@ -764,21 +764,21 @@ export default function EmployerCandidateSearch({
 
   return (
     <div className="space-y-6">
-      {/* SEGMENTED LIVE MARKETPLACE VS. AI FIT BENCHMARK SANDBOX SWITCHER */}
-      <div className="rounded-2xl border-2 border-slate-800 bg-slate-900 p-4 sm:p-5 text-white shadow-sm space-y-3.5">
+      {/* SEGMENTED LIVE ECOSYSTEM VS. PRACTICE MODE SWITCHER */}
+      <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-4 sm:p-5 text-slate-100 space-y-3.5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="inline-flex flex-wrap sm:flex-nowrap shrink-0 self-start lg:self-auto items-center gap-1.5 rounded-xl bg-slate-950 p-1.5 border border-slate-800">
+          <div className="inline-flex flex-wrap sm:flex-nowrap shrink-0 self-start lg:self-auto items-center gap-1.5 rounded-xl bg-[#0b1220] p-1 border border-slate-800">
             <button
               type="button"
               onClick={() => switchViewMode('live')}
-              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
+              className={`px-4 py-2 rounded-lg text-[13px] font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
                 viewMode === 'live'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-xs'
-                  : 'border border-transparent text-slate-400 hover:text-white'
+                  ? 'bg-emerald-600 text-white'
+                  : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               <span>🟢 Live Ecosystem</span>
-              <span className="px-2 py-0.5 rounded-md bg-slate-900 text-[11px] font-black text-emerald-300 border border-slate-700">
+              <span className={`px-2 py-0.5 rounded-full text-[13px] font-mono font-semibold ${viewMode === 'live' ? 'bg-white/20 text-white' : 'bg-[#0f172a] text-emerald-300'}`}>
                 {liveCandidatesCount}
               </span>
             </button>
@@ -786,20 +786,20 @@ export default function EmployerCandidateSearch({
             <button
               type="button"
               onClick={() => switchViewMode('sandbox')}
-              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
+              className={`px-4 py-2 rounded-lg text-[13px] font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
                 viewMode === 'sandbox'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-xs'
-                  : 'border border-transparent text-slate-400 hover:text-white'
+                  ? 'bg-amber-500/20 text-amber-200'
+                  : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               <span>⚡ Practice Mode (Sample Profiles)</span>
-              <span className="px-2 py-0.5 rounded-md bg-slate-900 text-[11px] font-black text-amber-300 border border-slate-700">
+              <span className="px-2 py-0.5 rounded-full bg-[#0f172a] text-[13px] font-mono font-semibold text-amber-300">
                 {sandboxCandidatesCount}
               </span>
             </button>
           </div>
 
-          <p className="min-w-0 text-xs text-slate-300 font-medium leading-relaxed">
+          <p className="min-w-0 text-[13px] text-slate-400 font-medium leading-relaxed">
             {viewMode === 'live'
               ? 'Showing 100% real, ID-verified professional profiles.'
               : 'Practice Mode: Run live TrueFit Score™ checks on sample profiles without spending Invitation Credits.'}
@@ -810,30 +810,30 @@ export default function EmployerCandidateSearch({
       {/* SINGLE UNIFIED COMMAND BAR WITH COLLAPSIBLE ADVANCED FILTERS */}
       <form
         onSubmit={handleSearchSubmit}
-        className="bg-white p-4 sm:p-5 rounded-2xl border-2 border-slate-300 shadow-xs space-y-3.5 border-slate-300"
+        className="bg-[#0f172a] p-4 sm:p-5 rounded-xl border border-slate-800 space-y-4"
       >
         {activeJobs.length === 0 ? (
           <div
             data-no-active-roles-banner="true"
-            className="rounded-xl border border-amber-500/40 bg-amber-950/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-amber p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
-            <p className="text-xs text-amber-200 leading-relaxed">
-              <strong className="text-white">Active Open Role Required for Outreach:</strong> You can browse verified Professionals anytime, and publish an active open role to run 40%+ TrueFit™ checks and send individual invitations.
+            <p className="text-[13px] text-amber-200 leading-relaxed">
+              <strong className="text-slate-100 font-semibold">Active Open Role Required for Outreach:</strong> You can browse verified Professionals anytime, and publish an active open role to run 40%+ TrueFit™ checks and send individual invitations.
             </p>
             <Link
               href="/dashboard/employer/roles?create=1"
-              className="shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-bold text-white text-center transition"
+              className="shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white text-center transition"
             >
               + Create Active Role →
             </Link>
           </div>
         ) : (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-200">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-700 text-[11px] font-extrabold uppercase tracking-wider">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3.5 border-b border-slate-800">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="ss-pill-emerald">
                 Active Role Preset
               </span>
-              <span className="text-xs font-bold text-slate-600">
+              <span className="text-[13px] font-medium text-slate-400">
                 Load filters &amp; pre-select an active role for 40%+ TrueFit Score™ checks:
               </span>
             </div>
@@ -841,7 +841,7 @@ export default function EmployerCandidateSearch({
               <select
                 value={activeRoleFilterId}
                 onChange={(e) => applyActiveRolePreset(e.target.value)}
-                className="w-full sm:w-80 rounded-xl border-2 border-sky-200 bg-sky-50/50 px-3 py-2 text-xs font-extrabold text-slate-900 focus:bg-white focus:border-sky-500 focus:outline-none cursor-pointer"
+                className="w-full sm:w-80 rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
               >
                 <option value="">All Open Roles (Manual Filters)</option>
                 {activeJobs.map((job) => (
@@ -854,7 +854,7 @@ export default function EmployerCandidateSearch({
                 <button
                   type="button"
                   onClick={() => applyActiveRolePreset('')}
-                  className="px-2.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-extrabold text-slate-600 cursor-pointer shrink-0"
+                  className="px-3 py-2 rounded-xl border border-slate-800 bg-[#0b1220] hover:bg-slate-800 text-[13px] font-semibold text-slate-300 cursor-pointer shrink-0"
                   title="Clear active role filter preset"
                 >
                   Clear
@@ -868,7 +868,7 @@ export default function EmployerCandidateSearch({
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
           <div className="relative flex-1">
             <svg
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -885,14 +885,14 @@ export default function EmployerCandidateSearch({
               placeholder="Search skills, certifications, industries, or keywords..."
               value={query}
               onChange={(e) => handleQueryInputChange(e.target.value)}
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl border-2 border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-500 text-xs sm:text-sm font-medium text-slate-900 focus:outline-none border-slate-300"
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-800 bg-[#0b1220] focus:border-emerald-500 text-[14px] font-medium text-slate-100 placeholder:text-slate-500 focus:outline-none"
             />
             {query.length > 0 && (
               <button
                 type="button"
                 onClick={() => handleQueryInputChange('')}
                 aria-label="Clear search"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-black cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100 text-[13px] font-semibold cursor-pointer"
               >
                 ✕
               </button>
@@ -903,7 +903,7 @@ export default function EmployerCandidateSearch({
             <select
               value={workModel}
               onChange={(e) => setWorkModel(e.target.value)}
-              className="rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2.5 text-xs font-extrabold text-slate-700 focus:bg-white focus:border-sky-500 focus:outline-none cursor-pointer border-slate-300"
+              className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2.5 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
             >
               <option value="">All Work Models</option>
               <option value="remote">Remote Only</option>
@@ -916,7 +916,7 @@ export default function EmployerCandidateSearch({
               onChange={(e) =>
                 setSortBy(e.target.value as CandidateSortOption)
               }
-              className="rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2.5 text-xs font-extrabold text-slate-700 focus:bg-white focus:border-sky-500 focus:outline-none cursor-pointer border-slate-300"
+              className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2.5 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
             >
               <option value="rank_high">Sort: ID Verified First</option>
               <option value="exp_high">Sort: Most Experienced</option>
@@ -929,10 +929,10 @@ export default function EmployerCandidateSearch({
             <button
               type="button"
               onClick={() => setShowAdvancedFilters((prev) => !prev)}
-              className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-[13px] font-semibold transition-colors cursor-pointer ${
                 showAdvancedFilters || activeAdvancedCount > 0
-                  ? 'bg-sky-50 border-sky-300 text-sky-700'
-                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                  ? 'bg-emerald-500/12 border-emerald-500/40 text-emerald-300'
+                  : 'bg-[#0b1220] border-slate-800 text-slate-300 hover:bg-slate-800'
               }`}
             >
               <svg
@@ -956,7 +956,7 @@ export default function EmployerCandidateSearch({
             <button
               type="submit"
               disabled={isLoading}
-              className="px-4 py-2.5 bg-slate-900 text-white text-xs font-extrabold rounded-xl hover:bg-sky-600 transition-colors shadow-2xs disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2.5 bg-emerald-600 text-white text-[13px] font-semibold rounded-xl hover:bg-emerald-500 transition-colors disabled:opacity-50 cursor-pointer"
             >
               {isLoading ? '...' : 'Search'}
             </button>
@@ -965,15 +965,15 @@ export default function EmployerCandidateSearch({
 
         {/* Collapsible Advanced Filters Drawer */}
         {showAdvancedFilters && (
-          <div className="pt-3.5 border-t border-slate-300 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 animate-in fade-in duration-150">
+          <div className="pt-3.5 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 animate-in fade-in duration-150">
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[13px] font-medium text-slate-400 mb-1">
                 Employment Type
               </label>
               <select
                 value={employmentType}
                 onChange={(e) => setEmploymentType(e.target.value)}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:border-sky-500 focus:outline-none cursor-pointer border-slate-300"
+                className="w-full rounded-xl border border-slate-800 bg-[#0b1220] px-2.5 py-2 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
               >
                 <option value="all">All Types</option>
                 {EMPLOYMENT_TYPES.map((type) => (
@@ -985,13 +985,13 @@ export default function EmployerCandidateSearch({
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[13px] font-medium text-slate-400 mb-1">
                 Industry Vertical
               </label>
               <select
                 value={industryFilter}
                 onChange={(e) => setIndustryFilter(e.target.value)}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:border-sky-500 focus:outline-none cursor-pointer border-slate-300"
+                className="w-full rounded-xl border border-slate-800 bg-[#0b1220] px-2.5 py-2 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
               >
                 <option value="all">All 28 Industries</option>
                 {STANDARD_INDUSTRY_VERTICALS.map((vertical) => (
@@ -1003,13 +1003,13 @@ export default function EmployerCandidateSearch({
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[13px] font-medium text-slate-400 mb-1">
                 Education / Certs
               </label>
               <select
                 value={educationFilter}
                 onChange={(e) => setEducationFilter(e.target.value)}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:border-sky-500 focus:outline-none cursor-pointer border-slate-300"
+                className="w-full rounded-xl border border-slate-800 bg-[#0b1220] px-2.5 py-2 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
               >
                 <option value="all">All Credentials</option>
                 <option value="HAS_CERTS">Holds Active Certifications</option>
@@ -1022,13 +1022,13 @@ export default function EmployerCandidateSearch({
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[13px] font-medium text-slate-400 mb-1">
                 Language
               </label>
               <select
                 value={languageFilter}
                 onChange={(e) => setLanguageFilter(e.target.value)}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:border-sky-500 focus:outline-none cursor-pointer border-slate-300"
+                className="w-full rounded-xl border border-slate-800 bg-[#0b1220] px-2.5 py-2 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
               >
                 <option value="all">All Languages</option>
                 {STANDARD_LANGUAGES.map((lang) => (
@@ -1040,7 +1040,7 @@ export default function EmployerCandidateSearch({
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[13px] font-medium text-slate-400 mb-1">
                 US State
               </label>
               <select
@@ -1049,7 +1049,7 @@ export default function EmployerCandidateSearch({
                   setSelectedState(e.target.value)
                   setSelectedMetro('')
                 }}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:border-sky-500 focus:outline-none cursor-pointer border-slate-300"
+                className="w-full rounded-xl border border-slate-800 bg-[#0b1220] px-2.5 py-2 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
               >
                 <option value="">All US States</option>
                 <option value="REMOTE_US">🇺🇸 US Remote</option>
@@ -1062,14 +1062,14 @@ export default function EmployerCandidateSearch({
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[13px] font-medium text-slate-400 mb-1">
                 Metro Area
               </label>
               <select
                 disabled={!selectedState}
                 value={selectedMetro}
                 onChange={(e) => setSelectedMetro(e.target.value)}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:border-sky-500 focus:outline-none disabled:opacity-50 cursor-pointer border-slate-300"
+                className="w-full rounded-xl border border-slate-800 bg-[#0b1220] px-2.5 py-2 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none disabled:opacity-50 cursor-pointer"
               >
                 <option value="">
                   {!selectedState
@@ -1089,11 +1089,11 @@ export default function EmployerCandidateSearch({
         )}
 
         {/* Compact Status & Utility Row */}
-        <div className="pt-2 border-t border-slate-300 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+        <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-[13px] text-slate-400">
           <div className="flex flex-wrap items-center gap-2">
             <span>
               Showing{' '}
-              <strong className="text-slate-900">
+              <strong className="font-mono text-slate-100">
                 {filteredAndSortedCandidates.length}
               </strong>{' '}
               ID-verified{' '}
@@ -1104,10 +1104,10 @@ export default function EmployerCandidateSearch({
             <button
               type="button"
               onClick={() => setOnlyShortlisted((prev) => !prev)}
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-bold border transition-colors cursor-pointer ${
+              className={`rounded-full px-3 py-1 text-[13px] font-medium transition-colors cursor-pointer ${
                 onlyShortlisted
-                  ? 'bg-amber-50 border-slate-300 text-amber-900'
-                  : 'bg-slate-50 border-slate-300 text-slate-600 hover:bg-slate-100'
+                  ? 'bg-amber-500/15 text-amber-300'
+                  : 'bg-[#0b1220] text-slate-300 hover:bg-slate-800'
               }`}
             >
               ★ Shortlisted ({savedCandidateIds.length})
@@ -1118,10 +1118,10 @@ export default function EmployerCandidateSearch({
               type="button"
               onClick={() => setIncludeHorizonAdjacent((prev) => !prev)}
               title="When filtering by Industry, also include qualified professionals with transferable skills from related industries"
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-bold border transition-colors cursor-pointer ${
+              className={`rounded-full px-3 py-1 text-[13px] font-medium transition-colors cursor-pointer ${
                 includeHorizonAdjacent
-                  ? 'bg-sky-50 border-sky-300 text-sky-900'
-                  : 'bg-slate-50 border-slate-300 text-slate-600 hover:bg-slate-100'
+                  ? 'bg-sky-500/15 text-sky-300'
+                  : 'bg-[#0b1220] text-slate-300 hover:bg-slate-800'
               }`}
             >
               🧭 True Horizon™ Adjacent Talent: {includeHorizonAdjacent ? 'ON' : 'OFF'}
@@ -1132,7 +1132,7 @@ export default function EmployerCandidateSearch({
               <button
                 type="button"
                 onClick={() => setEmploymentType('all')}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold hover:bg-slate-200 cursor-pointer"
+                className="ss-pill-slate hover:bg-slate-700 cursor-pointer"
               >
                 {employmentType} ✕
               </button>
@@ -1142,7 +1142,7 @@ export default function EmployerCandidateSearch({
               <button
                 type="button"
                 onClick={() => setIndustryFilter('all')}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold hover:bg-slate-200 cursor-pointer"
+                className="ss-pill-slate hover:bg-slate-700 cursor-pointer"
               >
                 {industryFilter} ✕
               </button>
@@ -1152,7 +1152,7 @@ export default function EmployerCandidateSearch({
               <button
                 type="button"
                 onClick={() => setLanguageFilter('all')}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold hover:bg-slate-200 cursor-pointer"
+                className="ss-pill-slate hover:bg-slate-700 cursor-pointer"
               >
                 {languageFilter} ✕
               </button>
@@ -1167,7 +1167,7 @@ export default function EmployerCandidateSearch({
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="text-sky-600 hover:text-sky-800 font-extrabold cursor-pointer ml-1"
+                className="text-emerald-400 hover:text-emerald-300 font-semibold cursor-pointer ml-1"
               >
                 Reset all
               </button>
@@ -1176,12 +1176,12 @@ export default function EmployerCandidateSearch({
 
           <div className="flex items-center gap-3">
             <span>
-              <strong className="text-slate-900">{liveCredits}</strong> Invitation{' '}
+              <strong className="font-mono text-slate-100">{liveCredits}</strong> Invitation{' '}
               {liveCredits === 1 ? 'Credit' : 'Credits'} Available
             </span>
             <Link
               href="/dashboard/employer/membership"
-              className="text-sky-600 hover:text-sky-800 font-extrabold"
+              className="text-emerald-400 hover:text-emerald-300 font-semibold"
             >
               + Top Up
             </Link>
@@ -1191,18 +1191,18 @@ export default function EmployerCandidateSearch({
 
       {/* Out of Credits Warning Banner */}
       {liveCredits < 1 && (
-        <div className="p-5 rounded-2xl bg-rose-50 border border-rose-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div className="p-5 rounded-xl bg-[#0f172a] border border-slate-800 ss-rail-rose flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h3 className="text-sm font-extrabold text-rose-950">
+            <h3 className="text-[15px] font-semibold text-rose-300">
               You have 0 Connection Credits remaining
             </h3>
-            <p className="text-xs text-rose-700 mt-0.5">
+            <p className="text-[13px] text-slate-400 mt-1">
               You can still browse the anonymous talent pool, save professionals to your Shortlist, and run TrueFit Score™ predictions, but you need at least 1 Connection Credit to send an outbound pitch.
             </p>
           </div>
           <Link
             href="/dashboard/employer/membership"
-            className="shrink-0 px-5 py-2.5 bg-rose-600 text-white text-xs font-extrabold rounded-xl hover:bg-rose-700 transition-colors text-center shadow-sm"
+            className="shrink-0 px-5 py-2.5 bg-rose-600 text-white text-[13px] font-semibold rounded-xl hover:bg-rose-500 transition-colors text-center"
           >
             Top Up Credits →
           </Link>
@@ -1212,22 +1212,22 @@ export default function EmployerCandidateSearch({
       {/* Professional Feed */}
       <div className="grid grid-cols-1 gap-4">
         {isLoading ? (
-          <div className="py-12 text-center bg-white rounded-2xl border-2 border-slate-300 shadow-sm border-slate-300">
-            <div className="inline-block w-8 h-8 border-4 border-slate-300 border-t-sky-600 rounded-full animate-spin mb-4"></div>
-            <p className="text-slate-500 font-medium">
+          <div className="py-12 text-center bg-[#0f172a] rounded-xl border border-slate-800">
+            <div className="inline-block w-8 h-8 border-4 border-slate-800 border-t-emerald-500 rounded-full animate-spin mb-4"></div>
+            <p className="text-[14px] text-slate-400 font-medium">
               Scanning passive talent pool...
             </p>
           </div>
         ) : filteredAndSortedCandidates.length === 0 ? (
-          <div className="bg-white p-10 sm:p-12 rounded-2xl border-2 border-slate-300 text-center shadow-sm space-y-4">
-            <h3 className="text-xl font-black text-slate-900">
+          <div className="bg-[#0f172a] p-10 sm:p-12 rounded-xl border border-slate-800 text-center space-y-4">
+            <h3 className="text-lg font-semibold text-slate-100">
               {onlyShortlisted
                 ? 'No professionals in your Shortlist yet'
                 : viewMode === 'live'
                 ? 'Founding Members Onboarding in This Filter'
                 : 'No professionals match your current filters'}
             </h3>
-            <p className="text-slate-600 text-xs sm:text-sm max-w-lg mx-auto leading-relaxed">
+            <p className="text-slate-400 text-[14px] max-w-lg mx-auto leading-relaxed">
               {onlyShortlisted
                 ? 'Click "Shortlist" on any anonymous professional card to assemble a comparison pool before sending an invitation.'
                 : viewMode === 'live'
@@ -1239,7 +1239,7 @@ export default function EmployerCandidateSearch({
                 <button
                   type="button"
                   onClick={() => switchViewMode('sandbox')}
-                  className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition-colors cursor-pointer shadow-xs"
+                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[13px] font-semibold transition-colors cursor-pointer"
                 >
                   ⚡ Try Practice Mode ({sandboxCandidatesCount} Sample Profiles) →
                 </button>
@@ -1247,7 +1247,7 @@ export default function EmployerCandidateSearch({
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="px-4 py-2.5 rounded-xl bg-sky-50 text-sky-700 text-xs font-extrabold hover:bg-sky-100 transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-emerald-500/12 text-emerald-300 text-[13px] font-semibold hover:bg-emerald-500/20 transition-colors cursor-pointer"
               >
                 Reset Active Filters →
               </button>
@@ -1407,33 +1407,31 @@ export default function EmployerCandidateSearch({
             return (
               <div
                 key={candidate.id}
-                className={`bg-white p-4 sm:p-6 md:p-8 rounded-2xl border shadow-sm space-y-5 transition-all ${
+                className={`bg-[#0f172a] p-5 sm:p-6 rounded-xl border border-slate-800 space-y-5 transition-all ${
                   isShortlisted
-                    ? 'border-2 border-slate-300 shadow-sm'
-                    : rankInfo.isFounder
-                    ? 'border-2 border-slate-300 shadow-sm '
-                    : 'border-2 border-slate-300 hover:border-slate-400'
+                    ? 'ss-rail-amber'
+                    : 'ss-rail-emerald'
                 }`}
               >
                 <div className="flex-1 space-y-4">
                   {/* Row 1: Fixed Top Identity Bar & Shortlist + Min Pay Group */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                      <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight truncate">
+                      <h3 className="text-lg sm:text-xl font-semibold text-slate-100 tracking-tight truncate">
                         {(candidate.is_sandbox_benchmark || String(candidate.bio || '').includes('(Demo)'))
                           ? `Sample Practice Professional #${displayId} (Demo)`
                           : candidate.full_name || 'Verified Professional'}
                       </h3>
 
                       {candidate.is_availability_fresh && !candidate.is_sandbox_benchmark && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px] font-bold shrink-0">
+                        <span className="ss-pill-emerald shrink-0">
                           ● Active in last 30 days
                         </span>
                       )}
 
                       <div className="shrink-0">
                         {candidate.is_sandbox_benchmark ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-extrabold uppercase tracking-wider">
+                          <span className="ss-pill-amber">
                             ⚡ Sample Practice Profile
                           </span>
                         ) : (
@@ -1454,16 +1452,16 @@ export default function EmployerCandidateSearch({
                         type="button"
                         disabled={togglingCandidateId === cid}
                         onClick={() => handleToggleShortlist(cid)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-extrabold transition-all cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[13px] font-semibold transition-all cursor-pointer ${
                           isShortlisted
-                            ? 'bg-amber-50 border-amber-300 text-amber-900'
-                            : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400 hover:text-slate-900'
+                            ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                            : 'bg-[#0b1220] border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white'
                         }`}
                       >
                         <svg
                           className={`w-3.5 h-3.5 ${
                             isShortlisted
-                              ? 'text-amber-500 fill-amber-500'
+                              ? 'text-amber-400 fill-amber-400'
                               : 'text-slate-400'
                           }`}
                           fill={isShortlisted ? 'currentColor' : 'none'}
@@ -1481,7 +1479,7 @@ export default function EmployerCandidateSearch({
                       </button>
                       <SafetyReportButton targetType="candidate" referenceId={`#${displayId}`} />
 
-                      <div className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 font-black text-xs sm:text-sm">
+                      <div className="ss-pill-emerald font-mono">
                         Min: $
                         {candidate.min_salary_expectation
                           ? (candidate.min_salary_expectation / 1000).toFixed(0) + 'k'
@@ -1491,28 +1489,28 @@ export default function EmployerCandidateSearch({
                   </div>
 
                   {/* Row 2: Dedicated Trust, Industry & Availability Sub-Bar */}
-                  <div className="pb-3 border-b border-slate-300 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
-                    <span className={isCandidateVerified ? "text-emerald-700 font-bold" : "text-sky-700 font-bold"}>
+                  <div className="pb-3.5 border-b border-slate-800 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13px]">
+                    <span className={isCandidateVerified ? "text-emerald-400 font-semibold" : "text-sky-400 font-semibold"}>
                       {isCandidateVerified ? '✓ Verified Professional' : 'Verified Profile'}
                     </span>
-                    <span className="text-slate-300">•</span>
-                    <span className="font-bold text-slate-800">
+                    <span className="text-slate-700">·</span>
+                    <span className="font-semibold text-slate-200">
                       {candidateIndustry || 'General / Cross-Industry'}
                     </span>
                     {horizonDlcActive && industryFilter !== 'all' && horizonInfo.isAdjacentHorizonMatch && (
                       <>
-                        <span className="text-slate-300">•</span>
+                        <span className="text-slate-700">·</span>
                         <span
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-extrabold text-[11px] border bg-sky-50 text-sky-900 border-sky-300"
+                          className="ss-pill-sky"
                           title={`Transferable Skills Match (${horizonInfo.topSharedAxes.join(' + ')})`}
                         >
                           🧭 Related Industry Match ({horizonInfo.targetVerticalScore}%)
                         </span>
                       </>
                     )}
-                    <span className="text-slate-300">•</span>
+                    <span className="text-slate-700">·</span>
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-bold text-[11px] border ${getAvailabilityBadgeClasses(
+                      className={`inline-flex items-center gap-1 px-3 py-0.5 rounded-full font-medium text-[13px] ${getAvailabilityBadgeClasses(
                         getCandidateAvailability(candidate)
                       )}`}
                     >
@@ -1521,30 +1519,30 @@ export default function EmployerCandidateSearch({
                     </span>
                     {candidate.location && (
                       <>
-                        <span className="text-slate-300">•</span>
-                        <span className="text-slate-600 font-medium">{candidate.location}</span>
+                        <span className="text-slate-700">·</span>
+                        <span className="text-slate-400 font-medium">{candidate.location}</span>
                       </>
                     )}
                   </div>
 
-                  {/* Row 3: Uniform 4-Column Professional Specification Grid */}
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-50/90 border border-slate-300 text-xs">
-                    <div className="min-w-0">
-                      <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                  {/* Row 3: Hairline-Divided 4-Column Professional Specification Ledger */}
+                  <div className="rounded-xl border border-slate-800 bg-[#0b1220] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-800 text-[13px]">
+                    <div className="min-w-0 p-3.5">
+                      <span className="block text-[13px] font-medium text-slate-400">
                         Experience &amp; Model
                       </span>
-                      <span className="font-bold text-slate-900 leading-snug block mt-0.5 capitalize">
-                        {candidate.experience_years ? `${candidate.experience_years} Yrs Exp` : 'Work summary pending'} • {candidate.preferred_work_model || 'Flexible'} Model
+                      <span className="font-semibold text-slate-100 leading-snug block mt-1 capitalize">
+                        {candidate.experience_years ? `${candidate.experience_years} Yrs Exp` : 'Work summary pending'} · {candidate.preferred_work_model || 'Flexible'} Model
                       </span>
                     </div>
 
-                    <div className="min-w-0">
-                      <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <div className="min-w-0 p-3.5">
+                      <span className="block text-[13px] font-medium text-slate-400">
                         Open To (Work Types)
                       </span>
                       <span
                         title={acceptedEmploymentTypes.join(', ')}
-                        className="font-bold text-slate-900 leading-snug block mt-0.5"
+                        className="font-semibold text-slate-100 leading-snug block mt-1"
                       >
                         {acceptedEmploymentTypes.length > 0
                           ? acceptedEmploymentTypes.join(', ')
@@ -1552,24 +1550,24 @@ export default function EmployerCandidateSearch({
                       </span>
                     </div>
 
-                    <div className="min-w-0">
-                      <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <div className="min-w-0 p-3.5">
+                      <span className="block text-[13px] font-medium text-slate-400">
                         Education &amp; Credentials
                       </span>
                       <span
-                        title={`${candidateEdu || 'Skills & Experience First'}${candidateCerts ? ' • ' + candidateCerts : ''}`}
-                        className="font-bold text-slate-900 leading-snug block mt-0.5"
+                        title={`${candidateEdu || 'Skills & Experience First'}${candidateCerts ? ' · ' + candidateCerts : ''}`}
+                        className="font-semibold text-slate-100 leading-snug block mt-1"
                       >
                         {candidateEdu || 'Skills & Experience First'}
-                        {candidateCerts ? ` • ${candidateCerts}` : ''}
+                        {candidateCerts ? ` · ${candidateCerts}` : ''}
                       </span>
                     </div>
 
-                    <div className="min-w-0">
-                      <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                        Languages & Fluency
+                    <div className="min-w-0 p-3.5">
+                      <span className="block text-[13px] font-medium text-slate-400">
+                        Languages &amp; Fluency
                       </span>
-                      <span className="font-bold text-slate-900 leading-snug block mt-0.5">
+                      <span className="font-semibold text-slate-100 leading-snug block mt-1">
                         {candidateLanguages.length > 0
                           ? candidateLanguages
                               .map((l) => `${l.language} (${l.proficiency})`)
@@ -1580,23 +1578,23 @@ export default function EmployerCandidateSearch({
                   </div>
 
                   {/* Row 4: Uniform 2-Line Bio Summary */}
-                  <p className="text-xs sm:text-sm text-slate-600 line-clamp-2 leading-relaxed">
+                  <p className="text-[14px] text-slate-300 line-clamp-2 leading-relaxed">
                     {candidate.bio || 'Professional has not provided a written summary yet.'}
                   </p>
 
                   {/* Row 5: Always-Present Core Skills Bar */}
-                  <div className="text-xs text-slate-600 pt-2.5 border-t border-slate-200 truncate">
-                    <strong className="text-slate-800 uppercase tracking-wider text-[11px] mr-2">
+                  <div className="text-[13px] text-slate-400 pt-2.5 border-t border-slate-800 truncate">
+                    <strong className="text-slate-200 mr-2">
                       Core Skills:
                     </strong>
                     {candidateSkillStrings.length > 0 ? (
                       <>
-                        {candidateSkillStrings.slice(0, 8).join(' • ')}
+                        {candidateSkillStrings.slice(0, 8).join(' · ')}
                         {candidateSkillStrings.length > 8 &&
                           ` (+${candidateSkillStrings.length - 8} more)`}
                       </>
                     ) : (
-                      <span className="text-slate-400 italic">
+                      <span className="text-slate-500 italic">
                         Structured skill matrix pending resume upload
                       </span>
                     )}
@@ -1604,13 +1602,13 @@ export default function EmployerCandidateSearch({
                 </div>
 
                 {/* Full-Width Pitch Role Selector & TrueFit Score™ Panel */}
-                <div className="pt-4 border-t border-slate-300">
+                <div className="pt-4 border-t border-slate-800">
                   {pitchCandidateId === candidate.id ? (
                     <div className="space-y-5 animate-in fade-in duration-200">
                       {/* Role Selector Bar */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-4 rounded-xl border-2 border-slate-300 border-slate-300">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0b1220] p-4 rounded-xl border border-slate-800">
                         <div className="flex-1">
-                          <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                          <label className="block text-[13px] font-medium text-slate-400 mb-1.5">
                             Select Active Role to Evaluate &amp; Invite
                           </label>
                           <select
@@ -1619,7 +1617,7 @@ export default function EmployerCandidateSearch({
                             onChange={(e) =>
                               handleRoleSelect(e.target.value, candidate.id)
                             }
-                            className="w-full text-xs sm:text-sm rounded-xl border-2 border-slate-300 bg-white text-slate-900 font-bold py-2.5 px-3.5 focus:ring-sky-500 focus:border-sky-500 disabled:opacity-50 cursor-pointer border-slate-300"
+                            className="w-full text-[14px] rounded-xl border border-slate-800 bg-[#020617] text-slate-100 font-medium py-2.5 px-3.5 focus:border-emerald-500 focus:outline-none disabled:opacity-50 cursor-pointer"
                           >
                             <option value="">Choose one of your open roles...</option>
                             {activeJobs.map((job) => {
@@ -1645,7 +1643,7 @@ export default function EmployerCandidateSearch({
                               onClick={() =>
                                 handleRoleSelect(selectedJobId, candidate.id, true)
                               }
-                              className="px-3.5 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 text-xs font-extrabold hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
+                              className="px-3.5 py-2.5 rounded-xl border border-slate-800 bg-[#0f172a] text-slate-200 text-[13px] font-semibold hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap"
                             >
                               ↻ Recalculate Score
                             </button>
@@ -1658,7 +1656,7 @@ export default function EmployerCandidateSearch({
                               setAiMatchData(null)
                               setFeedback(null)
                             }}
-                            className="px-3.5 py-2.5 rounded-xl bg-slate-200/80 text-slate-700 text-xs font-bold hover:bg-slate-300 transition-colors cursor-pointer"
+                            className="px-3.5 py-2.5 rounded-xl border border-slate-800 bg-[#0f172a] text-slate-300 text-[13px] font-semibold hover:bg-slate-800 transition-colors cursor-pointer"
                           >
                             Close
                           </button>
@@ -1667,36 +1665,36 @@ export default function EmployerCandidateSearch({
 
                       {/* Loading Spinner */}
                       {isAnalyzingMatch && (
-                        <div className="p-5 rounded-2xl bg-sky-50/70 border border-sky-300 flex items-center gap-3 animate-pulse">
-                          <div className="w-5 h-5 border-2 border-sky-300 border-t-sky-600 rounded-full animate-spin shrink-0" />
-                          <div className="text-xs sm:text-sm text-sky-950 font-extrabold">
+                        <div className="p-5 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-sky flex items-center gap-3 animate-pulse">
+                          <div className="w-5 h-5 border border-slate-700 border-t-emerald-400 rounded-full animate-spin shrink-0" />
+                          <div className="text-[14px] text-sky-300 font-medium">
                             Analyzing TrueFit Score™ across Core Competencies, Skill Tenure, Logistics &amp; Pay, Industry &amp; Creds, and Execution &amp; Comm. (Up to 30s)...
                           </div>
                         </div>
                       )}
 
-                      {/* Full-Width 5-Point TrueFit Score™ Breakdown Box (Matches Professional View) */}
+                      {/* Full-Width 5-Point TrueFit Score™ Breakdown Box */}
                       {selectedJob && !isAnalyzingMatch && matchScore !== null && (
-                        <div className="p-5 sm:p-6 rounded-2xl bg-slate-50 border-2 border-slate-300 space-y-5 border-slate-300">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-300 pb-4">
+                        <div className="p-5 sm:p-6 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-sky space-y-5">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
                             <div>
-                              <span className="text-xs font-extrabold uppercase tracking-wider text-sky-600 block">
-                                5-Point TrueFit Score™ Breakdown • {selectedJob.title}
+                              <span className="text-[13px] font-semibold text-sky-300 block">
+                                5-Point TrueFit Score™ Breakdown · {selectedJob.title}
                               </span>
                               {aiMatchData?.brief_analysis && (
-                                <p className="text-sm font-semibold text-slate-800 mt-1">
+                                <p className="text-[14px] font-medium text-slate-200 mt-1">
                                   {toEmployerPerspective(aiMatchData.employer_brief_analysis || aiMatchData.brief_analysis)}
                                 </p>
                               )}
                             </div>
 
                             <div
-                              className={`shrink-0 px-4 py-2 rounded-xl font-black text-lg border text-center ${
+                              className={`shrink-0 px-4 py-2 rounded-full font-mono font-semibold text-lg text-center ${
                                 matchScore >= 80
-                                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                  ? 'bg-emerald-500/15 text-emerald-300'
                                   : matchScore >= MIN_MATCH_THRESHOLD
-                                  ? 'bg-sky-100 text-sky-800 border-sky-300'
-                                  : 'bg-rose-100 text-rose-800 border-rose-300'
+                                  ? 'bg-sky-500/15 text-sky-300'
+                                  : 'bg-rose-500/15 text-rose-300'
                               }`}
                             >
                               {matchScore}% Match
@@ -1716,25 +1714,25 @@ export default function EmployerCandidateSearch({
                                       return (
                                         <div
                                           key={idx}
-                                          className="bg-white px-3.5 py-2.5 rounded-lg border border-slate-300 flex items-center justify-between gap-2"
+                                          className="bg-[#0f172a] px-3.5 py-2.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2"
                                         >
                                           <div>
-                                            <span className="text-xs font-bold text-slate-800 block">
+                                            <span className="text-[13px] font-semibold text-slate-200 block">
                                               {lbl}
                                             </span>
                                             {sub && (
-                                              <span className="text-[10px] font-medium text-slate-400 block">
+                                              <span className="text-[13px] text-slate-400 block">
                                                 {sub}
                                               </span>
                                             )}
                                           </div>
                                           <span
-                                            className={`text-sm font-black shrink-0 ${
+                                            className={`text-[15px] font-mono font-semibold shrink-0 ${
                                               item.score >= 80
-                                                ? 'text-emerald-600'
+                                                ? 'text-emerald-300'
                                                 : item.score >= 60
-                                                ? 'text-sky-600'
-                                                : 'text-rose-600'
+                                                ? 'text-sky-300'
+                                                : 'text-rose-300'
                                             }`}
                                           >
                                             {item.score}%
@@ -1766,13 +1764,13 @@ export default function EmployerCandidateSearch({
                                         })
                                       )}
                                     >
-                                      <PolarGrid stroke="#cbd5e1" />
+                                      <PolarGrid stroke="#334155" />
                                       <PolarAngleAxis
                                         dataKey="subject"
                                         tick={{
-                                          fill: '#334155',
-                                          fontSize: 9.5,
-                                          fontWeight: 700,
+                                          fill: '#cbd5e1',
+                                          fontSize: 10,
+                                          fontWeight: 600,
                                         }}
                                       />
                                       <PolarRadiusAxis
@@ -1785,7 +1783,7 @@ export default function EmployerCandidateSearch({
                                       <Radar
                                         name="Fit Score"
                                         dataKey="score"
-                                        stroke="#4f46e5"
+                                        stroke="#38bdf8"
                                         strokeWidth={2}
                                         fill="#10b981"
                                         fillOpacity={0.35}
@@ -1801,10 +1799,10 @@ export default function EmployerCandidateSearch({
                       {/* Dealbreaker Firewall & Pitch Submission Footer */}
                       {selectedJob && !isAnalyzingMatch && (
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-                          <div className="text-xs space-y-1">
+                          <div className="text-[13px] space-y-1">
                             {salaryFails && (
-                              <div className="text-rose-600 font-bold">
-                                • Dealbreaker: Professional min ($
+                              <div className="text-rose-300 font-medium">
+                                · Dealbreaker: Professional min ($
                                 {(
                                   candidate.min_salary_expectation / 1000
                                 ).toFixed(0)}
@@ -1813,38 +1811,38 @@ export default function EmployerCandidateSearch({
                               </div>
                             )}
                             {modelFails && (
-                              <div className="text-rose-600 font-bold capitalize">
-                                • Dealbreaker: Professional requires{' '}
+                              <div className="text-rose-300 font-medium capitalize">
+                                · Dealbreaker: Professional requires{' '}
                                 {candidate.preferred_work_model}, role is{' '}
                                 {selectedJob.work_model}.
                               </div>
                             )}
                             {empTypeFails && (
-                              <div className="text-rose-600 font-bold">
-                                • Dealbreaker: Role is {selectedJobEmpType},
+                              <div className="text-rose-300 font-medium">
+                                · Dealbreaker: Role is {selectedJobEmpType},
                                 professional accepts{' '}
                                 {acceptedEmploymentTypes.join(', ')}.
                               </div>
                             )}
                             {langFails && (
-                              <div className="text-rose-600 font-bold">
-                                • Dealbreaker (Language):{' '}
+                              <div className="text-rose-300 font-medium">
+                                · Dealbreaker (Language):{' '}
                                 {langMissingDetails.join('; ')}.
                               </div>
                             )}
                             {pausedFails && (
-                              <div className="text-rose-600 font-bold">
-                                • Dealbreaker: Professional has paused inbound invitations right now.
+                              <div className="text-rose-300 font-medium">
+                                · Dealbreaker: Professional has paused inbound invitations right now.
                               </div>
                             )}
                             {scoreFails && (
-                              <div className="text-rose-600 font-bold">
-                                • Dealbreaker: TrueFit Score™ ({matchScore}%) is below{' '}
+                              <div className="text-rose-300 font-medium">
+                                · Dealbreaker: TrueFit Score™ ({matchScore}%) is below{' '}
                                 {MIN_MATCH_THRESHOLD}% relevance firewall.
                               </div>
                             )}
                             {isRoleAlreadyLocked && activeRoleConn ? (
-                              <div className="text-amber-800 bg-amber-50 border border-amber-300 px-3 py-2 rounded-lg font-bold">
+                              <div className="text-amber-300 bg-amber-500/12 px-3.5 py-2 rounded-xl font-medium">
                                 🔒 {activeRoleConn.status === 'rejected' || activeRoleConn.status === 'declined'
                                   ? `Invitation Locked: Professional already declined or was archived for this role (Ref: ${activeRoleConn.reference_id}).`
                                   : `Already Invited / Applied: An active connection (Ref: ${activeRoleConn.reference_id}) already exists for this role.`}
@@ -1852,7 +1850,7 @@ export default function EmployerCandidateSearch({
                             ) : (
                               !hasDealbreaker &&
                               matchScore !== null && (
-                                <div className="text-emerald-700 font-bold">
+                                <div className="text-emerald-300 font-medium">
                                   ✓ Meets {MIN_MATCH_THRESHOLD}%+ relevance firewall &amp; all professional dealbreakers!
                                 </div>
                               )
@@ -1863,7 +1861,7 @@ export default function EmployerCandidateSearch({
                             {candidate.is_sandbox_benchmark ? (
                               <span
                                 title="Sample Vault Profile — Test your TrueFit Score™ for free without spending any Invitation Credits"
-                                className="px-4 py-2.5 text-xs font-extrabold rounded-xl bg-amber-50 text-amber-900 border border-amber-300"
+                                className="ss-pill-amber"
                               >
                                 ⚡ Benchmark Preview (0 Credits Used)
                               </span>
@@ -1880,10 +1878,10 @@ export default function EmployerCandidateSearch({
                                 matchScore === null ||
                                 liveCredits < 1
                               }
-                              className={`px-5 py-2.5 text-xs font-extrabold rounded-xl transition-colors ${
+                              className={`px-5 py-2.5 text-[13px] font-semibold rounded-xl transition-colors ${
                                 isRoleAlreadyLocked
-                                  ? 'bg-slate-200 text-slate-600 border border-slate-300 cursor-not-allowed'
-                                  : 'bg-slate-900 text-white hover:bg-sky-600 disabled:opacity-50 cursor-pointer'
+                                  ? 'bg-slate-800 text-slate-400 cursor-not-allowed'
+                                  : 'bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-50 cursor-pointer'
                               }`}
                             >
                               {isRoleAlreadyLocked
@@ -1899,10 +1897,10 @@ export default function EmployerCandidateSearch({
 
                       {feedback && (
                         <div
-                          className={`text-xs font-bold p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                          className={`text-[13px] font-medium p-3.5 rounded-xl border border-slate-800 bg-[#0b1220] flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
                             feedback.type === 'error'
-                              ? 'bg-rose-50 text-rose-700 border border-rose-300'
-                              : 'bg-emerald-50 text-emerald-700 border border-emerald-300'
+                              ? 'ss-rail-rose text-rose-300'
+                              : 'ss-rail-emerald text-emerald-300'
                           }`}
                         >
                           <span>{feedback.text}</span>
@@ -1912,21 +1910,21 @@ export default function EmployerCandidateSearch({
                               feedback.text.includes('Company Profile') || feedback.text.includes('Federal EIN') ? (
                                 <Link
                                   href="/dashboard/employer/company"
-                                  className="px-3 py-1.5 bg-slate-900 text-white rounded-lg hover:bg-sky-600 transition-colors text-xs font-extrabold shrink-0"
+                                  className="px-3.5 py-1.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-500 transition-colors text-[13px] font-semibold shrink-0"
                                 >
                                   Complete Company Profile →
                                 </Link>
                               ) : feedback.text.includes('Billing') || feedback.text.includes('Credits') || feedback.text.includes('Starter') ? (
                                 <Link
                                   href="/dashboard/employer/membership"
-                                  className="px-3 py-1.5 bg-sky-600 text-white rounded-lg hover:bg-sky-500 transition-colors text-xs font-extrabold shrink-0"
+                                  className="px-3.5 py-1.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-500 transition-colors text-[13px] font-semibold shrink-0"
                                 >
                                   Verify Org ($25) or Activate Plan →
                                 </Link>
                               ) : feedback.text.includes('Verification Gate') || feedback.text.includes('Identity Verification') ? (
                                 <Link
                                   href="/dashboard"
-                                  className="px-3 py-1.5 bg-slate-900 text-white rounded-lg hover:bg-sky-600 transition-colors text-xs font-extrabold shrink-0"
+                                  className="px-3.5 py-1.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-500 transition-colors text-[13px] font-semibold shrink-0"
                                 >
                                   Verify Admin ID →
                                 </Link>
@@ -1936,7 +1934,7 @@ export default function EmployerCandidateSearch({
                                   onClick={() =>
                                     handleRoleSelect(selectedJobId, candidate.id)
                                   }
-                                  className="px-3 py-1.5 bg-rose-700 text-white rounded-lg hover:bg-rose-800 transition-colors text-xs font-extrabold cursor-pointer shrink-0"
+                                  className="px-3.5 py-1.5 bg-rose-600 text-white rounded-xl hover:bg-rose-500 transition-colors text-[13px] font-semibold cursor-pointer shrink-0"
                                 >
                                   ↻ Recalculate TrueFit Score™
                                 </button>
@@ -1966,28 +1964,28 @@ export default function EmployerCandidateSearch({
                     return (
                       <div className="space-y-3">
                         {savedPairData && savedScore !== null && (
-                          <div className="p-4 rounded-xl bg-slate-50 border border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-sky flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span
-                                  className={`px-2.5 py-0.5 rounded-lg text-xs font-black border ${
+                                  className={`font-mono ${
                                     savedScore >= 80
-                                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                      ? 'ss-pill-emerald'
                                       : savedScore >= MIN_MATCH_THRESHOLD
-                                      ? 'bg-sky-100 text-sky-800 border-sky-300'
-                                      : 'bg-rose-100 text-rose-800 border-rose-300'
+                                      ? 'ss-pill-sky'
+                                      : 'ss-pill-rose'
                                   }`}
                                 >
-                                  {savedScore}% TrueFit
+                                  {savedScore}% TrueFit™
                                 </span>
                                 {savedJobObj && (
-                                  <span className="text-xs font-extrabold text-slate-700 truncate">
+                                  <span className="text-[13px] font-semibold text-slate-200 truncate">
                                     for {savedJobObj.title}
                                   </span>
                                 )}
                               </div>
                               {savedPairData.brief_analysis && (
-                                <p className="text-xs text-slate-600 font-medium mt-1 line-clamp-2">
+                                <p className="text-[13px] text-slate-400 font-medium mt-1.5 line-clamp-2">
                                   {toEmployerPerspective(savedPairData.employer_brief_analysis || savedPairData.brief_analysis)}
                                 </p>
                               )}
@@ -1995,7 +1993,7 @@ export default function EmployerCandidateSearch({
                           </div>
                         )}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-                          <span className="text-xs text-slate-500 font-medium">
+                          <span className="text-[13px] text-slate-400 font-medium">
                             {savedScore !== null
                               ? 'Saved TrueFit Score™ evaluation ready. Click to view full TrueFit™ breakdown or send a Professional Invitation.'
                               : 'Run an instant TrueFit Score™ check against any of your active roles before sending an invitation.'}
@@ -2018,16 +2016,16 @@ export default function EmployerCandidateSearch({
                                 setAiMatchData(null)
                               }
                             }}
-                            className={`w-full sm:w-auto text-center px-5 py-2.5 text-xs font-extrabold rounded-xl transition-colors cursor-pointer shrink-0 whitespace-normal sm:whitespace-nowrap ${
+                            className={`w-full sm:w-auto text-center px-5 py-2.5 text-[13px] font-semibold rounded-xl transition-colors cursor-pointer shrink-0 whitespace-normal sm:whitespace-nowrap ${
                               allActiveRolesLocked || collapsedRoleConn
-                                ? 'bg-slate-100 text-slate-700 border-2 border-slate-300 hover:bg-slate-200'
-                                : 'bg-slate-900 text-white hover:bg-sky-600'
+                                ? 'bg-[#0b1220] text-slate-300 border border-slate-800 hover:bg-slate-800'
+                                : 'bg-emerald-600 text-white hover:bg-emerald-500'
                             }`}
                           >
                             {allActiveRolesLocked
                               ? '🔒 Already Invited / Locked'
                               : collapsedRoleConn
-                              ? `🔒 Role Locked (${collapsedRoleConn.reference_id}) • View / Switch Role →`
+                              ? `🔒 Role Locked (${collapsedRoleConn.reference_id}) · View / Switch Role →`
                               : savedScore !== null
                               ? 'View TrueFit™ Breakdown & Invite →'
                               : 'Evaluate Fit & Send Invitation →'}
@@ -2044,21 +2042,21 @@ export default function EmployerCandidateSearch({
       </div>
 
       {!isLoading && filteredAndSortedCandidates.length > 0 && (
-        <div className="bg-white px-5 py-4 rounded-2xl border-2 border-slate-300 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-          <div className="flex flex-wrap items-center gap-3 text-slate-600 font-medium">
+        <div className="bg-[#0f172a] px-5 py-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px]">
+          <div className="flex flex-wrap items-center gap-3 text-slate-400 font-medium">
             <span>
               Showing{' '}
-              <strong className="text-slate-900 font-extrabold">
+              <strong className="text-slate-100 font-mono font-semibold">
                 {startIndex + 1}–{endIndex}
               </strong>{' '}
               of{' '}
-              <strong className="text-slate-900 font-extrabold">
+              <strong className="text-slate-100 font-mono font-semibold">
                 {totalFilteredCandidates}
               </strong>{' '}
               ID-verified {totalFilteredCandidates === 1 ? 'Professional' : 'Professionals'}
             </span>
-            <span className="hidden sm:inline text-slate-300">|</span>
-            <label className="inline-flex items-center gap-2 font-bold text-slate-700">
+            <span className="hidden sm:inline text-slate-700">|</span>
+            <label className="inline-flex items-center gap-2 font-medium text-slate-300">
               <span>Per page:</span>
               <select
                 value={itemsPerPage}
@@ -2070,7 +2068,7 @@ export default function EmployerCandidateSearch({
                     localStorage.setItem('ss_candidates_per_page_v2', String(nextSize))
                   } catch {}
                 }}
-                className="rounded-lg border-2 border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-900 focus:bg-white focus:border-sky-500 focus:outline-none cursor-pointer"
+                className="rounded-lg border border-slate-800 bg-[#0b1220] px-2.5 py-1 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
               >
                 <option value={5}>5</option>
                 <option value={10}>10</option>
@@ -2088,7 +2086,7 @@ export default function EmployerCandidateSearch({
                 setCurrentPage(Math.max(1, safeCurrentPage - 1))
                 if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
               }}
-              className="px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-xl border border-slate-800 bg-[#0b1220] text-slate-300 font-semibold hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
             >
               ← Prev
             </button>
@@ -2105,7 +2103,7 @@ export default function EmployerCandidateSearch({
                 }, [])
                 .map((item, idx) =>
                   item === '...' ? (
-                    <span key={`ellipsis-${idx}`} className="px-1.5 text-slate-400 font-bold">
+                    <span key={`ellipsis-${idx}`} className="px-1.5 text-slate-500 font-semibold">
                       …
                     </span>
                   ) : (
@@ -2116,10 +2114,10 @@ export default function EmployerCandidateSearch({
                         setCurrentPage(Number(item))
                         if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
                       }}
-                      className={`min-w-[32px] h-8 px-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
+                      className={`min-w-[32px] h-8 px-2 rounded-xl text-[13px] font-mono font-semibold border transition-colors cursor-pointer ${
                         safeCurrentPage === item
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-[#0b1220] text-slate-300 border-slate-800 hover:bg-slate-800'
                       }`}
                     >
                       {item}
@@ -2135,7 +2133,7 @@ export default function EmployerCandidateSearch({
                 setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))
                 if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
               }}
-              className="px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-xl border border-slate-800 bg-[#0b1220] text-slate-300 font-semibold hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
             >
               Next →
             </button>

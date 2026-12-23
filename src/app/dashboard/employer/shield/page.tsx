@@ -168,73 +168,73 @@ export default function EmployerTalentShieldPage() {
     activeJobs.length > 0
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-sm">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-6 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <span className="inline-flex items-center gap-2 rounded-full bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-500/30 px-3 py-1 text-xs font-semibold text-sky-800 dark:text-sky-300">
-            🛡️ Direct ATS Role Links • Included With Every Active Role
+          <span className="ss-pill-emerald">
+            🛡️ Direct ATS Role Links · Included With Every Active Role
           </span>
           <Link
             href="/dashboard/hiring-bridge"
-            className="text-xs font-medium text-[#0077D4] dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 hover:underline transition-colors"
+            className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 hover:underline transition-colors"
           >
             How direct ATS role links work →
           </Link>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+        <h1 className="text-2xl sm:text-[28px] font-bold text-slate-100 tracking-tight">
           Direct ATS Role Links
         </h1>
-        <p className="mt-2 text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
+        <p className="mt-2 text-[14px] sm:text-[15px] text-slate-400 max-w-3xl leading-relaxed">
           Drop a direct ATS role link on your company careers page, LinkedIn post, or external listing—or send it directly to a standout person. Qualified external applicants clear your 40%+ TrueFit Score™ before using one of your role&apos;s 25 included Applicant ID Checks (expandable via rollover Applicant ID Check Packs).
         </p>
 
-        <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3.5">
-            <p className="font-semibold text-slate-900 dark:text-white">1. Share One Link Anywhere</p>
-            <p className="mt-1 text-slate-600 dark:text-slate-400">
+        <div className="mt-5 rounded-xl border border-slate-800 bg-[#0b1220] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-800 text-[13px]">
+          <div className="p-4">
+            <p className="font-semibold text-slate-100">1. Share One Link Anywhere</p>
+            <p className="mt-1 text-slate-400">
               Post on your careers page, LinkedIn, or any external job listing—or send directly to someone you want to invite.
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3.5">
-            <p className="font-semibold text-slate-900 dark:text-white">2. Stop Bots ($0 to Applicants)</p>
-            <p className="mt-1 text-slate-600 dark:text-slate-400">
-              External applicants verify their real identity via Stripe for $0 up to your role's sponsored cap, while Ecosystem Professionals apply unlimited at $0.
+          <div className="p-4">
+            <p className="font-semibold text-slate-100">2. Stop Bots ($0 to Applicants)</p>
+            <p className="mt-1 text-slate-400">
+              External applicants verify their real identity via Stripe for $0 up to your role&apos;s sponsored cap, while Ecosystem Professionals apply unlimited at $0.
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3.5">
-            <p className="font-semibold text-slate-900 dark:text-white">3. 40%+ TrueFit™ Gate</p>
-            <p className="mt-1 text-slate-600 dark:text-slate-400">
+          <div className="p-4">
+            <p className="font-semibold text-slate-100">3. 40%+ TrueFit™ Gate</p>
+            <p className="mt-1 text-slate-400">
               Qualified, ID-verified applicants land directly in Inbound Applications with zero per-applicant fees and 0 outbound credits used.
             </p>
           </div>
         </div>
 
         {!loading && (
-          <div className="mt-5 flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
+          <div className="mt-5 flex flex-wrap items-center gap-2.5 text-[13px]">
             <Link
               href="/dashboard/employer/company"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-sky-400 dark:hover:border-sky-500/50 hover:text-[#0077D4] dark:hover:text-sky-300 px-3 py-1.5 font-medium text-slate-800 dark:text-slate-200 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b1220] border border-slate-800 hover:border-emerald-500/50 hover:text-emerald-300 px-3.5 py-2 font-medium text-slate-200 transition-colors"
             >
               <span>
-                Organization: <strong>{organizationName || 'Employer'}</strong>
+                Organization: <strong className="text-slate-100">{organizationName || 'Employer'}</strong>
               </span>
-              <span aria-hidden="true" className="text-slate-400 dark:text-slate-500">
+              <span aria-hidden="true" className="text-slate-500">
                 →
               </span>
             </Link>
             <Link
               href="/dashboard/employer/membership"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-sky-400 dark:hover:border-sky-500/50 hover:text-[#0077D4] dark:hover:text-sky-300 px-3 py-1.5 font-medium text-slate-800 dark:text-slate-200 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b1220] border border-slate-800 hover:border-emerald-500/50 hover:text-emerald-300 px-3.5 py-2 font-medium text-slate-200 transition-colors"
             >
               <span>
-                Plan: <strong>{tierLabel || 'Practice Mode'}</strong>
+                Plan: <strong className="text-slate-100">{tierLabel || 'Practice Mode'}</strong>
               </span>
-              <span aria-hidden="true" className="text-slate-400 dark:text-slate-500">
+              <span aria-hidden="true" className="text-slate-500">
                 →
               </span>
             </Link>
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5 font-semibold text-emerald-800 dark:text-emerald-300">
+            <span className="ss-pill-emerald font-mono">
               Outbound Credits Available: {credits}
             </span>
           </div>
@@ -242,18 +242,18 @@ export default function EmployerTalentShieldPage() {
       </div>
 
       {!loading && !isFullyVerified3of3 && (
-        <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-amber p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-bold text-amber-900 dark:text-amber-200">
-              Complete 3/3 Organization & Admin ID Verification First
+            <p className="text-[15px] font-semibold text-amber-300">
+              Complete 3/3 Organization &amp; Admin ID Verification First
             </p>
-            <p className="mt-1 text-xs sm:text-sm text-amber-800 dark:text-amber-300">
+            <p className="mt-1 text-[13px] text-slate-400">
               Verify your corporate domain, Federal EIN / State of Incorporation, and Admin Real-Person ID on Company Profile before issuing direct ATS role links.
             </p>
           </div>
           <Link
             href="/dashboard/employer/company"
-            className="shrink-0 inline-flex items-center justify-center rounded-xl bg-amber-600 hover:bg-amber-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition"
+            className="shrink-0 inline-flex items-center justify-center rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2.5 text-[13px] font-semibold text-slate-950 transition"
           >
             Complete 3/3 Verification →
           </Link>
@@ -261,18 +261,18 @@ export default function EmployerTalentShieldPage() {
       )}
 
       {!loading && isFullyVerified3of3 && !hasActivePaidPlan && (
-        <div className="rounded-2xl border border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-bold text-sky-950 dark:text-sky-200">
+            <p className="text-[15px] font-semibold text-slate-100">
               Activate Employer Workspace to Issue Direct ATS Role Links
             </p>
-            <p className="mt-1 text-xs sm:text-sm text-sky-900 dark:text-sky-300">
+            <p className="mt-1 text-[13px] text-slate-400">
               Activate your $99/mo Employer Workspace and publish a live Active Open Role (+$99/30 days) in Membership &amp; Plan Settings to issue direct ATS role links.
             </p>
           </div>
           <Link
             href="/dashboard/employer/membership"
-            className="shrink-0 inline-flex items-center justify-center rounded-xl bg-[#0077D4] hover:bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition"
+            className="shrink-0 inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-[13px] font-semibold text-white transition"
           >
             View Employer Plans →
           </Link>
@@ -280,18 +280,18 @@ export default function EmployerTalentShieldPage() {
       )}
 
       {!loading && isFullyVerified3of3 && hasActivePaidPlan && activeJobs.length === 0 && (
-        <div className="rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-bold text-slate-900 dark:text-white">
+            <p className="text-[15px] font-semibold text-slate-100">
               Publish an Active Protected Role First
             </p>
-            <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-[13px] text-slate-400">
               Direct ATS role links attach to a live published Protected Role so Special Sauce can run verified 40%+ TrueFit™ scoring.
             </p>
           </div>
           <Link
             href="/dashboard/employer/roles"
-            className="shrink-0 inline-flex items-center justify-center rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2.5 text-sm font-semibold shadow-sm transition"
+            className="shrink-0 inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 text-[13px] font-semibold transition"
           >
             Manage Roles →
           </Link>
@@ -299,34 +299,34 @@ export default function EmployerTalentShieldPage() {
       )}
 
       {errorMsg && (
-        <div className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-sm text-rose-800 dark:text-rose-200">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-rose px-4 py-3 text-[13px] text-rose-300">
           {errorMsg}
         </div>
       )}
 
       <form
         onSubmit={handleGenerate}
-        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-5"
+        className="rounded-xl border border-slate-800 bg-[#0f172a] p-6 space-y-5"
       >
         <div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="text-[17px] font-semibold text-slate-100">
             Generate a Direct ATS Role Link
           </h2>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-[13px] text-slate-400">
             Attach a shareable ss_inv_ link to any active Protected Role. Uses 0 Employer outbound credits—verified applicants land directly in Inbound Applications.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-[13px] font-medium text-slate-300 mb-1.5">
               Active Protected Role
             </label>
             <select
               value={selectedJobId}
               onChange={(e) => setSelectedJobId(e.target.value)}
               disabled={activeJobs.length === 0}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+              className="w-full rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2.5 text-[14px] text-slate-100 focus:outline-none focus:border-emerald-500"
             >
               {activeJobs.length === 0 ? (
                 <option value="">No active published Protected Roles available</option>
@@ -341,13 +341,13 @@ export default function EmployerTalentShieldPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-300 mb-1.5">
+            <label className="block text-[13px] font-medium text-slate-300 mb-1.5">
               Auto-Expire Window
             </label>
             <select
               value={ttlDays}
               onChange={(e) => setTtlDays(Number(e.target.value))}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+              className="w-full rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2.5 text-[14px] text-slate-100 focus:outline-none focus:border-emerald-500"
             >
               <option value={7}>7 Days</option>
               <option value={14}>14 Days (Recommended)</option>
@@ -357,7 +357,7 @@ export default function EmployerTalentShieldPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-300 mb-1.5">
+          <label className="block text-[13px] font-medium text-slate-300 mb-1.5">
             Private Context Note (Encrypted — Visible Only to Your Hiring Team)
           </label>
           <input
@@ -366,18 +366,18 @@ export default function EmployerTalentShieldPage() {
             value={privateMemo}
             onChange={(e) => setPrivateMemo(e.target.value)}
             placeholder="e.g., Distributed Systems lead from GitHub PR #412 — Tuesday outreach"
-            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
+            className="w-full rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2.5 text-[14px] text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
           />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-[13px] text-slate-400">
             0 Employer outbound credits used. Applicants complete Real-Person ID verification ($0 to them) and 40%+ TrueFit™ before entering Inbound Applications.
           </p>
           <button
             type="submit"
             disabled={minting || !canMint}
-            className="inline-flex items-center justify-center rounded-xl bg-[#0077D4] hover:bg-sky-600 disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition cursor-pointer"
+            className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-5 py-2.5 text-[13px] font-semibold text-white transition cursor-pointer"
           >
             {minting ? 'Generating Link...' : 'Generate Bridge Link'}
           </button>
@@ -385,18 +385,18 @@ export default function EmployerTalentShieldPage() {
       </form>
 
       {freshLinkUrl && (
-        <div className="rounded-2xl border-2 border-emerald-500/70 bg-emerald-50/70 dark:bg-emerald-950/30 p-6 shadow-sm space-y-4">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
+              <p className="text-[15px] font-semibold text-emerald-300">
                 ✅ Direct ATS Role Link Ready ({freshRoleTitle})
               </p>
-              <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-0.5">
+              <p className="text-[13px] text-slate-400 mt-1">
                 Copy this link or ready-to-send message now—raw tokens are not stored in plain text once you leave this page.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
-              <span className="rounded-full bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 px-3 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+              <span className="ss-pill-emerald">
                 0 Outbound Credits
               </span>
               <button
@@ -406,7 +406,7 @@ export default function EmployerTalentShieldPage() {
                   setFreshLinkUrl(null)
                   setCopiedMode(null)
                 }}
-                className="rounded-lg border border-emerald-300 dark:border-emerald-700 bg-white/80 dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-white dark:hover:bg-slate-800 transition"
+                className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-1.5 text-[13px] font-semibold text-slate-300 hover:bg-slate-800 transition cursor-pointer"
               >
                 Dismiss
               </button>
@@ -414,12 +414,12 @@ export default function EmployerTalentShieldPage() {
           </div>
 
           {freshLinkMemo && (
-            <p className="text-xs font-medium text-emerald-900 dark:text-emerald-200">
-              Private Team Note: <span className="font-normal">{freshLinkMemo}</span>
+            <p className="text-[13px] font-medium text-slate-300">
+              Private Team Note: <span className="font-normal text-slate-400">{freshLinkMemo}</span>
             </p>
           )}
 
-          <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-950 px-3.5 py-2.5 font-mono text-xs sm:text-sm text-slate-800 dark:text-slate-200 break-all">
+          <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-4 py-3 font-mono text-[13px] text-sky-300 break-all">
             {freshLinkUrl}
           </div>
 
@@ -427,14 +427,14 @@ export default function EmployerTalentShieldPage() {
             <button
               type="button"
               onClick={() => copyText(freshLinkUrl, 'url')}
-              className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm transition"
+              className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white transition cursor-pointer"
             >
               {copiedMode === 'url' ? 'Copied Link!' : 'Copy Bridge Link'}
             </button>
             <button
               type="button"
               onClick={() => copyText(buildReadyToSendMessage(freshLinkUrl), 'dm')}
-              className="inline-flex items-center justify-center rounded-xl border border-emerald-600 dark:border-emerald-500 bg-white dark:bg-slate-900 hover:bg-emerald-50 dark:hover:bg-slate-800 px-4 py-2 text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-200 transition"
+              className="inline-flex items-center justify-center rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 px-4 py-2 text-[13px] font-semibold text-emerald-300 transition cursor-pointer"
             >
               {copiedMode === 'dm' ? 'Copied Ready-to-Send Message!' : 'Copy Ready-to-Send Message'}
             </button>
@@ -442,12 +442,12 @@ export default function EmployerTalentShieldPage() {
         </div>
       )}
 
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm space-y-4">
+      <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="text-[17px] font-semibold text-slate-100">
             Issued Direct ATS Role Links
           </h2>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-[#0b1220] p-1">
             {(
               [
                 { key: 'all', label: `All (${counts.all})` },
@@ -460,10 +460,10 @@ export default function EmployerTalentShieldPage() {
                 key={tab.key}
                 type="button"
                 onClick={() => setStatusFilter(tab.key)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                className={`rounded-lg px-3 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
                   statusFilter === tab.key
-                    ? 'bg-[#0077D4] text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 {tab.label}
@@ -473,47 +473,45 @@ export default function EmployerTalentShieldPage() {
         </div>
 
         {loading ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400 py-6 text-center">
+          <p className="text-[14px] text-slate-400 py-6 text-center">
             Loading direct ATS role links...
           </p>
         ) : filteredLinks.length === 0 ? (
-          <p className="text-sm text-slate-500 dark:text-slate-400 py-6 text-center">
+          <p className="text-[14px] text-slate-400 py-6 text-center">
             No direct ATS role links in this filter yet.
           </p>
         ) : (
-          <div className="divide-y divide-slate-200 dark:divide-slate-800">
+          <div className="divide-y divide-slate-800">
             {filteredLinks.map((item) => {
               const statusBadge =
                 item.status === 'active'
-                  ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                  ? 'ss-pill-emerald'
                   : item.status === 'redeemed'
-                    ? 'bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 border-sky-200 dark:border-sky-500/30'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                    ? 'ss-pill-sky'
+                    : 'ss-pill-slate'
 
               return (
                 <div
                   key={item.id}
                   className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase ${statusBadge}`}
-                      >
+                      <span className={`${statusBadge} capitalize`}>
                         {item.status === 'revoked' ? 'retired' : item.status}
                       </span>
-                      <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                      <span className="ss-pill-slate">
                         Direct ATS Role Link
                       </span>
-                      <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                      <span className="text-[15px] font-semibold text-slate-100">
                         {item.job_title || 'Protected Role'}
                       </span>
                       {item.status === 'active' && Number(item.below_threshold_attempts || 0) > 0 && (
                         <span
                           title="A verified Professional checked this link and did not meet the 40% TrueFit™ threshold. Zero personal identity was shared and this link remains active."
-                          className="inline-flex items-center rounded-full border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 dark:text-amber-300"
+                          className="ss-pill-amber"
                         >
-                          Checked • Below 40% TrueFit™
+                          Checked · Below 40% TrueFit™
                           {typeof item.last_below_threshold_score === 'number'
                             ? ` (${item.last_below_threshold_score}%)`
                             : ''}
@@ -522,18 +520,18 @@ export default function EmployerTalentShieldPage() {
                     </div>
 
                     {item.private_memo ? (
-                      <p className="text-xs text-slate-700 dark:text-slate-300">
-                        🔒 Private Team Note: <span className="font-medium">{item.private_memo}</span>
+                      <p className="text-[13px] text-slate-300">
+                        🔒 Private Team Note: <span className="font-medium text-slate-200">{item.private_memo}</span>
                       </p>
                     ) : (
-                      <p className="text-xs text-slate-400 italic">No private team note recorded</p>
+                      <p className="text-[13px] text-slate-500 italic">No private team note recorded</p>
                     )}
 
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Created {new Date(item.created_at).toLocaleDateString()} • Expires{' '}
+                    <p className="text-[13px] text-slate-400 font-mono">
+                      Created {new Date(item.created_at).toLocaleDateString()} · Expires{' '}
                       {new Date(item.expires_at).toLocaleDateString()}
                       {item.redeemed_at
-                        ? ` • Redeemed ${new Date(item.redeemed_at).toLocaleDateString()}`
+                        ? ` · Redeemed ${new Date(item.redeemed_at).toLocaleDateString()}`
                         : ''}
                     </p>
                   </div>
@@ -546,7 +544,7 @@ export default function EmployerTalentShieldPage() {
                             ? '/dashboard/employer/applications'
                             : '/dashboard/employer/invitations'
                         }
-                        className="rounded-lg border border-sky-300 dark:border-sky-500/40 px-3 py-1.5 text-xs font-semibold text-[#0077D4] dark:text-sky-300 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition"
+                        className="rounded-xl bg-emerald-500/12 px-3.5 py-1.5 text-[13px] font-semibold text-emerald-300 hover:bg-emerald-500/20 transition"
                       >
                         {item.mode === 'inbound_dm_gate'
                           ? 'View Application →'
@@ -558,7 +556,7 @@ export default function EmployerTalentShieldPage() {
                         type="button"
                         disabled={revokingId === item.id}
                         onClick={() => handleRevoke(item.id)}
-                        className="rounded-lg border border-rose-300 dark:border-rose-800 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 transition"
+                        className="rounded-xl bg-rose-500/12 px-3.5 py-1.5 text-[13px] font-semibold text-rose-300 hover:bg-rose-500/20 disabled:opacity-50 transition cursor-pointer"
                       >
                         {revokingId === item.id ? 'Retiring...' : 'Retire Link'}
                       </button>

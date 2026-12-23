@@ -31,27 +31,27 @@ function renderLegalMatchBadge(status: string | null) {
   if (!status) return null
   if (status === 'exact_match') {
     return (
-      <span className="rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+      <span className="ss-pill-emerald">
         Verified Government ID — Exact Legal Name Match
       </span>
     )
   }
   if (status === 'variant_or_last_name_match') {
     return (
-      <span className="rounded-md border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300">
+      <span className="ss-pill-sky">
         Verified Government ID — Name Variant Match
       </span>
     )
   }
   if (status === 'different_name_review') {
     return (
-      <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+      <span className="ss-pill-amber">
         Verified Government ID — Legal Name Review
       </span>
     )
   }
   return (
-    <span className="rounded-md border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+    <span className="ss-pill-slate">
       Verified Government ID
     </span>
   )
@@ -296,17 +296,17 @@ export default function EmployerPipelineBoardClient({
   return (
     <div className="space-y-5">
       {/* Top Operational Bar */}
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-800">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl sm:text-[28px] font-bold text-slate-100 tracking-tight">
               Pipeline
             </h1>
-            <span className="rounded-full border border-slate-700 bg-[#0f172a] px-2.5 py-0.5 text-[11px] font-bold text-slate-300">
+            <span className="ss-pill-slate font-mono">
               {filteredGateCount} filtered at front gate
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-[14px] text-slate-400 mt-1">
             Verified inbound applicants and accepted outbound invitations in one 5-stage workflow.
           </p>
         </div>
@@ -316,7 +316,7 @@ export default function EmployerPipelineBoardClient({
             aria-label="Filter by role"
             value={selectedRoleId}
             onChange={(e) => setSelectedRoleId(e.target.value)}
-            className="rounded-xl border border-slate-700 bg-[#0f172a] px-3 py-2 text-xs font-bold text-white focus:border-emerald-500 focus:outline-none"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none"
           >
             <option value="all">All Active Roles</option>
             {roles.map((r) => (
@@ -332,20 +332,20 @@ export default function EmployerPipelineBoardClient({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search name, skill, or ref ID..."
-            className="w-52 rounded-xl border border-slate-700 bg-[#0f172a] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+            className="w-56 rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2 text-[13px] text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
           />
         </div>
       </header>
 
       {/* 5-Stage Filter Bar */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0b1220] p-1">
         <button
           type="button"
           onClick={() => setSelectedStage('all')}
-          className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+          className={`rounded-lg px-3.5 py-2 text-[13px] font-semibold transition cursor-pointer ${
             selectedStage === 'all'
-              ? 'border-emerald-500 bg-emerald-600 text-white'
-              : 'border-slate-800 bg-[#0b1220] text-slate-300 hover:border-slate-700'
+              ? 'bg-emerald-600 text-white'
+              : 'text-slate-400 hover:text-slate-100'
           }`}
         >
           All Active ({roleFilteredItems.filter((i) => i.atsStage !== 'archived').length})
@@ -358,14 +358,14 @@ export default function EmployerPipelineBoardClient({
               key={stage.id}
               type="button"
               onClick={() => setSelectedStage(stage.id)}
-              className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition cursor-pointer inline-flex items-center gap-2 ${
+              className={`rounded-lg px-3.5 py-2 text-[13px] font-semibold transition cursor-pointer inline-flex items-center gap-2 ${
                 isSelected
-                  ? 'border-emerald-500 bg-emerald-500/15 text-emerald-200'
-                  : 'border-slate-800 bg-[#0b1220] text-slate-300 hover:border-slate-700'
+                  ? 'bg-emerald-600 text-white'
+                  : 'text-slate-400 hover:text-slate-100'
               }`}
             >
               <span>{stage.label}</span>
-              <span className="rounded-md bg-[#0f172a] px-1.5 py-0.5 text-[10px] font-extrabold text-slate-300">
+              <span className={`rounded-full px-2 py-0.5 text-[13px] font-mono font-semibold ${isSelected ? 'bg-white/20 text-white' : 'bg-[#0f172a] text-slate-300'}`}>
                 {stageCounts[stage.id]}
               </span>
             </button>
@@ -374,23 +374,23 @@ export default function EmployerPipelineBoardClient({
       </div>
 
       {stageError && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2.5 text-xs font-semibold text-rose-200">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-rose px-4 py-3 text-[13px] font-medium text-rose-300">
           {stageError}
         </div>
       )}
 
       {roleCloseNotice && (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-200">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald px-4 py-3 text-[13px] font-medium text-emerald-300">
           {roleCloseNotice}
         </div>
       )}
 
       {/* Anti-Ghosting Role Fill Closure Bar when a specific active role is selected */}
       {selectedRoleObj && selectedRoleObj.isActive && (
-        <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="text-xs text-slate-300">
-            <strong className="text-white">{selectedRoleObj.title}</strong> ·{' '}
-            {remainingActiveApplicantsForSelectedRole} remaining active applicant
+        <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-amber px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-[13px] text-slate-300">
+            <strong className="text-slate-100 font-semibold">{selectedRoleObj.title}</strong> ·{' '}
+            <span className="font-mono">{remainingActiveApplicantsForSelectedRole}</span> remaining active applicant
             {remainingActiveApplicantsForSelectedRole === 1 ? '' : 's'}
           </div>
           {!confirmRoleCloseOpen ? (
@@ -398,13 +398,13 @@ export default function EmployerPipelineBoardClient({
               type="button"
               data-mark-role-filled="true"
               onClick={() => setConfirmRoleCloseOpen(true)}
-              className="shrink-0 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 px-3.5 py-1.5 text-xs font-bold text-amber-200 cursor-pointer"
+              className="shrink-0 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 px-4 py-2 text-[13px] font-semibold text-amber-300 cursor-pointer"
             >
               Mark Role Filled &amp; Close Remaining Applicants
             </button>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] text-amber-200">
+              <span className="text-[13px] text-amber-300">
                 Notify &amp; archive {remainingActiveApplicantsForSelectedRole} remaining applicant(s)?
               </span>
               <button
@@ -412,14 +412,14 @@ export default function EmployerPipelineBoardClient({
                 data-confirm-role-filled="true"
                 disabled={closingRole}
                 onClick={handleConfirmCloseRoleAndNotify}
-                className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1 text-xs font-bold text-white cursor-pointer"
+                className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-[13px] font-semibold text-white cursor-pointer"
               >
                 {closingRole ? 'Closing...' : 'Confirm & Send Polite Notices'}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmRoleCloseOpen(false)}
-                className="rounded-lg border border-slate-700 px-2.5 py-1 text-xs font-bold text-slate-300 cursor-pointer"
+                className="rounded-xl border border-slate-800 px-3 py-1.5 text-[13px] font-semibold text-slate-300 cursor-pointer"
               >
                 Cancel
               </button>
@@ -430,23 +430,23 @@ export default function EmployerPipelineBoardClient({
 
       {/* Pipeline Cards */}
       {visibleItems.length === 0 ? (
-        <div className="rounded-2xl border border-slate-800 bg-[#0b1220] p-10 text-center space-y-3">
-          <p className="text-sm font-bold text-slate-200">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-10 text-center space-y-3">
+          <p className="text-[15px] font-semibold text-slate-200">
             No Professionals in this pipeline view yet.
           </p>
-          <p className="text-xs text-slate-400">
+          <p className="text-[13px] text-slate-400">
             Share your role apply links from Roles or invite verified talent from Talent Directory.
           </p>
           <div className="flex justify-center gap-2.5 pt-1">
             <Link
               href="/dashboard/employer/roles"
-              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold text-white"
+              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white"
             >
               Go to Roles
             </Link>
             <Link
               href="/dashboard/employer/search"
-              className="rounded-xl border border-slate-700 bg-[#0f172a] hover:bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200"
+              className="rounded-xl border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-4 py-2 text-[13px] font-semibold text-slate-200"
             >
               Open Talent Directory
             </Link>
@@ -461,24 +461,30 @@ export default function EmployerPipelineBoardClient({
               <div
                 key={item.id}
                 data-app-id={item.id}
-                className="rounded-2xl border border-slate-800 bg-[#0f172a] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                className={`rounded-xl border border-slate-800 bg-[#0f172a] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
+                  item.atsStage === 'archived'
+                    ? 'ss-rail-rose'
+                    : item.atsStage === 'offer'
+                    ? 'ss-rail-amber'
+                    : 'ss-rail-emerald'
+                }`}
               >
-                <div className="min-w-0 space-y-2">
+                <div className="min-w-0 space-y-2.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setActiveDossierId(item.id)}
-                      className="text-base font-extrabold text-white hover:text-emerald-300 transition text-left cursor-pointer"
+                      className="text-[16px] font-semibold text-slate-100 hover:text-emerald-300 transition text-left cursor-pointer"
                     >
                       {item.fullName}
                     </button>
-                    <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-extrabold text-emerald-300">
+                    <span className="ss-pill-sky font-mono">
                       {item.matchScore}% TrueFit™
                     </span>
-                    <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-300">
+                    <span className="ss-pill-emerald">
                       {stageObj.label}
                     </span>
-                    <span className="rounded-md border border-slate-700 bg-[#0b1220] px-2 py-0.5 text-[10px] font-semibold text-slate-400">
+                    <span className="ss-pill-slate">
                       {item.channel === 'outbound_accepted'
                         ? 'Accepted Invitation'
                         : 'Verified Inbound'}
@@ -486,7 +492,7 @@ export default function EmployerPipelineBoardClient({
                     {(item.interviewHandoffs?.length || 0) > 0 && (
                       <span
                         data-pipeline-handoff-count={item.interviewHandoffs?.length || 0}
-                        className="rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-200"
+                        className="ss-pill-amber"
                       >
                         {item.interviewHandoffs?.length}{' '}
                         {item.interviewHandoffs?.length === 1 ? 'Handoff' : 'Handoffs'}
@@ -494,8 +500,8 @@ export default function EmployerPipelineBoardClient({
                     )}
                   </div>
 
-                  <p className="text-xs text-slate-400">
-                    <strong className="text-slate-200">{item.jobTitle}</strong> · {item.location}
+                  <p className="text-[13px] text-slate-400">
+                    <strong className="text-slate-200 font-semibold">{item.jobTitle}</strong> · {item.location}
                     {item.experienceYears != null ? ` · ${item.experienceYears} yrs exp` : ''}
                     {item.email ? ` · ${item.email}` : ''}
                   </p>
@@ -505,7 +511,7 @@ export default function EmployerPipelineBoardClient({
                     {item.matchedSkills.slice(0, 4).map((skill) => (
                       <span
                         key={skill}
-                        className="rounded-md border border-slate-800 bg-[#0b1220] px-2 py-0.5 text-[10px] text-slate-300"
+                        className="ss-pill-slate"
                       >
                         {skill}
                       </span>
@@ -516,7 +522,7 @@ export default function EmployerPipelineBoardClient({
                 {/* 1-Click Stage Controls + Open Dossier */}
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {viewerPerms.canMovePipelineStage && (
-                    <div className="inline-flex flex-wrap gap-1">
+                    <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-[#0b1220] p-1">
                       {ATS_PIPELINE_STAGES.map((st) => {
                         const active = item.atsStage === st.id
                         return (
@@ -526,10 +532,10 @@ export default function EmployerPipelineBoardClient({
                             data-stage-btn={st.id}
                             disabled={updatingId === item.id || active}
                             onClick={() => handleMoveStage(item.id, st.id)}
-                            className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                            className={`rounded-lg px-2.5 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
                               active
-                                ? 'border-emerald-500 bg-emerald-600 text-white cursor-default'
-                                : 'border-slate-700 bg-[#0b1220] text-slate-300 hover:border-emerald-500/50 hover:text-white'
+                                ? 'bg-emerald-600 text-white cursor-default'
+                                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
                             }`}
                           >
                             {st.shortLabel}
@@ -542,7 +548,7 @@ export default function EmployerPipelineBoardClient({
                   <button
                     type="button"
                     onClick={() => setActiveDossierId(item.id)}
-                    className="rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 px-3 py-1.5 text-xs font-bold text-sky-300 cursor-pointer"
+                    className="rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 px-3.5 py-2 text-[13px] font-semibold text-emerald-300 cursor-pointer transition"
                   >
                     Dossier →
                   </button>
@@ -555,31 +561,31 @@ export default function EmployerPipelineBoardClient({
 
       {/* Slide-Over Professional Dossier Drawer (Pinned Applicant Header + Scrollable Lower Body) */}
       {activeDossier && (
-        <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex justify-end">
-          <div className="w-full max-w-xl bg-[#0b1220] border-l border-slate-800 h-full max-h-screen flex flex-col overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex justify-end">
+          <div className="w-full max-w-xl bg-[#0b1220] border-l border-slate-800 h-full max-h-screen flex flex-col overflow-hidden shadow-lg">
             {/* PINNED TOP APPLICANT HEADER — Always visible while scrolling */}
             <div
               ref={dossierStickyHeaderRef}
               data-dossier-sticky-header="true"
-              className="shrink-0 z-30 bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-800 px-6 py-4 shadow-lg space-y-2.5"
+              className="shrink-0 z-30 bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-800 px-6 py-4 space-y-2.5"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">
+                    <span className="ss-pill-emerald font-mono">
                       ✓ Verified Shield · {activeDossier.referenceId}
                     </span>
-                    <span className="rounded-md bg-emerald-500/15 border border-emerald-500/40 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                    <span className="ss-pill-sky font-mono">
                       {activeDossier.matchScore}% TrueFit™
                     </span>
                   </div>
                   <h2
                     data-dossier-applicant-name="true"
-                    className="text-lg sm:text-xl font-extrabold text-white mt-1 truncate"
+                    className="text-xl font-semibold text-slate-100 mt-1.5 truncate"
                   >
                     {activeDossier.fullName}
                   </h2>
-                  <p className="text-xs text-slate-400 truncate">
+                  <p className="text-[13px] text-slate-400 truncate">
                     {activeDossier.jobTitle} · {activeDossier.location}
                   </p>
                 </div>
@@ -591,17 +597,17 @@ export default function EmployerPipelineBoardClient({
                     setEditingHandoffId(null)
                     setActiveDossierId(null)
                   }}
-                  className="shrink-0 rounded-lg border border-slate-700 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-xs font-extrabold text-slate-200 hover:text-white cursor-pointer transition"
+                  className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer transition"
                 >
                   ✕
                 </button>
               </div>
               {activeDossier.email && viewerPerms.canViewCompensationAndOffers && (
-                <p className="text-[11px] text-slate-300 truncate">
+                <p className="text-[13px] text-slate-400 truncate">
                   Direct Email:{' '}
                   <a
                     href={`mailto:${activeDossier.email}`}
-                    className="font-bold text-sky-300 hover:underline"
+                    className="font-semibold text-emerald-400 hover:text-emerald-300 hover:underline"
                   >
                     {activeDossier.email}
                   </a>
@@ -618,7 +624,7 @@ export default function EmployerPipelineBoardClient({
             {/* Stage Switcher inside Drawer (Hidden for Interviewers) */}
             {viewerPerms.canMovePipelineStage && (
               <div className="space-y-2">
-                <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <span className="block text-[13px] font-semibold text-slate-400">
                   Pipeline Stage
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -628,10 +634,10 @@ export default function EmployerPipelineBoardClient({
                       type="button"
                       disabled={updatingId === activeDossier.id}
                       onClick={() => handleMoveStage(activeDossier.id, st.id)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                      className={`rounded-xl border px-3 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
                         activeDossier.atsStage === st.id
                           ? 'border-emerald-500 bg-emerald-600 text-white'
-                          : 'border-slate-700 bg-[#0f172a] text-slate-300 hover:border-emerald-500/50'
+                          : 'border-slate-800 bg-[#0f172a] text-slate-300 hover:border-emerald-500/50'
                       }`}
                     >
                       {st.label}
@@ -648,15 +654,15 @@ export default function EmployerPipelineBoardClient({
               </div>
 
               {activeDossier.bio && (
-                <p className="text-xs text-slate-300 leading-relaxed">{activeDossier.bio}</p>
+                <p className="text-[14px] text-slate-300 leading-relaxed">{activeDossier.bio}</p>
               )}
             </div>
 
             {/* Matched & Missing Skills */}
             {(activeDossier.matchedSkills.length > 0 || activeDossier.missingSkills.length > 0) && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5 space-y-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+              <div className="rounded-xl border border-slate-800 bg-[#0f172a] grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-800">
+                <div className="p-4 space-y-2">
+                  <p className="text-[13px] font-semibold text-emerald-400">
                     Matched Skills
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -664,18 +670,18 @@ export default function EmployerPipelineBoardClient({
                       activeDossier.matchedSkills.map((s) => (
                         <span
                           key={s}
-                          className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-200"
+                          className="ss-pill-emerald"
                         >
                           {s}
                         </span>
                       ))
                     ) : (
-                      <span className="text-xs text-slate-500">None listed</span>
+                      <span className="text-[13px] text-slate-500">None listed</span>
                     )}
                   </div>
                 </div>
-                <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5 space-y-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                <div className="p-4 space-y-2">
+                  <p className="text-[13px] font-semibold text-amber-300">
                     Gaps to Explore
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -683,13 +689,13 @@ export default function EmployerPipelineBoardClient({
                       activeDossier.missingSkills.map((s) => (
                         <span
                           key={s}
-                          className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-200"
+                          className="ss-pill-amber"
                         >
                           {s}
                         </span>
                       ))
                     ) : (
-                      <span className="text-xs text-slate-500">No gaps flagged</span>
+                      <span className="text-[13px] text-slate-500">No gaps flagged</span>
                     )}
                   </div>
                 </div>
@@ -699,35 +705,35 @@ export default function EmployerPipelineBoardClient({
             {/* Pre-ID Logistics & Human-Intent Answers (when present) */}
             {activeDossier.preIdLogisticsSummary.length > 0 && (
               <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <p className="text-[13px] font-semibold text-slate-400">
                   Pre-ID Logistics Responses
                 </p>
                 {activeDossier.preIdLogisticsSummary.map((row, idx) => (
-                  <div key={idx} className="flex items-center justify-between text-xs gap-2">
+                  <div key={idx} className="flex items-center justify-between text-[13px] gap-2">
                     <span className="text-slate-300">{row.label}</span>
-                    <span className="font-bold text-emerald-300 uppercase">{row.answer}</span>
+                    <span className="font-semibold text-emerald-300 uppercase">{row.answer}</span>
                   </div>
                 ))}
               </div>
             )}
 
             {activeDossier.humanIntentAnswer && (
-              <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-1.5">
+              <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <p className="text-[13px] font-semibold text-slate-400">
                     Human-Intent Response
                   </p>
                   <span
-                    className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                    className={
                       activeDossier.humanIntentPasted
-                        ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                        : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                    }`}
+                        ? 'ss-pill-amber'
+                        : 'ss-pill-emerald'
+                    }
                   >
                     {activeDossier.humanIntentPasted ? 'Pasted (Advisory)' : 'Typed Directly'}
                   </span>
                 </div>
-                <p className="text-xs text-slate-200 leading-relaxed">
+                <p className="text-[14px] text-slate-200 leading-relaxed">
                   {activeDossier.humanIntentAnswer}
                 </p>
               </div>
@@ -745,15 +751,15 @@ export default function EmployerPipelineBoardClient({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-sky-400">
+                      <p className="text-[14px] font-semibold text-emerald-400">
                         Active Handoffs &amp; Interview Assignments
                       </p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[13px] text-slate-400">
                         Assign, edit focus/assignee, or cancel interview handoffs cleanly.
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="rounded-md border border-slate-700 bg-[#0b1220] px-2 py-0.5 text-[10px] font-bold text-slate-300">
+                      <span className="ss-pill-slate font-mono">
                         {activeHandoffs.length} active
                       </span>
                       {activeHandoffs.length >= 2 && (
@@ -765,16 +771,16 @@ export default function EmployerPipelineBoardClient({
                             await persistHandoffs(activeDossier.id, [])
                             setEditingHandoffId(null)
                           }}
-                          className="rounded-lg border border-rose-500/40 bg-rose-950/30 hover:bg-rose-950/60 px-2 py-0.5 text-[10px] font-bold text-rose-300 cursor-pointer disabled:opacity-50"
+                          className="rounded-full bg-rose-500/12 hover:bg-rose-500/20 px-3 py-1 text-[13px] font-medium text-rose-300 cursor-pointer disabled:opacity-50"
                         >
-                          Cancel All Handoffs
+                          Cancel All
                         </button>
                       )}
                     </div>
                   </div>
 
                   {handoffFeedback && (
-                    <p className="text-[11px] font-semibold text-rose-300">{handoffFeedback}</p>
+                    <p className="text-[13px] font-medium text-rose-300">{handoffFeedback}</p>
                   )}
 
                   {/* Active Handoff Rows with Edit & Cancel Handoff */}
@@ -787,7 +793,7 @@ export default function EmployerPipelineBoardClient({
                           <div
                             key={ho.id}
                             data-handoff-row={ho.id}
-                            className="rounded-xl border border-slate-800 bg-[#0b1220] p-3 space-y-2"
+                            className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5 space-y-2"
                           >
                             {isEditing ? (
                               <div className="space-y-2">
@@ -797,7 +803,7 @@ export default function EmployerPipelineBoardClient({
                                     data-edit-handoff-assignee="true"
                                     value={editAssigneeEmail}
                                     onChange={(e) => setEditAssigneeEmail(e.target.value)}
-                                    className="rounded-lg border border-slate-700 bg-[#020617] px-2.5 py-1.5 text-xs font-semibold text-white"
+                                    className="rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 text-[13px] font-medium text-slate-100"
                                   >
                                     {teamMembers.map((tm) => {
                                       const roleLabel = getEmployerRoleMeta(tm.atsRole).shortLabel
@@ -817,7 +823,7 @@ export default function EmployerPipelineBoardClient({
                                     value={editFocus}
                                     onChange={(e) => setEditFocus(e.target.value)}
                                     placeholder="Handoff focus (e.g., System Design)"
-                                    className="rounded-lg border border-slate-700 bg-[#020617] px-2.5 py-1.5 text-xs text-white"
+                                    className="rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 text-[13px] text-slate-100"
                                   />
                                 </div>
                                 <input
@@ -826,13 +832,13 @@ export default function EmployerPipelineBoardClient({
                                   value={editNote}
                                   onChange={(e) => setEditNote(e.target.value)}
                                   placeholder="Optional handoff note..."
-                                  className="w-full rounded-lg border border-slate-700 bg-[#020617] px-2.5 py-1.5 text-xs text-white"
+                                  className="w-full rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 text-[13px] text-slate-100"
                                 />
                                 <div className="flex justify-end gap-2">
                                   <button
                                     type="button"
                                     onClick={() => setEditingHandoffId(null)}
-                                    className="rounded-lg border border-slate-700 px-2.5 py-1 text-[11px] font-bold text-slate-300 cursor-pointer"
+                                    className="rounded-xl border border-slate-800 px-3 py-1.5 text-[13px] font-semibold text-slate-300 cursor-pointer"
                                   >
                                     Cancel
                                   </button>
@@ -854,7 +860,7 @@ export default function EmployerPipelineBoardClient({
                                       const ok = await persistHandoffs(activeDossier.id, updated)
                                       if (ok) setEditingHandoffId(null)
                                     }}
-                                    className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1 text-[11px] font-bold text-white cursor-pointer disabled:opacity-50"
+                                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-[13px] font-semibold text-white cursor-pointer disabled:opacity-50"
                                   >
                                     {handoffSaving ? 'Saving...' : 'Save Handoff'}
                                   </button>
@@ -862,27 +868,27 @@ export default function EmployerPipelineBoardClient({
                               </div>
                             ) : (
                               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <div className="min-w-0 space-y-0.5">
+                                <div className="min-w-0 space-y-1">
                                   <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className="text-xs font-extrabold text-white truncate">
+                                    <span className="text-[14px] font-semibold text-slate-100 truncate">
                                       {sanitizeSeatDisplayName(memberMeta?.name) || ho.assigneeEmail}
                                     </span>
                                     {memberMeta && (
-                                      <span className="rounded-md border border-slate-700 bg-[#0f172a] px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
+                                      <span className="ss-pill-slate">
                                         {getEmployerRoleMeta(memberMeta.atsRole).shortLabel}
                                       </span>
                                     )}
-                                    <span className="rounded-md border border-sky-500/35 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-300">
+                                    <span className="ss-pill-sky">
                                       {ho.focus}
                                     </span>
                                   </div>
                                   {sanitizeSeatDisplayName(memberMeta?.name) && (
-                                    <p className="text-[11px] text-slate-400 truncate">
+                                    <p className="text-[13px] text-slate-400 truncate">
                                       {ho.assigneeEmail}
                                     </p>
                                   )}
                                   {ho.note && (
-                                    <p className="text-[11px] text-slate-300">{ho.note}</p>
+                                    <p className="text-[13px] text-slate-300">{ho.note}</p>
                                   )}
                                 </div>
                                 <div className="flex items-center gap-1.5 shrink-0">
@@ -896,7 +902,7 @@ export default function EmployerPipelineBoardClient({
                                       setEditFocus(ho.focus)
                                       setEditNote(ho.note || '')
                                     }}
-                                    className="rounded-lg border border-slate-700 bg-[#0f172a] hover:border-sky-400 px-2.5 py-1 text-[11px] font-bold text-sky-300 cursor-pointer"
+                                    className="rounded-xl border border-slate-800 bg-[#0f172a] hover:border-emerald-500/50 px-3 py-1 text-[13px] font-semibold text-emerald-300 cursor-pointer"
                                   >
                                     Edit
                                   </button>
@@ -908,7 +914,7 @@ export default function EmployerPipelineBoardClient({
                                       const nextList = activeHandoffs.filter((item) => item.id !== ho.id)
                                       await persistHandoffs(activeDossier.id, nextList)
                                     }}
-                                    className="rounded-lg border border-rose-500/40 bg-rose-950/30 hover:bg-rose-950/60 px-2.5 py-1 text-[11px] font-bold text-rose-300 cursor-pointer disabled:opacity-50"
+                                    className="rounded-xl bg-rose-500/12 hover:bg-rose-500/20 px-3 py-1 text-[13px] font-semibold text-rose-300 cursor-pointer disabled:opacity-50"
                                   >
                                     Cancel Handoff ×
                                   </button>
@@ -923,13 +929,13 @@ export default function EmployerPipelineBoardClient({
 
                   {/* Fast 1-Click Assign Bar for Unassigned Teammates */}
                   {unassignedMembers.length > 0 && (
-                    <div className="pt-2 border-t border-slate-800/80 space-y-2">
+                    <div className="pt-2.5 border-t border-slate-800 space-y-2.5">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <select
                           aria-label="Handoff Focus"
                           value={handoffFocusInput}
                           onChange={(e) => setHandoffFocusInput(e.target.value)}
-                          className="rounded-lg border border-slate-700 bg-[#020617] px-2.5 py-1.5 text-[11px] font-semibold text-white"
+                          className="rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 text-[13px] font-medium text-slate-100"
                         >
                           <option value="Technical Screen">Focus: Technical Screen</option>
                           <option value="System Design">Focus: System Design</option>
@@ -941,7 +947,7 @@ export default function EmployerPipelineBoardClient({
                           value={handoffNoteInput}
                           onChange={(e) => setHandoffNoteInput(e.target.value)}
                           placeholder="Optional handoff note..."
-                          className="rounded-lg border border-slate-700 bg-[#020617] px-2.5 py-1.5 text-[11px] text-white placeholder:text-slate-500"
+                          className="rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 text-[13px] text-slate-100 placeholder:text-slate-500"
                         />
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -963,7 +969,7 @@ export default function EmployerPipelineBoardClient({
                               const ok = await persistHandoffs(activeDossier.id, [...activeHandoffs, nextHo])
                               if (ok) setHandoffNoteInput('')
                             }}
-                            className="rounded-lg border border-slate-700 bg-[#0b1220] hover:border-emerald-500/50 hover:text-white px-2.5 py-1 text-[11px] font-bold text-slate-300 transition cursor-pointer disabled:opacity-50"
+                            className="rounded-xl border border-slate-800 bg-[#0b1220] hover:border-emerald-500/50 hover:text-white px-3 py-1.5 text-[13px] font-medium text-slate-300 transition cursor-pointer disabled:opacity-50"
                           >
                             + {formatTeammateDisplayLabel(tm, getEmployerRoleMeta(tm.atsRole).shortLabel)}
                           </button>
@@ -995,31 +1001,31 @@ export default function EmployerPipelineBoardClient({
             {viewerPerms.canMovePipelineStage && (
             <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                <p className="text-[14px] font-semibold text-emerald-400">
                   On-File Archive &amp; Interview Notes
                 </p>
-                <span className="text-[10px] text-slate-400">Synced with Talent Directory</span>
+                <span className="text-[13px] text-slate-400">Synced with Talent Directory</span>
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {ON_FILE_DISPOSITIONS.map((d) => {
                   const selected = noteDisposition === d.id
                   const activeCls =
                     d.id === 'priority_on_file'
-                      ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                      ? 'ss-pill-amber'
                       : d.id === 'not_a_fit'
-                      ? 'border-rose-500/60 bg-rose-500/15 text-rose-200'
-                      : 'border-emerald-500 bg-emerald-500/15 text-emerald-200'
+                      ? 'ss-pill-rose'
+                      : 'ss-pill-emerald'
                   return (
                     <button
                       key={d.id}
                       type="button"
                       data-disposition-pill={d.id}
                       onClick={() => setNoteDisposition(d.id)}
-                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                      className={`rounded-full px-3 py-1 text-[13px] font-medium transition cursor-pointer ${
                         selected
                           ? activeCls
-                          : 'border-slate-700 bg-[#0b1220] text-slate-400 hover:text-white'
+                          : 'bg-[#0b1220] text-slate-400 hover:text-slate-100'
                       }`}
                     >
                       {d.label}
@@ -1029,7 +1035,7 @@ export default function EmployerPipelineBoardClient({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-medium text-slate-400 mb-1">
                   Interviewer
                 </label>
                 <input
@@ -1039,12 +1045,12 @@ export default function EmployerPipelineBoardClient({
                   onChange={(e) => setNoteInterviewer(e.target.value)}
                   maxLength={80}
                   placeholder="e.g., Jordan Lee (VP Engineering)"
-                  className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 text-[13px] text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-medium text-slate-400 mb-1">
                   Private Interview &amp; Archive Notes
                 </label>
                 <textarea
@@ -1054,13 +1060,13 @@ export default function EmployerPipelineBoardClient({
                   value={noteText}
                   onChange={(e) => setNoteText(e.target.value)}
                   placeholder="Key strengths, technical takeaways, or timing for future roles..."
-                  className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 text-[13px] text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               {notesFeedback && (
                 <p
-                  className={`text-[11px] font-semibold ${
+                  className={`text-[13px] font-medium ${
                     notesFeedback.type === 'ok' ? 'text-emerald-300' : 'text-rose-300'
                   }`}
                 >
@@ -1073,7 +1079,7 @@ export default function EmployerPipelineBoardClient({
                   type="button"
                   disabled={savingNotes}
                   onClick={handleSaveDossierNotes}
-                  className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-1.5 text-xs font-bold text-white cursor-pointer"
+                  className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-[13px] font-semibold text-white cursor-pointer"
                 >
                   {savingNotes ? 'Saving...' : 'Save Notes & Disposition'}
                 </button>
@@ -1081,10 +1087,10 @@ export default function EmployerPipelineBoardClient({
             </div>
             )}
 
-            <div className="pt-2 flex items-center justify-between border-t border-slate-800">
+            <div className="pt-3 flex items-center justify-between border-t border-slate-800">
               <Link
                 href="/dashboard/employer/applications"
-                className="text-xs font-bold text-sky-400 hover:text-sky-300"
+                className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300"
               >
                 Open Full Messaging Thread →
               </Link>
@@ -1094,7 +1100,7 @@ export default function EmployerPipelineBoardClient({
                   setEditingHandoffId(null)
                   setActiveDossierId(null)
                 }}
-                className="rounded-xl border border-slate-700 bg-[#0f172a] px-4 py-2 text-xs font-bold text-slate-200 cursor-pointer"
+                className="rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-2 text-[13px] font-semibold text-slate-200 cursor-pointer"
               >
                 Close
               </button>

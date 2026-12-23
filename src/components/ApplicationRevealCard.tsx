@@ -88,15 +88,15 @@ function normalizeCandidateAvailability(raw?: any): string {
 function getAvailabilityBadgeClasses(raw?: any): string {
   const norm = normalizeCandidateAvailability(raw).toLowerCase()
   if (norm.includes('paused')) {
-    return 'bg-rose-50 text-rose-700 border-rose-300'
+    return 'ss-pill-rose'
   }
   if (norm.includes('immediate') || norm.includes('actively')) {
-    return 'bg-emerald-50 text-emerald-700 border-emerald-300'
+    return 'ss-pill-emerald'
   }
   if (norm.includes('30+') || norm.includes('open to offers')) {
-    return 'bg-amber-50 text-amber-800 border-amber-300'
+    return 'ss-pill-amber'
   }
-  return 'bg-indigo-50 text-indigo-700 border-indigo-300'
+  return 'ss-pill-sky'
 }
 
 export function ApplicationRevealCard({
@@ -375,55 +375,53 @@ export function ApplicationRevealCard({
 
   return (
     <div
-      className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-all ${
+      className={`bg-[#0f172a] rounded-xl border border-slate-800 overflow-hidden transition-all ${
         status === 'shortlisted'
-          ? 'border-emerald-300 ring-2 ring-emerald-50'
+          ? 'ss-rail-emerald'
           : status === 'unlocked'
-          ? 'border-indigo-300 ring-1 ring-indigo-50'
+          ? 'ss-rail-emerald'
           : status === 'rejected'
-          ? 'border-slate-300 opacity-80'
-          : rankInfo.isFounder
-          ? 'border-2 border-slate-300 shadow-sm '
-          : 'border-slate-300 hover:border-slate-400'
+          ? 'ss-rail-rose opacity-85'
+          : 'ss-rail-amber'
       }`}
     >
-      <div className="p-4 sm:p-6 md:p-8 space-y-4">
+      <div className="p-5 sm:p-6 space-y-4">
         {/* Top Row: Role, Ref, Date, and Match Badge */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-300 text-xs font-semibold text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-800 text-[13px] font-medium text-slate-400">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-mono text-slate-600 font-bold">Ref: {referenceId}</span>
-            <span className="hidden sm:inline text-slate-300">•</span>
+            <span className="font-mono text-slate-300 font-semibold">Ref: {referenceId}</span>
+            <span className="hidden sm:inline text-slate-700">·</span>
             <span>Applied {safeFormatDate(app?.created_at)}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {Boolean(app?.via_talent_shield || app?.match_data?.via_talent_shield) && (
-              <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-bold border border-emerald-300">
+              <span className="ss-pill-emerald">
                 🛡️ Direct ATS Role Link
               </span>
             )}
             {matchScore !== null && (
-              <span className="px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold border border-indigo-300">
-                {matchScore}% TrueFit
+              <span className="ss-pill-sky font-mono">
+                {matchScore}% TrueFit™
               </span>
             )}
             {status === 'unrevealed' && (
-              <span className="text-amber-700 font-bold">
+              <span className="ss-pill-amber">
                 Protected Application
               </span>
             )}
             {status === 'unlocked' && (
-              <span className="text-indigo-700 font-bold">
+              <span className="ss-pill-emerald">
                 💬 Private Chat Open
               </span>
             )}
             {status === 'shortlisted' && (
-              <span className="text-emerald-700 font-extrabold">
+              <span className="ss-pill-emerald">
                 ★ Shortlisted
               </span>
             )}
             {status === 'rejected' && (
-              <span className="text-rose-600 font-bold">Archived</span>
+              <span className="ss-pill-rose">Archived</span>
             )}
           </div>
         </div>
@@ -432,7 +430,7 @@ export function ApplicationRevealCard({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-xl font-black text-slate-900">
+              <h2 className="text-xl font-semibold text-slate-100">
                 {stageAwareDisplayName}
               </h2>
 
@@ -445,23 +443,23 @@ export function ApplicationRevealCard({
               />
 
               {isCandidateVerified && (
-                <span className="text-emerald-700 text-xs font-bold flex items-center gap-1">
+                <span className="ss-pill-emerald">
                   ✓ Verified
                 </span>
               )}
             </div>
 
-            {/* Clean Inline Metadata (No Pills) */}
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
-              {candidateIndustry && <span>{candidateIndustry}</span>}
-              {candidateIndustry && <span>•</span>}
+            {/* Clean Inline Metadata */}
+            <div className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-slate-400">
+              {candidateIndustry && <span className="text-slate-200">{candidateIndustry}</span>}
+              {candidateIndustry && <span className="text-slate-700">·</span>}
               {candidate?.experience_years && (
                 <>
-                  <span>{candidate.experience_years} Yrs Exp</span>
-                  <span>•</span>
+                  <span className="font-mono text-slate-200">{candidate.experience_years} Yrs Exp</span>
+                  <span className="text-slate-700">·</span>
                 </>
               )}
-              <span className="text-emerald-700 font-semibold">
+              <span className="text-emerald-300 font-mono font-semibold">
                 Min: $
                 {(candidate?.min_salary_expectation || candidate?.min_salary || candidate?.desired_salary)
                   ? (Number(candidate?.min_salary_expectation || candidate?.min_salary || candidate?.desired_salary) / 1000).toFixed(
@@ -469,21 +467,21 @@ export function ApplicationRevealCard({
                     ) + 'k'
                   : 'Open'}
               </span>
-              <span>•</span>
+              <span className="text-slate-700">·</span>
               <span className="capitalize">
                 Prefers {candidate?.preferred_work_model || 'Any'}
               </span>
-              <span>•</span>
+              <span className="text-slate-700">·</span>
               <span
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md font-bold text-xs border ${getAvailabilityBadgeClasses(
+                className={getAvailabilityBadgeClasses(
                   candidate?.availability_window
-                )}`}
+                )}
               >
                 ⚡ {normalizeCandidateAvailability(candidate?.availability_window)}
               </span>
               {candidate?.location && (
                 <>
-                  <span>•</span>
+                  <span className="text-slate-700">·</span>
                   <span>{candidate.location}</span>
                 </>
               )}
@@ -495,26 +493,26 @@ export function ApplicationRevealCard({
         {(candidateEducation ||
           candidateCertifications ||
           candidateLanguages.length > 0) && (
-          <div className="text-xs text-slate-600 pt-1 font-medium flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="text-[13px] text-slate-400 pt-1 font-medium flex flex-wrap items-center gap-x-4 gap-y-1.5">
             {candidateEducation && (
               <span>
-                <strong className="text-slate-800">Education:</strong>{' '}
+                <strong className="text-slate-200">Education:</strong>{' '}
                 {candidateEducation}
               </span>
             )}
             {candidateCertifications && (
               <span>
-                <strong className="text-slate-800">Certs:</strong>{' '}
+                <strong className="text-slate-200">Certs:</strong>{' '}
                 {candidateCertifications}
               </span>
             )}
             {candidateLanguages.length > 0 && (
               <span>
-                <strong className="text-slate-800">Languages:</strong>{' '}
+                <strong className="text-slate-200">Languages:</strong>{' '}
                 {candidateLanguages
                   .map(
                     (l) =>
-                      `${l.language} (${String(l?.modality || 'Spoken & Written').split(' ')[0]} • ${
+                      `${l.language} (${String(l?.modality || 'Spoken & Written').split(' ')[0]} · ${
                         l.proficiency
                       })`
                   )
@@ -525,26 +523,26 @@ export function ApplicationRevealCard({
         )}
 
         {Boolean(app?.talent_shield_memo) && (
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs sm:text-sm text-slate-700">
-            <strong className="text-indigo-950 font-bold">🔒 Private Hiring-Team Note (Employer-Only):</strong>{' '}
+          <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-amber px-4 py-3 text-[13px] text-slate-300">
+            <strong className="text-amber-300 font-semibold">🔒 Private Hiring-Team Note (Employer-Only):</strong>{' '}
             {String(app.talent_shield_memo)}
           </div>
         )}
 
         {/* VERIFIED DOSSIER BAR (FULL IDENTITY FROM SECOND ONE) */}
         {status !== 'rejected' && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 space-y-2">
+          <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-emerald px-4 py-3.5 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-                <span className="font-extrabold text-slate-900">
+              <div className="flex flex-wrap items-center gap-2 text-[14px]">
+                <span className="font-semibold text-slate-100">
                   {stageAwareDisplayName}
                 </span>
                 {unlockedEmail && (
                   <>
-                    <span className="text-slate-400">•</span>
+                    <span className="text-slate-600">·</span>
                     <a
                       href={`mailto:${unlockedEmail}`}
-                      className="font-semibold text-sky-700 hover:underline"
+                      className="font-medium text-emerald-400 hover:text-emerald-300 hover:underline"
                     >
                       {unlockedEmail}
                     </a>
@@ -556,7 +554,7 @@ export function ApplicationRevealCard({
                   href={unlockedResumeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-50 transition"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 px-3.5 py-1.5 text-[13px] font-semibold text-emerald-300 transition"
                 >
                   Download Resume ↗
                 </a>
@@ -565,11 +563,11 @@ export function ApplicationRevealCard({
             {legalNameMatchLabel && (
               <div>
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
+                  className={
                     legalNameMatchStatus === 'different_name_review'
-                      ? 'bg-amber-50 text-amber-800 border-amber-300'
-                      : 'bg-emerald-100/80 text-emerald-800 border-emerald-300'
-                  }`}
+                      ? 'ss-pill-amber'
+                      : 'ss-pill-emerald'
+                  }
                 >
                   {legalNameMatchStatus === 'different_name_review' ? '⚠️' : '✓'}{' '}
                   {legalNameMatchLabel}
@@ -596,14 +594,14 @@ export function ApplicationRevealCard({
         )}
 
         {/* TrueFit Score™ Summary */}
-        <div className="p-3.5 rounded-xl bg-slate-50 border-2 border-slate-300/80 text-xs text-slate-700 space-y-1 border-slate-300">
-          <div className="flex items-center justify-between font-bold text-indigo-700">
+        <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-sky text-[13px] text-slate-300 space-y-1.5">
+          <div className="flex items-center justify-between font-semibold text-sky-300">
             <span>TrueFit Score™ Summary</span>
             {radarData && (
               <button
                 type="button"
                 onClick={() => setShowRadar((prev) => !prev)}
-                className="underline cursor-pointer"
+                className="underline cursor-pointer hover:text-sky-200"
               >
                 {showRadar ? 'Hide TrueFit™ Breakdown' : 'View TrueFit™ Breakdown'}
               </button>
@@ -614,24 +612,24 @@ export function ApplicationRevealCard({
 
         {/* Expandable Radar */}
         {isMounted && showRadar && radarData && (
-          <div className="p-4 rounded-xl bg-slate-50 border-2 border-slate-300 flex flex-col lg:flex-row items-center gap-4 border-slate-300">
+          <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800 flex flex-col lg:flex-row items-center gap-4">
             <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-2">
               {radarData.map((item: any, idx: number) => (
                 <div
                   key={idx}
-                  className="bg-white px-3 py-2 rounded-md border border-slate-300 flex justify-between items-center text-xs"
+                  className="bg-[#0f172a] px-3.5 py-2.5 rounded-xl border border-slate-800 flex justify-between items-center text-[13px]"
                 >
                   <div>
-                    <span className="font-bold text-slate-800 block">
+                    <span className="font-semibold text-slate-200 block">
                       {item.subject}
                     </span>
                     {PILLAR_SUBTITLES[item.subject] && (
-                      <span className="text-[10px] font-medium text-slate-400 block">
+                      <span className="text-[13px] text-slate-400 block">
                         {PILLAR_SUBTITLES[item.subject]}
                       </span>
                     )}
                   </div>
-                  <span className="font-black text-indigo-600">
+                  <span className="font-mono font-semibold text-sky-300">
                     {item.score}%
                   </span>
                 </div>
@@ -646,10 +644,10 @@ export function ApplicationRevealCard({
                   margin={{ top: 14, right: 62, bottom: 14, left: 62 }}
                   data={radarData}
                 >
-                  <PolarGrid stroke="#cbd5e1" />
+                  <PolarGrid stroke="#334155" />
                   <PolarAngleAxis
                     dataKey="subject"
-                    tick={{ fill: '#475569', fontSize: 9, fontWeight: 600 }}
+                    tick={{ fill: '#cbd5e1', fontSize: 10, fontWeight: 600 }}
                   />
                   <PolarRadiusAxis
                     angle={30}
@@ -661,7 +659,7 @@ export function ApplicationRevealCard({
                   <Radar
                     name="Match"
                     dataKey="score"
-                    stroke="#4f46e5"
+                    stroke="#38bdf8"
                     strokeWidth={2}
                     fill="#10b981"
                     fillOpacity={0.3}
@@ -673,35 +671,35 @@ export function ApplicationRevealCard({
         )}
 
         {/* Professional Bio Preview */}
-        <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
+        <p className="text-[14px] text-slate-300 leading-relaxed line-clamp-2">
           {candidate?.bio || 'No summary bio provided.'}
         </p>
 
         {/* Error Banner */}
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold">
+          <div className="p-3.5 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-rose text-rose-300 text-[13px] font-medium">
             {errorMsg}
           </div>
         )}
 
         {/* Action Bar */}
         {status === 'rejected' && archiveReason && (
-          <div className="px-3.5 py-2.5 rounded-xl bg-rose-50/80 border border-rose-200 text-xs text-rose-900 flex items-center justify-between gap-2">
+          <div className="px-4 py-3 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-rose text-[13px] text-rose-300 flex items-center justify-between gap-2">
             <span>
-              <strong className="font-extrabold">Archived Reason Shared with Professional:</strong> {archiveReason}
+              <strong className="font-semibold text-rose-200">Archived Reason Shared with Professional:</strong> {archiveReason}
             </span>
           </div>
         )}
         {showArchivePrompt && status !== 'rejected' && (
-          <div className="p-3.5 rounded-xl bg-rose-50/70 border-2 border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex-1 space-y-1">
-              <label className="font-extrabold text-rose-950 block">
+          <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-rose flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px]">
+            <div className="flex-1 space-y-1.5">
+              <label className="font-semibold text-rose-200 block">
                 Select Reason for Archiving (Shared with Professional):
               </label>
               <select
                 value={archiveReason}
                 onChange={(e) => setArchiveReason(e.target.value)}
-                className="w-full rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-rose-500"
+                className="w-full rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 text-[13px] font-medium text-slate-100 focus:outline-none focus:border-rose-500"
               >
                 {EMPLOYER_ARCHIVE_REASONS.map((r: string) => (
                   <option key={r} value={r}>
@@ -715,7 +713,7 @@ export function ApplicationRevealCard({
                 type="button"
                 disabled={isProcessing}
                 onClick={() => setShowArchivePrompt(false)}
-                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 font-bold hover:bg-slate-50 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl border border-slate-800 bg-[#0f172a] text-slate-300 font-semibold hover:bg-slate-800 cursor-pointer"
               >
                 Cancel
               </button>
@@ -723,18 +721,18 @@ export function ApplicationRevealCard({
                 type="button"
                 disabled={isProcessing}
                 onClick={() => handleDecision('rejected', archiveReason)}
-                className="px-3.5 py-1.5 rounded-lg bg-rose-600 text-white font-extrabold hover:bg-rose-700 cursor-pointer shadow-2xs"
+                className="px-4 py-2 rounded-xl bg-rose-600 text-white font-semibold hover:bg-rose-500 cursor-pointer"
               >
                 {isProcessing ? 'Archiving...' : 'Confirm Archive'}
               </button>
             </div>
           </div>
         )}
-        <div className="pt-3 border-t border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="pt-3.5 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px]">
           {archiveUndoSeconds !== null ? (
-            <div className="w-full p-3 rounded-xl bg-amber-50 border-2 border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 text-amber-950 font-bold">
-                <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-400 text-slate-950 font-black text-[11px] tabular-nums">
+            <div className="w-full p-3.5 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-amber flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-amber-200 font-medium">
+                <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono font-semibold text-[13px]">
                   {archiveUndoSeconds}s
                 </span>
                 <span>
@@ -745,7 +743,7 @@ export function ApplicationRevealCard({
                 <button
                   type="button"
                   onClick={handleUndoArchive}
-                  className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white font-extrabold transition-colors cursor-pointer shadow-2xs"
+                  className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors cursor-pointer"
                 >
                   ↺ Undo Archive ({archiveUndoSeconds}s)
                 </button>
@@ -753,7 +751,7 @@ export function ApplicationRevealCard({
             </div>
           ) : (
             <div className="flex items-center justify-between w-full">
-              <span className="text-slate-600 font-medium">
+              <span className="text-slate-400 font-medium">
                 {status === 'shortlisted'
                   ? '★ Professional is Shortlisted.'
                   : status === 'rejected'
@@ -766,7 +764,7 @@ export function ApplicationRevealCard({
                     type="button"
                     disabled={isProcessing}
                     onClick={() => handleDecision('shortlisted')}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700 cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-500 cursor-pointer"
                   >
                     ★ Shortlist
                   </button>
@@ -776,12 +774,12 @@ export function ApplicationRevealCard({
                     type="button"
                     disabled={isProcessing}
                     onClick={() => setShowArchivePrompt(true)}
-                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 font-bold hover:bg-slate-50 cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-xl border border-slate-800 bg-[#0b1220] text-slate-300 font-semibold hover:bg-slate-800 cursor-pointer"
                   >
                     Archive
                   </button>
                 ) : (
-                  <span className="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-300 text-slate-500 font-bold text-[11px]">
+                  <span className="ss-pill-slate">
                     Decision Finalized
                   </span>
                 )}

@@ -224,11 +224,11 @@ export default function EmployerInboundApplicationsPage() {
     <div className="py-2">
       <div className="max-w-6xl mx-auto py-3 space-y-6">
         {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
           <div>
             <Link
               href="/dashboard"
-              className="text-indigo-600 font-bold text-sm inline-flex items-center gap-1 mb-3 hover:text-indigo-700"
+              className="text-emerald-400 font-semibold text-[13px] inline-flex items-center gap-1 mb-2.5 hover:text-emerald-300"
             >
               <svg
                 className="w-4 h-4"
@@ -245,34 +245,34 @@ export default function EmployerInboundApplicationsPage() {
               </svg>
               Back to Employer Dashboard
             </Link>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-[28px] font-bold text-slate-100 tracking-tight">
               Inbound Professional Applications
             </h1>
-            <p className="text-slate-500 mt-1">
+            <p className="text-[14px] text-slate-400 mt-1">
               Sort applicants by TrueFit Score™, open private message threads for free, and manage shortlisted talent.
             </p>
           </div>
 
           <Link
             href="/dashboard/employer/invitations"
-            className="shrink-0 px-5 py-3 bg-white border-2 border-slate-300 text-slate-800 text-sm font-bold rounded-xl hover:bg-slate-100 transition-colors shadow-sm inline-flex items-center gap-2 border-slate-300"
+            className="shrink-0 px-4 py-2.5 bg-[#0f172a] border border-slate-800 text-slate-200 text-[13px] font-semibold rounded-xl hover:bg-slate-800 hover:text-white transition-colors inline-flex items-center gap-2"
           >
             View Sent Invitations →
           </Link>
         </div>
 
         {/* Filter Bar: Status Tabs + Date Range + Keyword Search + Industry & Sort By */}
-        <div className="bg-white p-5 rounded-2xl border-2 border-slate-300 shadow-sm space-y-4 border-slate-300">
+        <div className="bg-[#0f172a] p-5 rounded-xl border border-slate-800 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             {/* Status Tabs */}
-            <div className="flex flex-wrap gap-2">
+            <div className="inline-flex flex-wrap gap-1.5 rounded-xl border border-slate-800 bg-[#0b1220] p-1">
               <button
                 type="button"
                 onClick={() => setStatusFilter('all')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition-all cursor-pointer ${
                   statusFilter === 'all'
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 All Applications ({applications.length})
@@ -281,18 +281,18 @@ export default function EmployerInboundApplicationsPage() {
               <button
                 type="button"
                 onClick={() => setStatusFilter('unlocked')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition-all flex items-center gap-2 cursor-pointer ${
                   statusFilter === 'unlocked'
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 Active Review
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] ${
+                  className={`px-2 py-0.5 rounded-full text-[13px] font-mono ${
                     statusFilter === 'unlocked'
-                      ? 'bg-[#0077D4] text-white'
-                      : 'bg-slate-200 text-slate-700'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-800 text-slate-300'
                   }`}
                 >
                   {unlockedCount + unrevealedCount}
@@ -302,18 +302,18 @@ export default function EmployerInboundApplicationsPage() {
               <button
                 type="button"
                 onClick={() => setStatusFilter('shortlisted')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition-all flex items-center gap-2 cursor-pointer ${
                   statusFilter === 'shortlisted'
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 Shortlisted
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] ${
+                  className={`px-2 py-0.5 rounded-full text-[13px] font-mono ${
                     statusFilter === 'shortlisted'
-                      ? 'bg-emerald-500 text-white'
-                      : 'bg-slate-200 text-slate-700'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-emerald-500/15 text-emerald-300'
                   }`}
                 >
                   {shortlistedCount}
@@ -323,18 +323,18 @@ export default function EmployerInboundApplicationsPage() {
               <button
                 type="button"
                 onClick={() => setStatusFilter('rejected')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition-all flex items-center gap-2 cursor-pointer ${
                   statusFilter === 'rejected'
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    ? 'bg-rose-600 text-white'
+                    : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
                 Passed / Archived
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] ${
+                  className={`px-2 py-0.5 rounded-full text-[13px] font-mono ${
                     statusFilter === 'rejected'
-                      ? 'bg-rose-500 text-white'
-                      : 'bg-slate-200 text-slate-700'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-rose-500/15 text-rose-300'
                   }`}
                 >
                   {rejectedCount}
@@ -346,7 +346,7 @@ export default function EmployerInboundApplicationsPage() {
             <select
               value={daysFilter}
               onChange={(e) => setDaysFilter(Number(e.target.value))}
-              className="rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer border-slate-300"
+              className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
             >
               <option value={0}>All Time</option>
               <option value={7}>Last 7 Days</option>
@@ -364,12 +364,12 @@ export default function EmployerInboundApplicationsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search applications by Reference ID (SS-...), role title, skill, certification, bio, or verified professional name..."
-              className="w-full min-w-0 sm:flex-1 rounded-xl border-2 border-slate-300 bg-slate-50 px-3.5 sm:px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+              className="w-full min-w-0 sm:flex-1 rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 sm:px-4 py-2.5 text-[14px] text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
             />
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="submit"
-                className="flex-1 sm:flex-none px-6 py-2.5 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-xl border border-indigo-300 hover:bg-indigo-100 transition-colors cursor-pointer"
+                className="flex-1 sm:flex-none px-5 py-2.5 bg-emerald-600 text-white text-[13px] font-semibold rounded-xl hover:bg-emerald-500 transition-colors cursor-pointer"
               >
                 Filter
               </button>
@@ -377,7 +377,7 @@ export default function EmployerInboundApplicationsPage() {
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-600 text-xs font-bold hover:bg-slate-50 transition-colors cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-slate-800 bg-[#0b1220] text-slate-300 text-[13px] font-semibold hover:bg-slate-800 transition-colors cursor-pointer"
                 >
                   Clear Filters
                 </button>
@@ -386,11 +386,11 @@ export default function EmployerInboundApplicationsPage() {
           </form>
 
           {/* Organizer Row: Industry Vertical Filter + Sort By Dropdown */}
-          <div className="pt-3 border-t border-slate-300 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+          <div className="pt-3.5 border-t border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             <div className="md:col-span-5 flex items-center gap-2">
               <label
                 htmlFor="inbound-industry-filter"
-                className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap shrink-0"
+                className="text-[13px] font-medium text-slate-400 whitespace-nowrap shrink-0"
               >
                 Industry:
               </label>
@@ -398,7 +398,7 @@ export default function EmployerInboundApplicationsPage() {
                 id="inbound-industry-filter"
                 value={industryFilter}
                 onChange={(e) => setIndustryFilter(e.target.value)}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer border-slate-300"
+                className="w-full rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
               >
                 <option value="all">All Industry Verticals</option>
                 {STANDARD_INDUSTRY_VERTICALS.map((vertical) => (
@@ -412,7 +412,7 @@ export default function EmployerInboundApplicationsPage() {
             <div className="md:col-span-5 flex items-center gap-2">
               <label
                 htmlFor="inbound-app-sort"
-                className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap shrink-0"
+                className="text-[13px] font-medium text-slate-400 whitespace-nowrap shrink-0"
               >
                 Sort By:
               </label>
@@ -422,7 +422,7 @@ export default function EmployerInboundApplicationsPage() {
                 onChange={(e) =>
                   setSortBy(e.target.value as ApplicationSortOption)
                 }
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer border-slate-300"
+                className="w-full rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
               >
                 <option value="match_high">
                   TrueFit Score™ (Highest First)
@@ -440,12 +440,11 @@ export default function EmployerInboundApplicationsPage() {
             </div>
 
             <div className="md:col-span-2 text-right">
-              <span className="text-xs font-bold text-slate-500">
-                Showing{' '}
-                <strong className="text-slate-900">
+              <span className="text-[13px] font-medium text-slate-400 font-mono">
+                <strong className="text-slate-100">
                   {filteredAndSortedApplications.length}
                 </strong>{' '}
-                of {applications.length}
+                / {applications.length}
               </span>
             </div>
           </div>
@@ -453,17 +452,17 @@ export default function EmployerInboundApplicationsPage() {
 
         {/* Applications Feed */}
         {isLoading ? (
-          <div className="py-16 text-center bg-white rounded-2xl border-2 border-slate-300 shadow-sm border-slate-300">
-            <div className="inline-block w-8 h-8 border-4 border-slate-300 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
-            <p className="text-slate-500 font-medium">
+          <div className="py-16 text-center bg-[#0f172a] rounded-xl border border-slate-800">
+            <div className="inline-block w-8 h-8 border-4 border-slate-800 border-t-emerald-500 rounded-full animate-spin mb-4"></div>
+            <p className="text-[14px] text-slate-400 font-medium">
               Loading inbound applications...
             </p>
           </div>
         ) : filteredAndSortedApplications.length === 0 ? (
-          <div className="bg-white p-12 rounded-2xl border-2 border-slate-300 text-center shadow-sm border-slate-300">
-            <div className="w-16 h-16 bg-slate-50 border border-slate-300 rounded-full flex items-center justify-center mx-auto mb-4">
+          <div className="bg-[#0f172a] p-12 rounded-xl border border-slate-800 text-center">
+            <div className="w-16 h-16 bg-[#0b1220] border border-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
               <svg
-                className="w-8 h-8 text-slate-300"
+                className="w-8 h-8 text-slate-500"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -476,10 +475,10 @@ export default function EmployerInboundApplicationsPage() {
                 />
               </svg>
             </div>
-            <h3 className="text-xl font-bold text-slate-900 mb-2">
+            <h3 className="text-lg font-semibold text-slate-100 mb-2">
               No applications match this filter
             </h3>
-            <p className="text-slate-500 max-w-md mx-auto text-sm mb-4">
+            <p className="text-slate-400 max-w-md mx-auto text-[14px] mb-4">
               {statusFilter === 'all' && industryFilter === 'all'
                 ? 'When verified professionals apply to your open roles, their protected applications and full review history will appear here.'
                 : 'Try switching status tabs or resetting your active search and timeframe filters.'}
@@ -488,24 +487,24 @@ export default function EmployerInboundApplicationsPage() {
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold hover:bg-indigo-100 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-emerald-500/12 text-emerald-300 text-[13px] font-semibold hover:bg-emerald-500/20 transition-colors cursor-pointer"
               >
                 Reset Active Filters →
               </button>
             )}
           </div>
         ) : (
-          <div className="space-y-8 pt-2">
+          <div className="space-y-6 pt-2">
             {paginatedApplications.map((app) => {
               const appIndustry = getAppIndustry(app)
               return (
                 <div key={app.id} className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2 px-1">
-                    <span className="bg-slate-900 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl shadow-xs leading-snug">
+                    <span className="ss-pill-emerald">
                       Applied for: {app.jobs?.title || 'Open Role'}
                     </span>
                     {appIndustry && (
-                      <span className="bg-indigo-50 text-indigo-800 border border-indigo-300 text-[11px] font-extrabold px-3 py-1 rounded-xl shadow-2xs leading-snug">
+                      <span className="ss-pill-slate">
                         {appIndustry}
                       </span>
                     )}
@@ -519,21 +518,21 @@ export default function EmployerInboundApplicationsPage() {
                 </div>
               )
             })}
-          <div className="bg-white px-5 py-4 rounded-2xl border-2 border-slate-300 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-            <div className="flex flex-wrap items-center gap-3 text-slate-600 font-medium">
+          <div className="bg-[#0f172a] px-5 py-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px]">
+            <div className="flex flex-wrap items-center gap-3 text-slate-400 font-medium">
               <span>
                 Showing{' '}
-                <strong className="text-slate-900 font-extrabold">
+                <strong className="text-slate-100 font-mono font-semibold">
                   {startIndex + 1}–{endIndex}
                 </strong>{' '}
                 of{' '}
-                <strong className="text-slate-900 font-extrabold">
+                <strong className="text-slate-100 font-mono font-semibold">
                   {totalFilteredInbound}
                 </strong>{' '}
                 {totalFilteredInbound === 1 ? 'application' : 'applications'}
               </span>
-              <span className="hidden sm:inline text-slate-300">|</span>
-              <label className="inline-flex items-center gap-2 font-bold text-slate-700">
+              <span className="hidden sm:inline text-slate-700">|</span>
+              <label className="inline-flex items-center gap-2 font-medium text-slate-300">
                 <span>Per page:</span>
                 <select
                   value={itemsPerPage}
@@ -545,7 +544,7 @@ export default function EmployerInboundApplicationsPage() {
                       localStorage.setItem('ss_emp_apps_per_page_v1', String(nextSize))
                     } catch {}
                   }}
-                  className="rounded-lg border-2 border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                  className="rounded-lg border border-slate-800 bg-[#0b1220] px-2.5 py-1 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none cursor-pointer"
                 >
                   <option value={5}>5</option>
                   <option value={10}>10</option>
@@ -563,7 +562,7 @@ export default function EmployerInboundApplicationsPage() {
                   setCurrentPage(Math.max(1, safeCurrentPage - 1))
                   if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
                 }}
-                className="px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 rounded-xl border border-slate-800 bg-[#0b1220] text-slate-300 font-semibold hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
               >
                 ← Prev
               </button>
@@ -580,7 +579,7 @@ export default function EmployerInboundApplicationsPage() {
                   }, [])
                   .map((item, idx) =>
                     item === '...' ? (
-                      <span key={`ellipsis-${idx}`} className="px-1.5 text-slate-400 font-bold">
+                      <span key={`ellipsis-${idx}`} className="px-1.5 text-slate-500 font-semibold">
                         …
                       </span>
                     ) : (
@@ -591,10 +590,10 @@ export default function EmployerInboundApplicationsPage() {
                           setCurrentPage(Number(item))
                           if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
                         }}
-                        className={`min-w-[32px] h-8 px-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
+                        className={`min-w-[32px] h-8 px-2 rounded-xl text-[13px] font-mono font-semibold border transition-colors cursor-pointer ${
                           safeCurrentPage === item
-                            ? 'bg-slate-900 text-white border-slate-900'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-[#0b1220] text-slate-300 border-slate-800 hover:bg-slate-800'
                         }`}
                       >
                         {item}
@@ -610,7 +609,7 @@ export default function EmployerInboundApplicationsPage() {
                   setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))
                   if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
                 }}
-                className="px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 rounded-xl border border-slate-800 bg-[#0b1220] text-slate-300 font-semibold hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
               >
                 Next →
               </button>

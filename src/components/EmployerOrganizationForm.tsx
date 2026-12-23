@@ -227,31 +227,31 @@ export default function EmployerOrganizationForm({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* ORGANIZATION VERIFICATION SUMMARY */}
-      <div className="p-4 sm:p-6 rounded-2xl border-2 border-slate-300 bg-white shadow-sm space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+      <div className="p-5 sm:p-6 rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-indigo-100 text-indigo-800 border border-indigo-300">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="ss-pill-emerald">
                 🛡️ Organization Verification
               </span>
-              <span className="text-xs font-extrabold text-slate-600">
+              <span className="text-[13px] font-mono font-semibold text-slate-400">
                 {completedPillarsCount}/3 Steps Complete
               </span>
             </div>
-            <h2 className="text-lg font-extrabold text-slate-900 mt-1.5">
+            <h2 className="text-lg font-semibold text-slate-100 mt-2">
               Verify Your Company to Post Roles &amp; Invite Talent
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-[13px] text-slate-400 mt-1">
               Complete the 3 quick verification steps below so professionals know your organization is a real, trusted business.
             </p>
           </div>
           <div
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold border shrink-0 ${
+            className={`shrink-0 ${
               completedPillarsCount === 3
-                ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
-                : 'bg-amber-100 text-amber-900 border-amber-300'
+                ? 'ss-pill-emerald'
+                : 'ss-pill-amber'
             }`}
           >
             {completedPillarsCount === 3
@@ -260,60 +260,42 @@ export default function EmployerOrganizationForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div className="rounded-xl border border-slate-800 bg-[#0b1220] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-800 text-[13px]">
           {/* Step 1 */}
-          <div
-            className={`p-4 rounded-xl border ${
-              pillar1Done
-                ? 'bg-emerald-50/70 border-emerald-300'
-                : 'bg-slate-50 border-slate-300'
-            }`}
-          >
-            <div className="flex items-center justify-between font-extrabold text-slate-900 mb-1">
+          <div className="p-4">
+            <div className="flex items-center justify-between font-semibold text-slate-100 mb-1.5">
               <span>1. Business Domain</span>
-              <span className={pillar1Done ? 'text-emerald-700' : 'text-amber-700'}>
+              <span className={pillar1Done ? 'text-emerald-400' : 'text-amber-300'}>
                 {pillar1Done ? '✓ Verified' : 'Pending'}
               </span>
             </div>
-            <p className="text-slate-600 leading-relaxed">
+            <p className="text-slate-400 leading-relaxed">
               Confirms your company website and work email domain.
             </p>
           </div>
 
           {/* Step 2 */}
-          <div
-            className={`p-4 rounded-xl border ${
-              pillar2Done
-                ? 'bg-emerald-50/70 border-emerald-300'
-                : 'bg-slate-50 border-slate-300'
-            }`}
-          >
-            <div className="flex items-center justify-between font-extrabold text-slate-900 mb-1">
+          <div className="p-4">
+            <div className="flex items-center justify-between font-semibold text-slate-100 mb-1.5">
               <span>2. Business Tax ID (EIN)</span>
-              <span className={pillar2Done ? 'text-emerald-700' : 'text-amber-700'}>
+              <span className={pillar2Done ? 'text-emerald-400 font-mono' : 'text-amber-300'}>
                 {pillar2Done ? `✓ ${ein}` : 'Required Below'}
               </span>
             </div>
-            <p className="text-slate-600 leading-relaxed">
+            <p className="text-slate-400 leading-relaxed">
               Confirms your 9-digit Federal EIN and state of registration.
             </p>
           </div>
 
           {/* Step 3 */}
-          <div
-            className={`p-4 rounded-xl border ${
-              pillar3Done
-                ? 'bg-emerald-50/70 border-emerald-300'
-                : 'bg-slate-50 border-slate-300'
-            }`}
-          >
-            <div className="flex items-center justify-between font-extrabold text-slate-900 mb-1">
+          <div className="p-4">
+            <div className="flex items-center justify-between font-semibold text-slate-100 mb-1.5">
               <span>3. Admin ID Check</span>
-              <span className={pillar3Done ? 'text-emerald-700' : 'text-amber-700'}>
+              <span className={pillar3Done ? 'text-emerald-400' : 'text-amber-300'}>
                 {pillar3Done ? '✓ Verified' : 'Action Required'}
               </span>
             </div>
-            <p className="text-slate-600 leading-relaxed">
+            <p className="text-slate-400 leading-relaxed">
               Quick 60-second photo ID check for the account admin via Stripe.
             </p>
           </div>
@@ -321,21 +303,21 @@ export default function EmployerOrganizationForm({
 
         {/* STEP 3 ACTION BAR: ADMIN STRIPE IDENTITY */}
         <div
-          className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+          className={`p-4 rounded-xl border border-slate-800 bg-[#0b1220] flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
             pillar3Done
-              ? 'bg-emerald-50/80 border-emerald-300'
-              : 'bg-indigo-50/70 border-indigo-300'
+              ? 'ss-rail-emerald'
+              : 'ss-rail-amber'
           }`}
         >
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-extrabold text-slate-900">
+              <span className="text-[15px] font-semibold text-slate-100">
                 {pillar3Done
                   ? '✓ Admin Identity Verified'
                   : '🔒 Step 3: Verify Admin Identity with Stripe'}
               </span>
             </div>
-            <p className="text-xs text-slate-600 mt-1">
+            <p className="text-[13px] text-slate-400 mt-1">
               {pillar3Done
                 ? 'Your identity is verified. Professionals see the Verified Employer badge on your roles and invitations.'
                 : 'Complete a quick 60-second Stripe ID check so professionals know a real hiring leader is behind your company.'}
@@ -346,7 +328,7 @@ export default function EmployerOrganizationForm({
             {!pillar3Done ? (
               <VerifyButton />
             ) : (
-              <span className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">
+              <span className="ss-pill-emerald">
                 ✓ Admin ID Verified
               </span>
             )}
@@ -356,7 +338,7 @@ export default function EmployerOrganizationForm({
                 type="button"
                 disabled={isTogglingAdminId}
                 onClick={() => handleSandboxAdminIdToggle(!pillar3Done)}
-                className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 text-xs font-bold hover:bg-amber-50 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-amber-500/12 text-amber-300 text-[13px] font-semibold hover:bg-amber-500/20 transition-colors cursor-pointer"
               >
                 {pillar3Done
                   ? '⚡ Dev QA: Reset Admin ID'
@@ -369,19 +351,19 @@ export default function EmployerOrganizationForm({
 
       {/* DOMAIN VERIFICATION CARD */}
       <div
-        className={`p-4 sm:p-6 md:p-8 rounded-2xl border shadow-sm transition-all ${
+        className={`p-5 sm:p-6 rounded-xl border border-slate-800 bg-[#0f172a] transition-all ${
           verificationStatus === 'verified'
-            ? 'bg-emerald-50/70 border-emerald-300'
-            : 'bg-amber-50/70 border-amber-300'
+            ? 'ss-rail-emerald'
+            : 'ss-rail-amber'
         }`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
             <div
-              className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${
+              className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
                 verificationStatus === 'verified'
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-amber-500 text-white'
+                  ? 'bg-emerald-500/15 text-emerald-400'
+                  : 'bg-amber-500/15 text-amber-400'
               }`}
             >
               {verificationStatus === 'verified' ? (
@@ -417,36 +399,24 @@ export default function EmployerOrganizationForm({
 
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <h3
-                  className={`text-lg font-extrabold ${
-                    verificationStatus === 'verified'
-                      ? 'text-emerald-950'
-                      : 'text-amber-950'
-                  }`}
-                >
+                <h3 className="text-lg font-semibold text-slate-100">
                   {verificationStatus === 'verified'
                     ? 'Business Domain Verified'
                     : 'Step 1: Verify Your Business Domain'}
                 </h3>
 
                 <span
-                  className={`px-3 py-0.5 rounded-full text-xs font-extrabold uppercase tracking-wider border ${
+                  className={
                     verificationStatus === 'verified'
-                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                      : 'bg-amber-100 text-amber-800 border-amber-300'
-                  }`}
+                      ? 'ss-pill-emerald'
+                      : 'ss-pill-amber'
+                  }
                 >
                   {verificationStatus === 'verified' ? '✓ Verified' : 'Pending'}
                 </span>
               </div>
 
-              <p
-                className={`text-sm mt-1 leading-relaxed ${
-                  verificationStatus === 'verified'
-                    ? 'text-emerald-800'
-                    : 'text-amber-800'
-                }`}
-              >
+              <p className="text-[14px] text-slate-400 mt-1 leading-relaxed">
                 {verificationStatus === 'verified'
                   ? `Your company domain (${
                       cleanedDomain || 'company domain'
@@ -462,7 +432,7 @@ export default function EmployerOrganizationForm({
                 type="button"
                 disabled={isVerifying || !orgId}
                 onClick={handleVerifyDomain}
-                className="px-5 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl hover:bg-indigo-600 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+                className="px-5 py-2.5 bg-emerald-600 text-white text-[13px] font-semibold rounded-xl hover:bg-emerald-500 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {isVerifying ? 'Verifying Domain...' : 'Verify Domain Now'}
               </button>
@@ -470,19 +440,19 @@ export default function EmployerOrganizationForm({
           </div>
         </div>
 
-        <div className="mt-5 pt-5 border-t border-black/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+        <div className="mt-5 pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-[13px]">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-bold text-slate-700">
+            <span className="font-medium text-slate-400">
               Signed-in Email:{' '}
-              <span className="text-indigo-700">{userEmail}</span>
+              <span className="text-slate-100 font-semibold">{userEmail}</span>
             </span>
             {cleanedDomain && (
               <span
-                className={`px-2.5 py-1 rounded-md font-bold border ${
+                className={
                   isEmailMatchingDomain
-                    ? 'bg-emerald-100/80 text-emerald-800 border-emerald-300'
-                    : 'bg-white/80 text-slate-600 border-slate-300'
-                }`}
+                    ? 'ss-pill-emerald'
+                    : 'ss-pill-slate'
+                }
               >
                 {isEmailMatchingDomain
                   ? `✓ Matches @${cleanedDomain}`
@@ -496,7 +466,7 @@ export default function EmployerOrganizationForm({
             <button
               type="button"
               onClick={() => setShowDnsInstructions(!showDnsInstructions)}
-              className="font-bold text-indigo-700 hover:text-indigo-900 underline cursor-pointer"
+              className="font-semibold text-emerald-400 hover:text-emerald-300 underline cursor-pointer"
             >
               {showDnsInstructions
                 ? 'Hide DNS Instructions'
@@ -509,7 +479,7 @@ export default function EmployerOrganizationForm({
                 type="button"
                 disabled={isVerifying}
                 onClick={() => handleSandboxToggle('verified')}
-                className="px-3 py-1.5 rounded-lg bg-white/90 border border-amber-300 text-amber-900 font-bold hover:bg-white transition-colors shadow-sm cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-amber-500/12 text-amber-300 font-semibold hover:bg-amber-500/20 transition-colors cursor-pointer"
               >
                 ⚡ Dev QA: Simulate Verified
               </button>
@@ -518,19 +488,19 @@ export default function EmployerOrganizationForm({
         </div>
 
         {showDnsInstructions && (
-          <div className="mt-4 p-4 rounded-xl bg-white border-2 border-slate-300 text-xs space-y-2">
-            <p className="font-bold text-slate-800">
+          <div className="mt-4 p-4 rounded-xl bg-[#0b1220] border border-slate-800 text-[13px] space-y-2">
+            <p className="font-semibold text-slate-100">
               Alternative Method: DNS TXT Record
             </p>
-            <p className="text-slate-600">
-              If your login email (<span className="font-mono">{userEmail}</span>
+            <p className="text-slate-400">
+              If your login email (<span className="font-mono text-slate-200">{userEmail}</span>
               ) uses a different domain than{' '}
-              <span className="font-mono font-bold">
+              <span className="font-mono font-semibold text-slate-200">
                 {cleanedDomain || 'your-company.com'}
               </span>
-              , add this <strong>TXT</strong> record to your domain settings and click <strong>Verify Domain Now</strong>:
+              , add this <strong className="text-slate-100">TXT</strong> record to your domain settings and click <strong className="text-slate-100">Verify Domain Now</strong>:
             </p>
-            <div className="p-3 rounded-lg bg-slate-900 text-emerald-400 font-mono text-xs flex items-center justify-between gap-2 overflow-x-auto">
+            <div className="p-3 rounded-xl bg-[#020617] border border-slate-800 text-emerald-300 font-mono text-[13px] flex items-center justify-between gap-2 overflow-x-auto">
               <span>{dnsTxtToken}</span>
             </div>
           </div>
@@ -540,10 +510,10 @@ export default function EmployerOrganizationForm({
       {/* Feedback Banner */}
       {feedback && (
         <div
-          className={`p-4 rounded-xl text-sm font-bold border ${
+          className={`p-4 rounded-xl text-[13px] font-medium border border-slate-800 bg-[#0f172a] ${
             feedback.type === 'error'
-              ? 'bg-rose-50 text-rose-700 border-rose-300'
-              : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+              ? 'ss-rail-rose text-rose-300'
+              : 'ss-rail-emerald text-emerald-300'
           }`}
         >
           {feedback.text}
@@ -553,22 +523,22 @@ export default function EmployerOrganizationForm({
       {/* COMPANY PROFILE FORM */}
       <form
         onSubmit={handleSave}
-        className="bg-white p-4 sm:p-6 md:p-8 rounded-2xl border-2 border-slate-300 shadow-sm space-y-6"
+        className="bg-[#0f172a] p-5 sm:p-6 md:p-7 rounded-xl border border-slate-800 space-y-6"
       >
         <div>
-          <h2 className="text-xl font-bold text-slate-900">
+          <h2 className="text-xl font-semibold text-slate-100">
             Step 2: Company Profile &amp; Business Tax ID (EIN)
           </h2>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-[14px] text-slate-400 mt-1">
             Your company name and EIN remain private on job listings until you connect with a professional.
           </p>
         </div>
 
-        <div className="space-y-5 rounded-xl bg-slate-50 p-4 sm:p-6 border-2 border-slate-300">
+        <div className="space-y-5 rounded-xl bg-[#0b1220] p-5 sm:p-6 border border-slate-800">
           {/* Row 1: Company Name & Corporate Domain */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">
+              <label className="block text-[13px] font-medium text-slate-300 mb-1.5">
                 Legal / Operating Company Name *
               </label>
               <input
@@ -578,12 +548,12 @@ export default function EmployerOrganizationForm({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Acme Corp LLC"
-                className="block w-full rounded-xl border-2 border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none py-2.5 px-3.5 text-sm font-medium"
+                className="block w-full rounded-xl border border-slate-800 bg-[#020617] text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none py-2.5 px-3.5 text-[14px] font-medium"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">
+              <label className="block text-[13px] font-medium text-slate-300 mb-1.5">
                 Company Domain *
               </label>
               <input
@@ -593,18 +563,18 @@ export default function EmployerOrganizationForm({
                 value={domain}
                 onChange={(e) => setDomain(e.target.value)}
                 placeholder="e.g. acmecorp.com"
-                className="block w-full rounded-xl border-2 border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none py-2.5 px-3.5 text-sm font-medium"
+                className="block w-full rounded-xl border border-slate-800 bg-[#020617] text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none py-2.5 px-3.5 text-[14px] font-medium"
               />
-              <p className="text-[11px] text-slate-500 mt-1">
-                Tip: Enter <strong>{userEmailDomain}</strong> to match your signed-in work email.
+              <p className="text-[13px] text-slate-400 mt-1.5">
+                Tip: Enter <strong className="text-slate-200">{userEmailDomain}</strong> to match your signed-in work email.
               </p>
             </div>
           </div>
 
           {/* Row 1B: Federal EIN & State */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-3 border-t border-slate-300">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-slate-800">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">
+              <label className="block text-[13px] font-medium text-slate-300 mb-1.5">
                 Federal Tax ID / EIN (XX-XXXXXXX) *
               </label>
               <input
@@ -615,22 +585,22 @@ export default function EmployerOrganizationForm({
                 value={ein}
                 onChange={(e) => setEin(formatEinInput(e.target.value))}
                 placeholder="e.g. 43-2607769"
-                className="block w-full rounded-xl border-2 border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none py-2.5 px-3.5 text-sm font-mono font-bold"
+                className="block w-full rounded-xl border border-slate-800 bg-[#020617] text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none py-2.5 px-3.5 text-[14px] font-mono font-semibold"
               />
-              <p className="text-[11px] text-slate-500 mt-1">
+              <p className="text-[13px] text-slate-400 mt-1.5">
                 Kept private and never displayed publicly.
               </p>
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">
+              <label className="block text-[13px] font-medium text-slate-300 mb-1.5">
                 State of Registration *
               </label>
               <select
                 name="incorporation_state"
                 value={incorporationState}
                 onChange={(e) => setIncorporationState(e.target.value)}
-                className="block w-full rounded-xl border-2 border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none py-2.5 px-3.5 text-sm font-medium cursor-pointer"
+                className="block w-full rounded-xl border border-slate-800 bg-[#020617] text-slate-100 focus:border-emerald-500 focus:outline-none py-2.5 px-3.5 text-[14px] font-medium cursor-pointer"
               >
                 {US_STATES.map((st) => (
                   <option key={st} value={st}>
@@ -642,16 +612,16 @@ export default function EmployerOrganizationForm({
           </div>
 
           {/* Row 2: Primary Industry & Company Size */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-3 border-t border-slate-300">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-slate-800">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">
+              <label className="block text-[13px] font-medium text-slate-300 mb-1.5">
                 Primary Industry
               </label>
               <select
                 name="industry_vertical"
                 value={industryVertical}
                 onChange={(e) => setIndustryVertical(e.target.value)}
-                className="block w-full rounded-xl border-2 border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none py-2.5 px-3.5 text-sm font-medium cursor-pointer"
+                className="block w-full rounded-xl border border-slate-800 bg-[#020617] text-slate-100 focus:border-emerald-500 focus:outline-none py-2.5 px-3.5 text-[14px] font-medium cursor-pointer"
               >
                 {STANDARD_INDUSTRY_VERTICALS.map((vertical) => (
                   <option key={vertical} value={vertical}>
@@ -662,14 +632,14 @@ export default function EmployerOrganizationForm({
             </div>
 
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1.5">
+              <label className="block text-[13px] font-medium text-slate-300 mb-1.5">
                 Company Size
               </label>
               <select
                 name="company_size"
                 value={companySize}
                 onChange={(e) => setCompanySize(e.target.value)}
-                className="block w-full rounded-xl border-2 border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none py-2.5 px-3.5 text-sm font-medium cursor-pointer"
+                className="block w-full rounded-xl border border-slate-800 bg-[#020617] text-slate-100 focus:border-emerald-500 focus:outline-none py-2.5 px-3.5 text-[14px] font-medium cursor-pointer"
               >
                 {COMPANY_SIZE_OPTIONS.map((sizeOpt) => (
                   <option key={sizeOpt} value={sizeOpt}>
@@ -681,11 +651,11 @@ export default function EmployerOrganizationForm({
           </div>
 
           {/* Row 3: Company Description */}
-          <div className="pt-3 border-t border-slate-300">
-            <label className="block text-sm font-bold text-slate-700 mb-1">
+          <div className="pt-4 border-t border-slate-800">
+            <label className="block text-[13px] font-medium text-slate-300 mb-1">
               Company Description
             </label>
-            <p className="text-xs text-slate-500 mb-2">
+            <p className="text-[13px] text-slate-400 mb-2">
               Shared with professionals once you connect.
             </p>
             <textarea
@@ -694,13 +664,13 @@ export default function EmployerOrganizationForm({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="What does your company build, and what makes your team great?"
-              className="block w-full rounded-xl border-2 border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none py-2.5 px-3.5 text-sm"
+              className="block w-full rounded-xl border border-slate-800 bg-[#020617] text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none py-2.5 px-3.5 text-[14px]"
             />
           </div>
 
           {/* Row 4: Logo URL */}
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-1.5">
+            <label className="block text-[13px] font-medium text-slate-300 mb-1.5">
               Logo URL (Optional)
             </label>
             <input
@@ -709,21 +679,21 @@ export default function EmployerOrganizationForm({
               value={logoUrl}
               onChange={(e) => setLogoUrl(e.target.value)}
               placeholder="https://example.com/logo.png"
-              className="block w-full rounded-xl border-2 border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none py-2.5 px-3.5 text-sm"
+              className="block w-full rounded-xl border border-slate-800 bg-[#020617] text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none py-2.5 px-3.5 text-[14px]"
             />
           </div>
 
           {/* Attestation Checkbox */}
-          <div className="pt-3 border-t border-slate-300">
+          <div className="pt-4 border-t border-slate-800">
             <label className="flex items-start gap-3 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={attestedEntity}
                 onChange={(e) => setAttestedEntity(e.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                className="mt-1 h-4 w-4 rounded border-slate-700 text-emerald-500 focus:ring-emerald-500"
               />
-              <span className="text-xs text-slate-700 leading-relaxed">
-                <strong>Authorized Representative Confirmation:</strong> I confirm that I am an authorized representative for <strong>{name || 'this business'}</strong>, that the EIN and state registration above are accurate, and that I will use Special Sauce solely for genuine hiring.
+              <span className="text-[13px] text-slate-300 leading-relaxed">
+                <strong className="text-slate-100">Authorized Representative Confirmation:</strong> I confirm that I am an authorized representative for <strong className="text-slate-100">{name || 'this business'}</strong>, that the EIN and state registration above are accurate, and that I will use Special Sauce solely for genuine hiring.
               </span>
             </label>
           </div>
@@ -733,7 +703,7 @@ export default function EmployerOrganizationForm({
           <button
             type="submit"
             disabled={isSaving}
-            className="w-full sm:w-auto rounded-xl bg-slate-900 px-8 py-3 text-sm font-bold text-white shadow-sm hover:bg-indigo-600 transition-colors disabled:opacity-50 cursor-pointer"
+            className="w-full sm:w-auto rounded-xl bg-emerald-600 px-8 py-3 text-[14px] font-semibold text-white hover:bg-emerald-500 transition-colors disabled:opacity-50 cursor-pointer"
           >
             {isSaving ? 'Saving...' : 'Save Company Profile'}
           </button>

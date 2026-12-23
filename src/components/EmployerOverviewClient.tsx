@@ -203,27 +203,27 @@ export default function EmployerOverviewClient({
   return (
     <div className="space-y-6">
       {/* Top Bar: Company Identity + Primary Action */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl sm:text-[28px] font-bold text-slate-100 tracking-tight">
               {companyName}
             </h1>
             {isOrgVerified ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+              <span className="ss-pill-emerald">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 {domain || 'Verified Employer'}
               </span>
             ) : (
               <Link
                 href="/dashboard/employer/company"
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold text-amber-300 hover:bg-amber-500/20 transition"
+                className="ss-pill-amber hover:bg-amber-500/20 transition"
               >
                 Complete Verification →
               </Link>
             )}
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-[14px] text-slate-400 mt-1">
             Employer ATS Workspace · Hiring Funnel &amp; Verified Front-Door Telemetry
           </p>
         </div>
@@ -231,13 +231,13 @@ export default function EmployerOverviewClient({
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Link
             href="/dashboard/employer/reporting"
-            className="inline-flex items-center justify-center rounded-xl border border-slate-700 bg-[#0f172a] hover:bg-slate-800 px-3.5 py-2.5 text-xs font-bold text-slate-200 hover:text-white transition"
+            className="inline-flex items-center justify-center rounded-xl border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-4 py-2.5 text-[13px] font-semibold text-slate-200 hover:text-white transition"
           >
             Open Reporting Studio
           </Link>
           <Link
             href="/dashboard/employer/roles?create=1"
-            className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition"
+            className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-[13px] font-semibold text-white transition"
           >
             + New Role
           </Link>
@@ -245,16 +245,16 @@ export default function EmployerOverviewClient({
       </header>
 
       {/* Company Careers Portal Strip */}
-      <section className="rounded-2xl border border-slate-800 bg-[#0b1220] p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <section className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-emerald p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+            <span className="text-[13px] font-semibold text-emerald-400">
               Company Careers Portal
             </span>
-            <span className="text-xs text-slate-500">·</span>
-            <span className="text-xs text-slate-400">Live Public Brand Page</span>
+            <span className="text-[13px] text-slate-600">·</span>
+            <span className="text-[13px] text-slate-400">Live Public Brand Page</span>
           </div>
-          <p className="mt-1 font-mono text-sm text-sky-300 truncate">
+          <p className="mt-1 font-mono text-[15px] text-sky-300 truncate">
             /careers/{portalSlug}
           </p>
         </div>
@@ -263,7 +263,7 @@ export default function EmployerOverviewClient({
           <button
             type="button"
             onClick={handleCopyCareersPortal}
-            className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold text-white transition cursor-pointer"
+            className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white transition cursor-pointer"
           >
             {copiedPortal ? '✓ Careers Link Copied' : 'Copy Careers Page Link'}
           </button>
@@ -271,7 +271,7 @@ export default function EmployerOverviewClient({
             href={`/careers/${encodeURIComponent(portalSlug)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 px-3.5 py-2 text-xs font-bold text-emerald-300 transition"
+            className="inline-flex items-center justify-center rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 px-4 py-2 text-[13px] font-semibold text-emerald-300 transition"
           >
             Open Live Portal ↗
           </a>
@@ -279,75 +279,85 @@ export default function EmployerOverviewClient({
       </section>
 
       {copyError && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2.5 text-xs font-medium text-rose-200">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-rose px-4 py-3 text-[13px] font-medium text-rose-300">
           {copyError}
         </div>
       )}
 
-      {/* Today's Action Queue (4 Crisp Operational Tiles) */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Today's Action Queue (Individual B2 · Accent-Rail Ledger KPI Cards) */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Link
           href="/dashboard/employer/pipeline?stage=verified_shortlist"
-          className="group rounded-2xl border border-slate-800 bg-[#0f172a] hover:border-emerald-500/50 p-5 transition flex flex-col justify-between"
+          className="group rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald hover:border-slate-700 p-5 transition flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Verified Shortlist Waiting</span>
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-slate-400">Verified Shortlist Waiting</span>
+            <span className={analytics.stageCounts.verified_shortlist > 0 ? 'ss-pill-emerald shrink-0' : 'ss-pill-slate shrink-0'}>
+              {analytics.stageCounts.verified_shortlist > 0 ? 'Ready' : 'Clear'}
+            </span>
           </div>
-          <p className="mt-3 text-3xl font-extrabold text-white">
+          <p className="mt-4 text-3xl font-bold font-mono tabular-nums text-white">
             {analytics.stageCounts.verified_shortlist}
           </p>
-          <span className="mt-3 text-xs font-semibold text-emerald-400 group-hover:text-emerald-300">
+          <span className="mt-4 text-[13px] font-medium text-emerald-400 group-hover:text-emerald-300">
             Review shortlist →
           </span>
         </Link>
 
         <Link
           href="/dashboard/employer/pipeline?stage=interviewing"
-          className="group rounded-2xl border border-slate-800 bg-[#0f172a] hover:border-sky-500/50 p-5 transition flex flex-col justify-between"
+          className={`group rounded-xl border border-slate-800 bg-[#0f172a] ${
+            analytics.stageCounts.interviewing > 0 ? 'ss-rail-sky' : 'ss-rail-emerald'
+          } hover:border-slate-700 p-5 transition flex flex-col justify-between`}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Active Interviews</span>
-            <span className="h-2 w-2 rounded-full bg-sky-400" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-slate-400">Active Interviews</span>
+            <span className={analytics.stageCounts.interviewing > 0 ? 'ss-pill-sky shrink-0' : 'ss-pill-slate shrink-0'}>
+              {analytics.stageCounts.interviewing > 0 ? 'Active' : 'None'}
+            </span>
           </div>
-          <p className="mt-3 text-3xl font-extrabold text-white">
+          <p className="mt-4 text-3xl font-bold font-mono tabular-nums text-white">
             {analytics.stageCounts.interviewing}
           </p>
-          <span className="mt-3 text-xs font-semibold text-sky-400 group-hover:text-sky-300">
+          <span className="mt-4 text-[13px] font-medium text-emerald-400 group-hover:text-emerald-300">
             View interviewing →
           </span>
         </Link>
 
         <Link
           href="/dashboard/employer/pipeline?stage=offer"
-          className="group rounded-2xl border border-slate-800 bg-[#0f172a] hover:border-amber-400/50 p-5 transition flex flex-col justify-between"
+          className={`group rounded-xl border border-slate-800 bg-[#0f172a] ${
+            analytics.stageCounts.offer > 0 ? 'ss-rail-amber' : 'ss-rail-emerald'
+          } hover:border-slate-700 p-5 transition flex flex-col justify-between`}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Offers In Flight</span>
-            <span className="h-2 w-2 rounded-full bg-amber-400" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-slate-400">Offers In Flight</span>
+            <span className={analytics.stageCounts.offer > 0 ? 'ss-pill-amber shrink-0' : 'ss-pill-slate shrink-0'}>
+              {analytics.stageCounts.offer > 0 ? 'Pending' : 'None'}
+            </span>
           </div>
-          <p className="mt-3 text-3xl font-extrabold text-white">
+          <p className="mt-4 text-3xl font-bold font-mono tabular-nums text-white">
             {analytics.stageCounts.offer}
           </p>
-          <span className="mt-3 text-xs font-semibold text-amber-300 group-hover:text-amber-200">
+          <span className="mt-4 text-[13px] font-medium text-amber-300 group-hover:text-amber-200">
             Manage offers →
           </span>
         </Link>
 
         <Link
           href="/dashboard/employer/roles"
-          className="group rounded-2xl border border-slate-800 bg-[#0f172a] hover:border-slate-600 p-5 transition flex flex-col justify-between"
+          className="group rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald hover:border-slate-700 p-5 transition flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400">Active Open Roles</span>
-            <span className="text-[11px] font-bold text-slate-400">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-slate-400">Active Open Roles</span>
+            <span className="ss-pill-emerald font-mono shrink-0">
               {maxRolesCapacity > 0 && maxRolesCapacity < 500
                 ? `${activeRolesCount}/${maxRolesCapacity}`
-                : `${activeRolesCount}`}
+                : `${activeRolesCount} Live`}
             </span>
           </div>
-          <p className="mt-3 text-3xl font-extrabold text-white">{activeRolesCount}</p>
-          <span className="mt-3 text-xs font-semibold text-slate-300 group-hover:text-white">
+          <p className="mt-4 text-3xl font-bold font-mono tabular-nums text-white">{activeRolesCount}</p>
+          <span className="mt-4 text-[13px] font-medium text-emerald-400 group-hover:text-emerald-300">
             Manage roles →
           </span>
         </Link>
@@ -358,36 +368,36 @@ export default function EmployerOverviewClient({
         {/* Card A — Hiring Pipeline & Front-Gate Shield Funnel */}
         <div
           data-overview-card="funnel"
-          className="lg:col-span-7 rounded-2xl border border-slate-800 bg-[#0b1220] p-5 space-y-4"
+          className="lg:col-span-7 rounded-xl border border-slate-800 bg-[#0f172a] p-5 sm:p-6 space-y-5"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-800">
             <div>
-              <h2 className="text-sm font-extrabold text-white">
+              <h2 className="text-[16px] font-semibold text-slate-100">
                 Hiring Pipeline &amp; Front-Gate Shield Funnel
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-[13px] text-slate-400 mt-0.5">
                 Real-time intake conversion and noise filtered before reaching your team.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-300 shrink-0">
+            <span className="ss-pill-emerald shrink-0">
               ~{analytics.estimatedHoursSaved} hrs review time saved
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             {funnelRows.map((row) => {
               const widthPct =
                 row.count > 0 ? Math.max(6, Math.round((row.count / funnelMax) * 100)) : 0
               const content = (
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-200">{row.label}</span>
-                    <span className="font-mono text-slate-300">
-                      <strong className="text-white">{row.count}</strong>{' '}
+                  <div className="flex items-center justify-between text-[14px]">
+                    <span className="font-medium text-slate-200">{row.label}</span>
+                    <span className="font-mono text-[13px] text-slate-300">
+                      <strong className="text-slate-100 font-semibold">{row.count}</strong>{' '}
                       <span className="text-slate-500">({row.pct}%)</span>
                     </span>
                   </div>
-                  <div className="h-2.5 w-full rounded-full bg-[#0f172a] border border-slate-800 overflow-hidden">
+                  <div className="h-2.5 w-full rounded-full bg-[#0b1220] border border-slate-800 overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all ${row.barClass}`}
                       style={{ width: `${widthPct}%` }}
@@ -399,12 +409,12 @@ export default function EmployerOverviewClient({
                 <Link
                   key={row.key}
                   href={row.href}
-                  className="block rounded-xl px-2 py-1 -mx-2 hover:bg-[#0f172a]/70 transition"
+                  className="block rounded-xl px-2.5 py-1.5 -mx-2.5 hover:bg-[#0b1220] transition"
                 >
                   {content}
                 </Link>
               ) : (
-                <div key={row.key} className="px-2 py-1 -mx-2">
+                <div key={row.key} className="px-2.5 py-1.5 -mx-2.5">
                   {content}
                 </div>
               )
@@ -415,21 +425,21 @@ export default function EmployerOverviewClient({
         {/* Card B — TrueFit™ Match Quality & Intake Channel Breakdown */}
         <div
           data-overview-card="truefit-quality"
-          className="lg:col-span-5 rounded-2xl border border-slate-800 bg-[#0b1220] p-5 flex flex-col justify-between gap-5"
+          className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#0f172a] p-5 sm:p-6 flex flex-col justify-between gap-5"
         >
           <div className="space-y-4">
-            <div className="pb-3 border-b border-slate-800">
-              <h2 className="text-sm font-extrabold text-white">
+            <div className="pb-4 border-b border-slate-800">
+              <h2 className="text-[16px] font-semibold text-slate-100">
                 TrueFit™ Match Quality &amp; Intake Channels
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-[13px] text-slate-400 mt-0.5">
                 Alignment breakdown across verified Professionals in your pipeline.
               </p>
             </div>
 
             {/* Segmented Bar Graphic */}
-            <div className="space-y-2">
-              <div className="h-3.5 w-full rounded-full bg-[#0f172a] border border-slate-800 overflow-hidden flex">
+            <div className="space-y-2.5">
+              <div className="h-3.5 w-full rounded-full bg-[#0b1220] border border-slate-800 overflow-hidden flex">
                 {totalScored > 0 ? (
                   <>
                     {highPct > 0 && (
@@ -459,35 +469,35 @@ export default function EmployerOverviewClient({
                 )}
               </div>
 
-              <div className="space-y-2 pt-2">
-                <div className="flex items-center justify-between text-xs">
+              <div className="space-y-2.5 pt-2">
+                <div className="flex items-center justify-between text-[14px]">
                   <span className="inline-flex items-center gap-2 text-slate-300">
                     <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
                     80–100% High Alignment
                   </span>
-                  <span className="font-mono font-bold text-white">
+                  <span className="font-mono font-semibold text-[14px] text-slate-100">
                     {analytics.trueFitBuckets.high}{' '}
                     <span className="text-slate-500 font-normal">({highPct}%)</span>
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between text-[14px]">
                   <span className="inline-flex items-center gap-2 text-slate-300">
                     <span className="h-2.5 w-2.5 rounded-sm bg-sky-500" />
                     60–79% Strong Fit
                   </span>
-                  <span className="font-mono font-bold text-white">
+                  <span className="font-mono font-semibold text-[14px] text-slate-100">
                     {analytics.trueFitBuckets.strong}{' '}
                     <span className="text-slate-500 font-normal">({strongPct}%)</span>
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between text-[14px]">
                   <span className="inline-flex items-center gap-2 text-slate-300">
                     <span className="h-2.5 w-2.5 rounded-sm bg-amber-400" />
                     40–59% Qualified Floor
                   </span>
-                  <span className="font-mono font-bold text-white">
+                  <span className="font-mono font-semibold text-[14px] text-slate-100">
                     {analytics.trueFitBuckets.floor}{' '}
                     <span className="text-slate-500 font-normal">({floorPct}%)</span>
                   </span>
@@ -496,30 +506,30 @@ export default function EmployerOverviewClient({
             </div>
           </div>
 
-          {/* Channel & Verification Integrity Pills */}
-          <div className="pt-4 border-t border-slate-800 space-y-2.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          {/* Channel & Verification Integrity Ledger */}
+          <div className="pt-4 border-t border-slate-800 space-y-3">
+            <p className="text-[13px] font-semibold text-slate-400">
               Channel &amp; Verification Integrity
             </p>
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-xl border border-slate-800 bg-[#0f172a] px-3 py-2.5">
-                <p className="text-[11px] text-slate-400">Inbound Careers Portal</p>
-                <p className="text-lg font-extrabold text-white mt-0.5">
+            <div className="rounded-xl border border-slate-800 bg-[#0b1220] grid grid-cols-2 divide-x divide-slate-800">
+              <div className="px-3.5 py-3">
+                <p className="text-[13px] text-slate-400">Inbound Careers Portal</p>
+                <p className="text-2xl font-semibold font-mono text-slate-100 mt-1">
                   {analytics.channelBreakdown.inboundPortalCount}
                 </p>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-[#0f172a] px-3 py-2.5">
-                <p className="text-[11px] text-slate-400">Accepted Outbound Directory</p>
-                <p className="text-lg font-extrabold text-sky-300 mt-0.5">
+              <div className="px-3.5 py-3">
+                <p className="text-[13px] text-slate-400">Accepted Outbound</p>
+                <p className="text-2xl font-semibold font-mono text-sky-300 mt-1">
                   {analytics.channelBreakdown.outboundDirectoryCount}
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
+              <span className="ss-pill-emerald">
                 100% ID-Verified Pipeline
               </span>
-              <span className="rounded-md border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-[11px] font-semibold text-slate-300">
+              <span className="ss-pill-slate font-mono">
                 {analytics.channelBreakdown.legalNameMatchCount}/
                 {analytics.channelBreakdown.verifiedTotalCount} Legal Name Matched
               </span>
@@ -531,20 +541,20 @@ export default function EmployerOverviewClient({
       {/* Card C — Recent Verified Pipeline Activity */}
       <section
         data-overview-card="recent-activity"
-        className="rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden"
+        className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div className="px-5 sm:px-6 py-4 border-b border-slate-800 bg-[#0b1220] flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-extrabold text-white">
+            <h2 className="text-[16px] font-semibold text-slate-100">
               Recent Verified Pipeline Activity
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-[13px] text-slate-400 mt-0.5">
               Newest verified shortlist arrivals and stage updates across your openings.
             </p>
           </div>
           <Link
             href="/dashboard/employer/pipeline"
-            className="text-xs font-bold text-sky-400 hover:text-sky-300 transition shrink-0"
+            className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 transition shrink-0"
           >
             View Full Pipeline →
           </Link>
@@ -552,52 +562,52 @@ export default function EmployerOverviewClient({
 
         {analytics.recentActivity.length === 0 ? (
           <div className="p-8 text-center space-y-3">
-            <p className="text-sm font-bold text-slate-200">
+            <p className="text-[15px] font-semibold text-slate-200">
               No verified pipeline activity yet.
             </p>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
+            <p className="text-[13px] text-slate-400 max-w-md mx-auto">
               Share your Company Careers Portal link above or grab a role-specific apply link and QR kit on the Roles tab.
             </p>
             <div className="flex justify-center gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={handleCopyCareersPortal}
-                className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white cursor-pointer transition"
               >
                 {copiedPortal ? '✓ Careers Link Copied' : 'Copy Careers Page Link'}
               </button>
               <Link
                 href="/dashboard/employer/roles"
-                className="rounded-xl border border-slate-700 bg-[#0f172a] hover:bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200"
+                className="rounded-xl border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-4 py-2 text-[13px] font-semibold text-slate-200 transition"
               >
                 Go to Roles →
               </Link>
             </div>
           </div>
         ) : (
-          <div className="divide-y divide-slate-800/80">
+          <div className="divide-y divide-slate-800">
             {analytics.recentActivity.map((item) => (
               <Link
                 key={item.id}
                 href={`/dashboard/employer/pipeline?role=${encodeURIComponent(item.jobId)}`}
-                className="px-5 py-3.5 bg-[#0f172a]/50 hover:bg-[#0f172a] transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                className="px-5 sm:px-6 py-4 hover:bg-slate-800/40 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
               >
                 <div className="min-w-0 flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-bold text-white truncate">
+                  <span className="text-[15px] font-semibold text-slate-100 truncate">
                     {item.displayName}
                   </span>
                   <span className="text-slate-600">·</span>
-                  <span className="text-xs text-slate-300 truncate">{item.jobTitle}</span>
+                  <span className="text-[14px] text-slate-300 truncate">{item.jobTitle}</span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-extrabold text-emerald-300">
+                  <span className="ss-pill-sky font-mono">
                     {item.matchScore}% TrueFit™
                   </span>
-                  <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-bold text-sky-300">
+                  <span className="ss-pill-emerald">
                     {item.stageLabel}
                   </span>
-                  <span className="text-[11px] text-slate-500 font-mono">
+                  <span className="text-[13px] text-slate-400 font-mono">
                     {formatShortDate(item.updatedAtIso)}
                   </span>
                 </div>
@@ -608,43 +618,43 @@ export default function EmployerOverviewClient({
       </section>
 
       {/* Compact Single-Row Plan & Sponsored Verification Meter */}
-      <section className="rounded-2xl border border-slate-800 bg-[#0b1220] px-5 py-3.5 space-y-3">
+      <section className="rounded-xl border border-slate-800 bg-[#0b1220] px-5 sm:px-6 py-4 space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-            <span className="font-bold text-white">{tierLabel}</span>
-            <span className="text-slate-600">|</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+            <span className="font-semibold text-slate-100">{tierLabel}</span>
+            <span className="text-slate-700">|</span>
             <span className="text-slate-300">
               Active Role Slots:{' '}
-              <strong className="text-white">
+              <strong className="font-mono text-slate-100">
                 {maxRolesCapacity > 0 && maxRolesCapacity < 500
                   ? `${activeRolesCount} / ${maxRolesCapacity}`
                   : `${activeRolesCount}`}
               </strong>
             </span>
-            <span className="text-slate-600">|</span>
-            <span className="inline-flex flex-wrap items-center gap-1.5 text-slate-300">
+            <span className="text-slate-700">|</span>
+            <span className="inline-flex flex-wrap items-center gap-2 text-slate-300">
               <span>Applicant ID Checks:</span>
               <span
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-extrabold ${
+                className={`font-mono ${
                   depletedRolesCount > 0
-                    ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
+                    ? 'ss-pill-rose'
                     : lowBalanceRolesCount > 0
-                    ? 'border-amber-500/40 bg-amber-950/35 text-amber-200'
-                    : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+                    ? 'ss-pill-amber'
+                    : 'ss-pill-emerald'
                 }`}
               >
                 {effectiveRemainingTotal} Remaining
               </span>
-              <span className="rounded-md border border-slate-700 bg-[#0f172a] px-2 py-0.5 text-[11px] font-bold text-white">
+              <span className="ss-pill-slate font-mono">
                 {sponsoredCapTotal} Allocated
               </span>
-              <span className="rounded-md border border-slate-700 bg-[#0f172a] px-2 py-0.5 text-[11px] font-bold text-sky-300">
+              <span className="ss-pill-sky font-mono">
                 {Math.max(0, sponsoredCapTotal - effectiveRemainingTotal)} Used
               </span>
             </span>
-            <span className="text-slate-600">|</span>
+            <span className="text-slate-700">|</span>
             <span className="text-slate-300">
-              Outbound Credits: <strong className="text-sky-300">{connectionCredits}</strong>
+              Outbound Credits: <strong className="font-mono text-sky-300">{connectionCredits}</strong>
             </span>
           </div>
 
@@ -659,7 +669,7 @@ export default function EmployerOverviewClient({
             )}
             <Link
               href="/dashboard/employer/membership"
-              className="text-xs font-bold text-sky-400 hover:text-sky-300 transition whitespace-nowrap"
+              className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 transition whitespace-nowrap"
             >
               Plan &amp; Billing →
             </Link>
@@ -669,14 +679,14 @@ export default function EmployerOverviewClient({
         {depletedRolesCount > 0 ? (
           <div
             data-overview-id-check-warning="depleted"
-            className="rounded-xl border border-rose-500/45 bg-rose-950/35 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-rose px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
           >
-            <p className="text-xs font-bold text-rose-200">
+            <p className="text-[13px] font-medium text-rose-300">
               Top-Up Needed: {depletedRolesCount} active {depletedRolesCount === 1 ? 'role has' : 'roles have'} 0 Applicant ID Checks remaining — add an Applicant ID Check Pack to keep accepting new unverified applicants.
             </p>
             <Link
               href="/dashboard/employer/membership"
-              className="shrink-0 inline-flex items-center justify-center rounded-lg bg-amber-500 hover:bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-slate-950 transition"
+              className="shrink-0 inline-flex items-center justify-center rounded-xl bg-amber-500 hover:bg-amber-400 px-3.5 py-1.5 text-[13px] font-semibold text-slate-950 transition"
             >
               Add ID Check Pack →
             </Link>
@@ -684,14 +694,14 @@ export default function EmployerOverviewClient({
         ) : lowBalanceRolesCount > 0 ? (
           <div
             data-overview-id-check-warning="low"
-            className="rounded-xl border border-amber-500/40 bg-amber-950/25 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-amber px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
           >
-            <p className="text-xs font-semibold text-amber-200">
+            <p className="text-[13px] font-medium text-amber-300">
               Low ID Check Balance: {lowBalanceRolesCount} active {lowBalanceRolesCount === 1 ? 'role is' : 'roles are'} down to 5 or fewer Applicant ID Checks remaining.
             </p>
             <Link
               href="/dashboard/employer/membership"
-              className="shrink-0 inline-flex items-center justify-center rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 px-3 py-1.5 text-xs font-bold text-amber-200 transition"
+              className="shrink-0 inline-flex items-center justify-center rounded-xl bg-amber-500/15 hover:bg-amber-500/25 px-3.5 py-1.5 text-[13px] font-semibold text-amber-300 transition"
             >
               Add ID Check Pack →
             </Link>

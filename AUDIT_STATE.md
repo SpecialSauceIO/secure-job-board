@@ -21,9 +21,10 @@
 - [x] Homepage Redesign, Version Scrub & Plain-English Polish (`1aedba1`, `5a2b94d`, `7fbb3ce`) — 6-slide Option A hero (Slide 1 `h1`: `AI Broke Hiring. We Built Special Sauce to Fix It.`), `Problem Solved.`, `DirectHireScrollStage`, `HiringCostComparator`, `PublicHeader`/`PublicFooter` polish.
 - [x] Secondary Public Pages & Pricing Itemization (`4d3f03a`) — Plain-English & live-workflow parity across `/employer-pricing`, `/professional-pricing`, `/about`, `/how-it-works`, `/security`, `PlatformWorkflowsView`, `SecurityTrustClient`, `faqs.ts`; full-feature checklists and hairline rows.
 - [x] Remaining Public Surfaces Polish (`8c40600`) — Paired `TrueFit™` plain-English copy, warm free test-drive CTAs, Option A OG/Twitter cards, deduplicated titles, hairline `/gift` & `/faq` lists, `PublicHeader` scrub.
+- [x] Terms of Service & Privacy Policy Wave 4C ATS Overhaul & `Employer Workspace ($99/mo)` Unification (`2f12927`, `563445f`) — Retired vault masking, legacy tiers, Workday/Greenhouse claims & banned terms; aligned `/terms` & `/privacy` (`December 22, 2026`); unified `$99/mo Employer Workspace` naming across public pages, FAQs, ATS manual, dashboard, Stripe labels & Ops Console.
 
 ## Pending Localhost / Staging QA (`staging`)
-- [ ] Terms of Service & Privacy Policy Wave 4C ATS overhaul (`/terms`, `/privacy`) + Platform-wide `Employer Workspace ($99/mo)` terminology unification — Retired vault masking, legacy tiers, Workday/Greenhouse claims & banned terms; aligned `/terms` & `/privacy` (`December 22, 2026`); unified `$99/mo Employer Workspace` naming across public pages, FAQs, ATS manual, dashboard, Stripe labels & Ops Console.
+- [ ] Internal UI Polish Wave 1 (Scoped Dashboard Shell + Employer ATS Workspace) — Loaded `Manrope` + `JetBrains_Mono` scoped to `/dashboard` (`.ss-internal-ui`) with Option A `#020617`/`#0b1220`/`#0f172a` B2 Accent-Rail Ledger surfaces, Emerald Employer CTAs/tabs, borderless `12%` tonal capsules, hairline-divided KPI strips, and spacious `13px`/`15px`/`32px` typography across Employer ATS views; removed temporary `dev-style-lab` and unused `src/app/global.css`; public marketing, pricing, legal, auth, and careers surfaces untouched.
 
 ## Next Feature Queue & Deferred Modules
 - [ ] Compact tablet-style Secure Chat UI restyle

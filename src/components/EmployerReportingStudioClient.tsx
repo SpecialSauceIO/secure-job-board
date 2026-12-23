@@ -574,23 +574,23 @@ export default function EmployerReportingStudioClient({
   return (
     <section
       data-reporting-studio="true"
-      className="space-y-4"
+      className="space-y-5"
     >
       {/* Global Live Slicers Bar */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0b1220] p-4 space-y-3">
+      <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-[13px] font-semibold uppercase tracking-wider text-emerald-400">
               Custom Reporting Studio
             </span>
             <span className="text-slate-600">·</span>
-            <span className="text-xs text-slate-400">
+            <span className="text-[13px] text-slate-400">
               Real-Time Channel Attribution &amp; Hiring Velocity
             </span>
             {activeFilterCount > 0 && (
               <span
                 data-active-filter-count={activeFilterCount}
-                className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-300"
+                className="ss-pill-sky"
               >
                 {activeFilterCount} Active {activeFilterCount === 1 ? 'Filter' : 'Filters'}
               </span>
@@ -603,7 +603,7 @@ export default function EmployerReportingStudioClient({
                 type="button"
                 data-reset-slicers="true"
                 onClick={resetSlicers}
-                className="rounded-lg border border-slate-700 bg-[#0f172a] hover:bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:text-white cursor-pointer"
+                className="rounded-xl border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-3.5 py-2 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer transition"
               >
                 Reset Filters
               </button>
@@ -613,7 +613,7 @@ export default function EmployerReportingStudioClient({
               data-custom-card-builder-toggle="true"
               aria-expanded={builderOpen}
               onClick={() => setBuilderOpen((prev) => !prev)}
-              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white transition cursor-pointer"
+              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white transition cursor-pointer"
             >
               {builderOpen ? 'Collapse Builder' : '+ Build Custom Card'}
             </button>
@@ -622,7 +622,7 @@ export default function EmployerReportingStudioClient({
               data-reset-studio-layout="true"
               disabled={savingLayout}
               onClick={handleResetDefaultLayout}
-              className="rounded-xl border border-slate-700 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer"
+              className="rounded-xl border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-3.5 py-2 text-[13px] font-semibold text-slate-300 hover:text-white transition cursor-pointer"
             >
               Reset Default Layout
             </button>
@@ -630,16 +630,16 @@ export default function EmployerReportingStudioClient({
         </div>
 
         {/* Slicer Controls Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Date Range Pills */}
-          <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-1.5 flex items-center justify-between gap-1">
+          <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-1 flex items-center justify-between gap-1">
             {DATE_RANGE_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 data-slicer-date={opt.id}
                 onClick={() => setDateRange(opt.id)}
-                className={`flex-1 rounded-lg px-2 py-1 text-[11px] font-bold transition cursor-pointer ${
+                className={`flex-1 rounded-lg px-2 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
                   dateRange === opt.id
                     ? 'bg-emerald-600 text-white'
                     : 'text-slate-400 hover:text-white'
@@ -656,7 +656,7 @@ export default function EmployerReportingStudioClient({
             data-slicer-role="true"
             value={selectedRoleId}
             onChange={(e) => setSelectedRoleId(e.target.value)}
-            className="rounded-xl border border-slate-700 bg-[#0f172a] px-3 py-2 text-xs font-semibold text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2 text-[13px] font-medium text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
           >
             <option value="all">All Roles ({roles.length})</option>
             {roles.map((r) => (
@@ -672,7 +672,7 @@ export default function EmployerReportingStudioClient({
             data-slicer-channel="true"
             value={selectedChannel}
             onChange={(e) => setSelectedChannel(e.target.value)}
-            className="rounded-xl border border-slate-700 bg-[#0f172a] px-3 py-2 text-xs font-semibold text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2 text-[13px] font-medium text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
           >
             <option value="all">All Channels ({channelOptions.length})</option>
             {channelOptions.map((ch) => (
@@ -688,7 +688,7 @@ export default function EmployerReportingStudioClient({
             data-slicer-interviewer="true"
             value={selectedInterviewer}
             onChange={(e) => setSelectedInterviewer(e.target.value)}
-            className="rounded-xl border border-slate-700 bg-[#0f172a] px-3 py-2 text-xs font-semibold text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2 text-[13px] font-medium text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
           >
             <option value="all">All Team Members</option>
             {interviewerOptions.map((name) => (
@@ -700,8 +700,8 @@ export default function EmployerReportingStudioClient({
         </div>
 
         {/* Default Insight Card Show/Hide Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-800/80">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mr-1">
+        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-800">
+          <span className="text-[13px] font-semibold text-slate-400 mr-1">
             Insight Cards:
           </span>
           {DEFAULT_INSIGHT_CARDS.map((card) => {
@@ -712,10 +712,10 @@ export default function EmployerReportingStudioClient({
                 type="button"
                 data-toggle-default-card={card.id}
                 onClick={() => handleToggleDefaultCard(card.id)}
-                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition cursor-pointer ${
+                className={`rounded-full px-3 py-1 text-[13px] font-medium transition cursor-pointer ${
                   visible
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                    : 'border-slate-700 bg-[#0f172a] text-slate-500 hover:text-slate-300'
+                    ? 'bg-emerald-500/12 text-emerald-300'
+                    : 'bg-[#0f172a] text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {visible ? '✓ ' : '+ '}
@@ -724,7 +724,7 @@ export default function EmployerReportingStudioClient({
             )
           })}
           {layoutNotice && (
-            <span className="ml-auto text-[11px] font-semibold text-emerald-300">
+            <span className="ml-auto text-[13px] font-medium text-emerald-300">
               {layoutNotice}
             </span>
           )}
@@ -734,21 +734,21 @@ export default function EmployerReportingStudioClient({
         {builderOpen && (
           <div
             data-custom-card-builder="true"
-            className="rounded-xl border border-emerald-500/30 bg-[#0f172a] p-4 space-y-3"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-4 space-y-3"
           >
             <div className="flex items-center justify-between">
-              <p className="text-xs font-extrabold text-white">
+              <p className="text-[15px] font-bold text-white">
                 Pin a Custom Reporting Card
               </p>
               <button
                 type="button"
                 onClick={() => setBuilderOpen(false)}
-                className="text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer"
+                className="text-[13px] font-semibold text-slate-400 hover:text-white cursor-pointer"
               >
                 Collapse
               </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <input
                 type="text"
                 data-custom-card-title="true"
@@ -756,14 +756,14 @@ export default function EmployerReportingStudioClient({
                 onChange={(e) => setCustomTitle(e.target.value)}
                 maxLength={80}
                 placeholder="Optional card title..."
-                className="rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                className="rounded-xl border border-slate-800 bg-[#020617] px-3.5 py-2 text-[13px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
               />
               <select
                 aria-label="Measure"
                 data-custom-card-measure="true"
                 value={customMeasure}
                 onChange={(e) => setCustomMeasure(e.target.value as CustomCardMeasure)}
-                className="rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs font-semibold text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
+                className="rounded-xl border border-slate-800 bg-[#020617] px-3.5 py-2 text-[13px] font-medium text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
               >
                 {CUSTOM_CARD_MEASURES.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -776,7 +776,7 @@ export default function EmployerReportingStudioClient({
                 data-custom-card-groupby="true"
                 value={customGroupBy}
                 onChange={(e) => setCustomGroupBy(e.target.value as CustomCardGroupBy)}
-                className="rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs font-semibold text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
+                className="rounded-xl border border-slate-800 bg-[#020617] px-3.5 py-2 text-[13px] font-medium text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
               >
                 {CUSTOM_CARD_GROUP_BY.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -789,7 +789,7 @@ export default function EmployerReportingStudioClient({
                 data-custom-card-style="true"
                 value={customChartStyle}
                 onChange={(e) => setCustomChartStyle(e.target.value as CustomCardChartStyle)}
-                className="rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs font-semibold text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
+                className="rounded-xl border border-slate-800 bg-[#020617] px-3.5 py-2 text-[13px] font-medium text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
               >
                 {CUSTOM_CARD_CHART_STYLES.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -804,7 +804,7 @@ export default function EmployerReportingStudioClient({
                 data-pin-custom-card="true"
                 disabled={savingLayout}
                 onClick={handlePinCustomCard}
-                className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-[13px] font-semibold text-white cursor-pointer"
               >
                 {savingLayout ? 'Saving...' : 'Pin Card to Dashboard'}
               </button>
@@ -819,69 +819,74 @@ export default function EmployerReportingStudioClient({
         {studioConfig.visibleDefaultCards.channel_signal_noise !== false && (
           <div
             data-insight-card="channel_signal_noise"
-            className="rounded-2xl border border-slate-800 bg-[#0f172a] p-5 lg:col-span-2 space-y-4"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-5 lg:col-span-2 space-y-4"
           >
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
-                <h2 className="text-sm font-extrabold text-white">
+                <h2 className="text-[15px] font-bold text-white">
                   Source Traffic, Application Rate &amp; Signal Quality
                 </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-[13px] text-slate-400 mt-0.5">
                   See exactly where front-door traffic originates, each channel&apos;s verified Application Rate (%), and Pre-ID blocked noise.
                 </p>
               </div>
-              <span className="rounded-full border border-slate-700 bg-[#0b1220] px-2.5 py-0.5 text-[10px] font-bold text-slate-300 shrink-0">
+              <span className="ss-pill-slate font-mono shrink-0">
                 {studioMetrics.totalTrafficClicks} Total Clicks · {studioMetrics.channelSignalRows.length} Sources
               </span>
             </div>
 
-            {/* Top Summary Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Top Traffic Source
-                </p>
+            {/* Top Summary Strip — Individual B2 Accent-Rail KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-sky p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13px] font-medium text-slate-400">Top Traffic Source</p>
+                  <span className="ss-pill-sky shrink-0">Traffic</span>
+                </div>
                 <p
                   data-summary-top-source="true"
-                  className="text-sm font-extrabold text-sky-300 mt-0.5 truncate"
+                  className="text-[15px] font-bold text-white mt-2.5 truncate"
                 >
                   {studioMetrics.topTrafficRow
                     ? `${formatChannelTagLabel(studioMetrics.topTrafficRow.channel)} (${studioMetrics.topTrafficRow.trafficSharePct}%)`
                     : 'No traffic yet'}
                 </p>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Highest-Converting Source
-                </p>
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-emerald p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13px] font-medium text-slate-400">Highest-Converting Source</p>
+                  <span className="ss-pill-emerald shrink-0">Top Conv.</span>
+                </div>
                 <p
                   data-summary-best-converter="true"
-                  className="text-sm font-extrabold text-emerald-300 mt-0.5 truncate"
+                  className="text-[15px] font-bold text-white mt-2.5 truncate"
                 >
                   {studioMetrics.highestConvertingRow
                     ? `${formatChannelTagLabel(studioMetrics.highestConvertingRow.channel)} (${studioMetrics.highestConvertingRow.appRatePct}% App Rate)`
                     : 'No verified apps yet'}
                 </p>
               </div>
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                  Overall Verified Application Rate
-                </p>
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-emerald p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13px] font-medium text-slate-400">Verified Application Rate</p>
+                  <span className="ss-pill-emerald font-mono shrink-0">
+                    {filteredRecords.length}/{studioMetrics.totalTrafficClicks}
+                  </span>
+                </div>
                 <p
                   data-summary-overall-app-rate={studioMetrics.overallAppRatePct}
-                  className="text-sm font-extrabold text-white mt-0.5 tabular-nums"
+                  className="text-3xl font-bold font-mono text-white mt-2 tabular-nums"
                 >
-                  {studioMetrics.overallAppRatePct}% ({filteredRecords.length} of {studioMetrics.totalTrafficClicks} clicks)
+                  {studioMetrics.overallAppRatePct}%
                 </p>
               </div>
             </div>
 
             {studioMetrics.channelSignalRows.length === 0 ? (
-              <p className="text-xs text-slate-500 py-4 text-center rounded-xl border border-dashed border-slate-800 bg-[#0b1220]">
+              <p className="text-[13px] text-slate-500 py-5 text-center rounded-xl border border-dashed border-slate-800 bg-[#0b1220]">
                 No channel activity in the current filter slice yet.
               </p>
             ) : (
-              <div className="space-y-3">
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] divide-y divide-slate-800 overflow-hidden">
                 {studioMetrics.channelSignalRows.slice(0, 8).map((row) => {
                   const trafficBarWidth = row.clicks > 0 ? Math.max(4, row.trafficSharePct) : 0
                   const verifiedSplitPct =
@@ -898,28 +903,28 @@ export default function EmployerReportingStudioClient({
                       data-channel-row={row.channel}
                       data-channel-traffic-share={row.trafficSharePct}
                       data-channel-app-rate={row.appRatePct}
-                      className="rounded-xl border border-slate-800/90 bg-[#0b1220] px-3.5 py-2.5 space-y-2"
+                      className="px-4 py-3.5 space-y-2.5"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <div className="flex flex-wrap items-center gap-2 min-w-0">
-                          <span className="font-bold text-slate-100">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                          <span className="text-[15px] font-semibold text-slate-100">
                             {formatChannelTagLabel(row.channel)}
                           </span>
-                          <span className="text-[11px] text-slate-400 tabular-nums">
+                          <span className="text-[13px] text-slate-400 font-mono tabular-nums">
                             <strong className="text-sky-300">{row.clicks}</strong>{' '}
                             {row.clicks === 1 ? 'click' : 'clicks'} ·{' '}
                             <strong className="text-slate-200">{row.trafficSharePct}%</strong> of traffic
                           </span>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                          <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300 tabular-nums">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <span className="ss-pill-emerald font-mono tabular-nums">
                             {row.appRatePct}% App Rate
                           </span>
-                          <span className="rounded-full border border-slate-700 bg-[#0f172a] px-2 py-0.5 text-[10px] font-bold text-slate-300 tabular-nums">
+                          <span className="ss-pill-slate font-mono tabular-nums">
                             {row.signal} verified
                           </span>
-                          <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-300 tabular-nums">
+                          <span className="ss-pill-rose font-mono tabular-nums">
                             {row.noise} blocked
                           </span>
                         </div>
@@ -965,43 +970,45 @@ export default function EmployerReportingStudioClient({
         {studioConfig.visibleDefaultCards.hours_saved !== false && (
           <div
             data-insight-card="hours_saved"
-            className="rounded-2xl border border-slate-800 bg-[#0f172a] p-5 flex flex-col justify-between gap-4"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-5 flex flex-col justify-between gap-4"
           >
             <div>
-              <h2 className="text-sm font-extrabold text-white">
+              <h2 className="text-[15px] font-bold text-white">
                 Front-Gate Review Hours Saved
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-[13px] text-slate-400 mt-0.5">
                 Calculated at 12 minutes of manual resume &amp; phone-screen time saved per pre-gated block or pre-scored intake.
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                  Hours Saved
-                </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-emerald p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13px] font-medium text-slate-400">Hours Saved</p>
+                  <span className="ss-pill-emerald shrink-0">Time</span>
+                </div>
                 <p
                   data-metric-hours-saved={studioMetrics.hoursSaved}
-                  className="text-3xl font-black text-white mt-1 tabular-nums"
+                  className="text-3xl font-bold font-mono text-white mt-3 tabular-nums"
                 >
                   {studioMetrics.hoursSaved} hrs
                 </p>
               </div>
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-rose-300">
-                  Sponsored Checks Saved
-                </p>
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-rose p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13px] font-medium text-slate-400">Sponsored Checks Saved</p>
+                  <span className="ss-pill-rose shrink-0">Blocked</span>
+                </div>
                 <p
                   data-metric-checks-saved={studioMetrics.effectiveBlockedCount}
-                  className="text-3xl font-black text-white mt-1 tabular-nums"
+                  className="text-3xl font-bold font-mono text-white mt-3 tabular-nums"
                 >
                   {studioMetrics.effectiveBlockedCount}
                 </p>
               </div>
             </div>
 
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[13px] text-slate-400">
               <strong className="text-emerald-300">$0 wasted</strong> on unqualified or logistics-blocked traffic before identity verification.
             </p>
           </div>
@@ -1011,23 +1018,23 @@ export default function EmployerReportingStudioClient({
         {studioConfig.visibleDefaultCards.stage_conversion !== false && (
           <div
             data-insight-card="stage_conversion"
-            className="rounded-2xl border border-slate-800 bg-[#0f172a] p-5 space-y-4"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 space-y-4"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="text-sm font-extrabold text-white">
+                <h2 className="text-[15px] font-bold text-white">
                   Pipeline Stage Conversion
                 </h2>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-[13px] text-slate-400 mt-0.5">
                   Stage-to-stage progression across verified Professionals.
                 </p>
               </div>
-              <span className="rounded-full border border-slate-700 bg-[#0b1220] px-2.5 py-0.5 text-[10px] font-bold text-slate-400">
+              <span className="ss-pill-slate font-mono">
                 Archived: {studioMetrics.stageCounts.archived}
               </span>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               {[
                 {
                   key: 'verified_shortlist',
@@ -1075,11 +1082,11 @@ export default function EmployerReportingStudioClient({
                     href={`/dashboard/employer/pipeline?stage=${row.key}`}
                     className="block group"
                   >
-                    <div className="flex items-center justify-between text-xs mb-1">
+                    <div className="flex items-center justify-between text-[13px] mb-1.5">
                       <span className="font-semibold text-slate-200 group-hover:text-emerald-300 transition">
                         {row.label}
                       </span>
-                      <span className="tabular-nums text-[11px] text-slate-400">
+                      <span className="font-mono tabular-nums text-[13px] text-slate-400">
                         <strong className="text-white">{row.count}</strong> · {row.conv} step conv.
                       </span>
                     </div>
@@ -1100,38 +1107,39 @@ export default function EmployerReportingStudioClient({
         {studioConfig.visibleDefaultCards.time_to_offer !== false && (
           <div
             data-insight-card="time_to_offer"
-            className="rounded-2xl border border-slate-800 bg-[#0f172a] p-5 flex flex-col justify-between gap-4"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 flex flex-col justify-between gap-4"
           >
             <div>
-              <h2 className="text-sm font-extrabold text-white">
+              <h2 className="text-[15px] font-bold text-white">
                 Time-to-Offer Velocity
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-[13px] text-slate-400 mt-0.5">
                 Average elapsed days from verified shortlist entry to key hiring milestones.
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
-                { label: 'To Interviewing', val: studioMetrics.avgDaysToInterview, accent: 'text-sky-300' },
-                { label: 'To Formal Offer', val: studioMetrics.avgDaysToOffer, accent: 'text-amber-300' },
-                { label: 'To Signed Hire', val: studioMetrics.avgDaysToHire, accent: 'text-emerald-300' },
+                { label: 'To Interviewing', val: studioMetrics.avgDaysToInterview, rail: 'ss-rail-sky', pill: 'ss-pill-sky', tag: 'Screen' },
+                { label: 'To Formal Offer', val: studioMetrics.avgDaysToOffer, rail: 'ss-rail-amber', pill: 'ss-pill-amber', tag: 'Offer' },
+                { label: 'To Signed Hire', val: studioMetrics.avgDaysToHire, rail: 'ss-rail-emerald', pill: 'ss-pill-emerald', tag: 'Hire' },
               ].map((m) => (
                 <div
                   key={m.label}
-                  className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5 text-center"
+                  className={`rounded-xl border border-slate-800 bg-[#0b1220] ${m.rail} p-4`}
                 >
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    {m.label}
-                  </p>
-                  <p className={`text-xl font-black mt-1.5 tabular-nums ${m.accent}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[13px] font-medium text-slate-400">{m.label}</p>
+                    <span className={`${m.pill} shrink-0`}>{m.tag}</span>
+                  </div>
+                  <p className="text-3xl font-bold font-mono text-white mt-3 tabular-nums">
                     {m.val != null ? `${m.val}d` : '—'}
                   </p>
                 </div>
               ))}
             </div>
 
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[13px] text-slate-400">
               {studioMetrics.avgDaysToOffer == null
                 ? 'Send your first formal offer from Pipeline to track live Time-to-Offer velocity.'
                 : 'Measured automatically from verified application timestamps and e-signature logs.'}
@@ -1143,41 +1151,53 @@ export default function EmployerReportingStudioClient({
         {studioConfig.visibleDefaultCards.archive_cost_avoidance !== false && (
           <div
             data-insight-card="archive_cost_avoidance"
-            className="rounded-2xl border border-slate-800 bg-[#0f172a] p-5 lg:col-span-2 flex flex-col md:flex-row md:items-center justify-between gap-4"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-5 lg:col-span-2 flex flex-col xl:flex-row xl:items-center justify-between gap-4"
           >
             <div className="space-y-1">
-              <h2 className="text-sm font-extrabold text-white">
+              <h2 className="text-[15px] font-bold text-white">
                 On-File Archive Reuse &amp; Cost Avoidance
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-[13px] text-slate-400">
                 Zero-fee fast-tracks, already-verified Fast Pass applicants, and ecosystem connections avoiding duplicate ID checks.
               </p>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
-              <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2.5 text-center">
-                <p className="text-[10px] font-bold uppercase text-slate-400">Archive Fast-Tracks</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full xl:w-auto shrink-0">
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-amber p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13px] font-medium text-slate-400">Archive Fast-Tracks</p>
+                  <span className="ss-pill-amber shrink-0">$0</span>
+                </div>
                 <p
                   data-metric-archive-fasttracks={studioMetrics.archiveFastTrackCount}
-                  className="text-lg font-black text-amber-300 tabular-nums mt-0.5"
+                  className="text-3xl font-bold font-mono text-white tabular-nums mt-3"
                 >
                   {studioMetrics.archiveFastTrackCount}
                 </p>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2.5 text-center">
-                <p className="text-[10px] font-bold uppercase text-slate-400">Verified Fast Pass</p>
-                <p className="text-lg font-black text-emerald-300 tabular-nums mt-0.5">
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-emerald p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13px] font-medium text-slate-400">Verified Fast Pass</p>
+                  <span className="ss-pill-emerald shrink-0">Verified</span>
+                </div>
+                <p className="text-3xl font-bold font-mono text-white tabular-nums mt-3">
                   {studioMetrics.verifiedFastPassCount}
                 </p>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2.5 text-center">
-                <p className="text-[10px] font-bold uppercase text-slate-400">Ecosystem Search</p>
-                <p className="text-lg font-black text-sky-300 tabular-nums mt-0.5">
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-sky p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13px] font-medium text-slate-400">Ecosystem Search</p>
+                  <span className="ss-pill-sky shrink-0">Match</span>
+                </div>
+                <p className="text-3xl font-bold font-mono text-white tabular-nums mt-3">
                   {studioMetrics.ecosystemSearchCount}
                 </p>
               </div>
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-center">
-                <p className="text-[10px] font-bold uppercase text-emerald-300">ID Checks Avoided</p>
-                <p className="text-lg font-black text-white tabular-nums mt-0.5">
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-emerald p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13px] font-medium text-slate-400">ID Checks Avoided</p>
+                  <span className="ss-pill-emerald shrink-0">Saved</span>
+                </div>
+                <p className="text-3xl font-bold font-mono text-white tabular-nums mt-3">
                   {studioMetrics.sponsoredChecksAvoided}
                 </p>
               </div>
@@ -1201,20 +1221,20 @@ export default function EmployerReportingStudioClient({
               <div
                 key={card.id}
                 data-custom-card={card.id}
-                className="rounded-2xl border border-sky-500/30 bg-[#0f172a] p-5 space-y-4"
+                className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-sky p-5 space-y-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                    <span className="text-[13px] font-medium text-sky-400">
                       Pinned Custom Card · {measureLabel} by {groupLabel}
                     </span>
-                    <h3 className="text-sm font-extrabold text-white mt-0.5">{card.title}</h3>
+                    <h3 className="text-[15px] font-bold text-white mt-0.5">{card.title}</h3>
                   </div>
                   <button
                     type="button"
                     data-remove-custom-card={card.id}
                     onClick={() => handleRemoveCustomCard(card.id)}
-                    className="rounded-lg border border-slate-700 bg-[#0b1220] hover:border-rose-500/50 hover:text-rose-300 px-2.5 py-1 text-[11px] font-bold text-slate-400 transition cursor-pointer"
+                    className="rounded-lg border border-slate-800 bg-[#0b1220] hover:border-rose-500/50 hover:text-rose-300 px-3 py-1.5 text-[13px] font-semibold text-slate-400 transition cursor-pointer"
                   >
                     Remove
                   </button>
@@ -1223,29 +1243,26 @@ export default function EmployerReportingStudioClient({
                 {card.chartStyle === 'kpi_tile' ? (
                   <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-5 flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-slate-400">{measureLabel}</p>
-                      <p className="text-3xl font-black text-emerald-300 tabular-nums mt-1">
+                      <p className="text-[13px] text-slate-400">{measureLabel}</p>
+                      <p className="text-3xl font-bold font-mono text-emerald-300 tabular-nums mt-1">
                         {headlineTotal}
                       </p>
                     </div>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-[13px] text-slate-400">
                       Across <strong className="text-white">{rows.length}</strong>{' '}
                       {groupLabel.toLowerCase()} groups
                     </p>
                   </div>
                 ) : rows.length === 0 ? (
-                  <p className="text-xs text-slate-500 py-4 text-center rounded-xl border border-dashed border-slate-800 bg-[#0b1220]">
+                  <p className="text-[13px] text-slate-500 py-5 text-center rounded-xl border border-dashed border-slate-800 bg-[#0b1220]">
                     No matching records in the current filter slice.
                   </p>
                 ) : card.chartStyle === 'breakdown_grid' ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <div className="rounded-xl border border-slate-800 bg-[#0b1220] grid grid-cols-2 sm:grid-cols-3 divide-y divide-x divide-slate-800 overflow-hidden">
                     {rows.slice(0, 6).map((r) => (
-                      <div
-                        key={r.label}
-                        className="rounded-xl border border-slate-800 bg-[#0b1220] p-3"
-                      >
-                        <p className="text-[11px] font-semibold text-slate-300 truncate">{r.label}</p>
-                        <p className="text-lg font-black text-white tabular-nums mt-0.5">
+                      <div key={r.label} className="p-3.5">
+                        <p className="text-[13px] font-medium text-slate-300 truncate">{r.label}</p>
+                        <p className="text-2xl font-bold font-mono text-white tabular-nums mt-1">
                           {r.value}
                           {suffix}
                         </p>
@@ -1253,14 +1270,14 @@ export default function EmployerReportingStudioClient({
                     ))}
                   </div>
                 ) : card.chartStyle === 'stacked_signal_noise' ? (
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     {rows.slice(0, 6).map((r) => {
                       const tot = Math.max(1, r.signal + r.noise)
                       return (
-                        <div key={r.label} className="space-y-1">
-                          <div className="flex justify-between text-xs">
+                        <div key={r.label} className="space-y-1.5">
+                          <div className="flex justify-between text-[13px]">
                             <span className="font-semibold text-slate-200 truncate">{r.label}</span>
-                            <span className="tabular-nums text-[11px] text-slate-400">
+                            <span className="font-mono tabular-nums text-[13px] text-slate-400">
                               <strong className="text-emerald-300">{r.signal}</strong> /{' '}
                               <strong className="text-rose-300">{r.noise}</strong>
                             </span>
@@ -1284,12 +1301,12 @@ export default function EmployerReportingStudioClient({
                     })}
                   </div>
                 ) : (
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     {rows.slice(0, 6).map((r) => (
-                      <div key={r.label} className="space-y-1">
-                        <div className="flex justify-between text-xs">
+                      <div key={r.label} className="space-y-1.5">
+                        <div className="flex justify-between text-[13px]">
                           <span className="font-semibold text-slate-200 truncate">{r.label}</span>
-                          <span className="font-bold text-white tabular-nums">
+                          <span className="font-mono font-bold text-white tabular-nums">
                             {r.value}
                             {suffix}
                           </span>
