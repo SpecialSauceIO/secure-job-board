@@ -391,7 +391,10 @@ export default function EmployerAtsRolesWorkspaceClient({
 
           {/* Filter Pills + Search */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0b1220] p-1">
+            <div
+              data-ss-segmented="true"
+              className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0b1220] p-1"
+            >
               <button
                 type="button"
                 onClick={() => setStatusTab('active')}

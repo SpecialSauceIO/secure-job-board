@@ -383,7 +383,7 @@ export default function EmployerSentPitchesPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       {Boolean(pitch?.via_talent_shield || pitch?.match_data?.via_talent_shield) && (
                         <span className="ss-pill-emerald">
-                          🛡️ Verified Hiring Bridge
+                          🛡️ Direct ATS Role Link
                         </span>
                       )}
                       {matchScore !== null && (

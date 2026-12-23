@@ -405,7 +405,7 @@ export default function EmployerCompanyPortalClient({
         ref={registerPanelRef('portal')}
         data-accordion-section="portal"
         data-open={openSection === 'portal' ? 'true' : 'false'}
-        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
+        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden ${
           openSection === 'portal' ? 'ss-rail-emerald' : ''
         }`}
       >
@@ -415,10 +415,10 @@ export default function EmployerCompanyPortalClient({
           data-accordion-trigger="portal"
           aria-expanded={openSection === 'portal'}
           onClick={() => toggleSection('portal')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
+          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/60 transition cursor-pointer"
         >
           <div className="min-w-0 flex items-center gap-3.5">
-            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0f172a] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0b1220] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
               1
             </span>
             <div className="min-w-0">
@@ -573,7 +573,7 @@ export default function EmployerCompanyPortalClient({
         ref={registerPanelRef('seats')}
         data-accordion-section="seats"
         data-open={openSection === 'seats' ? 'true' : 'false'}
-        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
+        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden ${
           openSection === 'seats' ? 'ss-rail-emerald' : ''
         }`}
       >
@@ -583,10 +583,10 @@ export default function EmployerCompanyPortalClient({
           data-accordion-trigger="seats"
           aria-expanded={openSection === 'seats'}
           onClick={() => toggleSection('seats')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
+          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/60 transition cursor-pointer"
         >
           <div className="min-w-0 flex items-center gap-3.5">
-            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0f172a] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0b1220] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
               2
             </span>
             <div className="min-w-0">
@@ -1033,7 +1033,7 @@ export default function EmployerCompanyPortalClient({
         ref={registerPanelRef('verification')}
         data-accordion-section="verification"
         data-open={openSection === 'verification' ? 'true' : 'false'}
-        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
+        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden ${
           openSection === 'verification' ? (isFullyVerified ? 'ss-rail-emerald' : 'ss-rail-amber') : ''
         }`}
       >
@@ -1043,10 +1043,10 @@ export default function EmployerCompanyPortalClient({
           data-accordion-trigger="verification"
           aria-expanded={openSection === 'verification'}
           onClick={() => toggleSection('verification')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
+          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/60 transition cursor-pointer"
         >
           <div className="min-w-0 flex items-center gap-3.5">
-            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0f172a] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0b1220] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
               3
             </span>
             <div className="min-w-0">
@@ -1095,7 +1095,7 @@ export default function EmployerCompanyPortalClient({
           <div className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div
-                className={`rounded-xl border border-slate-800 bg-[#0f172a] ${
+                className={`rounded-xl border border-slate-800 bg-[#0b1220] ${
                   isDomainVerified ? 'ss-rail-emerald' : 'ss-rail-amber'
                 } p-4`}
               >
@@ -1111,7 +1111,7 @@ export default function EmployerCompanyPortalClient({
               </div>
 
               <div
-                className={`rounded-xl border border-slate-800 bg-[#0f172a] ${
+                className={`rounded-xl border border-slate-800 bg-[#0b1220] ${
                   hasEntityVerified ? 'ss-rail-emerald' : 'ss-rail-amber'
                 } p-4`}
               >
@@ -1128,7 +1128,7 @@ export default function EmployerCompanyPortalClient({
               </div>
 
               <div
-                className={`rounded-xl border border-slate-800 bg-[#0f172a] ${
+                className={`rounded-xl border border-slate-800 bg-[#0b1220] ${
                   isAdminIdVerified ? 'ss-rail-emerald' : 'ss-rail-amber'
                 } p-4`}
               >
@@ -1179,7 +1179,7 @@ export default function EmployerCompanyPortalClient({
         ref={registerPanelRef('support')}
         data-accordion-section="support"
         data-open={openSection === 'support' ? 'true' : 'false'}
-        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
+        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden ${
           openSection === 'support' ? 'ss-rail-emerald' : ''
         }`}
       >
@@ -1189,10 +1189,10 @@ export default function EmployerCompanyPortalClient({
           data-accordion-trigger="support"
           aria-expanded={openSection === 'support'}
           onClick={() => toggleSection('support')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
+          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/60 transition cursor-pointer"
         >
           <div className="min-w-0 flex items-center gap-3.5">
-            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0f172a] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
+            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0b1220] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
               4
             </span>
             <div className="min-w-0">
@@ -1226,7 +1226,7 @@ export default function EmployerCompanyPortalClient({
 
         {openSection === 'support' && (
           <div className="px-5 pb-5 pt-4 border-t border-slate-800">
-            <div className="rounded-xl border border-slate-800 bg-[#0f172a] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-800 overflow-hidden">
+            <div className="rounded-xl border border-slate-800 bg-[#0b1220] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-800 overflow-hidden">
               <Link
                 href="/dashboard/employer/membership"
                 className="p-4 hover:bg-[#0b1220]/70 transition space-y-1.5"

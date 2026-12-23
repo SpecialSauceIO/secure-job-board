@@ -543,3 +543,496 @@ html.dark .distinction-active-tag {
   background-color: rgba(100, 116, 139, 0.15);
   color: #cbd5e1;
 }
+
+/* ============================================================================
+   6. SCOPED INTERNAL LIGHT SLATE MODE (.ss-internal-ui[data-ss-theme="light-slate"])
+   Strictly isolated to /dashboard/** — public pages remain locked to dark mode.
+   ============================================================================ */
+.ss-internal-ui[data-ss-theme="light-slate"] {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+  color-scheme: light;
+}
+
+/* Page canvas & deepest wells -> cool Light Slate (#e2e8f0) */
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-\[\#020617\],
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-slate-950 {
+  background-color: #e2e8f0 !important;
+}
+
+/* Modal / drawer backdrops keep a crisp dark scrim instead of solid gray */
+.ss-internal-ui[data-ss-theme="light-slate"] .fixed.inset-0[class*="bg-slate-950/"],
+.ss-internal-ui[data-ss-theme="light-slate"] .fixed.inset-0[class*="bg-[#020617]/"] {
+  background-color: rgba(15, 23, 42, 0.55) !important;
+}
+
+/* Non-backdrop fractional dark wells -> crisp light off-white #f8fafc */
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="bg-[#020617]/"]:not(.fixed),
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="bg-slate-950/"]:not(.fixed) {
+  background-color: #f8fafc !important;
+}
+
+/* ALL Top-Level Cards, Accordion Panels, Modals, Dropdowns, Popovers & Chat Dock -> crisp pure White (#ffffff) */
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-\[\#0f172a\],
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="bg-[#0f172a]/"],
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-slate-900,
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="bg-slate-900/"],
+.ss-internal-ui[data-ss-theme="light-slate"] .ss-panel,
+.ss-internal-ui[data-ss-theme="light-slate"] .ss-card {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+/* Nested Inner Sub-Tiles, Metric Callouts, Summary Strips & Wells -> clean off-white #f8fafc */
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-\[\#0b1220\],
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="bg-[#0b1220]/"],
+.ss-internal-ui[data-ss-theme="light-slate"] .ss-well {
+  background-color: #f8fafc !important;
+}
+
+/* Top Header (#ffffff) + Full-Width Edge-to-Edge Sub-Nav Bar (#f1f5f9) */
+.ss-internal-ui[data-ss-theme="light-slate"] header[class*="backdrop-blur"],
+.ss-internal-ui[data-ss-theme="light-slate"] header.sticky {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #cbd5e1 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-subnav-bar="true"] {
+  background-color: #f1f5f9 !important;
+  border-top: 1px solid #cbd5e1 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-subnav-bar="true"] nav {
+  background-color: transparent !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-subnav-bar="true"] a {
+  border-top: 0 !important;
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-radius: 0 !important;
+  color: #334155 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-subnav-bar="true"] a:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-subnav-bar="true"] a[data-nav-active="true"][data-nav-tone="employer"] {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  color: #065f46 !important;
+  border-bottom: 2px solid #059669 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-subnav-bar="true"] a[data-nav-active="true"][data-nav-tone="candidate"] {
+  background-color: rgba(0, 119, 212, 0.12) !important;
+  color: #0c4a6e !important;
+  border-bottom: 2px solid #0077d4 !important;
+}
+
+/* Profile Dropdown Menu: Uniform #f8fafc button rows with 1px solid #0f172a borders */
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-profile-menu="true"] a,
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-profile-menu="true"] button {
+  background-color: #f8fafc !important;
+  border: 1px solid #0f172a !important;
+  color: #0f172a !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-profile-menu="true"] a:hover,
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-profile-menu="true"] button:hover {
+  background-color: #e2e8f0 !important;
+  color: #020617 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-profile-menu="true"] button.text-rose-400 {
+  color: #9f1239 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-profile-menu="true"] button.text-rose-400:hover {
+  background-color: #ffe4e6 !important;
+  color: #881337 !important;
+}
+
+/* Secondary buttons, muted pills, hover/selected rows */
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-slate-800,
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="bg-slate-800/"],
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-slate-700 {
+  background-color: #e2e8f0 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .hover\:bg-slate-800:hover,
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="hover:bg-slate-800/"]:hover,
+.ss-internal-ui[data-ss-theme="light-slate"] .hover\:bg-slate-700:hover,
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="hover:bg-slate-900/"]:hover,
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="hover:bg-[#0b1220]"]:hover,
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="hover:bg-[#0f172a]"]:hover {
+  background-color: #f1f5f9 !important;
+}
+
+/* Prevent html.dark [class*="bg-white/"] from turning translucent white chips solid black */
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="bg-white/"] {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+/* Reporting Studio & Overview Progress Bar Tracks -> crisp #e2e8f0 track with hairline border */
+.ss-internal-ui[data-ss-theme="light-slate"] div.h-2\.5.rounded-full,
+.ss-internal-ui[data-ss-theme="light-slate"] div.h-3\.5.rounded-full,
+.ss-internal-ui[data-ss-theme="light-slate"] div.h-2.rounded-full,
+.ss-internal-ui[data-ss-theme="light-slate"] div.h-1\.5.rounded-full {
+  background-color: #e2e8f0 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+/* Form inputs, selects, textareas -> crisp #ffffff with #64748b border */
+.ss-internal-ui[data-ss-theme="light-slate"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.ss-internal-ui[data-ss-theme="light-slate"] select,
+.ss-internal-ui[data-ss-theme="light-slate"] textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #64748b !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+.ss-internal-ui[data-ss-theme="light-slate"] select:focus,
+.ss-internal-ui[data-ss-theme="light-slate"] textarea:focus {
+  border-color: #0f172a !important;
+  outline: 1px solid #0f172a;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] input::placeholder,
+.ss-internal-ui[data-ss-theme="light-slate"] textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Hairline borders & dividers */
+.ss-internal-ui[data-ss-theme="light-slate"] .border-slate-800,
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="border-slate-800/"],
+.ss-internal-ui[data-ss-theme="light-slate"] .border-slate-700,
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="border-slate-700/"] {
+  border-color: #cbd5e1 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .border-slate-600 {
+  border-color: #94a3b8 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .divide-slate-800 > :not(:last-child),
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="divide-slate-800/"] > :not(:last-child) {
+  border-color: #cbd5e1 !important;
+}
+
+/* High-contrast daylight typography (WCAG AA/AAA) */
+.ss-internal-ui[data-ss-theme="light-slate"] .text-white,
+.ss-internal-ui[data-ss-theme="light-slate"] .text-slate-50,
+.ss-internal-ui[data-ss-theme="light-slate"] .text-slate-100,
+.ss-internal-ui[data-ss-theme="light-slate"] .text-slate-200 {
+  color: #0f172a !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .text-slate-300 {
+  color: #1e293b !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .text-slate-400,
+.ss-internal-ui[data-ss-theme="light-slate"] .text-slate-500 {
+  color: #475569 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .hover\:text-white:hover,
+.ss-internal-ui[data-ss-theme="light-slate"] .hover\:text-slate-100:hover {
+  color: #020617 !important;
+}
+
+/* Preserve white toggle switch knob & QR code quiet zone */
+.ss-internal-ui[data-ss-theme="light-slate"] .toggle-knob,
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-white {
+  background-color: #ffffff !important;
+}
+
+/* Vivid 3px vertical accent rails in Light Slate */
+.ss-internal-ui[data-ss-theme="light-slate"] .ss-rail-emerald {
+  border-left: 3px solid #10b981 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .ss-rail-sky {
+  border-left: 3px solid #0284c7 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .ss-rail-amber {
+  border-left: 3px solid #d97706 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .ss-rail-rose {
+  border-left: 3px solid #e11d48 !important;
+}
+
+/* Daylight-legible tonal status capsules (14%-18% soft fills + deep 800/900 ink + crisp 1px #0f172a border) */
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="ss-pill-"],
+.ss-internal-ui[data-ss-theme="light-slate"] .ss-pill {
+  border: 1px solid #0f172a !important;
+  box-sizing: border-box;
+  font-weight: 600 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .ss-pill-emerald {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  color: #064e3b !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .ss-pill-sky {
+  background-color: rgba(2, 132, 199, 0.15) !important;
+  color: #0c4a6e !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .ss-pill-amber {
+  background-color: rgba(217, 119, 6, 0.16) !important;
+  color: #78350f !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .ss-pill-rose {
+  background-color: rgba(225, 29, 72, 0.14) !important;
+  color: #881337 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .ss-pill-slate {
+  background-color: rgba(100, 116, 139, 0.16) !important;
+  color: #0f172a !important;
+}
+
+/* Override html.dark pastel badge rules inside Light Slate (e.g. Talent Directory availability chips) */
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-indigo-50,
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-sky-50,
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-blue-50,
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-violet-50,
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-purple-50 {
+  background-color: rgba(2, 132, 199, 0.14) !important;
+  color: #0c4a6e !important;
+  border: 1px solid #0f172a !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-emerald-50,
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-green-50 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  color: #064e3b !important;
+  border: 1px solid #0f172a !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-amber-50,
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-yellow-50 {
+  background-color: rgba(217, 119, 6, 0.16) !important;
+  color: #78350f !important;
+  border: 1px solid #0f172a !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-rose-50,
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-red-50 {
+  background-color: rgba(225, 29, 72, 0.14) !important;
+  color: #881337 !important;
+  border: 1px solid #0f172a !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] span.bg-slate-100 {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+  border: 1px solid #0f172a !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="text-indigo-700"],
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="text-indigo-800"],
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="text-violet-800"],
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="text-sky-700"],
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="text-blue-700"] {
+  color: #0c4a6e !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="text-emerald-800"],
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="text-emerald-700"] {
+  color: #064e3b !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="text-amber-900"],
+.ss-internal-ui[data-ss-theme="light-slate"] [class*="text-amber-800"] {
+  color: #78350f !important;
+}
+
+/* Segmented Stage Switchers, Date Range Bars, Directory Switchers & Support Tabs */
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-segmented="true"],
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-segmented-tabs="true"] {
+  background-color: #eef2f6 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-segmented="true"] button,
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-segmented-tabs="true"] button {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #0f172a !important;
+  font-weight: 600 !important;
+  border-radius: 0.5rem;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-segmented="true"] button:hover:not(:disabled),
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-segmented-tabs="true"] button:hover:not(:disabled) {
+  background-color: #e2e8f0 !important;
+  color: #020617 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-segmented-tabs="true"] button[class*="bg-sky-500"] {
+  background-color: #0077d4 !important;
+  color: #ffffff !important;
+  border: 1px solid #0f172a !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-segmented-tabs="true"] button[class*="bg-emerald-500"] {
+  background-color: #059669 !important;
+  color: #ffffff !important;
+  border: 1px solid #0f172a !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-segmented="true"] button[class*="bg-amber-500/20"] {
+  background-color: rgba(217, 119, 6, 0.22) !important;
+  color: #78350f !important;
+  border: 1px solid #0f172a !important;
+}
+
+/* Security Tab Stripe (S) & Special Sauce (SS) Badge Fix in Light Slate */
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-vault-badge="active"] {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-vault-badge="inactive"] {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+  border: 1px solid #0f172a !important;
+}
+
+/* Universal Crisp 1px #0f172a Perimeter on ALL Action Buttons, Button-Styled Links, Non-Round Chips & Secure Chat Dock
+   Excludes: top sub-nav links, plain inline links, full-width accordion/FAQ triggers, switch rows, switch knobs, tiny dots, and progress bars */
+.ss-internal-ui[data-ss-theme="light-slate"] button:is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-full):not([data-accordion-trigger]):not([data-ss-faq-trigger="true"]):not([role="switch"]):not(.toggle-knob),
+.ss-internal-ui[data-ss-theme="light-slate"] a:is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-full)[class*="px-"]:not([data-ss-subnav-bar="true"] a),
+.ss-internal-ui[data-ss-theme="light-slate"] :is(span, div).rounded-full:not(.toggle-knob):not(.w-1\.5):not(.w-2):not(.w-2\.5):not(.h-1\.5):not(.h-2):not(.h-2\.5):not(.h-3\.5):not(.h-full):not([role="progressbar"]):not([aria-hidden="true"]),
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-emerald-500/1"],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-emerald-500/[0.1"],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-sky-500/1"],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-sky-500/[0.1"],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-amber-500/1"],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-amber-500/[0.1"],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-rose-500/1"],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-rose-500/[0.1"],
+.ss-internal-ui[data-ss-theme="light-slate"] [data-accordion-label],
+.ss-internal-ui[data-ss-theme="light-slate"] [data-role-actions-row="true"] a,
+.ss-internal-ui[data-ss-theme="light-slate"] [data-role-actions-row="true"] button,
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-chat-launcher="true"] {
+  border: 1px solid #0f172a !important;
+  box-sizing: border-box;
+}
+
+/* Preserve the vivid 3px accent rail on the Secure Chat launcher alongside its 1px #0f172a perimeter */
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-chat-launcher="true"].ss-rail-emerald {
+  border-left: 3px solid #10b981 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-chat-launcher="true"].ss-rail-sky {
+  border-left: 3px solid #0284c7 !important;
+}
+
+/* Keep switch tracks crisply bordered while switch knobs remain borderless */
+.ss-internal-ui[data-ss-theme="light-slate"] [role="switch"] > span.rounded-full {
+  border: 1px solid #0f172a !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .toggle-knob {
+  border: none !important;
+}
+
+/* Deep high-contrast daylight ink inside tonal action buttons & accent text */
+.ss-internal-ui[data-ss-theme="light-slate"] .text-emerald-200,
+.ss-internal-ui[data-ss-theme="light-slate"] .text-emerald-300,
+.ss-internal-ui[data-ss-theme="light-slate"] .text-emerald-400 {
+  color: #065f46 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .text-sky-200,
+.ss-internal-ui[data-ss-theme="light-slate"] .text-sky-300,
+.ss-internal-ui[data-ss-theme="light-slate"] .text-sky-400 {
+  color: #075985 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .text-amber-200,
+.ss-internal-ui[data-ss-theme="light-slate"] .text-amber-300,
+.ss-internal-ui[data-ss-theme="light-slate"] .text-amber-400 {
+  color: #78350f !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .text-rose-200,
+.ss-internal-ui[data-ss-theme="light-slate"] .text-rose-300,
+.ss-internal-ui[data-ss-theme="light-slate"] .text-rose-400 {
+  color: #881337 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-emerald-500/1"],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-emerald-500/[0.1"],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-sky-500/1"],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-sky-500/[0.1"],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-amber-500/1"],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-amber-500/[0.1"],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-rose-500/1"],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, span)[class*="bg-rose-500/[0.1"] {
+  font-weight: 600 !important;
+}
+
+/* Solid Primary CTA Buttons & Active Segmented Buttons: ALWAYS crisp #ffffff white text + 1px solid #0f172a border */
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, div, span).bg-emerald-600,
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, div, span).bg-emerald-500,
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, div, span).bg-emerald-700,
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, div, span).bg-\[\#10b981\],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, div, span).bg-\[\#059669\],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, div, span).bg-\[\#0077D4\],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, div, span).bg-\[\#0077d4\],
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, div, span).bg-sky-600,
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, div, span).bg-sky-500,
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, div, span).bg-blue-600,
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, div, span).bg-rose-600,
+.ss-internal-ui[data-ss-theme="light-slate"] :is(button, a, div, span).bg-amber-600,
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-segmented="true"] button.bg-emerald-600,
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-segmented="true"] button.bg-\[\#0077D4\],
+.ss-internal-ui[data-ss-theme="light-slate"] [data-role-actions-row="true"] .bg-emerald-600 {
+  color: #ffffff !important;
+  border: 1px solid #0f172a !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-segmented="true"] button.bg-emerald-600 {
+  background-color: #059669 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-segmented="true"] button.bg-\[\#0077D4\] {
+  background-color: #0077d4 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] :is(.bg-emerald-600, .bg-emerald-500, .bg-emerald-700, .bg-\[\#10b981\], .bg-\[\#059669\], .bg-\[\#0077D4\], .bg-\[\#0077d4\], .bg-sky-600, .bg-sky-500, .bg-blue-600, .bg-rose-600, .bg-amber-600) :not(.bg-\[\#0f172a\]):not(.bg-white):not(.toggle-knob) {
+  color: #ffffff !important;
+}
+
+/* Keep progress bar fill segments borderless even though they use bg-emerald-500 / bg-sky-500 */
+.ss-internal-ui[data-ss-theme="light-slate"] div.h-full:is(.bg-emerald-500, .bg-emerald-400, .bg-sky-500, .bg-amber-400, .bg-rose-500) {
+  border: none !important;
+}
+
+/* Proactive incident banner contrast in Light Slate */
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-rose-950\/90 {
+  background-color: #ffe4e6 !important;
+  color: #881337 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-amber-950\/90 {
+  background-color: #fef3c7 !important;
+  color: #78350f !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] .bg-sky-950\/90 {
+  background-color: #e0f2fe !important;
+  color: #0c4a6e !important;
+}

@@ -656,7 +656,7 @@ export default function SecureChatDock({
             refreshThreads()
             if (isEmployer) refreshTeamThreads()
           }}
-          className={`h-11 px-4 rounded-xl border border-slate-800 bg-[#0b1220] hover:bg-[#0f172a] hover:border-slate-700 text-slate-100 inline-flex items-center gap-2.5 shadow-lg transition-colors cursor-pointer ${
+          className={`h-11 px-4 rounded-xl border border-slate-800 bg-[#0f172a] hover:bg-slate-800/80 hover:border-slate-700 text-slate-100 inline-flex items-center gap-2.5 shadow-lg transition-colors cursor-pointer ${
             isEmployer ? 'ss-rail-emerald' : 'ss-rail-sky'
           }`}
         >

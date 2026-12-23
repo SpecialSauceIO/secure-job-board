@@ -70,7 +70,7 @@ export default function QuickFeedbackWidget({
           setIsOpen((prev) => !prev)
           setResultMsg(null)
         }}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border-2 border-amber-300/90 text-xs font-extrabold transition-colors shadow-2xs cursor-pointer"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/[0.12] hover:bg-amber-500/20 text-amber-300 border border-amber-500/35 text-[13px] font-semibold transition-colors cursor-pointer"
         title="Report a bug or share quick feedback (Auto-attaches current page URL)"
       >
         <span>🐞</span>
@@ -79,10 +79,10 @@ export default function QuickFeedbackWidget({
           <span
             className={`w-2 h-2 rounded-full animate-pulse ${
               activeBanner.severity === 'outage'
-                ? 'bg-rose-600'
+                ? 'bg-rose-400'
                 : activeBanner.severity === 'degraded'
-                ? 'bg-amber-600'
-                : 'bg-indigo-600'
+                ? 'bg-amber-400'
+                : 'bg-sky-400'
             }`}
           />
         )}
@@ -95,15 +95,15 @@ export default function QuickFeedbackWidget({
             className="fixed inset-0 z-40"
             onClick={() => setIsOpen(false)}
           />
-          <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border-2 border-slate-300 shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-300">
-              <div>
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
-                  <span>🐞 Quick Beta Feedback</span>
+          <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-[#0f172a] rounded-xl border border-slate-800 p-4 z-50">
+            <div className="flex items-start justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+              <div className="min-w-0">
+                <h4 className="text-[14px] font-semibold text-white flex items-center gap-1.5">
+                  <span>Quick Feedback</span>
                 </h4>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Auto-attaches page:{' '}
-                  <code className="text-indigo-600 font-bold">
+                <p className="text-[13px] text-slate-400 mt-0.5 truncate">
+                  Page:{' '}
+                  <code className="font-mono text-sky-400">
                     {pathname || '/dashboard'}
                   </code>
                 </p>
@@ -111,7 +111,8 @@ export default function QuickFeedbackWidget({
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center text-xs font-bold cursor-pointer"
+                aria-label="Close feedback popover"
+                className="w-7 h-7 rounded-lg bg-[#0b1220] hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-[13px] font-semibold cursor-pointer shrink-0 transition-colors"
               >
                 ✕
               </button>
@@ -120,58 +121,66 @@ export default function QuickFeedbackWidget({
             {/* PROACTIVE TICKET DEFLECTOR WHEN AN INCIDENT BANNER IS ACTIVE */}
             {activeBanner?.active && (
               <div
-                className={`mb-3 p-3 rounded-xl border text-left space-y-1 ${
+                className={`mb-3 p-3 rounded-xl border border-slate-800 bg-[#0b1220] text-left space-y-1.5 ${
                   activeBanner.severity === 'outage'
-                    ? 'bg-rose-50 border-rose-300 text-rose-950'
+                    ? 'ss-rail-rose'
                     : activeBanner.severity === 'degraded'
-                    ? 'bg-amber-50 border-amber-300 text-amber-950'
-                    : 'bg-indigo-50 border-indigo-300 text-indigo-950'
+                    ? 'ss-rail-amber'
+                    : 'ss-rail-sky'
                 }`}
               >
-                <div className="text-[11px] font-black uppercase tracking-wider flex items-center justify-between gap-2">
-                  <span>
+                <div className="text-[13px] font-semibold flex items-center justify-between gap-2">
+                  <span
+                    className={
+                      activeBanner.severity === 'outage'
+                        ? 'text-rose-300'
+                        : activeBanner.severity === 'degraded'
+                        ? 'text-amber-300'
+                        : 'text-sky-300'
+                    }
+                  >
                     {activeBanner.severity === 'outage'
-                      ? '🚨 Active Service Outage'
+                      ? 'Active Service Outage'
                       : activeBanner.severity === 'degraded'
-                      ? '⚠️ Known Issue In Progress'
-                      : 'ℹ️ Scheduled Maintenance Notice'}
+                      ? 'Known Issue In Progress'
+                      : 'Scheduled Maintenance Notice'}
                   </span>
                   {activeBanner.incident_ref && (
-                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/80 border border-current/20">
+                    <span className="font-mono text-[13px] px-2 py-0.5 rounded bg-[#0f172a] border border-slate-700 text-slate-300">
                       {activeBanner.incident_ref}
                     </span>
                   )}
                 </div>
-                <p className="text-xs font-extrabold leading-snug">
+                <p className="text-[14px] font-semibold text-white leading-snug">
                   {activeBanner.title}
                 </p>
-                <p className="text-[11px] leading-relaxed opacity-90">
+                <p className="text-[13px] text-slate-300 leading-relaxed">
                   {activeBanner.message}
                 </p>
-                <p className="text-[10px] font-bold pt-1 opacity-80">
+                <p className="text-[13px] text-slate-400 pt-1">
                   ✓ Our team is already resolving this—no need to submit a duplicate ticket unless reporting a separate issue.
                 </p>
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-3">
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-lg bg-[#0b1220] border border-slate-800">
                 {(['Bug', 'UX Idea', 'Praise'] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setFeedbackType(t)}
-                    className={`py-1.5 px-2 rounded-lg text-xs font-extrabold border transition-all cursor-pointer ${
+                    className={`py-1.5 px-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
                       feedbackType === t
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-slate-50 text-slate-600 border-slate-300 hover:bg-slate-100'
+                        ? 'bg-[#0077D4] text-white'
+                        : 'text-slate-400 hover:text-white'
                     }`}
                   >
                     {t === 'Bug'
-                      ? '🐛 Bug'
+                      ? 'Bug'
                       : t === 'UX Idea'
-                      ? '💡 Idea'
-                      : '🙌 Praise'}
+                      ? 'Idea'
+                      : 'Praise'}
                   </button>
                 ))}
               </div>
@@ -182,15 +191,15 @@ export default function QuickFeedbackWidget({
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="What happened or what can we make better on this page?"
                 required
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none p-3 text-xs font-medium text-slate-900"
+                className="w-full rounded-lg border border-slate-700 bg-[#0b1220] focus:border-sky-500 focus:outline-none p-3 text-[15px] text-white placeholder:text-slate-500"
               />
 
               {resultMsg && (
                 <div
-                  className={`p-2.5 rounded-xl text-xs font-bold leading-relaxed ${
+                  className={`p-3 rounded-lg text-[13px] font-medium leading-relaxed border ${
                     resultMsg.type === 'error'
-                      ? 'bg-rose-50 text-rose-700 border border-rose-300'
-                      : 'bg-emerald-50 text-emerald-800 border border-emerald-300'
+                      ? 'bg-rose-500/[0.12] text-rose-200 border-rose-500/30'
+                      : 'bg-emerald-500/[0.12] text-emerald-200 border-emerald-500/30'
                   }`}
                 >
                   {resultMsg.text}
@@ -198,13 +207,13 @@ export default function QuickFeedbackWidget({
               )}
 
               <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[10px] text-slate-400 font-medium">
-                  Includes current page link
+                <span className="font-mono text-[13px] text-slate-400">
+                  {notes.trim().length} chars
                 </span>
                 <button
                   type="submit"
                   disabled={isSubmitting || !notes.trim()}
-                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-extrabold transition-colors disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="px-4 py-2 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[13px] font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {isSubmitting ? 'Sending...' : 'Send Report →'}
                 </button>

@@ -803,7 +803,7 @@ export async function mintEmployerTalentShieldLink(params: {
 
   if (activeCount >= MAX_ACTIVE_EMPLOYER_LINKS_PER_ORG) {
     return {
-      error: `Your organization already has ${MAX_ACTIVE_EMPLOYER_LINKS_PER_ORG} active Talent Shield links. Retire an unused link before creating another.`,
+      error: `Your organization already has ${MAX_ACTIVE_EMPLOYER_LINKS_PER_ORG} active Role Application Links. Retire an unused link before creating another.`,
     }
   }
 
@@ -838,7 +838,7 @@ export async function mintEmployerTalentShieldLink(params: {
   vault.records.unshift(newRecord)
   const ok = await saveEmployerShieldVault(vault)
   if (!ok) {
-    return { error: "Unable to save one-time Talent Shield link right now. Please try again." }
+    return { error: "Unable to save one-time Role Application Link right now. Please try again." }
   }
 
   return {

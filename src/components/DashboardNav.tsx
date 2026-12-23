@@ -9,10 +9,6 @@ import { isTrueHorizonDlcEnabled } from '@/lib/true-horizon-engine'
 import type { SystemStatusBanner } from '@/lib/ops-bridge'
 import { updateSystemStatusBannerAction } from '@/app/dashboard/status-banner-actions'
 import {
-  resolvePreferredThemeIsDark,
-  applyPreferredTheme,
-} from '@/components/ThemeToggle'
-import {
   EmployerAtsRole,
   EmployerSeatCapabilities,
   getEmployerRoleMeta,
@@ -61,8 +57,7 @@ export default function DashboardNav({
       }
     }
   }
-  const [colorTilesEnabled, setColorTilesEnabled] = useState(false)
-  const [darkModeEnabled, setDarkModeEnabled] = useState(false)
+  const [lightSlateEnabled, setLightSlateEnabled] = useState(false)
   const [liveBanner, setLiveBanner] = useState<SystemStatusBanner | null>(
     initialStatusBanner || null
   )
@@ -136,44 +131,49 @@ export default function DashboardNav({
     setAdminSaving(false)
   }
 
-  useEffect(() => {
-    const syncDark = () => {
-      const preferred = resolvePreferredThemeIsDark()
-      applyPreferredTheme(preferred)
-      setDarkModeEnabled(preferred)
+  const applyInternalLightSlateAttr = (lightSlate: boolean) => {
+    if (typeof document === 'undefined') return
+    const root =
+      document.getElementById('ss-internal-workspace-root') ||
+      document.querySelector('.ss-internal-ui')
+    if (!root) return
+    if (lightSlate) {
+      root.setAttribute('data-ss-theme', 'light-slate')
+    } else {
+      root.removeAttribute('data-ss-theme')
     }
-    syncDark()
-    window.addEventListener('ss-theme-change', syncDark)
-    return () => window.removeEventListener('ss-theme-change', syncDark)
+    root.removeAttribute('data-ss-text')
+  }
+
+  useEffect(() => {
+    const syncA11y = () => {
+      try {
+        localStorage.removeItem('ss_internal_text_scale')
+        const nextLight = localStorage.getItem('ss_internal_theme') === 'light-slate'
+        setLightSlateEnabled(nextLight)
+        applyInternalLightSlateAttr(nextLight)
+      } catch {}
+    }
+    syncA11y()
+    window.addEventListener('ss-internal-a11y-change', syncA11y)
+    window.addEventListener('storage', syncA11y)
+    return () => {
+      window.removeEventListener('ss-internal-a11y-change', syncA11y)
+      window.removeEventListener('storage', syncA11y)
+    }
   }, [pathname])
 
-  const toggleDarkMode = () => {
-    const nextDark = !darkModeEnabled
-    setDarkModeEnabled(nextDark)
-    applyPreferredTheme(nextDark)
-    window.dispatchEvent(new Event('ss-theme-change'))
+  const toggleLightSlateMode = () => {
+    const next = !lightSlateEnabled
+    setLightSlateEnabled(next)
+    try {
+      localStorage.setItem('ss_internal_theme', next ? 'light-slate' : 'dark-slate')
+    } catch {}
+    applyInternalLightSlateAttr(next)
+    window.dispatchEvent(new Event('ss-internal-a11y-change'))
   }
+
   const dropdownRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    try {
-      const hasCookie = document.cookie
-        .split('; ')
-        .some((row) => row.startsWith('ss_a11y_color_tiles=1'))
-      setColorTilesEnabled(hasCookie)
-    } catch {}
-  }, [])
-
-  const toggleColorTiles = () => {
-    const next = !colorTilesEnabled
-    setColorTilesEnabled(next)
-    try {
-      document.cookie = `ss_a11y_color_tiles=${
-        next ? '1' : '0'
-      }; path=/; max-age=31536000; SameSite=Lax`
-    } catch {}
-    router.refresh()
-  }
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -586,7 +586,7 @@ export default function DashboardNav({
                     )}
                   </div>
 
-                  <div className="py-1.5 px-2 space-y-0.5">
+                  <div data-ss-profile-menu="true" className="py-2 px-2.5 space-y-1.5">
                     {canSeeBillingLink && (
                       <Link
                         href={billingHref}
@@ -605,14 +605,14 @@ export default function DashboardNav({
 
                     <Link
                       href="/dashboard/support?tab=security"
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-colors"
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-semibold text-slate-300 hover:bg-slate-800/80 hover:text-white transition-colors"
                     >
                       <span>2-Stage Privacy Vault &amp; Security</span>
                     </Link>
 
                     <Link
                       href="/dashboard/support"
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-colors"
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-semibold text-slate-300 hover:bg-slate-800/80 hover:text-white transition-colors"
                     >
                       <span>Help Center &amp; Playbooks</span>
                     </Link>
@@ -625,66 +625,39 @@ export default function DashboardNav({
                     </p>
                     <button
                       type="button"
-                      onClick={toggleColorTiles}
-                      className="w-full flex items-center justify-between px-2 py-1.5 rounded-xl hover:bg-slate-800/70 transition-colors cursor-pointer text-left"
+                      role="switch"
+                      aria-checked={lightSlateEnabled}
+                      data-a11y-light-slate="true"
+                      onClick={toggleLightSlateMode}
+                      className="w-full flex items-center justify-between gap-3 px-2 py-1.5 rounded-lg hover:bg-slate-800/70 transition-colors cursor-pointer text-left"
                     >
                       <div>
-                        <span className="block text-[13px] font-semibold text-slate-200">
-                          Color-Coded Tiles
+                        <span className="block text-[14px] font-semibold text-slate-100">
+                          Light Slate Mode
                         </span>
                         <span className="block text-[13px] text-slate-400">
-                          High-contrast widget backgrounds
+                          Soft low-glare daylight slate palette
                         </span>
                       </div>
                       <span
                         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                          colorTilesEnabled
+                          lightSlateEnabled
                             ? isEmployerWorkspace
-                              ? 'bg-emerald-500'
+                              ? 'bg-emerald-600'
                               : 'bg-[#0077D4]'
                             : 'bg-slate-700'
                         }`}
                       >
                         <span
                           className={`toggle-knob inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-                            colorTilesEnabled ? 'translate-x-4' : 'translate-x-1'
-                          }`}
-                        />
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={toggleDarkMode}
-                      className="w-full flex items-center justify-between px-2 py-1.5 rounded-xl hover:bg-slate-800/70 transition-colors cursor-pointer text-left"
-                    >
-                      <div>
-                        <span className="block text-[13px] font-semibold text-slate-200">
-                          Dark Mode
-                        </span>
-                        <span className="block text-[13px] text-slate-400">
-                          Midnight slate eye-strain reduction
-                        </span>
-                      </div>
-                      <span
-                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                          darkModeEnabled
-                            ? isEmployerWorkspace
-                              ? 'bg-emerald-500'
-                              : 'bg-[#0077D4]'
-                            : 'bg-slate-700'
-                        }`}
-                      >
-                        <span
-                          className={`toggle-knob inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-                            darkModeEnabled ? 'translate-x-4' : 'translate-x-1'
+                            lightSlateEnabled ? 'translate-x-4' : 'translate-x-1'
                           }`}
                         />
                       </span>
                     </button>
                   </div>
 
-                  <div className="pt-1.5 mt-1 border-t border-slate-800 px-2">
+                  <div data-ss-profile-menu="true" className="pt-2 mt-1 border-t border-slate-800 px-2.5">
                     <button
                       type="button"
                       disabled={isSigningOut}
@@ -719,32 +692,6 @@ export default function DashboardNav({
               )}
             </button>
           </div>
-        </div>
-
-        {/* ROW 2 (Desktop lg+): Horizontal Workspace Navigation Tabs */}
-        <div className="hidden lg:flex items-center justify-between gap-4 border-t border-slate-800">
-          <nav className="flex items-center gap-1.5 min-w-0">
-            {navLinks.map((item) => {
-              const active = isActive(item.href, item.exact)
-              const activeClasses = isEmployerWorkspace
-                ? 'text-emerald-300 border-b-2 border-emerald-400 bg-emerald-500/8'
-                : 'text-sky-300 border-b-2 border-sky-400 bg-sky-500/8'
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => markNavPending(item.href)}
-                  className={`px-3.5 py-2.5 text-[13px] font-semibold whitespace-nowrap transition-all border-b-2 -mb-px ${
-                    active
-                      ? activeClasses
-                      : 'border-transparent text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              )
-            })}
-          </nav>
         </div>
 
         {/* ROW 2 (Mobile & Tablet < lg): Subtle Active Page Indicator Bar */}
@@ -868,49 +815,28 @@ export default function DashboardNav({
               </div>
             </div>
 
-            {/* Section 3: Accessibility & Theme Toggles */}
-            <div className="pt-3 border-t border-slate-800 grid grid-cols-2 gap-2">
+            {/* Section 3: Accessibility Toggle */}
+            <div className="pt-3 border-t border-slate-800">
               <button
                 type="button"
-                onClick={toggleColorTiles}
-                className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#0f172a] border border-slate-800 text-left cursor-pointer"
+                role="switch"
+                aria-checked={lightSlateEnabled}
+                onClick={toggleLightSlateMode}
+                className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg bg-[#0f172a] border border-slate-800 text-left cursor-pointer"
               >
-                <span className="text-[13px] font-semibold text-slate-200">Color Tiles</span>
+                <span className="text-[13px] font-semibold text-slate-200">Light Slate Mode</span>
                 <span
                   className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                    colorTilesEnabled
+                    lightSlateEnabled
                       ? isEmployerWorkspace
-                        ? 'bg-emerald-500'
+                        ? 'bg-emerald-600'
                         : 'bg-[#0077D4]'
                       : 'bg-slate-700'
                   }`}
                 >
                   <span
                     className={`toggle-knob inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-                      colorTilesEnabled ? 'translate-x-4' : 'translate-x-1'
-                    }`}
-                  />
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={toggleDarkMode}
-                className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#0f172a] border border-slate-800 text-left cursor-pointer"
-              >
-                <span className="text-[13px] font-semibold text-slate-200">Dark Mode</span>
-                <span
-                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-                    darkModeEnabled
-                      ? isEmployerWorkspace
-                        ? 'bg-emerald-500'
-                        : 'bg-[#0077D4]'
-                      : 'bg-slate-700'
-                  }`}
-                >
-                  <span
-                    className={`toggle-knob inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-                      darkModeEnabled ? 'translate-x-4' : 'translate-x-1'
+                      lightSlateEnabled ? 'translate-x-4' : 'translate-x-1'
                     }`}
                   />
                 </span>
@@ -931,6 +857,38 @@ export default function DashboardNav({
             </div>
           </div>
         )}
+      </div>
+      {/* ROW 2 (Desktop lg+): Full-Width Edge-to-Edge Horizontal Workspace Navigation Bar */}
+      <div
+        data-ss-subnav-bar="true"
+        className="hidden lg:block w-full border-t border-slate-800"
+      >
+        <div className="max-w-7xl mx-auto px-5 sm:px-6 md:px-10">
+          <nav className="flex items-center gap-1.5 min-w-0">
+            {navLinks.map((item) => {
+              const active = isActive(item.href, item.exact)
+              const activeClasses = isEmployerWorkspace
+                ? 'text-emerald-300 border-b-2 border-emerald-400 bg-emerald-500/8'
+                : 'text-sky-300 border-b-2 border-sky-400 bg-sky-500/8'
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  data-nav-active={active ? 'true' : 'false'}
+                  data-nav-tone={isEmployerWorkspace ? 'employer' : 'candidate'}
+                  onClick={() => markNavPending(item.href)}
+                  className={`px-3.5 py-2.5 text-[13px] font-semibold whitespace-nowrap transition-all border-b-2 -mb-px ${
+                    active
+                      ? activeClasses
+                      : 'border-transparent text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              )
+            })}
+          </nav>
+        </div>
       </div>
       {/* FLUSH BASE-OF-NAVBAR PROACTIVE INCIDENT & OUTAGE BANNER */}
       {liveBanner?.active &&

@@ -577,7 +577,7 @@ export default function EmployerReportingStudioClient({
       className="space-y-5"
     >
       {/* Global Live Slicers Bar */}
-      <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-5 space-y-4">
+      <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-[13px] font-semibold uppercase tracking-wider text-emerald-400">
@@ -632,7 +632,10 @@ export default function EmployerReportingStudioClient({
         {/* Slicer Controls Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Date Range Pills */}
-          <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-1 flex items-center justify-between gap-1">
+          <div
+            data-ss-segmented="true"
+            className="rounded-xl border border-slate-800 bg-[#0b1220] p-1 flex items-center justify-between gap-1"
+          >
             {DATE_RANGE_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
@@ -715,7 +718,7 @@ export default function EmployerReportingStudioClient({
                 className={`rounded-full px-3 py-1 text-[13px] font-medium transition cursor-pointer ${
                   visible
                     ? 'bg-emerald-500/12 text-emerald-300'
-                    : 'bg-[#0f172a] text-slate-400 hover:text-slate-200'
+                    : 'bg-[#0b1220] text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {visible ? '✓ ' : '+ '}
@@ -734,7 +737,7 @@ export default function EmployerReportingStudioClient({
         {builderOpen && (
           <div
             data-custom-card-builder="true"
-            className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-4 space-y-3"
+            className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-emerald p-4 space-y-3"
           >
             <div className="flex items-center justify-between">
               <p className="text-[15px] font-bold text-white">

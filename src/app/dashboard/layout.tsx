@@ -155,8 +155,15 @@ export default async function DashboardLayout({
 
   return (
     <div
+      id="ss-internal-workspace-root"
+      suppressHydrationWarning
       className={`${manrope.variable} ${jetbrainsMono.variable} ss-internal-ui min-h-screen bg-[#020617] text-slate-100 flex flex-col`}
     >
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `(function(){try{var el=document.getElementById('ss-internal-workspace-root');if(!el)return;el.removeAttribute('data-ss-text');localStorage.removeItem('ss_internal_text_scale');if(localStorage.getItem('ss_internal_theme')==='light-slate'){el.setAttribute('data-ss-theme','light-slate');}}catch(e){}})();`,
+        }}
+      />
       {/* Persistent Top Navigation Bar with Logo, Tagline, Security, Role Links & Proactive Incident Banner */}
       <DashboardNav
         role={role}

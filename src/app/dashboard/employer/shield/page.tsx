@@ -175,7 +175,7 @@ export default function EmployerTalentShieldPage() {
             🛡️ Direct ATS Role Links · Included With Every Active Role
           </span>
           <Link
-            href="/dashboard/hiring-bridge"
+            href="/dashboard/how-it-works"
             className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 hover:underline transition-colors"
           >
             How direct ATS role links work →

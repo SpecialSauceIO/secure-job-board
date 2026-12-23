@@ -118,29 +118,54 @@ check(
     "Sticky header violation: " + (", ".join(overflow_hidden_pages) if overflow_hidden_pages else "overflow-x: clip missing in src/app/globals.css")
 )
 
-# Tab 7: Authenticated Dashboard Navigation & Route Containment
+# Tab 7: Authenticated Dashboard Navigation & Route Containment + Decommissioned Pre-ATS Guard
 dash_files = sorted(list((job_repo / "src/app/dashboard").rglob("*.tsx")) + [
     job_repo / "src/components/SupportCenterClient.tsx",
     job_repo / "src/components/PlatformWorkflowsView.tsx",
-    job_repo / "src/components/InboundShieldGuideView.tsx",
-    job_repo / "src/components/TalentShieldGuideView.tsx",
 ])
 route_leaks = []
 for df in dash_files:
     if df.exists():
         content = df.read_text()
-        for m in re.finditer(r"<(?:Link|a)\b[^>]*href=[\"\x27](/pricing|/employer-pricing|/professional-pricing|/security|/workflows|/how-it-works|/inbound-shield|/talent-shield|/hiring-bridge|/w2-hiring|/signup[^\"\x27]*)[\"\x27][^>]*>", content, re.DOTALL):
+        for m in re.finditer(r"<(?:Link|a)\b[^>]*href=[\"\x27](/pricing|/employer-pricing|/professional-pricing|/security|/workflows|/how-it-works|/inbound-shield|/talent-shield|/hiring-bridge|/dashboard/hiring-bridge|/dashboard/talent-shield|/dashboard/inbound-shield|/w2-hiring|/signup[^\"\x27]*)[\"\x27][^>]*>", content, re.DOTALL):
             tag = " ".join(m.group(0).split())
             if "isDashboard" not in tag:
                 route_leaks.append(str(df.relative_to(job_repo)) + ": " + tag[:80])
         for line_no, line in enumerate(content.splitlines(), 1):
-            if "href=" in line and any(pub in line for pub in ["\"/about\"", "\"/pricing\"", "\"/employer-pricing\"", "\"/professional-pricing\"", "\"/security\"", "\"/workflows\"", "\"/how-it-works\"", "\"/inbound-shield\"", "\"/talent-shield\"", "\"/hiring-bridge\"", "\"/w2-hiring\"", "\"/signup\"", "\x27/about\x27", "\x27/pricing\x27", "\x27/employer-pricing\x27", "\x27/professional-pricing\x27", "\x27/security\x27", "\x27/workflows\x27", "\x27/how-it-works\x27", "\x27/inbound-shield\x27", "\x27/talent-shield\x27", "\x27/hiring-bridge\x27", "\x27/w2-hiring\x27", "\x27/signup\x27"]):
+            if "href=" in line and any(pub in line for pub in ["\"/about\"", "\"/pricing\"", "\"/employer-pricing\"", "\"/professional-pricing\"", "\"/security\"", "\"/workflows\"", "\"/how-it-works\"", "\"/inbound-shield\"", "\"/talent-shield\"", "\"/hiring-bridge\"", "\"/dashboard/hiring-bridge\"", "\"/dashboard/talent-shield\"", "\"/dashboard/inbound-shield\"", "\"/w2-hiring\"", "\"/signup\"", "\x27/about\x27", "\x27/pricing\x27", "\x27/employer-pricing\x27", "\x27/professional-pricing\x27", "\x27/security\x27", "\x27/workflows\x27", "\x27/how-it-works\x27", "\x27/inbound-shield\x27", "\x27/talent-shield\x27", "\x27/hiring-bridge\x27", "\x27/dashboard/hiring-bridge\x27", "\x27/dashboard/talent-shield\x27", "\x27/dashboard/inbound-shield\x27", "\x27/w2-hiring\x27", "\x27/signup\x27"]):
                 if "isDashboard ?" not in line and not line.strip().startswith("//"):
                     route_leaks.append(str(df.relative_to(job_repo)) + ":" + str(line_no))
 check(
     len(route_leaks) == 0,
-    "Tab 7: Zero dashboard-to-public route leaks (/about, /pricing, /employer-pricing, /professional-pricing, /security, /workflows, /inbound-shield, /talent-shield, /w2-hiring, /signup)",
-    "Found unguarded public links in dashboard: " + ", ".join(route_leaks[:5])
+    "Tab 7: Zero dashboard-to-public or decommissioned route leaks (/about, /pricing, /security, /workflows, /inbound-shield, /talent-shield, /hiring-bridge, /dashboard/hiring-bridge, /w2-hiring, /signup)",
+    "Found unguarded public or decommissioned links in dashboard: " + ", ".join(route_leaks[:5])
+)
+
+decommissioned_pre_ats_paths = [
+    "src/components/TalentShieldGuideView.tsx",
+    "src/components/HiringBridgeScrollStage.tsx",
+    "src/app/dashboard/hiring-bridge",
+    "src/app/dashboard/talent-shield",
+    "src/app/dashboard/inbound-shield",
+    "src/app/hiring-bridge",
+    "src/app/talent-shield",
+    "src/app/inbound-shield",
+]
+resurrected_pre_ats = [p for p in decommissioned_pre_ats_paths if (job_repo / p).exists()]
+retired_copy_hits = []
+retired_copy_re = re.compile(r"\b(?:Talent Shield|Hiring Bridge|Bridge Pack)\b", re.I)
+for df in dash_files:
+    if df.exists():
+        for line_no, line in enumerate(df.read_text().splitlines(), 1):
+            s = line.strip()
+            if s.startswith("//") or s.startswith("{/*") or s.startswith("*"):
+                continue
+            if retired_copy_re.search(line):
+                retired_copy_hits.append(f"{df.relative_to(job_repo)}:{line_no}")
+check(
+    len(resurrected_pre_ats) == 0 and len(retired_copy_hits) == 0,
+    "Tab 7b: Decommissioned pre-ATS Talent Shield / Hiring Bridge guide routes, components & dashboard copy permanently absent",
+    f"Resurrected paths={resurrected_pre_ats} | Retired copy hits={retired_copy_hits[:5]}"
 )
 
 # TypeScript Compilation Check Across Both Repos
@@ -297,9 +322,8 @@ check(
 next_cfg_txt = (job_repo / "next.config.ts").read_text()
 required_canonical_pages = [
     "src/app/signup/professional/page.tsx",
-    "src/app/hiring-bridge/[token]/page.tsx",
+    "src/app/apply/[token]/page.tsx",
     "src/app/how-it-works/page.tsx",
-    "src/app/dashboard/hiring-bridge/page.tsx",
     "src/app/dashboard/employer/hiring-bridge/page.tsx",
     "src/app/dashboard/how-it-works/page.tsx",
     "src/app/dashboard/employer/roles/page.tsx",
@@ -313,6 +337,9 @@ required_canonical_pages = [
 ]
 missing_canonical_pages = [p for p in required_canonical_pages if not (job_repo / p).exists()]
 required_redirects = [
+    'source: "/shield/:token", destination: "/apply/:token"',
+    'source: "/hiring-bridge/:token", destination: "/apply/:token"',
+    'source: "/dashboard/hiring-bridge", destination: "/dashboard"',
     'source: "/dashboard/employer/jobs", destination: "/dashboard/employer/roles"',
     'source: "/dashboard/employer/jobs/:path*", destination: "/dashboard/employer/roles/:path*"',
     'source: "/dashboard/employer/pitches", destination: "/dashboard/employer/invitations"',

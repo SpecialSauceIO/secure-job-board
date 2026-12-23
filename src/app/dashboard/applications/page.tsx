@@ -265,7 +265,7 @@ export default function CandidateApplicationsPage() {
       )}
 
       {/* Filter & Search Bar */}
-      <div className="bg-[#0b1220] p-4 sm:p-5 rounded-xl border border-slate-800 space-y-4">
+      <div className="bg-[#0f172a] p-4 sm:p-5 rounded-xl border border-slate-800 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Status Filter Pills */}
           <div className="flex flex-wrap items-center gap-1.5">

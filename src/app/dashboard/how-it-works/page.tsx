@@ -20,48 +20,34 @@ export default async function DashboardHowItWorksPage() {
   }
 
   return (
-    <div className="py-2">
-      <div className="max-w-6xl mx-auto py-3 space-y-6">
-        <header>
-          <div className="flex flex-wrap items-center gap-4 mb-3">
-            <Link
-              href="/dashboard"
-              className="text-[#0077D4] dark:text-sky-400 font-bold text-sm inline-flex items-center gap-1 hover:text-sky-700 dark:hover:text-sky-300"
-            >
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-              Back to Dashboard
-            </Link>
-            <span className="text-slate-300 dark:text-slate-700">•</span>
-            <Link
-              href="/dashboard/support"
-              className="text-emerald-600 dark:text-emerald-400 font-bold text-sm inline-flex items-center gap-1 hover:text-emerald-700 dark:hover:text-emerald-300"
-            >
-              Back to Support Center →
-            </Link>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            How It Works &amp; Verification Roadmap
-          </h1
+    <div className="max-w-6xl mx-auto py-3 space-y-6">
+      <header className="pb-5 border-b border-slate-800 space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/dashboard"
+            className="text-sky-400 hover:text-sky-300 font-semibold text-[14px] inline-flex items-center gap-1 transition-colors"
           >
-          <p className="text-slate-600 dark:text-slate-300 mt-1">
-            Step-by-step visual guide showing how Professionals and Employers enroll, verify, and hire across the Secured Workforce Ecosystem.
+            ← Back to Dashboard
+          </Link>
+          <span className="text-slate-700">·</span>
+          <Link
+            href="/dashboard/support"
+            className="text-emerald-400 hover:text-emerald-300 font-semibold text-[14px] inline-flex items-center gap-1 transition-colors"
+          >
+            Back to Support Center →
+          </Link>
+        </div>
+        <div>
+          <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight">
+            How It Works &amp; Verification Roadmap
+          </h1>
+          <p className="text-[15px] text-slate-400 mt-1 leading-relaxed">
+            Step-by-step visual guide showing how Professionals and Employers enroll, verify, and hire across The World&apos;s First Secured Workforce Ecosystem™.
           </p>
-        </header>
+        </div>
+      </header>
 
-        <PlatformWorkflowsView isDashboard={true} />
-      </div>
+      <PlatformWorkflowsView isDashboard={true} />
     </div>
   )
 }

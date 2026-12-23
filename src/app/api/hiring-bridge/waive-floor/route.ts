@@ -96,7 +96,7 @@ async function sendWaiverUnlockedEmail(params: {
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#020617;padding:32px 16px;color:#f8fafc;">
       <div style="max-width:560px;margin:0 auto;background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:28px;">
         <p style="margin:0 0 12px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#34d399;">
-          Verified Hiring Bridge &middot; Identity Verification Unlocked
+          Role Application Link &middot; Identity Verification Unlocked
         </p>
         <h2 style="margin:0 0 14px;font-size:20px;line-height:1.35;color:#ffffff;">
           ${escapeHtml(params.organizationName)} unlocked your $0 identity verification
@@ -156,12 +156,12 @@ export async function GET(req: Request) {
   if (!verified.valid || !verified.data) {
     return renderHtmlPage({
       title: 'Invalid Waiver Link',
-      badge: 'Verified Hiring Bridge',
+      badge: 'Role Application Link',
       badgeTone: 'rose',
       heading: 'This floor waiver link is invalid or expired',
       status: 400,
       bodyHtml: `<p style="margin:0;font-size:14px;line-height:1.6;color:#cbd5e1;">${escapeHtml(
-        verified.reason || 'Please use the latest Verified Hiring Bridge review email or manage applicants from your Employer Dashboard.'
+        verified.reason || 'Please use the latest Role Application review email or manage applicants from your Employer Dashboard.'
       )}</p>`,
     })
   }
@@ -209,7 +209,7 @@ export async function GET(req: Request) {
 
   return renderHtmlPage({
     title: 'Confirm Floor Waiver',
-    badge: 'Verified Hiring Bridge · 1-Click Floor Waiver',
+    badge: 'Role Application Link · 1-Click Floor Waiver',
     badgeTone: 'sky',
     heading: 'Approve TrueFit™ Floor Waiver?',
     bodyHtml,
@@ -248,7 +248,7 @@ export async function POST(req: Request) {
   } catch {
     return renderHtmlPage({
       title: 'Invalid Request',
-      badge: 'Verified Hiring Bridge',
+      badge: 'Role Application Link',
       badgeTone: 'rose',
       heading: 'Unable to read waiver confirmation',
       status: 400,
@@ -261,7 +261,7 @@ export async function POST(req: Request) {
   if (!verified.valid || !verified.data) {
     return renderHtmlPage({
       title: 'Invalid Waiver Link',
-      badge: 'Verified Hiring Bridge',
+      badge: 'Role Application Link',
       badgeTone: 'rose',
       heading: 'This floor waiver link is invalid or expired',
       status: 400,
@@ -285,7 +285,7 @@ export async function POST(req: Request) {
   if (!waiveResult.ok) {
     return renderHtmlPage({
       title: 'Waiver Could Not Be Applied',
-      badge: 'Verified Hiring Bridge',
+      badge: 'Role Application Link',
       badgeTone: 'rose',
       heading: 'Could not apply floor waiver',
       status: 400,
@@ -338,7 +338,7 @@ export async function POST(req: Request) {
         ${
           professionalEmail
             ? 'We have emailed the Professional with a direct link to complete their $0 employer-sponsored identity verification.'
-            : 'Their verification lock has been cleared so they can return to the Verified Hiring Bridge link to verify.'
+            : 'Their verification lock has been cleared so they can return to the Role Application Link to verify.'
         }
       </p>
       <p style="margin:0;font-size:13px;line-height:1.5;color:#94a3b8;">

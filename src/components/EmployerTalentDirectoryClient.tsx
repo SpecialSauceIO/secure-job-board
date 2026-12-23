@@ -249,7 +249,10 @@ export default function EmployerTalentDirectoryClient({
         </div>
 
         {isOrgVerified && (
-          <div className="inline-flex items-center rounded-xl border border-slate-800 bg-[#0b1220] p-1 shrink-0">
+          <div
+            data-ss-segmented="true"
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-[#0b1220] p-1 shrink-0"
+          >
             <button
               type="button"
               data-directory-lane="archive"
@@ -320,7 +323,7 @@ export default function EmployerTalentDirectoryClient({
           )}
 
           {/* Filter & Sort Bar */}
-          <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-4 sm:p-5 space-y-3">
+          <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 sm:p-5 space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
               <div className="md:col-span-5">
                 <input
@@ -650,7 +653,10 @@ export default function EmployerTalentDirectoryClient({
         /* LANE 2: ECOSYSTEM SEARCH + SENT OUTBOUND INVITATIONS SUB-PILL         */
         /* ===================================================================== */
         <div className="space-y-4">
-          <div className="inline-flex items-center rounded-xl border border-slate-800 bg-[#0b1220] p-1">
+          <div
+            data-ss-segmented="true"
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-[#0b1220] p-1"
+          >
             <button
               type="button"
               onClick={() => setEcosystemSubView('search')}

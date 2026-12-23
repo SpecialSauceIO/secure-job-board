@@ -767,7 +767,10 @@ export default function EmployerCandidateSearch({
       {/* SEGMENTED LIVE ECOSYSTEM VS. PRACTICE MODE SWITCHER */}
       <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-4 sm:p-5 text-slate-100 space-y-3.5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="inline-flex flex-wrap sm:flex-nowrap shrink-0 self-start lg:self-auto items-center gap-1.5 rounded-xl bg-[#0b1220] p-1 border border-slate-800">
+          <div
+            data-ss-segmented="true"
+            className="inline-flex flex-wrap sm:flex-nowrap shrink-0 self-start lg:self-auto items-center gap-1.5 rounded-xl bg-[#0b1220] p-1 border border-slate-800"
+          >
             <button
               type="button"
               onClick={() => switchViewMode('live')}

@@ -383,7 +383,7 @@ function LoginContent() {
       <div className="text-center mb-7">
         {isBridgeMode && (
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">
-            <span>Verified Hiring Bridge · Direct Return to Role</span>
+            <span>Role Application Link · Direct Return to Role</span>
             <button
               type="button"
               onClick={handleDismissBridgeReturn}

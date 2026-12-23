@@ -245,7 +245,7 @@ export default function EmployerOverviewClient({
       </header>
 
       {/* Company Careers Portal Strip */}
-      <section className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-emerald p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <section className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-[13px] font-semibold text-emerald-400">
@@ -618,7 +618,7 @@ export default function EmployerOverviewClient({
       </section>
 
       {/* Compact Single-Row Plan & Sponsored Verification Meter */}
-      <section className="rounded-xl border border-slate-800 bg-[#0b1220] px-5 sm:px-6 py-4 space-y-3">
+      <section className="rounded-xl border border-slate-800 bg-[#0f172a] px-5 sm:px-6 py-4 space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
             <span className="font-semibold text-slate-100">{tierLabel}</span>

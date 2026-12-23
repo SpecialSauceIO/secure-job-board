@@ -27,8 +27,8 @@ function getCustomerStatusMeta(ticket: UserVisibleTicket) {
   if (ticket.state === 'closed' || ticket.status === 'resolved') {
     return {
       label: 'Resolved',
-      pillClasses: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-      dotColor: 'bg-emerald-500',
+      pillClasses: 'bg-emerald-500/[0.12] text-emerald-300',
+      dotColor: 'bg-emerald-400',
     }
   }
   const lastMsg =
@@ -39,42 +39,42 @@ function getCustomerStatusMeta(ticket: UserVisibleTicket) {
   ) {
     return {
       label: 'Waiting on You',
-      pillClasses: 'bg-amber-100 text-amber-900 border-amber-400',
-      dotColor: 'bg-amber-500',
+      pillClasses: 'bg-amber-500/[0.12] text-amber-300',
+      dotColor: 'bg-amber-400',
     }
   }
   if (ticket.status === 'pending_support') {
     return {
       label: 'Pending Support',
-      pillClasses: 'bg-indigo-100 text-indigo-800 border-indigo-300',
-      dotColor: 'bg-indigo-500',
+      pillClasses: 'bg-sky-500/[0.12] text-sky-300',
+      dotColor: 'bg-sky-400',
     }
   }
   if (ticket.status === 'in_progress' || ticket.status === 'triaged') {
     return {
       label: 'In Progress',
-      pillClasses: 'bg-sky-100 text-sky-800 border-sky-300',
-      dotColor: 'bg-sky-500',
+      pillClasses: 'bg-sky-500/[0.12] text-sky-300',
+      dotColor: 'bg-sky-400',
     }
   }
   return {
     label: 'Open',
-    pillClasses: 'bg-sky-100 text-sky-800 border-sky-300',
-    dotColor: 'bg-sky-500',
+    pillClasses: 'bg-sky-500/[0.12] text-sky-300',
+    dotColor: 'bg-sky-400',
   }
 }
 
 function getPriorityDisplay(priorityRaw?: string) {
   if (priorityRaw === 'P0_Critical') {
-    return { label: 'Critical', icon: '⇈', color: 'text-rose-600' }
+    return { label: 'Critical', icon: '⇈', color: 'text-rose-400' }
   }
   if (priorityRaw === 'P1_High') {
-    return { label: 'High', icon: '⌃', color: 'text-rose-600' }
+    return { label: 'High', icon: '⌃', color: 'text-rose-400' }
   }
   if (priorityRaw === 'P3_Low') {
-    return { label: 'Low', icon: '⌄', color: 'text-slate-500' }
+    return { label: 'Low', icon: '⌄', color: 'text-slate-400' }
   }
-  return { label: 'Normal', icon: '⌃', color: 'text-amber-600' }
+  return { label: 'Normal', icon: '⌃', color: 'text-amber-400' }
 }
 
 function formatShortDate(iso: string) {
@@ -890,99 +890,176 @@ export default function SupportCenterClient({
 
   const userInitial = (userName || userEmail || 'U').charAt(0).toUpperCase()
 
+  const atsManualCount = useMemo(
+    () => faqs.filter((f) => f.audience_gate === 'paid_employer_ats').length,
+    [faqs]
+  )
+
   return (
-    <div className="bg-white rounded-2xl border-2 border-slate-300 shadow-sm overflow-hidden">
-      {/* Top Sub-Navigation Tabs (Streamlined 3-Tab Bar) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 border-b border-slate-700 bg-slate-900">
-        <button
-          type="button"
-          onClick={() => switchTab('kb')}
-          className={`py-4 px-5 text-sm sm:text-base font-extrabold transition-colors border-b-2 cursor-pointer ${
-            activeTab === 'kb'
-              ? 'border-sky-400 text-white bg-[#0077D4]/20'
-              : 'border-transparent text-slate-300 hover:text-white hover:bg-slate-800/60'
-          }`}
-        >
-          1. Searchable FAQs &amp; Knowledge Base
-        </button>
-
-        <button
-          type="button"
-          onClick={() => switchTab('security')}
-          className={`py-4 px-5 text-sm sm:text-base font-extrabold transition-colors border-b-2 cursor-pointer ${
-            activeTab === 'security'
-              ? 'border-emerald-400 text-white bg-emerald-600/20'
-              : 'border-transparent text-slate-300 hover:text-white hover:bg-slate-800/60'
-          }`}
-        >
-          2. 2-Stage Privacy Vault &amp; Stripe Security
-        </button>
-
-        <button
-          type="button"
-          data-support-tab-3="true"
-          disabled={!canOpenTab3}
-          onClick={() => switchTab('ticket')}
-          title={
-            isProfessionalFeedbackDesk
-              ? 'Share product feedback or report a verification or account blocker'
-              : !canUploadAttachments
-              ? 'Available on active monthly Employer plans. Use the Knowledge Base or 1-Way Feedback Stream.'
-              : 'Submit a support ticket'
-          }
-          className={`py-4 px-5 text-sm sm:text-base font-extrabold transition border-b-2 whitespace-nowrap flex items-center justify-center gap-2 rounded-t-xl ${
-            !canOpenTab3
-              ? 'border-transparent text-slate-500 opacity-50 cursor-not-allowed select-none'
-              : activeTab === 'ticket'
-              ? 'border-sky-400 text-white bg-[#0077D4]/20 cursor-pointer'
-              : 'border-transparent text-slate-300 hover:text-white hover:bg-slate-800/60 cursor-pointer'
-          }`}
-        >
-          <span>
-            {canUploadAttachments
-              ? '3. Submit a Support Ticket'
-              : isProfessionalFeedbackDesk
-              ? '3. Feedback & Blocker Support'
-              : '🔒 3. Submit a Support Ticket'}
+    <div className="space-y-6">
+      {/* Top B2 Accent-Rail KPI Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-sky p-5">
+          <span className="text-[13px] font-medium text-slate-400 block">
+            Knowledge Base Guides
           </span>
-          {!canOpenTab3 && (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-slate-800 text-slate-400 border border-slate-700">
-              Paid Plan Only
-            </span>
-          )}
-          {canUploadAttachments && myTickets.length > 0 && (
-            <span
-              className={`px-2.5 py-0.5 rounded-full text-xs font-black ${
-                awaitingCustomerCount > 0
-                  ? 'bg-amber-400 text-slate-950 animate-pulse'
-                  : 'bg-[#0077D4] text-white'
-              }`}
-            >
-              {awaitingCustomerCount > 0
-                ? `${awaitingCustomerCount} Reply`
-                : myTickets.length}
-            </span>
-          )}
-        </button>
+          <div className="text-[28px] font-mono tabular-nums font-semibold tracking-tight text-white mt-1">
+            {faqs.length}
+          </div>
+          <p className="text-[13px] text-slate-400 mt-1">
+            {atsManualCount > 0
+              ? `Includes ${atsManualCount}-chapter Employer ATS Operations Manual`
+              : 'Searchable FAQs + Security Vault architecture'}
+          </p>
+        </div>
+
+        <div
+          className={`rounded-xl border border-slate-800 bg-[#0f172a] p-5 ${
+            canUploadAttachments ? 'ss-rail-emerald' : 'ss-rail-sky'
+          }`}
+        >
+          <span className="text-[13px] font-medium text-slate-400 block">
+            Support Channel
+          </span>
+          <div
+            className={`text-[28px] font-mono tabular-nums font-semibold tracking-tight mt-1 ${
+              canUploadAttachments ? 'text-emerald-300' : 'text-sky-300'
+            }`}
+          >
+            {canUploadAttachments ? '2-Way' : '1-Way'}
+          </div>
+          <p className="text-[13px] text-slate-400 mt-1">
+            {canUploadAttachments
+              ? workspaceSupportContext
+                ? `US Human Support · ${workspaceSupportContext.organizationName}`
+                : 'US Human Support · Live [TKT] threads & attachments'
+              : 'Product Feedback Stream + Blocker Escalation'}
+          </p>
+        </div>
+
+        <div
+          className={`rounded-xl border border-slate-800 bg-[#0f172a] p-5 ${
+            awaitingCustomerCount > 0
+              ? 'ss-rail-amber'
+              : canUploadAttachments
+              ? 'ss-rail-emerald'
+              : 'ss-rail-sky'
+          }`}
+        >
+          <span className="text-[13px] font-medium text-slate-400 block">
+            {canUploadAttachments ? 'Support Conversations' : 'Historical Archive'}
+          </span>
+          <div className="text-[28px] font-mono tabular-nums font-semibold tracking-tight text-white mt-1">
+            {canUploadAttachments ? myTickets.length : historicalTickets.length}
+          </div>
+          <p className="text-[13px] text-slate-400 mt-1">
+            {canUploadAttachments
+              ? awaitingCustomerCount > 0
+                ? `${awaitingCustomerCount} awaiting your reply`
+                : 'All conversations up to date'
+              : historicalTickets.length > 0
+              ? 'Read-only prior ticket history'
+              : 'Self-service KB & instant diagnostics active'}
+          </p>
+        </div>
       </div>
+
+      {/* Main Support Workspace Ledger */}
+      <div className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden">
+        {/* Top Sub-Navigation Tabs (Recessed #0b1220 3-Tab Bar) */}
+        <div
+          data-ss-segmented-tabs="true"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-1 p-1.5 border-b border-slate-800 bg-[#0b1220]"
+        >
+          <button
+            type="button"
+            onClick={() => switchTab('kb')}
+            className={`py-4 px-5 text-[14px] sm:text-[15px] font-semibold transition-colors border-b-2 cursor-pointer ${
+              activeTab === 'kb'
+                ? 'border-sky-400 text-white bg-sky-500/[0.10]'
+                : 'border-transparent text-slate-400 hover:text-white hover:bg-slate-800/40'
+            }`}
+          >
+            1. Searchable FAQs &amp; Knowledge Base
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchTab('security')}
+            className={`py-4 px-5 text-[14px] sm:text-[15px] font-semibold transition-colors border-b-2 cursor-pointer ${
+              activeTab === 'security'
+                ? 'border-emerald-400 text-white bg-emerald-500/[0.10]'
+                : 'border-transparent text-slate-400 hover:text-white hover:bg-slate-800/40'
+            }`}
+          >
+            2. 2-Stage Privacy Vault &amp; Stripe Security
+          </button>
+
+          <button
+            type="button"
+            data-support-tab-3="true"
+            disabled={!canOpenTab3}
+            onClick={() => switchTab('ticket')}
+            title={
+              isProfessionalFeedbackDesk
+                ? 'Share product feedback or report a verification or account blocker'
+                : !canUploadAttachments
+                ? 'Available on active monthly Employer plans. Use the Knowledge Base or 1-Way Feedback Stream.'
+                : 'Submit a support ticket'
+            }
+            className={`py-4 px-5 text-[14px] sm:text-[15px] font-semibold transition-colors border-b-2 whitespace-nowrap flex items-center justify-center gap-2 ${
+              !canOpenTab3
+                ? 'border-transparent text-slate-500 opacity-50 cursor-not-allowed select-none'
+                : activeTab === 'ticket'
+                ? 'border-sky-400 text-white bg-sky-500/[0.10] cursor-pointer'
+                : 'border-transparent text-slate-400 hover:text-white hover:bg-slate-800/40 cursor-pointer'
+            }`}
+          >
+            <span>
+              {canUploadAttachments
+                ? '3. Submit a Support Ticket'
+                : isProfessionalFeedbackDesk
+                ? '3. Feedback & Blocker Support'
+                : '🔒 3. Submit a Support Ticket'}
+            </span>
+            {!canOpenTab3 && (
+              <span className="ss-pill-slate">
+                Paid Plan Only
+              </span>
+            )}
+            {canUploadAttachments && myTickets.length > 0 && (
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[13px] font-mono font-semibold ${
+                  awaitingCustomerCount > 0
+                    ? 'bg-amber-500/20 text-amber-300'
+                    : 'bg-sky-500/20 text-sky-300'
+                }`}
+              >
+                {awaitingCustomerCount > 0
+                  ? `${awaitingCustomerCount} Reply`
+                  : myTickets.length}
+              </span>
+            )}
+          </button>
+        </div>
 
       {/* TAB 3 (PROFESSIONALS): DEDICATED FEEDBACK & BLOCKER SUPPORT WORKSPACE */}
       {activeTab === 'ticket' && isProfessionalFeedbackDesk && (
-        <div className="p-6 md:p-8 space-y-6 bg-[#020617] animate-in fade-in duration-300">
+        <div className="p-6 md:p-8 space-y-6 bg-[#020617]">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Left Card: 1-Way Feedback Stream */}
             <div
               data-one-way-feedback-card="true"
-              className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 sm:p-6 space-y-4 flex flex-col justify-between"
+              className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-sky p-5 sm:p-6 space-y-4 flex flex-col justify-between"
             >
               <div className="space-y-2">
-                <span className="inline-flex items-center rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-300">
+                <span className="ss-pill-sky">
                   Verified Professional · Direct Product Feedback
                 </span>
-                <h3 className="text-base sm:text-lg font-extrabold text-white">
+                <h3 className="text-base sm:text-lg font-semibold text-white">
                   General Questions, Bug Reports &amp; Feature Ideas
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p className="text-[14px] text-slate-300 leading-relaxed">
                   Verified Professional accounts include our full Knowledge Base and direct product feedback to our engineering team. Need help with an ID check or account snag? Use the Verification &amp; Account Blocker card alongside this form to escalate directly to Ops.
                 </p>
               </div>
@@ -992,7 +1069,7 @@ export default function SupportCenterClient({
                   <button
                     type="button"
                     onClick={() => setOneWayOpen((prev) => !prev)}
-                    className="px-4 py-2 rounded-xl bg-[#0077D4] hover:bg-sky-500 text-white text-xs font-extrabold transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[13px] font-semibold transition-colors cursor-pointer"
                   >
                     {oneWayOpen ? 'Hide Feedback Form' : 'Send Product Feedback'}
                   </button>
@@ -1000,10 +1077,10 @@ export default function SupportCenterClient({
 
                 {oneWayResult && (
                   <div
-                    className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                    className={`rounded-lg border px-3.5 py-2.5 text-[13px] font-medium ${
                       oneWayResult.type === 'error'
-                        ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
-                        : 'border-emerald-500/40 bg-emerald-950/35 text-emerald-200'
+                        ? 'border-rose-500/30 bg-rose-500/[0.12] text-rose-200'
+                        : 'border-emerald-500/30 bg-emerald-500/[0.12] text-emerald-200'
                     }`}
                   >
                     {oneWayResult.message}
@@ -1011,11 +1088,11 @@ export default function SupportCenterClient({
                 )}
 
                 {oneWayOpen && (
-                  <form onSubmit={handleOneWayFeedbackSubmit} className="space-y-3 pt-2 border-t border-slate-800">
+                  <form onSubmit={handleOneWayFeedbackSubmit} className="space-y-3 pt-3 border-t border-slate-800">
                     <select
                       value={oneWayCategory}
                       onChange={(e) => setOneWayCategory(e.target.value)}
-                      className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white px-3 py-2 text-xs font-semibold focus:border-sky-400 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white px-3.5 py-2.5 text-[15px] focus:border-sky-500 focus:outline-none"
                     >
                       <option value="Technical Issue / Bug Report">Technical Issue / Bug Report</option>
                       <option value="Feature Request / Documentation Feedback">Feature Request / Documentation Feedback</option>
@@ -1026,7 +1103,7 @@ export default function SupportCenterClient({
                       value={oneWaySubject}
                       onChange={(e) => setOneWaySubject(e.target.value)}
                       placeholder="Short subject for your feedback or bug report..."
-                      className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-sky-400 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white placeholder:text-slate-500 px-3.5 py-2.5 text-[15px] focus:border-sky-500 focus:outline-none"
                     />
                     <textarea
                       rows={3}
@@ -1034,12 +1111,12 @@ export default function SupportCenterClient({
                       value={oneWayMessage}
                       onChange={(e) => setOneWayMessage(e.target.value)}
                       placeholder="Share what happened or what we can improve..."
-                      className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-sky-400 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white placeholder:text-slate-500 px-3.5 py-2.5 text-[15px] focus:border-sky-500 focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={oneWaySubmitting}
-                      className="w-full rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 px-4 py-2 text-xs font-extrabold text-white transition-colors cursor-pointer"
+                      className="w-full rounded-lg bg-[#0077D4] hover:bg-sky-500 disabled:opacity-50 px-4 py-2.5 text-[14px] font-semibold text-white transition-colors cursor-pointer"
                     >
                       {oneWaySubmitting ? 'Submitting...' : 'Submit Product Feedback →'}
                     </button>
@@ -1051,16 +1128,16 @@ export default function SupportCenterClient({
             {/* Right Card: Structured Verification & Billing Blocker Intake */}
             <div
               data-account-blocker-card="true"
-              className="rounded-2xl border border-amber-500/40 bg-[#0b1220] p-5 sm:p-6 space-y-4 flex flex-col justify-between"
+              className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-amber p-5 sm:p-6 space-y-4 flex flex-col justify-between"
             >
               <div className="space-y-2">
-                <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
+                <span className="ss-pill-amber">
                   Account &amp; Verification Escalation
                 </span>
-                <h3 className="text-base sm:text-lg font-extrabold text-white">
+                <h3 className="text-base sm:text-lg font-semibold text-white">
                   Report a Verification or Billing Blocker
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p className="text-[14px] text-slate-300 leading-relaxed">
                   Stuck on Government ID verification, resume upload, or a checkout issue? Review the quick fix for your issue and escalate directly to Ops if you are still blocked.
                 </p>
               </div>
@@ -1070,7 +1147,7 @@ export default function SupportCenterClient({
                   type="button"
                   data-blocker-toggle-btn="true"
                   onClick={() => setBlockerOpen((prev) => !prev)}
-                  className="px-4 py-2 rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs font-extrabold transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-amber-500/40 bg-amber-500/[0.12] hover:bg-amber-500/20 text-amber-300 text-[13px] font-semibold transition-colors cursor-pointer"
                 >
                   {blockerOpen ? 'Hide Blocker Troubleshooter' : 'Report a Verification or Billing Blocker →'}
                 </button>
@@ -1078,10 +1155,10 @@ export default function SupportCenterClient({
                 {blockerResult && (
                   <div
                     data-blocker-ticket-confirmation={blockerResult.type === 'success' ? 'true' : undefined}
-                    className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                    className={`rounded-lg border px-3.5 py-2.5 text-[13px] font-medium ${
                       blockerResult.type === 'error'
-                        ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
-                        : 'border-emerald-500/40 bg-emerald-950/35 text-emerald-200'
+                        ? 'border-rose-500/30 bg-rose-500/[0.12] text-rose-200'
+                        : 'border-emerald-500/30 bg-emerald-500/[0.12] text-emerald-200'
                     }`}
                   >
                     {blockerResult.message}
@@ -1093,7 +1170,7 @@ export default function SupportCenterClient({
                     <div>
                       <label
                         htmlFor="pro-account-blocker-type"
-                        className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5"
+                        className="block text-[13px] font-semibold text-slate-300 mb-1.5"
                       >
                         Select Blocker Type
                       </label>
@@ -1106,7 +1183,7 @@ export default function SupportCenterClient({
                           setBlockerDeflectionChecked(false)
                           setBlockerResult(null)
                         }}
-                        className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white px-3 py-2.5 text-xs font-semibold focus:border-amber-400 focus:outline-none"
+                        className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white px-3.5 py-2.5 text-[15px] focus:border-amber-400 focus:outline-none"
                       >
                         <option value="government_id_check">Government ID Check (Stripe Identity)</option>
                         <option value="business_domain_ein">Business Domain or EIN Verification</option>
@@ -1115,24 +1192,24 @@ export default function SupportCenterClient({
                       </select>
                     </div>
 
-                    <div className="rounded-xl border border-slate-700 bg-[#0f172a] p-3.5 space-y-2">
-                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">
+                    <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-4 space-y-2.5">
+                      <p className="text-[13px] font-semibold text-sky-300">
                         Quick Fixes to Try First — {BLOCKER_DEFLECTION_GUIDES[blockerType]?.label}
                       </p>
-                      <ul className="space-y-1.5 pl-4 list-disc marker:text-emerald-400 text-xs text-slate-300 leading-relaxed">
+                      <ul className="space-y-1.5 pl-4 list-disc marker:text-emerald-400 text-[14px] text-slate-300 leading-relaxed">
                         {(BLOCKER_DEFLECTION_GUIDES[blockerType]?.tips || []).map((tip, idx) => (
                           <li key={idx}>{tip}</li>
                         ))}
                       </ul>
                       {freeDiagLoading ? (
-                        <p className="text-[11px] text-sky-300 font-semibold pt-1">
+                        <p className="text-[13px] text-sky-300 font-medium pt-1">
                           Checking your live account status...
                         </p>
                       ) : (
                         <>
                           {freeDiagHints.length > 0 && (
-                            <div className="rounded-lg border border-sky-500/30 bg-[#020617] p-2.5 space-y-1 text-[11px] text-sky-200">
-                              <span className="font-extrabold uppercase tracking-wider text-sky-400 block">
+                            <div className="rounded-lg border border-slate-800 bg-[#0f172a] ss-rail-sky p-3 space-y-1 text-[13px] text-sky-200">
+                              <span className="font-semibold text-sky-300 block">
                                 Live Account Check
                               </span>
                               {freeDiagHints.map((h, i) => (
@@ -1141,16 +1218,16 @@ export default function SupportCenterClient({
                             </div>
                           )}
                           {freeDiagArticles.length > 0 && (
-                            <div className="space-y-1.5 pt-1">
-                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                            <div className="space-y-2 pt-1">
+                              <span className="text-[13px] font-semibold text-slate-400 block">
                                 Related Knowledge Base Guides
                               </span>
                               {freeDiagArticles.map((art) => (
                                 <div
                                   key={art.id}
-                                  className="rounded-lg border border-slate-800 bg-[#020617] p-2.5 text-[11px] text-slate-300 space-y-1"
+                                  className="rounded-lg border border-slate-800 bg-[#0f172a] p-3 text-[13px] text-slate-300 space-y-1"
                                 >
-                                  <div className="font-bold text-white">{art.question}</div>
+                                  <div className="font-semibold text-white">{art.question}</div>
                                   <p className="line-clamp-3 leading-relaxed">{art.answer}</p>
                                 </div>
                               ))}
@@ -1158,7 +1235,7 @@ export default function SupportCenterClient({
                           )}
                         </>
                       )}
-                      <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                      <div className="pt-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
                         <button
                           type="button"
                           data-blocker-solved-btn="true"
@@ -1178,7 +1255,7 @@ export default function SupportCenterClient({
                               message: '✓ Glad those steps resolved your issue! No blocker ticket needed.',
                             })
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-[11px] font-extrabold text-emerald-300 cursor-pointer"
+                          className="px-3.5 py-1.5 rounded-lg bg-emerald-500/[0.12] hover:bg-emerald-500/20 text-[13px] font-semibold text-emerald-300 cursor-pointer transition-colors"
                         >
                           ✓ This Solved My Issue
                         </button>
@@ -1190,7 +1267,7 @@ export default function SupportCenterClient({
                             onChange={(e) => setBlockerDeflectionChecked(e.target.checked)}
                             className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-[#020617] text-emerald-500 focus:ring-emerald-500"
                           />
-                          <span className="text-xs font-bold text-white">
+                          <span className="text-[13px] font-semibold text-white">
                             I tried these steps and I am still blocked
                           </span>
                         </label>
@@ -1202,7 +1279,7 @@ export default function SupportCenterClient({
                         <div>
                           <label
                             htmlFor="pro-account-blocker-summary"
-                            className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1"
+                            className="block text-[13px] font-semibold text-slate-300 mb-1"
                           >
                             Short Summary <span className="text-emerald-400">*</span>
                           </label>
@@ -1215,13 +1292,13 @@ export default function SupportCenterClient({
                             value={blockerSummary}
                             onChange={(e) => setBlockerSummary(e.target.value)}
                             placeholder="e.g. Stripe Identity camera fails on Safari mobile"
-                            className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-emerald-400 focus:outline-none"
+                            className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white placeholder:text-slate-500 px-3.5 py-2.5 text-[15px] focus:border-emerald-400 focus:outline-none"
                           />
                         </div>
                         <div>
                           <label
                             htmlFor="pro-account-blocker-detail"
-                            className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1"
+                            className="block text-[13px] font-semibold text-slate-300 mb-1"
                           >
                             Error Message or Step <span className="text-slate-500">(Optional)</span>
                           </label>
@@ -1233,14 +1310,14 @@ export default function SupportCenterClient({
                             value={blockerDetail}
                             onChange={(e) => setBlockerDetail(e.target.value)}
                             placeholder="Paste any error text or describe the step where you got stuck..."
-                            className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-emerald-400 focus:outline-none"
+                            className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white placeholder:text-slate-500 px-3.5 py-2.5 text-[15px] focus:border-emerald-400 focus:outline-none"
                           />
                         </div>
                         <button
                           type="submit"
                           data-blocker-submit-btn="true"
                           disabled={blockerSubmitting}
-                          className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2.5 text-xs font-extrabold text-white transition-colors cursor-pointer"
+                          className="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2.5 text-[14px] font-semibold text-white transition-colors cursor-pointer"
                         >
                           {blockerSubmitting ? 'Logging Blocker Report...' : 'Submit Account / Verification Blocker →'}
                         </button>
@@ -1255,35 +1332,35 @@ export default function SupportCenterClient({
           {historicalTickets.length > 0 && (
             <div
               data-historical-tickets-readonly="true"
-              className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 sm:p-6 space-y-3"
+              className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 sm:p-6 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="inline-flex items-center rounded-full border border-slate-700 bg-[#0f172a] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                  <span className="ss-pill-slate">
                     Read-Only Archive
                   </span>
-                  <h3 className="text-sm sm:text-base font-extrabold text-white mt-1">
+                  <h3 className="text-base font-semibold text-white mt-1.5">
                     Previous Support Tickets ({historicalTickets.length})
                   </h3>
                 </div>
-                <span className="text-[11px] font-medium text-slate-400">
+                <span className="text-[13px] text-slate-400">
                   Historical reference only
                 </span>
               </div>
-              <div className="space-y-2">
+              <div className="divide-y divide-slate-800/80 border-t border-slate-800">
                 {historicalTickets.slice(0, 10).map((t) => (
                   <div
                     key={t.id}
-                    className="rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="py-3 flex flex-wrap items-center justify-between gap-2 text-[14px]"
                   >
                     <div className="min-w-0">
-                      <span className="font-mono font-bold text-sky-300 mr-2">#{t.id}</span>
-                      <span className="font-semibold text-white">{t.subject}</span>
+                      <span className="font-mono font-semibold text-sky-300 mr-2">#{t.id}</span>
+                      <span className="font-medium text-white">{t.subject}</span>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0 text-[11px] text-slate-400">
+                    <div className="flex items-center gap-2 shrink-0 text-[13px] text-slate-400">
                       <span className="capitalize">{t.state === 'closed' ? 'Resolved' : t.status.replace(/_/g, ' ')}</span>
                       <span>·</span>
-                      <span>{formatShortDate(t.updated_at)}</span>
+                      <span className="font-mono">{formatShortDate(t.updated_at)}</span>
                     </div>
                   </div>
                 ))}
@@ -1293,19 +1370,19 @@ export default function SupportCenterClient({
         </div>
       )}
 
-      {/* TAB 3 (PAID): SPLIT-PANE HELPDESK WORKSPACE MODELED ON template.webp */}
+      {/* TAB 3 (PAID): SPLIT-PANE HELPDESK WORKSPACE */}
       {activeTab === 'ticket' && !isProfessionalFeedbackDesk && !isVerifiedAccount && (
-        <div className="p-8 sm:p-12 bg-white text-center max-w-2xl mx-auto space-y-5">
-          <div className="w-14 h-14 rounded-2xl bg-amber-100 border border-amber-300 text-amber-800 flex items-center justify-center mx-auto text-2xl font-black">
+        <div className="p-8 sm:p-12 bg-[#0f172a] text-center max-w-2xl mx-auto space-y-5">
+          <div className="w-14 h-14 rounded-xl bg-amber-500/[0.12] text-amber-300 flex items-center justify-center mx-auto text-2xl font-semibold">
             🔒
           </div>
-          <span className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-extrabold uppercase tracking-wider">
+          <span className="ss-pill-amber">
             One-Time ID Verification Required
           </span>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+          <h2 className="text-xl sm:text-2xl font-semibold text-white">
             Complete Verification to Unlock Support &amp; Feedback
           </h2>
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className="text-[15px] text-slate-300 leading-relaxed">
             {userRole === 'employer'
               ? 'To keep our support channels free of automated spam, please activate your $99/mo Employer Workspace on Membership & Plan Settings first (or use the Knowledge Base and 1-Way Feedback Stream in Practice Mode).'
               : 'To keep our support channels free of automated spam, please complete your $5 One-Time Stripe ID Verification on Membership & Plan Settings first.'}
@@ -1313,7 +1390,7 @@ export default function SupportCenterClient({
           <div className="pt-2">
             <Link
               href={userRole === 'employer' ? '/dashboard/employer/membership' : '/dashboard/membership?select=explorer'}
-              className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-sm font-extrabold shadow-sm transition-colors"
+              className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[14px] font-semibold transition-colors"
             >
               {userRole === 'employer' ? 'Activate Employer Workspace →' : 'Complete $5 One-Time ID Check →'}
             </Link>
@@ -1321,21 +1398,21 @@ export default function SupportCenterClient({
         </div>
       )}
       {activeTab === 'ticket' && !isProfessionalFeedbackDesk && isVerifiedAccount && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[680px] divide-y lg:divide-y-0 lg:divide-x divide-slate-300">
+        <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[680px] divide-y lg:divide-y-0 lg:divide-x divide-slate-800">
           {/* LEFT 8 COLUMNS: CONVERSATION STREAM OR NEW TICKET COMPOSER */}
-          <div className="lg:col-span-8 flex flex-col justify-between bg-white">
+          <div className="lg:col-span-8 flex flex-col justify-between bg-[#0f172a]">
             {isComposingNewTicket || !activeTicket ? (
               <div className="p-6 sm:p-8 space-y-6">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-300 pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
                   <div>
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-sky-600 block">
+                    <span className="text-[13px] font-semibold text-sky-400 block">
                       {canUploadAttachments ? "New Support Conversation" : "1-Way Product Feedback & Bug Stream"}
                     </span>
-                    <h2 className="text-xl font-extrabold text-slate-900">
+                    <h2 className="text-xl font-semibold text-white mt-0.5">
                       {canUploadAttachments ? "Open a New Support Ticket" : "Report a Bug or Share Feedback"}
                     </h2>
                     {canUploadAttachments && workspaceSupportContext && (
-                      <p className="text-xs font-semibold text-emerald-700 mt-1">
+                      <p className="text-[13px] font-medium text-emerald-300 mt-1">
                         2-Way Human Support · Covered by {workspaceSupportContext.organizationName} Workspace ({workspaceSupportContext.seatRoleLabel})
                       </p>
                     )}
@@ -1344,7 +1421,7 @@ export default function SupportCenterClient({
                     <button
                       type="button"
                       onClick={() => setIsComposingNewTicket(false)}
-                      className="px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-extrabold text-slate-700 cursor-pointer"
+                      className="px-3.5 py-2 rounded-lg border border-slate-700 bg-[#0b1220] hover:bg-slate-800 text-[13px] font-semibold text-slate-200 cursor-pointer transition-colors"
                     >
                       ← Back to Ticket #{activeTicket?.id}
                     </button>
@@ -1353,10 +1430,10 @@ export default function SupportCenterClient({
 
                 {ticketStatus && (
                   <div
-                    className={`p-4 rounded-xl text-xs font-bold border ${
+                    className={`p-4 rounded-xl text-[14px] font-medium border ${
                       ticketStatus.type === 'error'
-                        ? 'bg-rose-50 text-rose-700 border-rose-300'
-                        : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                        ? 'bg-rose-500/[0.12] text-rose-200 border-rose-500/30'
+                        : 'bg-emerald-500/[0.12] text-emerald-200 border-emerald-500/30'
                     }`}
                   >
                     {ticketStatus.message}
@@ -1366,47 +1443,55 @@ export default function SupportCenterClient({
                 {activeStatusBanner?.active && (
                   <div
                     role="status"
-                    className={`p-4 sm:p-5 rounded-2xl border-2 space-y-2 ${
+                    className={`p-4 sm:p-5 rounded-xl border border-slate-800 bg-[#0b1220] space-y-2 ${
                       activeStatusBanner.severity === 'outage'
-                        ? 'bg-rose-50 border-rose-300 text-rose-950'
+                        ? 'ss-rail-rose'
                         : activeStatusBanner.severity === 'degraded'
-                        ? 'bg-amber-50 border-amber-300 text-amber-950'
-                        : 'bg-indigo-50 border-indigo-300 text-indigo-950'
+                        ? 'ss-rail-amber'
+                        : 'ss-rail-sky'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider">
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-[13px] font-semibold ${
+                          activeStatusBanner.severity === 'outage'
+                            ? 'text-rose-300'
+                            : activeStatusBanner.severity === 'degraded'
+                            ? 'text-amber-300'
+                            : 'text-sky-300'
+                        }`}
+                      >
                         <span
                           className={`w-2 h-2 rounded-full animate-pulse ${
                             activeStatusBanner.severity === 'outage'
-                              ? 'bg-rose-600'
+                              ? 'bg-rose-400'
                               : activeStatusBanner.severity === 'degraded'
-                              ? 'bg-amber-600'
-                              : 'bg-indigo-600'
+                              ? 'bg-amber-400'
+                              : 'bg-sky-400'
                           }`}
                         />
                         {activeStatusBanner.severity === 'outage'
-                          ? '🚨 Active Service Disruption'
+                          ? 'Active Service Disruption'
                           : activeStatusBanner.severity === 'degraded'
-                          ? '⚠️ Known Service Advisory In Progress'
-                          : 'ℹ️ Scheduled Maintenance Advisory'}
+                          ? 'Known Service Advisory In Progress'
+                          : 'Scheduled Maintenance Advisory'}
                         {activeStatusBanner.platform_area
-                          ? ` • ${activeStatusBanner.platform_area}`
+                          ? ` · ${activeStatusBanner.platform_area}`
                           : ''}
                       </span>
                       {activeStatusBanner.incident_ref && (
-                        <span className="px-2 py-0.5 rounded-md bg-white/90 border border-slate-300 font-mono text-[11px] font-bold text-slate-800">
+                        <span className="ss-pill-slate font-mono">
                           Ref: {activeStatusBanner.incident_ref}
                         </span>
                       )}
                     </div>
-                    <h3 className="text-sm sm:text-base font-extrabold">
+                    <h3 className="text-[15px] font-semibold text-white">
                       {activeStatusBanner.title}
                     </h3>
-                    <p className="text-xs sm:text-sm leading-relaxed opacity-90">
+                    <p className="text-[14px] text-slate-300 leading-relaxed">
                       {activeStatusBanner.message}
                     </p>
-                    <p className="text-xs font-extrabold pt-1 border-t border-current/15">
+                    <p className="text-[13px] font-medium text-slate-400 pt-2 border-t border-slate-800">
                       ✓ Our engineering team is actively working on this—there is no need to open a duplicate support ticket unless you are experiencing a separate issue.
                     </p>
                   </div>
@@ -1419,7 +1504,7 @@ export default function SupportCenterClient({
                 >
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
+                      <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                         Category
                       </label>
                       <select
@@ -1427,29 +1512,29 @@ export default function SupportCenterClient({
                         required
                         value={draftCategory}
                         onChange={(e) => setDraftCategory(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 py-2.5 px-3.5 text-sm font-medium"
+                        className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white py-2.5 px-3.5 text-[15px] focus:border-sky-500 focus:outline-none"
                       >
                         {canUploadAttachments && (
-                              <>
-                                <option value="General Support">General Support &amp; Questions</option>
-                                <option value="Intro/Convo Vault & Encrypted Messaging">2-Stage Privacy Vault &amp; Messaging</option>
-                                <option value="Billing, Plans & Invitation Credits">Billing, Plans &amp; Invitation Credits</option>
-                                <option value="Account & Domain Verification">Stripe ID / Corporate Domain Verification</option>
-                                <option value="Enterprise ATS & Webhook Integration">HR Software Sync Hub</option>
-                              </>
-                            )}
-                            <option value="Technical Issue / Bug Report">Technical Issue / Bug Report</option>
-                            <option value="Feature Request / Documentation Feedback">Feature Request / Documentation Feedback</option>
-                          </select>
-                          {canUploadAttachments === false && (
-                            <p className="mt-1.5 text-[11px] font-medium text-slate-600 leading-relaxed">
-                              Verified Professional ($0/mo) accounts include 1-way Bug Reports &amp; Feature Requests directly to our engineering team. 1-on-1 Live Support Tickets are included with active monthly Employer Workspaces.
-                            </p>
-                          )}
+                          <>
+                            <option value="General Support">General Support &amp; Questions</option>
+                            <option value="Intro/Convo Vault & Encrypted Messaging">2-Stage Privacy Vault &amp; Messaging</option>
+                            <option value="Billing, Plans & Invitation Credits">Billing, Plans &amp; Invitation Credits</option>
+                            <option value="Account & Domain Verification">Stripe ID / Corporate Domain Verification</option>
+                            <option value="Enterprise ATS & Webhook Integration">HR Software Sync Hub</option>
+                          </>
+                        )}
+                        <option value="Technical Issue / Bug Report">Technical Issue / Bug Report</option>
+                        <option value="Feature Request / Documentation Feedback">Feature Request / Documentation Feedback</option>
+                      </select>
+                      {canUploadAttachments === false && (
+                        <p className="mt-1.5 text-[13px] text-slate-400 leading-relaxed">
+                          Verified Professional ($0/mo) accounts include 1-way Bug Reports &amp; Feature Requests directly to our engineering team. 1-on-1 Live Support Tickets are included with active monthly Employer Workspaces.
+                        </p>
+                      )}
                     </div>
 
                     <div>
-                      <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
+                      <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                         Platform Area / Feature
                       </label>
                       <select
@@ -1457,7 +1542,7 @@ export default function SupportCenterClient({
                         required
                         value={draftPlatformArea}
                         onChange={(e) => setDraftPlatformArea(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 py-2.5 px-3.5 text-sm font-medium"
+                        className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white py-2.5 px-3.5 text-[15px] focus:border-sky-500 focus:outline-none"
                       >
                         <option value="Onboarding & Authentication">Onboarding &amp; Authentication</option>
                         <option value="Stripe Identity Verification (Professional)">Stripe Identity Verification (Professional)</option>
@@ -1474,7 +1559,7 @@ export default function SupportCenterClient({
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
+                      <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                         Subject
                       </label>
                       <input
@@ -1484,25 +1569,25 @@ export default function SupportCenterClient({
                         value={draftSubject}
                         onChange={(e) => setDraftSubject(e.target.value)}
                         placeholder="Brief summary of your question or issue..."
-                        className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 py-2.5 px-3.5 text-sm font-medium"
+                        className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white placeholder:text-slate-500 py-2.5 px-3.5 text-[15px] focus:border-sky-500 focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
-                        Ref ID <span className="text-slate-400 font-normal">(Optional)</span>
+                      <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
+                        Ref ID <span className="text-slate-500 font-normal">(Optional)</span>
                       </label>
                       <input
                         type="text"
                         name="related_ref_id"
                         placeholder="e.g. SS-8F92A1B0"
-                        className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 py-2.5 px-3.5 text-sm font-mono"
+                        className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white placeholder:text-slate-500 py-2.5 px-3.5 text-[15px] font-mono focus:border-sky-500 focus:outline-none"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
+                    <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                       Message &amp; Steps to Reproduce
                     </label>
                     <textarea
@@ -1512,30 +1597,30 @@ export default function SupportCenterClient({
                       value={draftMessage}
                       onChange={(e) => setDraftMessage(e.target.value)}
                       placeholder="Provide as much detail as possible so our support team can assist you..."
-                      className="w-full rounded-xl border border-slate-300 bg-white text-slate-900 py-3 px-3.5 text-sm"
+                      className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white placeholder:text-slate-500 py-3 px-3.5 text-[15px] focus:border-sky-500 focus:outline-none"
                     />
                   </div>
 
                   {/* LIVE SELF-SERVICE KNOWLEDGE BASE DEFLECTOR */}
                   {suggestedTicketFaqs.length > 0 && (
-                    <div className="rounded-2xl border-2 border-indigo-200 bg-indigo-50/60 p-4 sm:p-5 space-y-3 transition-all">
+                    <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-sky p-4 sm:p-5 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider">
-                            💡 Instant Self-Service Answers
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="ss-pill-sky">
+                            Instant Self-Service Answers
                           </span>
-                          <span className="text-xs font-extrabold text-slate-900">
+                          <span className="text-[13px] font-semibold text-white">
                             {draftSubject.trim().length >= 3 || draftMessage.trim().length >= 3
                               ? 'Recommended articles based on what you are typing:'
                               : `Helpful articles for ${draftPlatformArea}:`}
                           </span>
                         </div>
-                        <span className="text-[11px] font-semibold text-slate-500">
-                          Click any question to view the answer immediately
+                        <span className="text-[13px] text-slate-400">
+                          Click any question to view the answer
                         </span>
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="divide-y divide-slate-800/80 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden">
                         {suggestedTicketFaqs.map((faq) => {
                           const isOpen = expandedDeflectorFaqId === faq.id
                           return (
@@ -1543,34 +1628,34 @@ export default function SupportCenterClient({
                               key={faq.id}
                               ref={registerDeflectorPanelRef(faq.id)}
                               data-open={isOpen ? 'true' : 'false'}
-                              className="scroll-mt-36 rounded-xl border border-slate-300 bg-white overflow-hidden shadow-2xs"
+                              className="scroll-mt-36"
                             >
                               <button
                                 type="button"
                                 ref={registerDeflectorHeaderRef(faq.id)}
                                 aria-expanded={isOpen}
                                 onClick={() => toggleDeflectorFaq(faq.id)}
-                                className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors cursor-pointer"
+                                className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 hover:bg-slate-800/50 transition-colors cursor-pointer"
                               >
                                 <div className="min-w-0">
-                                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 block">
+                                  <span className="text-[13px] font-medium text-sky-400 block">
                                     {faq.category}
                                   </span>
-                                  <span className="text-xs sm:text-sm font-extrabold text-slate-900">
+                                  <span className="text-[14px] font-semibold text-white">
                                     {faq.question}
                                   </span>
                                 </div>
-                                <span className="text-xs font-extrabold text-indigo-600 shrink-0">
+                                <span className="text-[13px] font-semibold text-sky-400 shrink-0">
                                   {isOpen ? 'Hide ▲' : 'Read Answer ▼'}
                                 </span>
                               </button>
 
                               {isOpen && (
-                                <div className="px-4 pb-4 pt-3 border-t border-slate-200 bg-slate-50/70 space-y-3">
-                                  <p className="text-xs sm:text-sm text-slate-800 leading-relaxed">
+                                <div className="px-4 pb-4 pt-3 border-t border-slate-800 bg-[#0b1220] space-y-3">
+                                  <p className="text-[14px] text-slate-200 leading-relaxed">
                                     {faq.answer}
                                   </p>
-                                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
+                                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-800">
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -1591,7 +1676,7 @@ export default function SupportCenterClient({
                                           setIsComposingNewTicket(false)
                                         }
                                       }}
-                                      className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition-colors cursor-pointer shadow-2xs"
+                                      className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[13px] font-semibold transition-colors cursor-pointer"
                                     >
                                       ✓ This Solved My Issue (No Ticket Needed)
                                     </button>
@@ -1604,9 +1689,9 @@ export default function SupportCenterClient({
                                           faq.id,
                                         ])
                                       }
-                                      className="text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
+                                      className="text-[13px] font-medium text-slate-400 hover:text-slate-200 cursor-pointer"
                                     >
-                                      Not what I need • Dismiss
+                                      Not what I need · Dismiss
                                     </button>
                                   </div>
                                 </div>
@@ -1619,8 +1704,8 @@ export default function SupportCenterClient({
                   )}
 
                   <div>
-                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
-                      Screenshots or File Attachments <span className="text-slate-400 font-normal">(Optional • Up to 3 files)</span>
+                    <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
+                      Screenshots or File Attachments <span className="text-slate-500 font-normal">(Optional · Up to 3 files)</span>
                     </label>
                     {canUploadAttachments ? (
                       <input
@@ -1628,13 +1713,13 @@ export default function SupportCenterClient({
                         name="attachments"
                         multiple
                         accept="image/png,image/jpeg,image/webp,application/pdf,.txt"
-                        className="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-700 py-2.5 px-3.5 text-xs font-medium file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-extrabold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
+                        className="w-full rounded-lg border border-dashed border-slate-700 bg-[#0b1220] text-slate-300 py-2.5 px-3.5 text-[13px] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[13px] file:font-semibold file:bg-sky-500/[0.15] file:text-sky-300 hover:file:bg-sky-500/25 cursor-pointer"
                       />
                     ) : (
-                      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200 flex items-start gap-2.5">
+                      <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-amber px-4 py-3 text-[13px] text-slate-300 flex items-start gap-2.5">
                         <span className="text-sm leading-none mt-0.5">🔒</span>
                         <div>
-                          <span className="font-extrabold text-amber-300 block mb-0.5">
+                          <span className="font-semibold text-amber-300 block mb-0.5">
                             File Attachments Locked (Paid &amp; ID-Verified Subscribers Only)
                           </span>
                           <span className="text-slate-300 leading-relaxed">
@@ -1649,20 +1734,20 @@ export default function SupportCenterClient({
                   {canUploadAttachments && userRole === 'employer' && conciergeResult && (
                     <div
                       data-workspace-concierge-panel="true"
-                      className="rounded-2xl border border-emerald-500/40 bg-[#0b1220] text-slate-100 p-5 space-y-4 shadow-lg"
+                      className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-emerald text-slate-100 p-5 space-y-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black uppercase tracking-wider">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="ss-pill-emerald">
                             Workspace Support Concierge
                           </span>
                           {conciergeResult.diagnostics && (
-                            <span className="text-[11px] font-bold text-slate-300">
+                            <span className="text-[13px] font-medium text-slate-300">
                               {conciergeResult.diagnostics.organizationName} · {conciergeResult.diagnostics.seatRoleLabel}
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] font-mono text-slate-400">
+                        <span className="text-[13px] font-mono text-slate-400">
                           {conciergeResult.source === 'groq_120b' || conciergeResult.source === 'groq_20b'
                             ? 'Instant AI + Live Diagnostics'
                             : 'Live Workspace Diagnostics'}
@@ -1670,35 +1755,35 @@ export default function SupportCenterClient({
                       </div>
 
                       {!conciergeResult.ok ? (
-                        <p className="text-xs text-amber-300 font-semibold">
+                        <p className="text-[14px] text-amber-300 font-medium">
                           {conciergeResult.error || 'Could not complete instant check. You can submit directly below.'}
                         </p>
                       ) : (
                         <>
                           {conciergeResult.diagnostics && (
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-                              <div className="rounded-xl bg-[#0f172a] border border-slate-800 p-2.5">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[13px]">
+                              <div className="rounded-xl bg-[#0f172a] border border-slate-800 p-3">
                                 <span className="text-slate-400 block">Seat Role</span>
-                                <span className="font-extrabold text-white">
+                                <span className="font-semibold text-white">
                                   {conciergeResult.diagnostics.seatRoleLabel}
                                 </span>
                               </div>
-                              <div className="rounded-xl bg-[#0f172a] border border-slate-800 p-2.5">
+                              <div className="rounded-xl bg-[#0f172a] border border-slate-800 p-3">
                                 <span className="text-slate-400 block">Domain Status</span>
-                                <span className="font-extrabold text-emerald-300">
+                                <span className="font-semibold text-emerald-300">
                                   {conciergeResult.diagnostics.domainVerified ? 'Verified' : 'Pending'}
                                 </span>
                               </div>
-                              <div className="rounded-xl bg-[#0f172a] border border-slate-800 p-2.5">
+                              <div className="rounded-xl bg-[#0f172a] border border-slate-800 p-3">
                                 <span className="text-slate-400 block">Active Open Roles</span>
-                                <span className="font-extrabold text-white">
+                                <span className="font-mono font-semibold text-white">
                                   {conciergeResult.diagnostics.activeOpenRolesCount}
                                 </span>
                               </div>
                               {!conciergeResult.diagnostics.compensationMasked && (
-                                <div className="rounded-xl bg-[#0f172a] border border-slate-800 p-2.5">
+                                <div className="rounded-xl bg-[#0f172a] border border-slate-800 p-3">
                                   <span className="text-slate-400 block">ID Checks / Reserve</span>
-                                  <span className="font-extrabold text-sky-300">
+                                  <span className="font-mono font-semibold text-sky-300">
                                     {conciergeResult.diagnostics.displayedChecksRemaining ?? 0} left · {conciergeResult.diagnostics.unallocatedReserveChecks ?? 0} reserve
                                   </span>
                                 </div>
@@ -1707,13 +1792,13 @@ export default function SupportCenterClient({
                           )}
 
                           {conciergeResult.summary && (
-                            <p className="text-xs sm:text-sm font-semibold text-white leading-relaxed">
+                            <p className="text-[15px] font-medium text-white leading-relaxed">
                               {conciergeResult.summary}
                             </p>
                           )}
 
                           {conciergeResult.steps && conciergeResult.steps.length > 0 && (
-                            <ol className="space-y-1.5 pl-4 list-decimal marker:text-emerald-400 text-xs text-slate-200 leading-relaxed">
+                            <ol className="space-y-1.5 pl-4 list-decimal marker:text-emerald-400 text-[14px] text-slate-200 leading-relaxed">
                               {conciergeResult.steps.map((st, idx) => (
                                 <li key={idx}>{st}</li>
                               ))}
@@ -1726,7 +1811,7 @@ export default function SupportCenterClient({
                                 <Link
                                   key={lnk.href}
                                   href={lnk.href}
-                                  className="px-3 py-1.5 rounded-lg bg-[#0f172a] hover:bg-slate-800 border border-slate-700 text-sky-300 text-xs font-bold transition-colors"
+                                  className="px-3 py-1.5 rounded-lg bg-[#0f172a] hover:bg-slate-800 border border-slate-700 text-sky-300 text-[13px] font-semibold transition-colors"
                                 >
                                   {lnk.label} →
                                 </Link>
@@ -1735,20 +1820,20 @@ export default function SupportCenterClient({
                           )}
 
                           {conciergeResult.matchedArticles && conciergeResult.matchedArticles.length > 0 && (
-                            <div className="space-y-1.5 pt-2 border-t border-slate-800">
-                              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                            <div className="space-y-2 pt-2 border-t border-slate-800">
+                              <span className="text-[13px] font-semibold text-slate-400 block">
                                 Matched Special Sauce Knowledge Base Articles
                               </span>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 {conciergeResult.matchedArticles.map((art) => (
                                   <div
                                     key={art.id}
-                                    className="rounded-xl bg-[#0f172a] border border-slate-800 p-3 space-y-1"
+                                    className="rounded-xl bg-[#0f172a] border border-slate-800 p-3.5 space-y-1"
                                   >
-                                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 block">
+                                    <span className="text-[13px] font-semibold text-emerald-300 block">
                                       {art.audience_gate === 'paid_employer_ats' ? 'Employer ATS Manual' : art.category}
                                     </span>
-                                    <div className="text-xs font-bold text-white leading-snug">
+                                    <div className="text-[14px] font-semibold text-white leading-snug">
                                       {art.question}
                                     </div>
                                   </div>
@@ -1762,7 +1847,7 @@ export default function SupportCenterClient({
                               type="button"
                               data-concierge-solved-btn="true"
                               onClick={handleConciergeSolved}
-                              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition-colors cursor-pointer"
+                              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[13px] font-semibold transition-colors cursor-pointer"
                             >
                               ✓ This Solved My Issue
                             </button>
@@ -1770,7 +1855,7 @@ export default function SupportCenterClient({
                               type="submit"
                               data-concierge-escalate-btn="true"
                               onClick={() => setConciergeBypassed(true)}
-                              className="px-4 py-2 rounded-xl bg-[#0077D4] hover:bg-sky-500 text-white text-xs font-extrabold transition-colors cursor-pointer"
+                              className="px-4 py-2 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[13px] font-semibold transition-colors cursor-pointer"
                             >
                               Still Need US Human Support — Submit Ticket →
                             </button>
@@ -1787,7 +1872,7 @@ export default function SupportCenterClient({
                         data-concierge-check-btn="true"
                         disabled={conciergeLoading || (draftSubject.trim().length + draftMessage.trim().length < 6)}
                         onClick={handleRunWorkspaceConcierge}
-                        className="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-6 py-3.5 text-sm font-extrabold text-white shadow-sm transition-colors cursor-pointer"
+                        className="flex-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-6 py-3 text-[14px] font-semibold text-white transition-colors cursor-pointer"
                       >
                         {conciergeLoading ? 'Checking Workspace & Knowledge Base...' : 'Check Instant Workspace Concierge →'}
                       </button>
@@ -1795,7 +1880,7 @@ export default function SupportCenterClient({
                     <SubmitButton
                       scrollToTopOnSuccess={false}
                       pendingText={canUploadAttachments ? 'Submitting Ticket...' : 'Submitting Feedback...'}
-                      className="flex-1 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 px-8 py-3.5 text-sm font-extrabold text-white shadow-sm transition-colors cursor-pointer"
+                      className="flex-1 rounded-lg bg-[#0077D4] hover:bg-sky-500 px-8 py-3 text-[14px] font-semibold text-white transition-colors cursor-pointer"
                     >
                       {canUploadAttachments
                         ? conciergeResult?.ok
@@ -1808,12 +1893,12 @@ export default function SupportCenterClient({
               </div>
             ) : (
               <>
-                {/* CONVERSATION PANE HEADER (Modeled on "SSO Setup for New Workspace #78901") */}
-                <div className="px-6 py-4 border-b border-slate-300 flex flex-wrap items-center justify-between gap-3">
+                {/* CONVERSATION PANE HEADER */}
+                <div className="px-6 py-4 border-b border-slate-800 bg-[#0b1220] flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                    <h2 className="text-base sm:text-lg font-extrabold text-slate-900 truncate">
+                    <h2 className="text-base sm:text-lg font-semibold text-white truncate">
                       {activeTicket.subject}{' '}
-                      <span className="text-slate-400 font-mono font-bold">
+                      <span className="text-sky-400 font-mono font-semibold">
                         #{activeTicket.id}
                       </span>
                     </h2>
@@ -1821,7 +1906,7 @@ export default function SupportCenterClient({
                       const st = getCustomerStatusMeta(activeTicket)
                       return (
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${st.pillClasses}`}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[13px] font-medium ${st.pillClasses}`}
                         >
                           <span
                             className={`w-1.5 h-1.5 rounded-full ${st.dotColor}`}
@@ -1838,14 +1923,14 @@ export default function SupportCenterClient({
                       onClick={handleRefreshTickets}
                       disabled={isRefreshingTickets}
                       title="Refresh Conversation"
-                      className="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-lg border border-slate-700 bg-[#0f172a] hover:bg-slate-800 text-[13px] font-semibold text-slate-200 cursor-pointer disabled:opacity-50 transition-colors"
                     >
                       {isRefreshingTickets ? '↻...' : '↻ Refresh'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setIsComposingNewTicket(true)}
-                      className="px-3.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 text-white text-xs font-extrabold cursor-pointer shadow-2xs"
+                      className="px-3.5 py-1.5 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[13px] font-semibold cursor-pointer transition-colors"
                     >
                       + New Ticket
                     </button>
@@ -1853,18 +1938,18 @@ export default function SupportCenterClient({
                 </div>
 
                 {/* MESSAGE BUBBLES STREAM */}
-                <div className="flex-1 p-6 space-y-6 overflow-y-auto max-h-[540px]">
+                <div className="flex-1 p-6 space-y-6 overflow-y-auto max-h-[540px] bg-[#020617]/40">
                   {/* Prominent Resolved + CSAT Banner at Top of Stream when Ticket is Resolved */}
                   {(activeTicket.state === 'closed' ||
                     activeTicket.status === 'resolved' ||
                     editingCsatMap[activeTicket.id]) && (
-                    <div className="p-5 rounded-2xl bg-slate-50 border-2 border-emerald-500/50 space-y-3 shadow-xs">
+                    <div className="p-5 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-emerald space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-black uppercase tracking-wider">
+                          <span className="ss-pill-emerald">
                             ✓ Resolved &amp; Closed
                           </span>
-                          <h4 className="text-sm font-extrabold text-slate-900 mt-1">
+                          <h4 className="text-[15px] font-semibold text-white mt-1.5">
                             This support ticket has been marked as resolved. How was your support experience?
                           </h4>
                         </div>
@@ -1878,7 +1963,7 @@ export default function SupportCenterClient({
                                   [activeTicket.id]: true,
                                 }))
                               }
-                              className="text-xs font-extrabold text-indigo-600 hover:underline cursor-pointer"
+                              className="text-[13px] font-semibold text-sky-400 hover:text-sky-300 hover:underline cursor-pointer"
                             >
                               Update Rating
                             </button>
@@ -1887,18 +1972,18 @@ export default function SupportCenterClient({
 
                       {activeTicket.csat_score &&
                       !editingCsatMap[activeTicket.id] ? (
-                        <div className="flex flex-wrap items-center gap-3 text-xs">
-                          <span className="text-base text-amber-500 tracking-wider">
+                        <div className="flex flex-wrap items-center gap-3 text-[14px]">
+                          <span className="text-base text-amber-400 tracking-wider">
                             {'★'.repeat(activeTicket.csat_score)}
-                            <span className="text-slate-400">
+                            <span className="text-slate-600">
                               {'★'.repeat(5 - activeTicket.csat_score)}
                             </span>
                           </span>
-                          <span className="font-extrabold text-slate-800">
+                          <span className="font-mono font-semibold text-white">
                             {activeTicket.csat_score}/5 Stars Submitted
                           </span>
                           {activeTicket.csat_comment && (
-                            <span className="text-slate-600 italic">
+                            <span className="text-slate-300 italic">
                               — &ldquo;{activeTicket.csat_comment}&rdquo;
                             </span>
                           )}
@@ -1922,10 +2007,10 @@ export default function SupportCenterClient({
                                       [activeTicket.id]: star,
                                     }))
                                   }
-                                  className={`px-3.5 py-1.5 rounded-xl border text-xs font-black transition-all cursor-pointer flex items-center gap-1 ${
+                                  className={`px-3.5 py-1.5 rounded-lg border text-[13px] font-mono font-semibold transition-all cursor-pointer flex items-center gap-1 ${
                                     active
-                                      ? 'bg-amber-400 border-amber-500 text-slate-950'
-                                      : 'bg-white border-slate-300 text-slate-600 hover:border-amber-400'
+                                      ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                                      : 'bg-[#0f172a] border-slate-700 text-slate-300 hover:border-amber-400/60'
                                   }`}
                                 >
                                   <span>★</span>
@@ -1948,7 +2033,7 @@ export default function SupportCenterClient({
                               }))
                             }
                             placeholder="Optional: Add a comment about your support experience..."
-                            className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
+                            className="w-full rounded-lg border border-slate-700 bg-[#0f172a] p-3 text-[15px] text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
                           />
                           <div className="flex justify-end">
                             <button
@@ -1960,7 +2045,7 @@ export default function SupportCenterClient({
                                   0) < 1
                               }
                               onClick={() => handleSubmitCsat(activeTicket.id)}
-                              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[13px] font-semibold cursor-pointer disabled:opacity-50 transition-colors"
                             >
                               {isSubmittingCsat
                                 ? 'Saving...'
@@ -1972,22 +2057,22 @@ export default function SupportCenterClient({
                     </div>
                   )}
 
-                  {/* Initial Customer Request Bubble (Left-aligned like Jordan Lee) */}
+                  {/* Initial Customer Request Bubble */}
                   <div className="flex items-start gap-3.5">
-                    <div className="w-9 h-9 rounded-full bg-emerald-700 text-white flex items-center justify-center text-xs font-black shrink-0 mt-0.5">
+                    <div className="w-9 h-9 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-[13px] font-semibold shrink-0 mt-0.5">
                       {userInitial}
                     </div>
                     <div className="space-y-1.5 max-w-[82%]">
-                      <div className="flex items-center gap-2 text-xs">
-                        <span className="font-bold text-slate-900">
+                      <div className="flex items-center gap-2 text-[13px]">
+                        <span className="font-semibold text-white">
                           {activeTicket.reporter_name || userName}
                         </span>
-                        <span className="text-slate-400">
+                        <span className="font-mono text-slate-400">
                           {formatMessageTime(activeTicket.created_at)}
                         </span>
                       </div>
-                      <div className="p-4 rounded-2xl bg-slate-100 border border-slate-300/80 text-sm text-slate-800 space-y-2">
-                        <div className="text-xs text-slate-500 space-y-0.5 pb-1.5 border-b border-slate-300/60">
+                      <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800 text-[15px] text-slate-200 space-y-2">
+                        <div className="text-[13px] text-slate-400 space-y-0.5 pb-2 border-b border-slate-800">
                           <div>
                             From: {activeTicket.reporter_email || userEmail}
                           </div>
@@ -2004,196 +2089,76 @@ export default function SupportCenterClient({
                   {activeTicket.thread.map((msg) => {
                     const isSupport = msg.direction === 'outbound_reply'
                     if (isSupport) {
-                      // Right-aligned Support Agent Bubble (like Mark Benson in template.webp)
                       return (
                         <div
                           key={msg.id}
                           className="flex items-start justify-end gap-3.5"
                         >
                           <div className="space-y-1.5 max-w-[82%] flex flex-col items-end">
-                            <div className="flex items-center gap-2 text-xs">
-                              <span className="font-bold text-slate-900">
+                            <div className="flex items-center gap-2 text-[13px]">
+                              <span className="font-semibold text-white">
                                 {msg.author || 'Special Sauce Support'}
                               </span>
-                              <span className="text-slate-400">
+                              <span className="font-mono text-slate-400">
                                 {formatMessageTime(msg.created_at)}
                               </span>
                             </div>
-                            <div className="p-4 rounded-2xl bg-indigo-50/90 border border-indigo-200 text-sm text-slate-900 whitespace-pre-wrap leading-relaxed">
+                            <div className="p-4 rounded-xl bg-sky-500/[0.10] border border-sky-500/25 text-[15px] text-slate-100 whitespace-pre-wrap leading-relaxed">
                               {msg.text}
                             </div>
                           </div>
-                          <div className="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-black shrink-0 mt-0.5">
+                          <div className="w-9 h-9 rounded-full bg-[#0077D4] text-white flex items-center justify-center text-[13px] font-semibold shrink-0 mt-0.5">
                             SS
                           </div>
                         </div>
                       )
                     }
 
-                    // Left-aligned Customer Follow-up Bubble
                     return (
                       <div key={msg.id} className="flex items-start gap-3.5">
-                        <div className="w-9 h-9 rounded-full bg-emerald-700 text-white flex items-center justify-center text-xs font-black shrink-0 mt-0.5">
+                        <div className="w-9 h-9 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-[13px] font-semibold shrink-0 mt-0.5">
                           {userInitial}
                         </div>
                         <div className="space-y-1.5 max-w-[82%]">
-                          <div className="flex items-center gap-2 text-xs">
-                            <span className="font-bold text-slate-900">
+                          <div className="flex items-center gap-2 text-[13px]">
+                            <span className="font-semibold text-white">
                               {activeTicket.reporter_name || userName}
                             </span>
-                            <span className="text-slate-400">
+                            <span className="font-mono text-slate-400">
                               {formatMessageTime(msg.created_at)}
                             </span>
                           </div>
-                          <div className="p-4 rounded-2xl bg-slate-100 border border-slate-300/80 text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
+                          <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800 text-[15px] text-slate-200 whitespace-pre-wrap leading-relaxed">
                             {msg.text}
                           </div>
                         </div>
                       </div>
                     )
                   })}
-
-                  {/* CSAT Rating Card (Shows when ticket is resolved/closed or when user clicks Rate in sidebar) */}
-                  {(activeTicket.state === 'closed' ||
-                    activeTicket.status === 'resolved' ||
-                    editingCsatMap[activeTicket.id]) && (
-                    <div className="p-5 rounded-2xl bg-slate-50 border-2 border-emerald-500/40 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-black uppercase tracking-wider">
-                            ✓ Ticket Resolved
-                          </span>
-                          <h4 className="text-sm font-extrabold text-slate-900 mt-1">
-                            Rate your support experience on #{activeTicket.id}
-                          </h4>
-                        </div>
-                        {activeTicket.csat_score &&
-                          !editingCsatMap[activeTicket.id] && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setEditingCsatMap((prev) => ({
-                                  ...prev,
-                                  [activeTicket.id]: true,
-                                }))
-                              }
-                              className="text-xs font-extrabold text-indigo-600 hover:underline cursor-pointer"
-                            >
-                              Update Rating
-                            </button>
-                          )}
-                      </div>
-
-                      {activeTicket.csat_score &&
-                      !editingCsatMap[activeTicket.id] ? (
-                        <div className="flex flex-wrap items-center gap-3 text-xs">
-                          <span className="text-base text-amber-500 tracking-wider">
-                            {'★'.repeat(activeTicket.csat_score)}
-                            <span className="text-slate-400">
-                              {'★'.repeat(5 - activeTicket.csat_score)}
-                            </span>
-                          </span>
-                          <span className="font-extrabold text-slate-800">
-                            {activeTicket.csat_score}/5 Stars Submitted
-                          </span>
-                          {activeTicket.csat_comment && (
-                            <span className="text-slate-600 italic">
-                              — &ldquo;{activeTicket.csat_comment}&rdquo;
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="space-y-3 pt-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            {[1, 2, 3, 4, 5].map((star) => {
-                              const selectedScore =
-                                csatRatingMap[activeTicket.id] ??
-                                activeTicket.csat_score ??
-                                0
-                              const active = star <= selectedScore
-                              return (
-                                <button
-                                  key={star}
-                                  type="button"
-                                  onClick={() =>
-                                    setCsatRatingMap((prev) => ({
-                                      ...prev,
-                                      [activeTicket.id]: star,
-                                    }))
-                                  }
-                                  className={`px-3 py-1.5 rounded-xl border text-xs font-black transition-all cursor-pointer flex items-center gap-1 ${
-                                    active
-                                      ? 'bg-amber-400 border-amber-500 text-slate-950'
-                                      : 'bg-white border-slate-300 text-slate-600 hover:border-amber-400'
-                                  }`}
-                                >
-                                  <span>★</span>
-                                  <span>{star}</span>
-                                </button>
-                              )
-                            })}
-                          </div>
-                          <textarea
-                            rows={2}
-                            value={
-                              csatCommentMap[activeTicket.id] ??
-                              activeTicket.csat_comment ??
-                              ''
-                            }
-                            onChange={(e) =>
-                              setCsatCommentMap((prev) => ({
-                                ...prev,
-                                [activeTicket.id]: e.target.value,
-                              }))
-                            }
-                            placeholder="Optional: Add a comment about your support experience..."
-                            className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
-                          />
-                          <div className="flex justify-end">
-                            <button
-                              type="button"
-                              disabled={
-                                isSubmittingCsat ||
-                                (csatRatingMap[activeTicket.id] ??
-                                  activeTicket.csat_score ??
-                                  0) < 1
-                              }
-                              onClick={() => handleSubmitCsat(activeTicket.id)}
-                              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
-                            >
-                              {isSubmittingCsat
-                                ? 'Saving...'
-                                : 'Submit Rating ★'}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
 
-                {/* DOCKED BOTTOM COMPOSER (Modeled on template.webp bottom bar) */}
-                <div className="p-4 sm:p-5 border-t border-slate-300 bg-slate-50/60 space-y-2.5">
+                {/* DOCKED BOTTOM COMPOSER */}
+                <div className="p-4 sm:p-5 border-t border-slate-800 bg-[#0b1220] space-y-2.5">
                   {replyFeedback &&
                     replyFeedback.ticketId === activeTicket.id && (
                       <div
-                        className={`p-3 rounded-xl text-xs font-bold border ${
+                        className={`p-3 rounded-lg text-[13px] font-medium border ${
                           replyFeedback.type === 'error'
-                            ? 'bg-rose-50 text-rose-700 border-rose-200'
-                            : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            ? 'bg-rose-500/[0.12] text-rose-200 border-rose-500/30'
+                            : 'bg-emerald-500/[0.12] text-emerald-200 border-emerald-500/30'
                         }`}
                       >
                         {replyFeedback.message}
                       </div>
                     )}
 
-                  <div className="rounded-2xl border border-slate-300 bg-white p-3.5 space-y-2.5 shadow-2xs">
-                    <div className="text-[11px] text-slate-400 font-medium flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                  <div className="rounded-xl border border-slate-700 bg-[#0f172a] p-3.5 space-y-2.5">
+                    <div className="text-[13px] text-slate-400 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
                       <span>
-                        To: support@specialsauce.io • From:{' '}
+                        To: support@specialsauce.io · From:{' '}
                         {activeTicket.reporter_email || userEmail}
                       </span>
-                      <span className="font-mono">
+                      <span className="font-mono text-slate-300">
                         Subject: [{activeTicket.id}] Re: {activeTicket.subject}
                       </span>
                     </div>
@@ -2212,7 +2177,7 @@ export default function SupportCenterClient({
                           ? `Reply to reopen #${activeTicket.id}...`
                           : `Write a message to Special Sauce Support...`
                       }
-                      className="w-full text-sm text-slate-900 bg-transparent focus:outline-none resize-none"
+                      className="w-full text-[15px] text-white placeholder:text-slate-500 bg-transparent focus:outline-none resize-none"
                     />
                     <div className="flex items-center justify-between gap-3 pt-1">
                       <button
@@ -2223,7 +2188,7 @@ export default function SupportCenterClient({
                             [activeTicket.id]: !prev[activeTicket.id],
                           }))
                         }
-                        className="text-xs font-bold text-slate-500 hover:text-indigo-600 cursor-pointer"
+                        className="text-[13px] font-medium text-slate-400 hover:text-sky-300 cursor-pointer transition-colors"
                       >
                         ★ Rate Support Experience
                       </button>
@@ -2234,7 +2199,7 @@ export default function SupportCenterClient({
                           !(replyTextMap[activeTicket.id] || '').trim()
                         }
                         onClick={() => handleSendInAppReply(activeTicket.id)}
-                        className="px-4 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 text-white text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50"
+                        className="px-4 py-2 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
                       >
                         {isSendingReply ? 'Sending...' : 'Send Reply →'}
                       </button>
@@ -2245,39 +2210,39 @@ export default function SupportCenterClient({
             )}
           </div>
 
-          {/* RIGHT 4 COLUMNS: STRUCTURED INSPECTOR SIDEBAR (Modeled on template.webp) */}
-          <div className="lg:col-span-4 bg-slate-50/40 divide-y divide-slate-300">
+          {/* RIGHT 4 COLUMNS: STRUCTURED INSPECTOR SIDEBAR */}
+          <div className="lg:col-span-4 bg-[#0b1220] divide-y divide-slate-800">
             {!canUploadAttachments && (
-              <div className="p-6 space-y-4 bg-indigo-50/60">
-                <span className="inline-block px-2.5 py-1 rounded-md bg-indigo-100 text-indigo-800 border border-indigo-300 text-[11px] font-extrabold uppercase tracking-wider">
-                  Verified Professional ($0/mo) • 1-Way Stream
+              <div className="p-6 space-y-4 bg-[#0f172a] ss-rail-sky">
+                <span className="ss-pill-sky">
+                  Verified Professional ($0/mo) · 1-Way Stream
                 </span>
-                <h3 className="text-sm font-extrabold text-slate-900">
+                <h3 className="text-[15px] font-semibold text-white">
                   Need 1-on-1 Human Support?
                 </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-[14px] text-slate-300 leading-relaxed">
                   Verified Professional ($0/mo) accounts include self-service FAQs and 1-way bug or feature reporting to our product team. Active monthly Employer Workspaces include live 2-way support tickets and file attachments.
                 </p>
                 <Link
                   href={userRole === 'employer' ? '/dashboard/employer/membership' : '/dashboard/membership'}
-                  className="inline-flex w-full items-center justify-center px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-extrabold transition-colors"
+                  className="inline-flex w-full items-center justify-center px-4 py-2.5 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[13px] font-semibold transition-colors"
                 >
-                  View Monthly Plans →
+                  View Plans &amp; Membership →
                 </Link>
               </div>
             )}
             {/* Reporter Identity Header */}
             <div className="p-5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-full bg-emerald-700 text-white flex items-center justify-center text-sm font-black shrink-0">
+                <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-[14px] font-semibold shrink-0">
                   {userInitial}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-extrabold text-slate-900 truncate">
+                  <div className="text-[15px] font-semibold text-white truncate">
                     {activeTicket?.reporter_name || userName}
                   </div>
-                  <div className="text-xs text-slate-500 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+                  <div className="text-[13px] text-slate-400 flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
                     <span className="truncate">
                       {userEmail || 'Online now'}
                     </span>
@@ -2294,42 +2259,42 @@ export default function SupportCenterClient({
                   onClick={() => setOpenTicketInfo((prev) => !prev)}
                   className="w-full flex items-center justify-between text-left cursor-pointer"
                 >
-                  <span className="text-xs font-extrabold text-slate-900">
+                  <span className="text-[13px] font-semibold text-white">
                     Ticket info
                   </span>
-                  <span className="text-xs text-slate-400 font-bold">
+                  <span className="text-[13px] text-slate-400">
                     {openTicketInfo ? '⌃' : '⌄'}
                   </span>
                 </button>
 
                 {openTicketInfo && (
-                  <div className="space-y-2.5 pt-1 text-xs">
+                  <div className="space-y-2.5 pt-1 text-[13px]">
                     <div className="grid grid-cols-2 items-center">
-                      <span className="text-slate-500">Ticket ID</span>
-                      <span className="font-mono font-bold text-slate-900">
+                      <span className="text-slate-400">Ticket ID</span>
+                      <span className="font-mono font-semibold text-sky-300">
                         {activeTicket.id}
                       </span>
                     </div>
                     <div className="grid grid-cols-2 items-center">
-                      <span className="text-slate-500">Creation date</span>
-                      <span className="font-medium text-slate-800">
+                      <span className="text-slate-400">Creation date</span>
+                      <span className="font-mono text-slate-200">
                         {formatShortDate(activeTicket.created_at)}
                       </span>
                     </div>
                     <div className="grid grid-cols-2 items-center">
-                      <span className="text-slate-500">Last message</span>
-                      <span className="font-medium text-slate-800">
+                      <span className="text-slate-400">Last message</span>
+                      <span className="font-mono text-slate-200">
                         {formatShortDate(activeTicket.updated_at)}
                       </span>
                     </div>
                     <div className="grid grid-cols-2 items-center">
-                      <span className="text-slate-500">Status</span>
+                      <span className="text-slate-400">Status</span>
                       <div>
                         {(() => {
                           const st = getCustomerStatusMeta(activeTicket)
                           return (
                             <span
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${st.pillClasses}`}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[13px] font-medium ${st.pillClasses}`}
                             >
                               <span
                                 className={`w-1.5 h-1.5 rounded-full ${st.dotColor}`}
@@ -2341,13 +2306,13 @@ export default function SupportCenterClient({
                       </div>
                     </div>
                     <div className="grid grid-cols-2 items-center">
-                      <span className="text-slate-500">Priority</span>
+                      <span className="text-slate-400">Priority</span>
                       <div>
                         {(() => {
                           const pr = getPriorityDisplay(activeTicket.priority)
                           return (
-                            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
-                              <span className={`font-black ${pr.color}`}>
+                            <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
+                              <span className={`font-semibold ${pr.color}`}>
                                 {pr.icon}
                               </span>
                               {pr.label}
@@ -2357,13 +2322,13 @@ export default function SupportCenterClient({
                       </div>
                     </div>
                     <div className="grid grid-cols-2 items-center">
-                      <span className="text-slate-500">Source</span>
-                      <span className="font-medium text-slate-800">
+                      <span className="text-slate-400">Source</span>
+                      <span className="text-slate-200">
                         Support Portal
                       </span>
                     </div>
                     <div className="grid grid-cols-2 items-center">
-                      <span className="text-slate-500">Rating</span>
+                      <span className="text-slate-400">Rating</span>
                       <div>
                         {activeTicket.csat_score ? (
                           <button
@@ -2374,10 +2339,9 @@ export default function SupportCenterClient({
                                 [activeTicket.id]: true,
                               }))
                             }
-                            className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1 font-semibold text-emerald-300 hover:underline cursor-pointer"
                           >
-                            <span>😊</span>
-                            <span>
+                            <span className="font-mono">
                               {activeTicket.csat_score >= 4
                                 ? 'Good'
                                 : activeTicket.csat_score === 3
@@ -2395,7 +2359,7 @@ export default function SupportCenterClient({
                                 [activeTicket.id]: true,
                               }))
                             }
-                            className="text-indigo-600 font-bold hover:underline cursor-pointer"
+                            className="text-sky-400 font-semibold hover:underline cursor-pointer"
                           >
                             + Rate experience
                           </button>
@@ -2415,28 +2379,28 @@ export default function SupportCenterClient({
                   onClick={() => setOpenAssignment((prev) => !prev)}
                   className="w-full flex items-center justify-between text-left cursor-pointer"
                 >
-                  <span className="text-xs font-extrabold text-slate-900">
+                  <span className="text-[13px] font-semibold text-white">
                     Assignment
                   </span>
-                  <span className="text-xs text-slate-400 font-bold">
+                  <span className="text-[13px] text-slate-400">
                     {openAssignment ? '⌃' : '⌄'}
                   </span>
                 </button>
 
                 {openAssignment && (
-                  <div className="space-y-2.5 pt-1 text-xs">
+                  <div className="space-y-2.5 pt-1 text-[13px]">
                     <div className="grid grid-cols-2 items-center">
-                      <span className="text-slate-500">Team</span>
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
-                        <span className="w-4 h-4 rounded bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center">
+                      <span className="text-slate-400">Team</span>
+                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-200">
+                        <span className="w-5 h-5 rounded bg-[#0077D4] text-white text-[13px] font-semibold inline-flex items-center justify-center">
                           S
                         </span>
                         Support
                       </span>
                     </div>
                     <div className="grid grid-cols-2 items-center">
-                      <span className="text-slate-500">Teammate</span>
-                      <span className="font-medium text-slate-800 truncate">
+                      <span className="text-slate-400">Teammate</span>
+                      <span className="text-slate-200 truncate">
                         {activeTicket.owned_by &&
                         activeTicket.owned_by !== 'Unassigned'
                           ? activeTicket.owned_by.replace(/\s*\(.*\)/, '')
@@ -2456,30 +2420,30 @@ export default function SupportCenterClient({
                   onClick={() => setOpenTags((prev) => !prev)}
                   className="w-full flex items-center justify-between text-left cursor-pointer"
                 >
-                  <span className="text-xs font-extrabold text-slate-900">
+                  <span className="text-[13px] font-semibold text-white">
                     Ticket tags
                   </span>
-                  <span className="text-xs text-slate-400 font-bold">
+                  <span className="text-[13px] text-slate-400">
                     {openTags ? '⌃' : '⌄'}
                   </span>
                 </button>
 
                 {openTags && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
-                    <span className="px-2.5 py-1 rounded-lg bg-slate-200/70 border border-slate-300 text-[11px] font-semibold text-slate-700">
+                    <span className="ss-pill-slate">
                       {activeTicket.category
                         .toLowerCase()
                         .replace(/[^a-z0-9]+/g, '-')
                         .replace(/^-|-$/g, '')}
                     </span>
-                    <span className="px-2.5 py-1 rounded-lg bg-slate-200/70 border border-slate-300 text-[11px] font-semibold text-slate-700">
+                    <span className="ss-pill-slate">
                       {activeTicket.platform_area
                         .toLowerCase()
                         .replace(/[^a-z0-9]+/g, '-')
                         .replace(/^-|-$/g, '')}
                     </span>
                     {activeTicket.related_ref_id && (
-                      <span className="px-2.5 py-1 rounded-lg border border-dashed border-slate-400 text-[11px] font-mono font-semibold text-slate-600">
+                      <span className="ss-pill-sky font-mono">
                         {activeTicket.related_ref_id}
                       </span>
                     )}
@@ -2496,21 +2460,21 @@ export default function SupportCenterClient({
                   onClick={() => setOpenRecentList((prev) => !prev)}
                   className="flex items-center gap-2 text-left cursor-pointer"
                 >
-                  <span className="text-xs font-extrabold text-slate-900">
-                    Recent conversations ({myTickets.length})
+                  <span className="text-[13px] font-semibold text-white">
+                    Recent conversations (<span className="font-mono">{myTickets.length}</span>)
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsComposingNewTicket(true)}
-                  className="text-[11px] font-extrabold text-indigo-600 hover:underline cursor-pointer"
+                  className="text-[13px] font-semibold text-sky-400 hover:text-sky-300 hover:underline cursor-pointer"
                 >
                   + New
                 </button>
               </div>
 
               {openRecentList && (
-                <div className="space-y-1.5 max-h-[260px] overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
                   {myTickets.map((t) => {
                     const isSelected =
                       !isComposingNewTicket && activeTicket?.id === t.id
@@ -2520,10 +2484,10 @@ export default function SupportCenterClient({
                         key={t.id}
                         type="button"
                         onClick={() => selectTicket(t.id)}
-                        className={`w-full text-left p-2.5 rounded-xl border transition-all cursor-pointer flex items-start justify-between gap-2 ${
+                        className={`w-full text-left p-3 rounded-xl border transition-colors cursor-pointer flex items-start justify-between gap-2 ${
                           isSelected
-                            ? 'bg-indigo-50/70 border-indigo-500 shadow-2xs'
-                            : 'bg-white border-slate-300 hover:bg-slate-50'
+                            ? 'bg-[#0f172a] border-sky-500/60 ss-rail-sky'
+                            : 'bg-[#0f172a]/70 border-slate-800 hover:border-slate-700'
                         }`}
                       >
                         <div className="min-w-0">
@@ -2531,19 +2495,19 @@ export default function SupportCenterClient({
                             <span
                               className={`w-2 h-2 rounded-full shrink-0 ${st.dotColor}`}
                             />
-                            <span className="font-mono text-[11px] font-black text-slate-900">
+                            <span className="font-mono text-[13px] font-semibold text-sky-300">
                               #{t.id}
                             </span>
-                            <span className="text-[10px] text-slate-400">
+                            <span className="font-mono text-[13px] text-slate-400">
                               {formatShortDate(t.updated_at)}
                             </span>
                           </div>
-                          <div className="text-xs font-bold text-slate-800 truncate mt-0.5">
+                          <div className="text-[14px] font-medium text-white truncate mt-0.5">
                             {t.subject}
                           </div>
                         </div>
                         {t.csat_score && (
-                          <span className="text-[10px] font-black text-amber-600 shrink-0">
+                          <span className="font-mono text-[13px] font-semibold text-amber-300 shrink-0">
                             {t.csat_score}★
                           </span>
                         )}
@@ -2559,35 +2523,35 @@ export default function SupportCenterClient({
 
       {/* TAB 1: SEARCHABLE FAQS & KNOWLEDGE BASE */}
       {activeTab === 'kb' && (
-        <div className="p-6 md:p-8 space-y-8 animate-in fade-in duration-300">
-          {/* Top Shortcut Banner to /workflows + 1-Click Copy Team Brief */}
-          <div className="p-5 sm:p-6 rounded-2xl bg-slate-900 border border-slate-700 flex flex-col gap-5">
-            <div className="space-y-1 max-w-4xl">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-sky-400 block">
-                Looking for the Step-by-Step Visual Walkthrough?
+        <div className="p-6 md:p-8 space-y-6 bg-[#020617]/40">
+          {/* Top Shortcut Banner to /dashboard/how-it-works + 1-Click Copy Team Brief */}
+          <div className="p-5 sm:p-6 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-sky flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="space-y-1 max-w-3xl">
+              <span className="text-[13px] font-semibold text-sky-400 block">
+                Step-by-Step Visual Walkthrough
               </span>
-              <h3 className="text-lg sm:text-xl font-extrabold text-white">
+              <h3 className="text-lg font-semibold text-white">
                 Explore the Interactive 5-Step Professional &amp; Employer Workflows
               </h3>
-              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+              <p className="text-[14px] text-slate-300 leading-relaxed">
                 Our full visual walkthrough is available anytime in the interactive Platform Workflows guide—or copy a plain-text team briefing sheet below.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => handleCopyGuide(userRole === 'employer' ? 'employer' : 'candidate')}
-                className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-colors cursor-pointer border ${
+                className={`px-4 py-2.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer border ${
                   copiedGuideId
-                    ? 'bg-emerald-600 text-white border-emerald-400'
-                    : 'bg-slate-800 hover:bg-slate-700 text-slate-100 border-slate-600'
+                    ? 'bg-emerald-600 text-white border-emerald-500'
+                    : 'bg-[#0f172a] hover:bg-slate-800 text-slate-200 border-slate-700'
                 }`}
               >
-                {copiedGuideId ? '✓ Copied Quick-Start Brief!' : '📋 Copy Quick-Start Brief'}
+                {copiedGuideId ? '✓ Copied Quick-Start Brief' : 'Copy Quick-Start Brief'}
               </button>
               <Link
                 href="/dashboard/how-it-works"
-                className="px-5 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 text-white text-xs sm:text-sm font-extrabold transition-colors"
+                className="px-4 py-2.5 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[13px] font-semibold transition-colors"
               >
                 How It Works →
               </Link>
@@ -2600,16 +2564,16 @@ export default function SupportCenterClient({
               {/* Left Card: 1-Way Feedback Stream */}
               <div
                 data-one-way-feedback-card="true"
-                className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 sm:p-6 space-y-4 flex flex-col justify-between"
+                className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-sky p-5 sm:p-6 space-y-4 flex flex-col justify-between"
               >
                 <div className="space-y-2">
-                  <span className="inline-flex items-center rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-300">
+                  <span className="ss-pill-sky">
                     $0/mo Tier · 1-Way Feedback Stream
                   </span>
-                  <h3 className="text-base sm:text-lg font-extrabold text-white">
+                  <h3 className="text-base sm:text-lg font-semibold text-white">
                     General Questions, Bug Reports &amp; Feature Ideas
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  <p className="text-[14px] text-slate-300 leading-relaxed">
                     {userRole === 'employer'
                       ? 'Practice Mode ($0/mo) workspaces include our full Knowledge Base and 1-way product feedback directly to our engineering team. Activate an Employer Workspace ($99/mo) for 2-way human support across all team seats.'
                       : 'Verified Professional ($0/mo) accounts include our full Knowledge Base and 1-way product feedback directly to our engineering team. Live 2-way support threads are included with active paid monthly plans.'}
@@ -2621,13 +2585,13 @@ export default function SupportCenterClient({
                     <button
                       type="button"
                       onClick={() => setOneWayOpen((prev) => !prev)}
-                      className="px-4 py-2 rounded-xl bg-[#0077D4] hover:bg-sky-500 text-white text-xs font-extrabold transition-colors cursor-pointer"
+                      className="px-4 py-2 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[13px] font-semibold transition-colors cursor-pointer"
                     >
                       {oneWayOpen ? 'Hide 1-Way Feedback Form' : 'Send 1-Way Feedback'}
                     </button>
                     <Link
                       href={userRole === 'employer' ? '/dashboard/employer/membership' : '/dashboard/membership'}
-                      className="px-4 py-2 rounded-xl border border-slate-700 bg-[#0f172a] hover:bg-slate-800 text-slate-200 text-xs font-bold transition-colors"
+                      className="px-4 py-2 rounded-lg border border-slate-700 bg-[#0b1220] hover:bg-slate-800 text-slate-200 text-[13px] font-semibold transition-colors"
                     >
                       View Plans &amp; Membership →
                     </Link>
@@ -2635,10 +2599,10 @@ export default function SupportCenterClient({
 
                   {oneWayResult && (
                     <div
-                      className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                      className={`rounded-lg border px-3.5 py-2.5 text-[13px] font-medium ${
                         oneWayResult.type === 'error'
-                          ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
-                          : 'border-emerald-500/40 bg-emerald-950/35 text-emerald-200'
+                          ? 'border-rose-500/30 bg-rose-500/[0.12] text-rose-200'
+                          : 'border-emerald-500/30 bg-emerald-500/[0.12] text-emerald-200'
                       }`}
                     >
                       {oneWayResult.message}
@@ -2646,11 +2610,11 @@ export default function SupportCenterClient({
                   )}
 
                   {oneWayOpen && (
-                    <form onSubmit={handleOneWayFeedbackSubmit} className="space-y-3 pt-2 border-t border-slate-800">
+                    <form onSubmit={handleOneWayFeedbackSubmit} className="space-y-3 pt-3 border-t border-slate-800">
                       <select
                         value={oneWayCategory}
                         onChange={(e) => setOneWayCategory(e.target.value)}
-                        className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white px-3 py-2 text-xs font-semibold focus:border-sky-400 focus:outline-none"
+                        className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white px-3.5 py-2.5 text-[15px] focus:border-sky-500 focus:outline-none"
                       >
                         <option value="Technical Issue / Bug Report">Technical Issue / Bug Report</option>
                         <option value="Feature Request / Documentation Feedback">Feature Request / Documentation Feedback</option>
@@ -2661,7 +2625,7 @@ export default function SupportCenterClient({
                         value={oneWaySubject}
                         onChange={(e) => setOneWaySubject(e.target.value)}
                         placeholder="Short subject for your feedback or bug report..."
-                        className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-sky-400 focus:outline-none"
+                        className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white placeholder:text-slate-500 px-3.5 py-2.5 text-[15px] focus:border-sky-500 focus:outline-none"
                       />
                       <textarea
                         rows={3}
@@ -2669,12 +2633,12 @@ export default function SupportCenterClient({
                         value={oneWayMessage}
                         onChange={(e) => setOneWayMessage(e.target.value)}
                         placeholder="Share what happened or what we can improve..."
-                        className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-sky-400 focus:outline-none"
+                        className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white placeholder:text-slate-500 px-3.5 py-2.5 text-[15px] focus:border-sky-500 focus:outline-none"
                       />
                       <button
                         type="submit"
                         disabled={oneWaySubmitting}
-                        className="w-full rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 px-4 py-2 text-xs font-extrabold text-white transition-colors cursor-pointer"
+                        className="w-full rounded-lg bg-[#0077D4] hover:bg-sky-500 disabled:opacity-50 px-4 py-2.5 text-[14px] font-semibold text-white transition-colors cursor-pointer"
                       >
                         {oneWaySubmitting ? 'Submitting...' : 'Submit 1-Way Feedback →'}
                       </button>
@@ -2686,16 +2650,16 @@ export default function SupportCenterClient({
               {/* Right Card: Structured Verification & Billing Blocker Intake */}
               <div
                 data-account-blocker-card="true"
-                className="rounded-2xl border border-amber-500/40 bg-[#0b1220] p-5 sm:p-6 space-y-4 flex flex-col justify-between"
+                className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-amber p-5 sm:p-6 space-y-4 flex flex-col justify-between"
               >
                 <div className="space-y-2">
-                  <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
+                  <span className="ss-pill-amber">
                     Account &amp; Checkout Escalation
                   </span>
-                  <h3 className="text-base sm:text-lg font-extrabold text-white">
+                  <h3 className="text-base sm:text-lg font-semibold text-white">
                     Report a Verification or Billing Blocker
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  <p className="text-[14px] text-slate-300 leading-relaxed">
                     Stuck on Government ID verification, company domain/EIN checks, checkout, or resume upload? Review the quick fix for your issue and escalate directly to Ops if you are still blocked.
                   </p>
                 </div>
@@ -2705,7 +2669,7 @@ export default function SupportCenterClient({
                     type="button"
                     data-blocker-toggle-btn="true"
                     onClick={() => setBlockerOpen((prev) => !prev)}
-                    className="px-4 py-2 rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-xs font-extrabold transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-lg border border-amber-500/40 bg-amber-500/[0.12] hover:bg-amber-500/20 text-amber-300 text-[13px] font-semibold transition-colors cursor-pointer"
                   >
                     {blockerOpen ? 'Hide Blocker Troubleshooter' : 'Report a Verification or Billing Blocker →'}
                   </button>
@@ -2713,10 +2677,10 @@ export default function SupportCenterClient({
                   {blockerResult && (
                     <div
                       data-blocker-ticket-confirmation={blockerResult.type === 'success' ? 'true' : undefined}
-                      className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+                      className={`rounded-lg border px-3.5 py-2.5 text-[13px] font-medium ${
                         blockerResult.type === 'error'
-                          ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
-                          : 'border-emerald-500/40 bg-emerald-950/35 text-emerald-200'
+                          ? 'border-rose-500/30 bg-rose-500/[0.12] text-rose-200'
+                          : 'border-emerald-500/30 bg-emerald-500/[0.12] text-emerald-200'
                       }`}
                     >
                       {blockerResult.message}
@@ -2728,7 +2692,7 @@ export default function SupportCenterClient({
                       <div>
                         <label
                           htmlFor="account-blocker-type"
-                          className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5"
+                          className="block text-[13px] font-semibold text-slate-300 mb-1.5"
                         >
                           Select Blocker Type
                         </label>
@@ -2741,7 +2705,7 @@ export default function SupportCenterClient({
                             setBlockerDeflectionChecked(false)
                             setBlockerResult(null)
                           }}
-                          className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white px-3 py-2.5 text-xs font-semibold focus:border-amber-400 focus:outline-none"
+                          className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white px-3.5 py-2.5 text-[15px] focus:border-amber-400 focus:outline-none"
                         >
                           <option value="government_id_check">Government ID Check (Stripe Identity)</option>
                           <option value="business_domain_ein">Business Domain or EIN Verification</option>
@@ -2751,24 +2715,24 @@ export default function SupportCenterClient({
                       </div>
 
                       {/* Pre-Submit Self-Help Deflection Tips */}
-                      <div className="rounded-xl border border-slate-700 bg-[#0f172a] p-3.5 space-y-2">
-                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">
+                      <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-4 space-y-2.5">
+                        <p className="text-[13px] font-semibold text-sky-300">
                           Quick Fixes to Try First — {BLOCKER_DEFLECTION_GUIDES[blockerType]?.label}
                         </p>
-                        <ul className="space-y-1.5 pl-4 list-disc marker:text-emerald-400 text-xs text-slate-300 leading-relaxed">
+                        <ul className="space-y-1.5 pl-4 list-disc marker:text-emerald-400 text-[14px] text-slate-300 leading-relaxed">
                           {(BLOCKER_DEFLECTION_GUIDES[blockerType]?.tips || []).map((tip, idx) => (
                             <li key={idx}>{tip}</li>
                           ))}
                         </ul>
                         {freeDiagLoading ? (
-                          <p className="text-[11px] text-sky-300 font-semibold pt-1">
+                          <p className="text-[13px] text-sky-300 font-medium pt-1">
                             Checking your live workspace status...
                           </p>
                         ) : (
                           <>
                             {freeDiagHints.length > 0 && (
-                              <div className="rounded-lg border border-sky-500/30 bg-[#020617] p-2.5 space-y-1 text-[11px] text-sky-200">
-                                <span className="font-extrabold uppercase tracking-wider text-sky-400 block">
+                              <div className="rounded-lg border border-slate-800 bg-[#0f172a] ss-rail-sky p-3 space-y-1 text-[13px] text-sky-200">
+                                <span className="font-semibold text-sky-300 block">
                                   Live Account Check
                                 </span>
                                 {freeDiagHints.map((h, i) => (
@@ -2777,16 +2741,16 @@ export default function SupportCenterClient({
                               </div>
                             )}
                             {freeDiagArticles.length > 0 && (
-                              <div className="space-y-1.5 pt-1">
-                                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">
+                              <div className="space-y-2 pt-1">
+                                <span className="text-[13px] font-semibold text-slate-400 block">
                                   Related Knowledge Base Guides
                                 </span>
                                 {freeDiagArticles.map((art) => (
                                   <div
                                     key={art.id}
-                                    className="rounded-lg border border-slate-800 bg-[#020617] p-2.5 text-[11px] text-slate-300 space-y-1"
+                                    className="rounded-lg border border-slate-800 bg-[#0f172a] p-3 text-[13px] text-slate-300 space-y-1"
                                   >
-                                    <div className="font-bold text-white">{art.question}</div>
+                                    <div className="font-semibold text-white">{art.question}</div>
                                     <p className="line-clamp-3 leading-relaxed">{art.answer}</p>
                                   </div>
                                 ))}
@@ -2794,7 +2758,7 @@ export default function SupportCenterClient({
                             )}
                           </>
                         )}
-                        <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                        <div className="pt-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
                           <button
                             type="button"
                             data-blocker-solved-btn="true"
@@ -2814,7 +2778,7 @@ export default function SupportCenterClient({
                                 message: '✓ Glad those steps resolved your issue! No blocker ticket needed.',
                               })
                             }}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-[11px] font-extrabold text-emerald-300 cursor-pointer"
+                            className="px-3.5 py-1.5 rounded-lg bg-emerald-500/[0.12] hover:bg-emerald-500/20 text-[13px] font-semibold text-emerald-300 cursor-pointer transition-colors"
                           >
                             ✓ This Solved My Issue
                           </button>
@@ -2826,7 +2790,7 @@ export default function SupportCenterClient({
                               onChange={(e) => setBlockerDeflectionChecked(e.target.checked)}
                               className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-[#020617] text-emerald-500 focus:ring-emerald-500"
                             />
-                            <span className="text-xs font-bold text-white">
+                            <span className="text-[13px] font-semibold text-white">
                               I tried these steps and I am still blocked
                             </span>
                           </label>
@@ -2838,7 +2802,7 @@ export default function SupportCenterClient({
                           <div>
                             <label
                               htmlFor="account-blocker-summary"
-                              className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1"
+                              className="block text-[13px] font-semibold text-slate-300 mb-1"
                             >
                               Short Summary <span className="text-emerald-400">*</span>
                             </label>
@@ -2851,13 +2815,13 @@ export default function SupportCenterClient({
                               value={blockerSummary}
                               onChange={(e) => setBlockerSummary(e.target.value)}
                               placeholder="e.g. Stripe Identity camera fails on Safari mobile"
-                              className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-emerald-400 focus:outline-none"
+                              className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white placeholder:text-slate-500 px-3.5 py-2.5 text-[15px] focus:border-emerald-400 focus:outline-none"
                             />
                           </div>
                           <div>
                             <label
                               htmlFor="account-blocker-detail"
-                              className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1"
+                              className="block text-[13px] font-semibold text-slate-300 mb-1"
                             >
                               Error Message or Step <span className="text-slate-500">(Optional)</span>
                             </label>
@@ -2869,14 +2833,14 @@ export default function SupportCenterClient({
                               value={blockerDetail}
                               onChange={(e) => setBlockerDetail(e.target.value)}
                               placeholder="Paste any error text or describe the step where you got stuck..."
-                              className="w-full rounded-xl border border-slate-700 bg-[#0f172a] text-white placeholder:text-slate-500 px-3 py-2 text-xs focus:border-emerald-400 focus:outline-none"
+                              className="w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white placeholder:text-slate-500 px-3.5 py-2.5 text-[15px] focus:border-emerald-400 focus:outline-none"
                             />
                           </div>
                           <button
                             type="submit"
                             data-blocker-submit-btn="true"
                             disabled={blockerSubmitting}
-                            className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2.5 text-xs font-extrabold text-white transition-colors cursor-pointer"
+                            className="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-4 py-2.5 text-[14px] font-semibold text-white transition-colors cursor-pointer"
                           >
                             {blockerSubmitting ? 'Logging Blocker Report...' : 'Submit Account / Checkout Blocker →'}
                           </button>
@@ -2893,35 +2857,35 @@ export default function SupportCenterClient({
           {!canUploadAttachments && !isProfessionalFeedbackDesk && historicalTickets.length > 0 && (
             <div
               data-historical-tickets-readonly="true"
-              className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 sm:p-6 space-y-3"
+              className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 sm:p-6 space-y-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="inline-flex items-center rounded-full border border-slate-700 bg-[#0f172a] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                  <span className="ss-pill-slate">
                     Read-Only Archive
                   </span>
-                  <h3 className="text-sm sm:text-base font-extrabold text-white mt-1">
+                  <h3 className="text-base font-semibold text-white mt-1.5">
                     Previous Support Tickets ({historicalTickets.length})
                   </h3>
                 </div>
-                <span className="text-[11px] font-medium text-slate-400">
+                <span className="text-[13px] text-slate-400">
                   Replies require an active paid plan
                 </span>
               </div>
-              <div className="space-y-2">
+              <div className="divide-y divide-slate-800/80 border-t border-slate-800">
                 {historicalTickets.slice(0, 10).map((t) => (
                   <div
                     key={t.id}
-                    className="rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                    className="py-3 flex flex-wrap items-center justify-between gap-2 text-[14px]"
                   >
                     <div className="min-w-0">
-                      <span className="font-mono font-bold text-sky-300 mr-2">#{t.id}</span>
-                      <span className="font-semibold text-white">{t.subject}</span>
+                      <span className="font-mono font-semibold text-sky-300 mr-2">#{t.id}</span>
+                      <span className="font-medium text-white">{t.subject}</span>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0 text-[11px] text-slate-400">
+                    <div className="flex items-center gap-2 shrink-0 text-[13px] text-slate-400">
                       <span className="capitalize">{t.state === 'closed' ? 'Resolved' : t.status.replace(/_/g, ' ')}</span>
                       <span>·</span>
-                      <span>{formatShortDate(t.updated_at)}</span>
+                      <span className="font-mono">{formatShortDate(t.updated_at)}</span>
                     </div>
                   </div>
                 ))}
@@ -2929,61 +2893,64 @@ export default function SupportCenterClient({
             </div>
           )}
 
-          {/* Option A Locked Callout: 8-Chapter Employer ATS Operations Manual (Practice Mode Employers Only) */}
+          {/* Locked Callout: 8-Chapter Employer ATS Operations Manual (Practice Mode Employers Only) */}
           {userRole === 'employer' && !canUploadAttachments && (
             <div
               data-practice-ats-manual-callout="true"
-              className="rounded-2xl border border-amber-500/40 bg-[#0b1220] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-amber p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="space-y-1.5">
-                <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
+                <span className="ss-pill-amber">
                   Locked in Practice Mode ($0/mo)
                 </span>
-                <h3 className="text-base sm:text-lg font-extrabold text-white">
+                <h3 className="text-base sm:text-lg font-semibold text-white">
                   8-Chapter Employer ATS Operations Manual
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
+                <p className="text-[14px] text-slate-300 leading-relaxed max-w-3xl">
                   Activate your Employer Workspace ($99/mo) to unlock the complete 8-chapter ATS Operations Manual (4-Role Team Seats Matrix, Active Role Capacity Strip, Careers Portals, Kanban Dossiers, W-2/1099 Offers &amp; Ready-for-Payroll Exports, and Reporting Studio) plus 2-Way U.S. Human Support &amp; Workspace Concierge across all team seats.
                 </p>
               </div>
               <Link
                 href="/dashboard/employer/membership"
-                className="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold transition-colors"
+                className="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[14px] font-semibold transition-colors"
               >
                 Activate Employer Workspace ($99/mo) →
               </Link>
             </div>
           )}
 
-          {/* Search & Role Filter Bar */}
-          <div className="flex flex-col md:flex-row gap-4">
+          {/* Recessed Search & Role Filter Bar */}
+          <div className="flex flex-col md:flex-row gap-3 rounded-xl border border-slate-800 bg-[#0b1220] p-3">
             <div className="relative flex-1 flex items-center gap-2">
               <input
                 type="text"
                 placeholder="Search FAQs (e.g. 2-Stage Privacy Vault, ATS Role Links, shortlist, W-2, Stripe)..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-3.5 rounded-xl border-2 border-slate-600 bg-slate-900 focus:border-indigo-400 text-base font-medium text-white placeholder:text-slate-400 transition-all"
+                className="w-full px-4 py-2.5 rounded-lg border border-slate-700 bg-[#0f172a] focus:border-sky-500 focus:outline-none text-[15px] text-white placeholder:text-slate-500 transition-colors"
               />
               {searchQuery.trim() && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="shrink-0 px-3.5 py-3.5 rounded-xl border border-slate-600 bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-slate-200 transition-colors cursor-pointer"
+                  className="shrink-0 px-3.5 py-2.5 rounded-lg border border-slate-700 bg-[#0f172a] hover:bg-slate-800 text-[13px] font-semibold text-slate-200 transition-colors cursor-pointer"
                 >
                   Clear
                 </button>
               )}
             </div>
 
-            <div className="inline-flex rounded-xl bg-slate-900 p-1.5 border border-slate-700 shrink-0">
+            <div
+              data-ss-segmented="true"
+              className="inline-flex gap-1 rounded-lg bg-[#0f172a] p-1 border border-slate-800 shrink-0"
+            >
               <button
                 type="button"
                 onClick={() => setFaqRoleFilter('all')}
-                className={`px-4 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
+                className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
                   faqRoleFilter === 'all'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-[#0077D4] text-white'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 All FAQs
@@ -2991,10 +2958,10 @@ export default function SupportCenterClient({
               <button
                 type="button"
                 onClick={() => setFaqRoleFilter('employer')}
-                className={`px-4 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
+                className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
                   faqRoleFilter === 'employer'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 Employer FAQs
@@ -3002,10 +2969,10 @@ export default function SupportCenterClient({
               <button
                 type="button"
                 onClick={() => setFaqRoleFilter('candidate')}
-                className={`px-4 py-2.5 rounded-lg text-xs sm:text-sm font-extrabold transition-colors cursor-pointer ${
+                className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
                   faqRoleFilter === 'candidate'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-[#0077D4] text-white'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 Professional FAQs
@@ -3014,7 +2981,7 @@ export default function SupportCenterClient({
           </div>
 
           {Object.keys(groupedFaqs).length === 0 ? (
-            <div className="text-center py-12 text-slate-200 text-base font-medium">
+            <div className="rounded-xl border border-slate-800 bg-[#0f172a] text-center py-12 px-6 text-slate-300 text-[15px]">
               No articles found matching &ldquo;{searchQuery}&rdquo;.
               <br />
               {canUploadAttachments ? (
@@ -3024,7 +2991,7 @@ export default function SupportCenterClient({
                     switchTab('ticket')
                     setIsComposingNewTicket(true)
                   }}
-                  className="text-sky-400 font-bold hover:underline mt-2 cursor-pointer"
+                  className="text-sky-400 font-semibold hover:underline mt-2 cursor-pointer"
                 >
                   Submit a support ticket instead →
                 </button>
@@ -3032,90 +2999,116 @@ export default function SupportCenterClient({
                 <button
                   type="button"
                   onClick={() => switchTab('ticket')}
-                  className="text-sky-400 font-bold hover:underline mt-2 cursor-pointer"
+                  className="text-sky-400 font-semibold hover:underline mt-2 cursor-pointer"
                 >
                   Open Feedback &amp; Blocker Support →
                 </button>
               ) : (
                 <Link
                   href="/dashboard/employer/membership"
-                  className="inline-block text-sky-400 font-bold hover:underline mt-2"
+                  className="inline-block text-sky-400 font-semibold hover:underline mt-2"
                 >
                   Activate an Employer Workspace for 2-way human support (or use Send Feedback above) →
                 </Link>
               )}
             </div>
           ) : (
-            <div className="space-y-8">
-              {Object.entries(groupedFaqs).map(([category, items]) => (
-                <div key={category} className="space-y-3">
-                  <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-indigo-400 ml-1">
-                    {category}
-                  </h3>
-                  <div className="space-y-3">
-                    {items.map((faq) => {
-                      const isExpanded = expandedFaqId === faq.id
-                      return (
-                        <div
-                          key={faq.id}
-                          ref={registerKbFaqPanelRef(faq.id)}
-                          data-open={isExpanded ? 'true' : 'false'}
-                          className="scroll-mt-36 border border-slate-700 bg-slate-900 rounded-xl overflow-hidden transition-colors"
-                        >
-                          <button
-                            type="button"
-                            ref={registerKbFaqHeaderRef(faq.id)}
-                            aria-expanded={isExpanded}
-                            onClick={() => toggleKbFaq(faq.id)}
-                            className="w-full px-6 py-4 text-left flex items-center justify-between bg-slate-800/75 hover:bg-slate-700/80 focus:outline-none cursor-pointer transition-colors"
+            <div className="space-y-6">
+              {Object.entries(groupedFaqs).map(([category, items]) => {
+                const isAtsManualGroup = items.some((f) => f.audience_gate === 'paid_employer_ats')
+                return (
+                  <div key={category} className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                      <h3
+                        className={`text-[13px] font-semibold uppercase tracking-wider ${
+                          isAtsManualGroup ? 'text-emerald-400' : 'text-sky-400'
+                        }`}
+                      >
+                        {category}
+                      </h3>
+                      <span className="font-mono text-[13px] text-slate-500">
+                        {items.length} {items.length === 1 ? 'guide' : 'guides'}
+                      </span>
+                    </div>
+                    <div
+                      className={`rounded-xl border border-slate-800 bg-[#0f172a] divide-y divide-slate-800/80 overflow-hidden ${
+                        isAtsManualGroup ? 'ss-rail-emerald' : ''
+                      }`}
+                    >
+                      {items.map((faq) => {
+                        const isExpanded = expandedFaqId === faq.id
+                        const atsMatch = /^ats(\d+)$/i.exec(faq.id)
+                        const atsCode = atsMatch ? `ATS-${atsMatch[1].padStart(2, '0')}` : null
+                        return (
+                          <div
+                            key={faq.id}
+                            ref={registerKbFaqPanelRef(faq.id)}
+                            data-open={isExpanded ? 'true' : 'false'}
+                            className="scroll-mt-36"
                           >
-                            <span className="font-extrabold text-white text-base sm:text-lg pr-4">
-                              {faq.question}
-                            </span>
-                            <span className="text-slate-300 font-extrabold text-xs sm:text-sm shrink-0">
-                              {isExpanded ? 'Hide ▲' : 'View ▼'}
-                            </span>
-                          </button>
-                          {isExpanded && (
-                            <div className="px-6 pb-5 text-base text-slate-100 leading-relaxed bg-slate-950 border-t border-slate-800 pt-4 space-y-4">
-                              <div className="whitespace-pre-line">{faq.answer}</div>
-                              <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <span className="text-slate-400 font-semibold">
-                                  Was this article helpful?
-                                </span>
-                                {kbVoteMap[faq.id] ? (
-                                  <span className="text-emerald-300 font-bold">
-                                    ✓ Feedback recorded ({kbVoteMap[faq.id] === 'yes' ? 'Helpful' : 'Noted — we will review this guide'})
+                            <button
+                              type="button"
+                              ref={registerKbFaqHeaderRef(faq.id)}
+                              data-ss-faq-trigger="true"
+                              aria-expanded={isExpanded}
+                              onClick={() => toggleKbFaq(faq.id)}
+                              className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-800/40 focus:outline-none cursor-pointer transition-colors"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                {atsCode && (
+                                  <span className="ss-pill-emerald font-mono shrink-0">
+                                    {atsCode}
                                   </span>
-                                ) : (
-                                  <div className="flex items-center gap-2">
-                                    <button
-                                      type="button"
-                                      data-kb-vote-yes={faq.id}
-                                      onClick={() => handleKbArticleVote(faq, 'yes')}
-                                      className="px-3 py-1 rounded-lg border border-slate-700 bg-[#0f172a] hover:border-emerald-500/50 hover:text-emerald-300 text-slate-200 font-bold transition-colors cursor-pointer"
-                                    >
-                                      Yes
-                                    </button>
-                                    <button
-                                      type="button"
-                                      data-kb-vote-no={faq.id}
-                                      onClick={() => handleKbArticleVote(faq, 'no')}
-                                      className="px-3 py-1 rounded-lg border border-slate-700 bg-[#0f172a] hover:border-rose-500/50 hover:text-rose-300 text-slate-200 font-bold transition-colors cursor-pointer"
-                                    >
-                                      No
-                                    </button>
-                                  </div>
                                 )}
+                                <span className="font-semibold text-white text-[15px] leading-snug">
+                                  {faq.question}
+                                </span>
                               </div>
-                            </div>
-                          )}
-                        </div>
-                      )
-                    })}
+                              <span className="text-slate-400 font-semibold text-[13px] shrink-0">
+                                {isExpanded ? 'Hide ▲' : 'View ▼'}
+                              </span>
+                            </button>
+                            {isExpanded && (
+                              <div className="px-5 pb-5 text-[15px] text-slate-200 leading-relaxed bg-[#0b1220] border-t border-slate-800 pt-4 space-y-4">
+                                <div className="whitespace-pre-line">{faq.answer}</div>
+                                <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                                  <span className="text-slate-400 font-medium">
+                                    Was this article helpful?
+                                  </span>
+                                  {kbVoteMap[faq.id] ? (
+                                    <span className="text-emerald-300 font-semibold">
+                                      ✓ Feedback recorded ({kbVoteMap[faq.id] === 'yes' ? 'Helpful' : 'Noted — we will review this guide'})
+                                    </span>
+                                  ) : (
+                                    <div className="flex items-center gap-2">
+                                      <button
+                                        type="button"
+                                        data-kb-vote-yes={faq.id}
+                                        onClick={() => handleKbArticleVote(faq, 'yes')}
+                                        className="px-3 py-1 rounded-lg border border-slate-700 bg-[#0f172a] hover:border-emerald-500/50 hover:text-emerald-300 text-slate-200 font-semibold transition-colors cursor-pointer"
+                                      >
+                                        Yes
+                                      </button>
+                                      <button
+                                        type="button"
+                                        data-kb-vote-no={faq.id}
+                                        onClick={() => handleKbArticleVote(faq, 'no')}
+                                        className="px-3 py-1 rounded-lg border border-slate-700 bg-[#0f172a] hover:border-rose-500/50 hover:text-rose-300 text-slate-200 font-semibold transition-colors cursor-pointer"
+                                      >
+                                        No
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>
@@ -3123,44 +3116,75 @@ export default function SupportCenterClient({
 
       {/* TAB 2: 2-STAGE VAULT & STRIPE */}
       {activeTab === 'security' && (
-        <div className="p-6 md:p-8 space-y-6 animate-in fade-in duration-300">
-          <div className="p-5 sm:p-6 rounded-2xl bg-slate-900 text-white flex flex-col md:flex-row md:items-center justify-between gap-4 border border-slate-700">
-            <div className="space-y-1.5">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pb-1">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold uppercase tracking-wider w-fit">
-                    {securityTechMode === "standard" ? "Stripe Payment Protection - Stripe ID Verification - Private Resume Vault" : "PCI-DSS Level 1 - AES-256 & TLS 1.3 - RLS Technical Architecture"}
-                  </div>
-                  <div className="inline-flex items-center p-1 rounded-xl bg-slate-950 border border-slate-700 w-full sm:w-auto">
-                    <button type="button" onClick={() => setSecurityTechMode("standard")} className={"flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer " + (securityTechMode === "standard" ? "bg-emerald-500 text-slate-950 shadow-sm" : "text-slate-300 hover:text-white")}>
-                      Standard Overview
-                    </button>
-                    <button type="button" onClick={() => setSecurityTechMode("technical")} className={"flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer " + (securityTechMode === "technical" ? "bg-[#0077D4] text-white shadow-sm" : "text-slate-300 hover:text-white")}>
-                      Technical Specs & Cryptography
-                    </button>
-                  </div>
-                </div>
-                <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-white">
-                  {activeSecurityData.title}
-                </h2>
-                <p className="text-sm text-slate-200 max-w-4xl leading-relaxed">
-                  {activeSecurityData.subtitle}
-                </p>
+        <div className="p-6 md:p-8 space-y-6">
+          <div className="p-5 sm:p-6 rounded-xl bg-[#0f172a] text-white border border-slate-800 ss-rail-emerald space-y-3">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+              <span className="ss-pill-emerald w-fit">
+                {securityTechMode === "standard"
+                  ? "Stripe Payment Protection · Stripe ID Verification · Private Resume Vault"
+                  : "PCI-DSS Level 1 · AES-256 & TLS 1.3 · RLS Technical Architecture"}
+              </span>
+              <div
+                data-ss-segmented="true"
+                className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#0b1220] border border-slate-800 w-full sm:w-auto"
+              >
+                <button
+                  type="button"
+                  onClick={() => setSecurityTechMode("standard")}
+                  className={
+                    "flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer " +
+                    (securityTechMode === "standard"
+                      ? "bg-emerald-600 text-white"
+                      : "text-slate-400 hover:text-white")
+                  }
+                >
+                  Standard Overview
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSecurityTechMode("technical")}
+                  className={
+                    "flex-1 sm:flex-initial px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer " +
+                    (securityTechMode === "technical"
+                      ? "bg-[#0077D4] text-white"
+                      : "text-slate-400 hover:text-white")
+                  }
+                >
+                  Technical Specs &amp; Cryptography
+                </button>
+              </div>
             </div>
+            <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-white">
+              {activeSecurityData.title}
+            </h2>
+            <p className="text-[15px] text-slate-300 max-w-4xl leading-relaxed">
+              {activeSecurityData.subtitle}
+            </p>
           </div>
 
           {/* Interactive Segmented Toggle: Stripe Vault (S) vs Special Sauce Vault (SS) */}
-          <div className="bg-slate-900 p-2 rounded-2xl border border-slate-700">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div
+            data-ss-segmented="true"
+            className="bg-[#0b1220] p-2 rounded-xl border border-slate-800"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setSecurityVaultTab('stripe')}
-                className={`flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm sm:text-base font-extrabold transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-2.5 px-4 py-3 rounded-lg text-[14px] font-semibold transition-colors cursor-pointer ${
                   securityVaultTab === 'stripe'
-                    ? 'bg-[#0077D4] text-white shadow-sm ring-1 ring-sky-400'
-                    : 'bg-slate-800/80 text-slate-200 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-[#0077D4] text-white'
+                    : 'bg-[#0f172a] text-slate-300 hover:text-white'
                 }`}
               >
-                <span className="w-6 h-6 rounded-md bg-white/20 flex items-center justify-center text-xs font-black">
+                <span
+                  data-ss-vault-badge={securityVaultTab === 'stripe' ? 'active' : 'inactive'}
+                  className={`w-6 h-6 rounded flex items-center justify-center text-[13px] font-mono font-semibold ${
+                    securityVaultTab === 'stripe'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-800 text-slate-200 border border-slate-700'
+                  }`}
+                >
                   S
                 </span>
                 <span>Stored Exclusively in Stripe (3 Pillars)</span>
@@ -3169,13 +3193,20 @@ export default function SupportCenterClient({
               <button
                 type="button"
                 onClick={() => setSecurityVaultTab('platform')}
-                className={`flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl text-sm sm:text-base font-extrabold transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-2.5 px-4 py-3 rounded-lg text-[14px] font-semibold transition-colors cursor-pointer ${
                   securityVaultTab === 'platform'
-                    ? 'bg-emerald-600 text-white shadow-sm ring-1 ring-emerald-400'
-                    : 'bg-slate-800/80 text-slate-200 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-[#0f172a] text-slate-300 hover:text-white'
                 }`}
               >
-                <span className="w-6 h-6 rounded-md bg-white/20 flex items-center justify-center text-xs font-black">
+                <span
+                  data-ss-vault-badge={securityVaultTab === 'platform' ? 'active' : 'inactive'}
+                  className={`w-6 h-6 rounded flex items-center justify-center text-[13px] font-mono font-semibold ${
+                    securityVaultTab === 'platform'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-800 text-slate-200 border border-slate-700'
+                  }`}
+                >
                   SS
                 </span>
                 <span>Protected by Special Sauce (4 Pillars)</span>
@@ -3185,16 +3216,16 @@ export default function SupportCenterClient({
 
           {/* Active Vault Section */}
           {securityVaultTab === 'stripe' ? (
-            <div className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 sm:p-6 space-y-5">
+            <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 sm:p-6 space-y-5">
               <div className="flex items-center gap-3.5 border-b border-slate-800 pb-4">
-                <div className="w-10 h-10 rounded-xl bg-[#0077D4] text-white flex items-center justify-center shrink-0 font-black text-base shadow-sm">
+                <div className="w-10 h-10 rounded-lg bg-[#0077D4] text-white flex items-center justify-center shrink-0 font-mono font-semibold text-[15px]">
                   S
                 </div>
                 <div>
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-sky-400 block">
-                    Zero Platform Access • Vaulted by Stripe
+                  <span className="text-[13px] font-semibold text-sky-400 block">
+                    Zero Platform Access · Vaulted by Stripe
                   </span>
-                  <h3 className="text-base sm:text-lg font-extrabold text-white mt-0.5">
+                  <h3 className="text-base sm:text-lg font-semibold text-white mt-0.5">
                     Stored Exclusively in Stripe
                   </h3>
                 </div>
@@ -3203,15 +3234,15 @@ export default function SupportCenterClient({
                 {activeSecurityData.stripeVaultItems.map((item, i) => (
                   <div
                     key={i}
-                    className="bg-slate-900 p-5 rounded-xl border border-slate-700 space-y-2.5"
+                    className="bg-[#0b1220] p-5 rounded-xl border border-slate-800 ss-rail-sky space-y-2.5"
                   >
-                    <div className="inline-block px-2.5 py-1 rounded-md bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[11px] font-extrabold uppercase tracking-wider">
-                      Stripe Vault Pillar {i + 1}
-                    </div>
-                    <h4 className="text-base font-extrabold text-white leading-snug">
+                    <span className="ss-pill-sky font-mono">
+                      Stripe Pillar 0{i + 1}
+                    </span>
+                    <h4 className="text-[15px] font-semibold text-white leading-snug">
                       {item.title}
                     </h4>
-                    <p className="text-sm text-slate-200 leading-relaxed">
+                    <p className="text-[14px] text-slate-300 leading-relaxed">
                       {item.detail}
                     </p>
                   </div>
@@ -3219,16 +3250,16 @@ export default function SupportCenterClient({
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 sm:p-6 space-y-5">
+            <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 sm:p-6 space-y-5">
               <div className="flex items-center gap-3.5 border-b border-slate-800 pb-4">
-                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 font-black text-base shadow-sm">
+                <div className="w-10 h-10 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 font-mono font-semibold text-[15px]">
                   SS
                 </div>
                 <div>
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400 block">
+                  <span className="text-[13px] font-semibold text-emerald-400 block">
                     Row-Level Security (RLS) &amp; 2-Stage Privacy Vault
                   </span>
-                  <h3 className="text-base sm:text-lg font-extrabold text-white mt-0.5">
+                  <h3 className="text-base sm:text-lg font-semibold text-white mt-0.5">
                     Protected by Special Sauce
                   </h3>
                 </div>
@@ -3237,15 +3268,15 @@ export default function SupportCenterClient({
                 {activeSecurityData.platformStoredItems.map((item, i) => (
                   <div
                     key={i}
-                    className="bg-slate-900 p-5 rounded-xl border border-slate-700 space-y-2.5"
+                    className="bg-[#0b1220] p-5 rounded-xl border border-slate-800 ss-rail-emerald space-y-2.5"
                   >
-                    <div className="inline-block px-2.5 py-1 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
-                      Special Sauce Pillar {i + 1}
-                    </div>
-                    <h4 className="text-base font-extrabold text-white leading-snug">
+                    <span className="ss-pill-emerald font-mono">
+                      Special Sauce Pillar 0{i + 1}
+                    </span>
+                    <h4 className="text-[15px] font-semibold text-white leading-snug">
                       {item.title}
                     </h4>
-                    <p className="text-sm text-slate-200 leading-relaxed">
+                    <p className="text-[14px] text-slate-300 leading-relaxed">
                       {item.detail}
                     </p>
                   </div>
@@ -3254,13 +3285,13 @@ export default function SupportCenterClient({
             </div>
           )}
 
-          <div className="rounded-2xl bg-slate-900 text-white p-6 sm:p-8 border border-slate-700 space-y-4">
+          <div className="rounded-xl bg-[#0f172a] text-white p-6 sm:p-7 border border-slate-800 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
               <div>
-                <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-400 block">
+                <span className="text-[13px] font-semibold text-emerald-400 block">
                   IT &amp; Procurement Security Summary
                 </span>
-                <h3 className="text-lg sm:text-xl font-extrabold text-white mt-0.5">
+                <h3 className="text-lg font-semibold text-white mt-0.5">
                   Copy-Paste Data Custody, 2-Stage Privacy Vault &amp; Stripe Brief
                 </h3>
               </div>
@@ -3268,22 +3299,23 @@ export default function SupportCenterClient({
               <button
                 type="button"
                 onClick={handleCopySecurityBrief}
-                className={`px-5 py-3 rounded-xl text-sm font-extrabold transition-colors shrink-0 cursor-pointer ${
+                className={`px-4 py-2.5 rounded-lg text-[14px] font-semibold transition-colors shrink-0 cursor-pointer ${
                   copiedSecurity
-                    ? 'bg-emerald-500 text-slate-950'
+                    ? 'bg-emerald-600 text-white'
                     : 'bg-[#0077D4] text-white hover:bg-sky-500'
                 }`}
               >
-                {copiedSecurity ? 'Copied Security Brief!' : 'Copy Security Brief'}
+                {copiedSecurity ? '✓ Copied Security Brief' : 'Copy Security Brief'}
               </button>
             </div>
 
-            <pre className="text-sm text-slate-100 font-mono whitespace-pre-wrap leading-relaxed bg-slate-950 p-5 rounded-xl border border-slate-800 overflow-x-auto">
+            <pre className="text-[14px] text-slate-200 font-mono whitespace-pre-wrap leading-relaxed bg-[#020617] p-5 rounded-xl border border-slate-800 overflow-x-auto">
               {activeSecurityData.copyPasteSecurityBrief}
             </pre>
           </div>
         </div>
       )}
+      </div>
     </div>
   )
 }

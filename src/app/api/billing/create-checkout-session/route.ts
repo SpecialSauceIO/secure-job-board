@@ -708,7 +708,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            'Legacy plan or credit pack retired. Select the $99/mo Employer Workspace, +$99 Active Open Role, or a Rollover Bridge Pack ($50 / $95 / $270).',
+            'Legacy plan or credit pack retired. Select the $99/mo Employer Workspace, +$99 Active Open Role, or an Extra ID Check Pack ($50 / $95 / $270).',
         },
         { status: 400 }
       )

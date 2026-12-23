@@ -26,7 +26,7 @@ export const PROTECTED_ROLE_PASSES: Record<
     priceFormatted: '$199',
     envVar: 'STRIPE_PRICE_ROLE_PASS_25',
     description:
-      'Publish 1 Protected Role with up to 25 Employer-Sponsored external ID verifications via Verified Hiring Bridge, plus unlimited applications from already-verified Special Sauce Professionals at $0.',
+      'Publish 1 Protected Role with up to 25 Employer-Sponsored external ID verifications via Role Application Links, plus unlimited applications from already-verified Special Sauce Professionals at $0.',
   },
   role_50: {
     id: 'role_50',
@@ -37,7 +37,7 @@ export const PROTECTED_ROLE_PASSES: Record<
     priceFormatted: '$349',
     envVar: 'STRIPE_PRICE_ROLE_PASS_50',
     description:
-      'Publish 1 Protected Role with up to 50 Employer-Sponsored external ID verifications via Verified Hiring Bridge, plus unlimited applications from already-verified Special Sauce Professionals at $0.',
+      'Publish 1 Protected Role with up to 50 Employer-Sponsored external ID verifications via Role Application Links, plus unlimited applications from already-verified Special Sauce Professionals at $0.',
   },
   role_100: {
     id: 'role_100',
@@ -48,7 +48,7 @@ export const PROTECTED_ROLE_PASSES: Record<
     priceFormatted: '$599',
     envVar: 'STRIPE_PRICE_ROLE_PASS_100',
     description:
-      'Publish 1 Protected Role with up to 100 Employer-Sponsored external ID verifications via Verified Hiring Bridge, plus unlimited applications from already-verified Special Sauce Professionals at $0.',
+      'Publish 1 Protected Role with up to 100 Employer-Sponsored external ID verifications via Role Application Links, plus unlimited applications from already-verified Special Sauce Professionals at $0.',
   },
 }
 
@@ -73,7 +73,7 @@ export const EXTRA_PROTECTED_ROLE_SLOT = {
   envVar: 'STRIPE_PRICE_EXTRA_ROLE_SLOT',
   legacyEnvVar: 'STRIPE_PRICE_ROLE_PASS_25',
   description:
-    'Add 1 Extra Protected Role Slot beyond your plan allowance, including up to 25 Employer-Sponsored external ID verifications via Verified Hiring Bridge (pre-gated before Stripe ID) plus unlimited applications from already-verified Special Sauce Professionals at $0.',
+    'Add 1 Extra Protected Role Slot beyond your plan allowance, including up to 25 Employer-Sponsored external ID verifications via Role Application Links (pre-gated before Stripe ID) plus unlimited applications from already-verified Special Sauce Professionals at $0.',
 }
 
 export const INITIAL_INCLUDED_ROLE_PASS_BY_TIER: Record<string, ProtectedRolePassId> = {

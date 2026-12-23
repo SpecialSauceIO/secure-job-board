@@ -204,7 +204,7 @@ export async function POST(req: Request) {
       const target = await resolveActiveEmployerTalentShieldTarget(bridgeToken)
       if (!target.active || !target.organizationId || !target.jobId || !target.mode) {
         return NextResponse.json(
-          { error: 'This Verified Hiring Bridge link is no longer active.' },
+          { error: 'This Role Application Link is no longer active.' },
           { status: 403 }
         )
       }
@@ -247,8 +247,8 @@ export async function POST(req: Request) {
             {
               error:
                 bridgeGateMode === 'advisory_score_verify'
-                  ? 'Please upload your resume for a quick TrueFit™ advisory check on this Verified Hiring Bridge page before starting Employer-Sponsored ID Verification.'
-                  : 'Please complete your 40%+ TrueFit™ alignment check on this Verified Hiring Bridge page before starting Employer-Sponsored ID Verification.',
+                  ? 'Please upload your resume for a quick TrueFit™ advisory check on this Role Application page before starting Employer-Sponsored ID Verification.'
+                  : 'Please complete your 40%+ TrueFit™ alignment check on this Role Application page before starting Employer-Sponsored ID Verification.',
             },
             { status: 403 }
           )

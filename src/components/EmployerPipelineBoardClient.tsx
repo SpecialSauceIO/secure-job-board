@@ -481,7 +481,10 @@ export default function EmployerPipelineBoardClient({
       </header>
 
       {/* 5-Stage Filter Bar */}
-      <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0b1220] p-1">
+      <div
+        data-ss-segmented="true"
+        className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0b1220] p-1"
+      >
         <button
           type="button"
           onClick={() => setSelectedStage('all')}
@@ -665,7 +668,10 @@ export default function EmployerPipelineBoardClient({
                 {/* 1-Click Stage Controls + Open Dossier */}
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {viewerPerms.canMovePipelineStage && (
-                    <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-[#0b1220] p-1">
+                    <div
+                      data-ss-segmented="true"
+                      className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-[#0b1220] p-1"
+                    >
                       {ATS_PIPELINE_STAGES.map((st) => {
                         const active = item.atsStage === st.id
                         return (
@@ -717,13 +723,13 @@ export default function EmployerPipelineBoardClient({
           <div
             data-ss-right-drawer="open"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl bg-[#0b1220] border-l border-slate-800 h-full max-h-screen flex flex-col overflow-hidden shadow-lg"
+            className="w-full max-w-xl bg-[#0f172a] border-l border-slate-800 h-full max-h-screen flex flex-col overflow-hidden shadow-lg"
           >
             {/* PINNED TOP APPLICANT HEADER — Always visible while scrolling */}
             <div
               ref={dossierStickyHeaderRef}
               data-dossier-sticky-header="true"
-              className="shrink-0 z-30 bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-800 px-6 py-4"
+              className="shrink-0 z-30 bg-[#0f172a]/95 backdrop-blur-md border-b border-slate-800 px-6 py-4"
             >
               {/* Row 1 — Applicant Identity & Close Button Only */}
               <div className="flex items-start justify-between gap-3">

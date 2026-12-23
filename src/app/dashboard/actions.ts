@@ -9533,7 +9533,7 @@ export async function purchaseEmployerBridgePack(
   if (!user) return { error: 'Unauthorized' }
 
   const pack = EMPLOYER_BRIDGE_TOPUP_PACKS[packId]
-  if (!pack) return { error: 'Invalid Bridge Pack selected.' }
+  if (!pack) return { error: 'Invalid Extra ID Check Pack selected.' }
 
   const sbAdmin = getAdminSupabaseClient() || supabase
   const { data: member } = await sbAdmin
@@ -9556,7 +9556,7 @@ export async function purchaseEmployerBridgePack(
     if (!check.verified) {
       return {
         error:
-          'Security Block: Sponsored Bridge Pack fulfillment requires a verified Stripe Checkout session.',
+          'Security Block: Extra ID Check Pack fulfillment requires a verified Stripe Checkout session.',
       }
     }
   }
@@ -10633,7 +10633,7 @@ export async function getEmployerTalentShieldWorkspaceAction() {
     .maybeSingle()
 
   if (profile?.role !== 'employer') {
-    return { error: 'Talent Shield is reserved for verified Employer accounts.' }
+    return { error: 'Direct ATS Role Links are reserved for verified Employer accounts.' }
   }
 
   const { data: member } = await db
@@ -10734,7 +10734,7 @@ export async function createEmployerTalentShieldLinkAction(params: {
     .maybeSingle()
 
   if (profile?.role !== 'employer') {
-    return { error: 'Talent Shield is reserved for verified Employer accounts.' }
+    return { error: 'Direct ATS Role Links are reserved for verified Employer accounts.' }
   }
 
   const { data: member } = await db
@@ -10841,7 +10841,7 @@ export async function createEmployerTalentShieldLinkAction(params: {
     ttlDays: params.ttlDays,
   })
   if (minted.error || !minted.token || !minted.record) {
-    return { error: minted.error || 'Could not create Talent Shield link.' }
+    return { error: minted.error || 'Could not create Role Application Link.' }
   }
 
   revalidatePath('/dashboard/employer/hiring-bridge')
@@ -11402,7 +11402,7 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
 
   const target = await resolveActiveEmployerTalentShieldTarget(rawToken)
   if (!target.active || !target.organizationId || !target.jobId || !target.mode) {
-    return { error: 'This Verified Hiring Bridge link is no longer active.' }
+    return { error: 'This Role Application Link is no longer active.' }
   }
 
   const supabase = await createClient()
@@ -11419,7 +11419,7 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
     .maybeSingle()
 
   if (!memberProfile || memberProfile.role === 'employer') {
-    return { error: 'Verified Hiring Bridge alignment checks are reserved for Professional accounts.' }
+    return { error: 'Role Application Link alignment checks are reserved for Professional accounts.' }
   }
 
   const actorEmail = String(
@@ -12146,7 +12146,7 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
         const applicantName =
           (typeof extractedData?.full_name === 'string' && extractedData.full_name.trim()) ||
           memberProfile?.full_name ||
-          'Verified Hiring Bridge Applicant'
+          'Direct Role Applicant'
         const gapSummary =
           typeof matchResult?.summary === 'string' && matchResult.summary.trim()
             ? matchResult.summary.trim().slice(0, 320)
@@ -12160,7 +12160,7 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
           referenceId: ledgerEntryId.toUpperCase(),
           heading: `Held for Manual Review (${cleanScore}% TrueFit™)`,
           bodyLines: [
-            `A Professional uploaded their resume through your Verified Hiring Bridge link for "${job.title}" and scored ${cleanScore}% TrueFit™ (held prior to consuming a sponsored identity credit).`,
+            `A Professional uploaded their resume through your Role Application Link for "${job.title}" and scored ${cleanScore}% TrueFit™ (held prior to consuming a sponsored identity credit).`,
             `Professional Name: ${applicantName}`,
             `Direct Email: ${actorEmail || 'Provided on profile'}`,
             `Gap Summary: ${gapSummary}`,
@@ -12321,7 +12321,7 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
   if (!isProfVerified) {
     return {
       error:
-        'Complete your Real-Person ID verification ($0 Employer-Sponsored via this Verified Hiring Bridge link) before unlocking this Protected Role.',
+        'Complete your Real-Person ID verification ($0 Employer-Sponsored via this Role Application Link) before unlocking this Protected Role.',
     }
   }
 
@@ -12572,11 +12572,11 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
     if (dossierRecipientEmail) {
       await sendPlatformNotification({
         to: dossierRecipientEmail,
-        subject: `Verified Hiring Bridge Dossier: ${candidateFullName || 'Verified Professional'} — ${job.title}${
+        subject: `Direct Role Application Dossier: ${candidateFullName || 'Verified Professional'} — ${job.title}${
           matchScore !== null ? ` (${matchScore}% TrueFit)` : ' (ID Verified)'
         }`,
         referenceId: args.refId,
-        heading: `Verified Hiring Bridge Dossier Delivered — ${job.title}`,
+        heading: `Direct Role Application Dossier Delivered — ${job.title}`,
         bodyLines: [
           `Professional: ${candidateFullName || 'Verified Professional'} (${candidateLiveEmail || 'Contact on dashboard'})`,
           nameReviewHighlight,

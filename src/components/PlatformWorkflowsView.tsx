@@ -206,24 +206,32 @@ export default function PlatformWorkflowsView({
         <button
           type="button"
           onClick={() => handleTabSwitch("employer")}
-          className={`p-4 sm:p-5 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
-            isEmployer
-              ? "bg-emerald-600 text-white border-emerald-400 shadow-lg"
-              : "bg-[#0f172a] text-slate-200 border-slate-800 hover:border-emerald-500/50"
+          className={`${
+            isDashboard
+              ? `p-4 sm:p-5 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                  isEmployer
+                    ? "bg-[#0f172a] text-white border-emerald-500/60 ss-rail-emerald"
+                    : "bg-[#0f172a] text-slate-300 border-slate-800 hover:border-slate-700"
+                }`
+              : `p-4 sm:p-5 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                  isEmployer
+                    ? "bg-emerald-600 text-white border-emerald-400 shadow-lg"
+                    : "bg-[#0f172a] text-slate-200 border-slate-800 hover:border-emerald-500/50"
+                }`
           }`}
         >
           <div className="flex items-center gap-3.5">
-            <span className="w-9 h-9 rounded-xl bg-black/25 flex items-center justify-center text-sm font-black shrink-0">
+            <span className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm font-mono font-semibold shrink-0 ${isDashboard ? "bg-emerald-500/[0.12] text-emerald-300" : "bg-black/25 font-black"}`}>
               E
             </span>
             <div>
-              <div className="text-sm sm:text-base font-black">Employer Lifecycle (5 Steps)</div>
-              <div className={`text-xs font-bold ${isEmployer ? "text-emerald-100" : "text-slate-400"}`}>
+              <div className={isDashboard ? "text-[15px] font-semibold text-white" : "text-sm sm:text-base font-black"}>Employer Lifecycle (5 Steps)</div>
+              <div className={isDashboard ? "text-[13px] text-slate-400" : `text-xs font-bold ${isEmployer ? "text-emerald-100" : "text-slate-400"}`}>
                 Post Role, Share Link, Chat, Interview &amp; Hire
               </div>
             </div>
           </div>
-          <span className="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-black/20 shrink-0">
+          <span className={isDashboard ? (isEmployer ? "ss-pill-emerald shrink-0" : "ss-pill-slate shrink-0") : "text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-black/20 shrink-0"}>
             {isEmployer ? "Active" : "View"}
           </span>
         </button>
@@ -231,24 +239,32 @@ export default function PlatformWorkflowsView({
         <button
           type="button"
           onClick={() => handleTabSwitch("professional")}
-          className={`p-4 sm:p-5 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
-            !isEmployer
-              ? "bg-[#0077D4] text-white border-sky-400 shadow-lg"
-              : "bg-[#0f172a] text-slate-200 border-slate-800 hover:border-sky-500/50"
+          className={`${
+            isDashboard
+              ? `p-4 sm:p-5 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                  !isEmployer
+                    ? "bg-[#0f172a] text-white border-sky-500/60 ss-rail-sky"
+                    : "bg-[#0f172a] text-slate-300 border-slate-800 hover:border-slate-700"
+                }`
+              : `p-4 sm:p-5 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                  !isEmployer
+                    ? "bg-[#0077D4] text-white border-sky-400 shadow-lg"
+                    : "bg-[#0f172a] text-slate-200 border-slate-800 hover:border-sky-500/50"
+                }`
           }`}
         >
           <div className="flex items-center gap-3.5">
-            <span className="w-9 h-9 rounded-xl bg-black/25 flex items-center justify-center text-sm font-black shrink-0">
+            <span className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm font-mono font-semibold shrink-0 ${isDashboard ? "bg-sky-500/[0.12] text-sky-300" : "bg-black/25 font-black"}`}>
               P
             </span>
             <div>
-              <div className="text-sm sm:text-base font-black">Professional Lifecycle (5 Steps)</div>
-              <div className={`text-xs font-bold ${!isEmployer ? "text-sky-100" : "text-slate-400"}`}>
+              <div className={isDashboard ? "text-[15px] font-semibold text-white" : "text-sm sm:text-base font-black"}>Professional Lifecycle (5 Steps)</div>
+              <div className={isDashboard ? "text-[13px] text-slate-400" : `text-xs font-bold ${!isEmployer ? "text-sky-100" : "text-slate-400"}`}>
                 Preferences, Match, Privacy, Interview &amp; Offer
               </div>
             </div>
           </div>
-          <span className="text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-black/20 shrink-0">
+          <span className={isDashboard ? (!isEmployer ? "ss-pill-sky shrink-0" : "ss-pill-slate shrink-0") : "text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-black/20 shrink-0"}>
             {!isEmployer ? "Active" : "View"}
           </span>
         </button>
@@ -257,9 +273,15 @@ export default function PlatformWorkflowsView({
       {/* Sticky 60fps Scroll-Pinned Circular 5-Step Lifecycle */}
       <section
         aria-label={isEmployer ? "Employer 5-Step Lifecycle" : "Professional 5-Step Lifecycle"}
-        className={`relative rounded-3xl bg-[#0b1220] text-white border-2 shadow-2xl ${
-          isEmployer ? "border-emerald-500/50" : "border-sky-500/50"
-        }`}
+        className={
+          isDashboard
+            ? `relative rounded-xl bg-[#0b1220] text-white border border-slate-800 ${
+                isEmployer ? "ss-rail-emerald" : "ss-rail-sky"
+              }`
+            : `relative rounded-3xl bg-[#0b1220] text-white border-2 shadow-2xl ${
+                isEmployer ? "border-emerald-500/50" : "border-sky-500/50"
+              }`
+        }
       >
         <div ref={trackRef} className="relative h-[280vh]">
           <div
@@ -437,25 +459,37 @@ export default function PlatformWorkflowsView({
 
       {/* Compact End-to-End ATS & Payroll Handoff Strip (Employer Tab Only) */}
       {isEmployer && (
-        <div className="bg-slate-950 rounded-2xl p-5 sm:p-6 border border-emerald-500/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div
+          className={
+            isDashboard
+              ? "bg-[#0f172a] rounded-xl p-5 sm:p-6 border border-slate-800 ss-rail-emerald flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              : "bg-slate-950 rounded-2xl p-5 sm:p-6 border border-emerald-500/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          }
+        >
           <div className="space-y-1">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-              ⚡ Secured Matching &amp; End-to-End Hiring
+            <div className={isDashboard ? "text-[13px] font-semibold text-emerald-400" : "text-xs font-extrabold uppercase tracking-wider text-emerald-300"}>
+              Secured Matching &amp; End-to-End Hiring
             </div>
-            <h3 className="text-lg sm:text-xl font-black text-white">
+            <h3 className={isDashboard ? "text-lg font-semibold text-white" : "text-lg sm:text-xl font-black text-white"}>
               We Screen &amp; ID-Verify Real Humans — You Interview, Send Offers &amp; Export to Payroll
             </h3>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300">100% ID-Verified</span>
-            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">40%+ Automatic Resume Match (TrueFit™)</span>
-            <span className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200">Ready for Gusto, ADP &amp; QuickBooks</span>
+          <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold">
+            <span className={isDashboard ? "ss-pill-emerald" : "px-3 py-2 rounded-lg bg-slate-900 border border-emerald-500/40 text-emerald-300"}>100% ID-Verified</span>
+            <span className={isDashboard ? "ss-pill-slate" : "px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200"}>40%+ Automatic Resume Match (TrueFit™)</span>
+            <span className={isDashboard ? "ss-pill-slate" : "px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-200"}>Ready for Gusto, ADP &amp; QuickBooks</span>
           </div>
         </div>
       )}
 
       {/* Graphic 2: Interactive End-to-End Privacy & Hiring Flow */}
-      <section className="rounded-3xl border border-slate-800 bg-slate-950 p-6 sm:p-10 shadow-xl space-y-8">
+      <section
+        className={
+          isDashboard
+            ? "rounded-xl border border-slate-800 bg-[#0f172a] p-6 sm:p-8 space-y-6"
+            : "rounded-3xl border border-slate-800 bg-slate-950 p-6 sm:p-10 shadow-xl space-y-8"
+        }
+      >
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-slate-800">
           <div className="space-y-1.5">
             <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
