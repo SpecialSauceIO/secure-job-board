@@ -46,14 +46,16 @@ import { haltActiveRoleAutoRenewal } from '@/lib/employer-billing-server'
 import { extractRoleAtsMeta, parseCompanyPortalConfig } from '@/lib/employer-ats'
 import {
   EmployerAtsRole,
-  canUserAccessJob,
+  canSeatAccessJob,
   extractRoleTeamAssignments,
-  getEmployerRolePermissions,
   normalizeEmployerAtsRole,
   parseStoredSeatsFromOrgDescription,
   resolveEffectiveEmployerRole,
+  resolveEmployerSeatAccess,
   sanitizeSeatDisplayName,
 } from '@/lib/employer-rbac'
+import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
+import EmployerRestrictedAccessPanel from '@/components/EmployerRestrictedAccessPanel'
 import { EnrichedEmployerJobRow } from '@/components/EmployerJobsTableClient'
 
 export const dynamic = 'force-dynamic'
@@ -233,14 +235,23 @@ export default async function JobManagementPage() {
     ? member.organizations[0]
     : member.organizations
 
-  const viewerAtsRole: EmployerAtsRole = resolveEffectiveEmployerRole({
+  const policyVault = await readEmployerRbacPolicyVault(String(member.organization_id))
+  const seatAccess = resolveEmployerSeatAccess({
     memberRole: (member as any)?.role,
+    userId: user.id,
     userEmail: user.email,
     orgDescription: orgObj?.description,
+    policyVault,
   })
-  const viewerPerms = getEmployerRolePermissions(viewerAtsRole)
-  if (!viewerPerms.canViewRolesWorkspace) {
-    redirect('/dashboard/employer/pipeline')
+  const viewerAtsRole: EmployerAtsRole = seatAccess.legacyAtsRole
+  if (!seatAccess.permissions.canViewRolesWorkspace) {
+    return (
+      <EmployerRestrictedAccessPanel
+        title="Roles Workspace Restricted"
+        description="Your current seat permissions are scoped to your assigned interviews in the Hiring Pipeline. Ask a Workspace Owner or Admin if you need Roles access."
+        roleLabel={seatAccess.baseRoleLabel}
+      />
+    )
   }
 
   const isOrgVerified = Boolean(orgObj?.verification_status === 'verified' || (orgObj as any)?.domain_verified === true || ['active', 'verified_sandbox', 'founding_launch'].includes(String(orgObj?.subscription_status || '').toLowerCase()) || ['explorer', 'employer_base', 'starter', 'growth', 'enterprise'].includes(String(orgObj?.subscription_tier || '').toLowerCase()))
@@ -767,9 +778,12 @@ export default async function JobManagementPage() {
   const realAtsRoles: AtsRoleListItem[] = enrichedRows
     .filter((row) => {
       const raw = rawJobsById.get(row.id)
-      return canUserAccessJob({
-        role: viewerAtsRole,
+      return canSeatAccessJob({
+        access: seatAccess,
+        userId: user.id,
         userEmail: user.email,
+        jobId: row.id,
+        jobEmployerId: raw?.employer_id,
         structuredRequirements: raw?.structured_requirements,
       })
     })

@@ -579,13 +579,16 @@ export default function SecureMessageThread({
         </div>
       )}
 
-      {/* Composer or Read-Only Interviewer Seat Notice */}
+      {/* Composer or Read-Only External Chat Access Notice */}
       {!canSend ? (
         <div
           data-chat-readonly-banner="true"
-          className="shrink-0 px-4 py-3 bg-[#0b1220] border-t border-slate-800 text-[13px] font-medium text-slate-400"
+          className="shrink-0 px-4 py-3 bg-[#0b1220] border-t border-slate-800 flex items-center justify-between gap-2"
         >
-          Read-only Interviewer seat — Owner, Admin, and Recruiter teammates can send messages.
+          <span className="ss-pill-amber shrink-0">Read-Only External Chat Access</span>
+          <span className="text-[13px] font-medium text-slate-400 truncate">
+            You can read this conversation. Seats with Send &amp; Reply permission can message applicants.
+          </span>
         </div>
       ) : (
         <form

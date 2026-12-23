@@ -14,13 +14,17 @@ import {
 } from '@/components/ThemeToggle'
 import {
   EmployerAtsRole,
+  EmployerSeatCapabilities,
   getEmployerRoleMeta,
   getEmployerRolePermissions,
+  mapCapabilitiesToLegacyPermissions,
 } from '@/lib/employer-rbac'
 
 export default function DashboardNav({
   role,
   employerAtsRole = 'admin',
+  employerCapabilities,
+  employerRoleLabel,
   userEmail,
   tierLabel,
   initialStatusBanner,
@@ -28,6 +32,8 @@ export default function DashboardNav({
 }: {
   role: 'candidate' | 'employer' | null
   employerAtsRole?: EmployerAtsRole
+  employerCapabilities?: EmployerSeatCapabilities
+  employerRoleLabel?: string
   userEmail: string
   tierLabel?: string
   initialStatusBanner?: SystemStatusBanner | null
@@ -197,8 +203,13 @@ export default function DashboardNav({
     { href: '/dashboard/support', label: 'KB & Support' },
   ]
 
-  const empPerms = getEmployerRolePermissions(employerAtsRole)
-  const empRoleMeta = getEmployerRoleMeta(employerAtsRole)
+  const empPerms = employerCapabilities
+    ? mapCapabilitiesToLegacyPermissions(employerCapabilities, employerAtsRole)
+    : getEmployerRolePermissions(employerAtsRole)
+  const baseRoleMeta = getEmployerRoleMeta(employerAtsRole)
+  const empRoleMeta = employerRoleLabel
+    ? { ...baseRoleMeta, label: employerRoleLabel, shortLabel: employerRoleLabel }
+    : baseRoleMeta
 
   const employerLinks = [
     { href: '/dashboard', label: 'Dashboard', exact: true },

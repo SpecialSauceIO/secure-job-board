@@ -51,6 +51,8 @@ export default async function EmployerPipelinePage() {
           orgName={data.orgName}
           currentUserEmail={data.currentUserEmail}
           viewerAtsRole={data.viewerAtsRole || 'admin'}
+          viewerCapabilities={data.viewerCapabilities}
+          viewerRoleLabel={data.viewerRoleLabel}
           teamBookingLinks={data.teamBookingLinks}
           teamMembers={data.teamMembers}
         />

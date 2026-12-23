@@ -5,10 +5,11 @@ import { getEmployerOnFileArchiveDataAction } from '@/app/dashboard/employer-ats
 import { isPracticeModeEmployerOrg } from '@/lib/employer-billing'
 import { getPracticeSampleArchiveData } from '@/lib/employer-practice-samples'
 import {
-  canUserAccessJob,
-  getEmployerRolePermissions,
-  resolveEffectiveEmployerRole,
+  canSeatAccessJob,
+  resolveEmployerSeatAccess,
 } from '@/lib/employer-rbac'
+import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
+import EmployerRestrictedAccessPanel from '@/components/EmployerRestrictedAccessPanel'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,14 +40,22 @@ export default async function EmployerSearchPage() {
       ? member.organizations[0]
       : member.organizations
 
-    const viewerAtsRole = resolveEffectiveEmployerRole({
+    const policyVault = await readEmployerRbacPolicyVault(String(member.organization_id))
+    const seatAccess = resolveEmployerSeatAccess({
       memberRole: (member as any)?.role,
+      userId: user.id,
       userEmail: user.email,
       orgDescription: orgObj?.description,
+      policyVault,
     })
-    const viewerPerms = getEmployerRolePermissions(viewerAtsRole)
-    if (!viewerPerms.canAccessTalentDirectory) {
-      redirect('/dashboard/employer/pipeline')
+    if (!seatAccess.capabilities.canSearchDirectoryAndInvite) {
+      return (
+        <EmployerRestrictedAccessPanel
+          title="Talent Directory & Outbound Invitations Restricted"
+          description="Your current seat permissions do not include searching the Talent Directory or sending outbound invitations. Ask a Workspace Owner or Admin if you need sourcing access."
+          roleLabel={seatAccess.baseRoleLabel}
+        />
+      )
     }
 
     credits = orgObj?.connection_credits || 0
@@ -73,9 +82,12 @@ export default async function EmployerSearchPage() {
           .filter(
             (j) =>
               j.is_active === true &&
-              canUserAccessJob({
-                role: viewerAtsRole,
+              canSeatAccessJob({
+                access: seatAccess,
+                userId: user.id,
                 userEmail: user.email,
+                jobId: j.id,
+                jobEmployerId: j.employer_id,
                 structuredRequirements: j.structured_requirements,
               })
           )

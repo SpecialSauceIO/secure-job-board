@@ -5,16 +5,15 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/utils/supabase/client'
 import { resolveEmployerTierInfo } from '@/app/dashboard/actions'
-import {
-  getEmployerRolePermissions,
-  resolveEffectiveEmployerRole,
-} from '@/lib/employer-rbac'
+import { getEmployerRbacPolicyAction } from '@/app/dashboard/employer-rbac-actions'
+import EmployerRestrictedAccessPanel from '@/components/EmployerRestrictedAccessPanel'
 import EmployerAtsRoleBuilder from '@/components/EmployerAtsRoleBuilder'
 
 export default function NewJobPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(true)
   const [isPracticeMode, setIsPracticeMode] = useState(false)
+  const [restrictedRoleLabel, setRestrictedRoleLabel] = useState<string | null>(null)
 
   useEffect(() => {
     const load = async () => {
@@ -26,11 +25,20 @@ export default function NewJobPage() {
         router.push('/login')
         return
       }
-      const { data: member } = await supabase
-        .from('organization_members')
-        .select('organization_id, role')
-        .eq('user_id', user.id)
-        .maybeSingle()
+      const [{ data: member }, rbacRes] = await Promise.all([
+        supabase
+          .from('organization_members')
+          .select('organization_id, role')
+          .eq('user_id', user.id)
+          .maybeSingle(),
+        getEmployerRbacPolicyAction(),
+      ])
+
+      if (rbacRes.ok && rbacRes.access && !rbacRes.access.capabilities.canManageRolesAndTemplates) {
+        setRestrictedRoleLabel(rbacRes.access.baseRoleLabel)
+        setLoading(false)
+        return
+      }
 
       if (member?.organization_id) {
         const { data: orgObj } = await supabase
@@ -38,15 +46,6 @@ export default function NewJobPage() {
           .select('verification_status, subscription_status, subscription_tier, description')
           .eq('id', member.organization_id)
           .single()
-        const atsRole = resolveEffectiveEmployerRole({
-          memberRole: (member as any)?.role,
-          userEmail: user.email,
-          orgDescription: orgObj?.description,
-        })
-        if (!getEmployerRolePermissions(atsRole).canCreateOrEditRoles) {
-          router.replace('/dashboard/employer/roles')
-          return
-        }
         const resolved = await resolveEmployerTierInfo(orgObj)
         const hasFounding = Boolean(
           resolved.tier === 'free' && resolved.isFoundingLaunch && !resolved.foundingRoleConsumed
@@ -58,6 +57,18 @@ export default function NewJobPage() {
     }
     void load()
   }, [router])
+
+  if (!loading && restrictedRoleLabel) {
+    return (
+      <EmployerRestrictedAccessPanel
+        title="Role Builder Access Restricted"
+        description="Your current seat permissions do not include creating or editing Protected Roles. Ask a Workspace Owner or Admin if you need Role Builder permissions."
+        roleLabel={restrictedRoleLabel}
+        backHref="/dashboard/employer/roles"
+        backLabel="Return to Roles"
+      />
+    )
+  }
 
   return (
     <div className="max-w-5xl mx-auto py-3 space-y-5">

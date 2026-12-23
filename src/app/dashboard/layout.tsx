@@ -22,8 +22,10 @@ import { getActiveSystemStatusBanner } from '@/lib/ops-bridge'
 import { isPaidEmployerWorkspaceTier } from '@/lib/employer-billing'
 import {
   EmployerAtsRole,
-  resolveEffectiveEmployerRole,
+  EmployerSeatCapabilities,
+  resolveEmployerSeatAccess,
 } from '@/lib/employer-rbac'
+import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
 import {
   resolveCandidateTierInfo,
   resolveEmployerTierInfo,
@@ -94,6 +96,8 @@ export default async function DashboardLayout({
   let tierLabel = ''
   let isEmployerPracticeMode = false
   let employerAtsRole: EmployerAtsRole = 'admin'
+  let employerCapabilities: EmployerSeatCapabilities | undefined = undefined
+  let employerRoleLabel: string | undefined = undefined
   const statusBannerPromise = getActiveSystemStatusBanner(role)
 
   if (role === 'employer') {
@@ -108,11 +112,19 @@ export default async function DashboardLayout({
       orgData = org
     }
 
-    employerAtsRole = resolveEffectiveEmployerRole({
+    const policyVault = member?.organization_id
+      ? await readEmployerRbacPolicyVault(String(member.organization_id))
+      : null
+    const seatAccess = resolveEmployerSeatAccess({
       memberRole: (member as any)?.role,
+      userId: user.id,
       userEmail: user.email,
       orgDescription: orgData?.description,
+      policyVault,
     })
+    employerAtsRole = seatAccess.legacyAtsRole
+    employerCapabilities = seatAccess.capabilities
+    employerRoleLabel = seatAccess.baseRoleLabel
 
     const tInfo = await resolveEmployerTierInfo(orgData)
     const isPaidEmpWorkspace = isPaidEmployerWorkspaceTier(tInfo.tier)
@@ -149,6 +161,8 @@ export default async function DashboardLayout({
       <DashboardNav
         role={role}
         employerAtsRole={role === 'employer' ? employerAtsRole : undefined}
+        employerCapabilities={role === 'employer' ? employerCapabilities : undefined}
+        employerRoleLabel={role === 'employer' ? employerRoleLabel : undefined}
         userEmail={user.email || ''}
         tierLabel={tierLabel}
         initialStatusBanner={initialStatusBanner}

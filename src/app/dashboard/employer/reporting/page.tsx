@@ -17,9 +17,12 @@ import {
 import { isPracticeModeEmployerOrg } from '@/lib/employer-billing'
 import { getPracticeSampleReportingData } from '@/lib/employer-practice-samples'
 import {
-  getEmployerRolePermissions,
-  resolveEffectiveEmployerRole,
+  canSeatAccessApplication,
+  canSeatAccessJob,
+  resolveEmployerSeatAccess,
 } from '@/lib/employer-rbac'
+import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
+import EmployerRestrictedAccessPanel from '@/components/EmployerRestrictedAccessPanel'
 import EmployerReportingStudioClient, {
   ReportingPipelineRecord,
 } from '@/components/EmployerReportingStudioClient'
@@ -86,17 +89,47 @@ export default async function EmployerReportingPage() {
       listEmployerTalentShieldLinks(orgId).catch(() => []),
     ])
 
-  const viewerAtsRole = resolveEffectiveEmployerRole({
+  const policyVault = await readEmployerRbacPolicyVault(orgId)
+  const seatAccess = resolveEmployerSeatAccess({
     memberRole: (member as any)?.role,
+    userId: user.id,
     userEmail: user.email,
     orgDescription: orgData?.description,
+    policyVault,
   })
-  if (!getEmployerRolePermissions(viewerAtsRole).canViewReporting) {
-    redirect('/dashboard/employer/pipeline')
+  if (!seatAccess.capabilities.canViewReportingStudio) {
+    return (
+      <EmployerRestrictedAccessPanel
+        title="Reporting Studio Access Restricted"
+        description="Your current seat permissions do not include Reporting Studio analytics. You can continue working in your assigned Hiring Pipeline."
+        roleLabel={seatAccess.baseRoleLabel}
+      />
+    )
   }
 
-  const orgJobsList = orgJobs || []
-  const orgAppsList = allApps || []
+  const orgJobsList = (orgJobs || []).filter((j: any) =>
+    canSeatAccessJob({
+      access: seatAccess,
+      userId: user.id,
+      userEmail: user.email,
+      jobId: j.id,
+      structuredRequirements: j.structured_requirements,
+    })
+  )
+  const accessibleJobIds = new Set(orgJobsList.map((j: any) => String(j.id)))
+  const orgAppsList = (allApps || []).filter((app: any) => {
+    if (!accessibleJobIds.has(String(app.job_id))) return false
+    const matchedJob = orgJobsList.find((j: any) => String(j.id) === String(app.job_id))
+    return canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
+      userEmail: user.email,
+      jobId: app.job_id,
+      applicationId: app.id,
+      jobStructuredRequirements: matchedJob?.structured_requirements,
+      appMatchData: app.match_data,
+    })
+  })
 
   // Fetch team member display names for Interviewer slicer
   const memberUserIds = Array.from(

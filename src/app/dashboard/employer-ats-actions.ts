@@ -36,16 +36,18 @@ import {
 
 import {
   EmployerAtsRole,
-  canUserAccessApplication,
-  canUserAccessJob,
+  EmployerSeatCapabilities,
+  canSeatAccessApplication,
+  canSeatAccessJob,
   extractApplicationInterviewerAssignments,
   extractRoleTeamAssignments,
-  getEmployerRolePermissions,
   normalizeEmployerAtsRole,
   parseStoredSeatsFromOrgDescription,
   resolveEffectiveEmployerRole,
+  resolveEmployerSeatAccess,
   sanitizeSeatDisplayName,
 } from '@/lib/employer-rbac'
+import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
 
 async function getAuthenticatedEmployerOrg() {
   const supabase = await createClient()
@@ -78,21 +80,28 @@ async function getAuthenticatedEmployerOrg() {
     ? member.organizations[0]
     : member.organizations
 
-  const atsRole = resolveEffectiveEmployerRole({
+  const organizationId = String(member.organization_id)
+  const policyVault = await readEmployerRbacPolicyVault(organizationId)
+  const seatAccess = resolveEmployerSeatAccess({
     memberRole: (member as any)?.role,
+    userId: user.id,
     userEmail: user.email,
     orgDescription: org?.description,
+    policyVault,
   })
-  const perms = getEmployerRolePermissions(atsRole)
+  const atsRole = seatAccess.legacyAtsRole
+  const perms = seatAccess.permissions
 
   return {
     supabase,
     adminDb: getOpsServiceClient() || supabase,
     user,
-    organizationId: String(member.organization_id),
+    organizationId,
     org,
     atsRole,
     perms,
+    seatAccess,
+    policyVault,
   }
 }
 
@@ -197,14 +206,14 @@ export async function updateApplicationAtsStageAction(params: {
   const ctx = await getAuthenticatedEmployerOrg()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, user, organizationId, atsRole, perms } = ctx
-  if (!perms.canMovePipelineStage) {
-    return { ok: false, error: 'Forbidden: Interviewers cannot move applicants across pipeline stages.' }
+  const { adminDb, user, organizationId, seatAccess } = ctx
+  if (!seatAccess.capabilities.canMoveStagesAndAssign) {
+    return { ok: false, error: 'Forbidden: Your seat does not have permission to move applicants across pipeline stages.' }
   }
 
   const { data: appRow } = await adminDb
     .from('applications')
-    .select('id, job_id, status, is_revealed, match_data, jobs!inner(id, organization_id, structured_requirements)')
+    .select('id, job_id, status, is_revealed, match_data, jobs!inner(id, employer_id, organization_id, structured_requirements)')
     .eq('id', cleanAppId)
     .eq('jobs.organization_id', organizationId)
     .maybeSingle()
@@ -215,14 +224,18 @@ export async function updateApplicationAtsStageAction(params: {
 
   const jobForPerm: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
   if (
-    !canUserAccessApplication({
-      role: atsRole,
+    !canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
       userEmail: user.email,
+      jobId: jobForPerm?.id,
+      applicationId: appRow.id,
+      jobEmployerId: jobForPerm?.employer_id,
       jobStructuredRequirements: jobForPerm?.structured_requirements,
       appMatchData: appRow.match_data,
     })
   ) {
-    return { ok: false, error: 'Forbidden: You are not assigned to this role.' }
+    return { ok: false, error: 'Forbidden: You do not have access to this dossier.' }
   }
 
   const existingMatchData =
@@ -310,6 +323,8 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
   orgName?: string
   currentUserEmail?: string
   viewerAtsRole?: EmployerAtsRole
+  viewerCapabilities?: EmployerSeatCapabilities
+  viewerRoleLabel?: string
   teamBookingLinks?: Array<{ email: string; bookingUrl: string }>
   teamMembers?: Array<{ email: string; name?: string; atsRole: EmployerAtsRole }>
   error?: string
@@ -319,7 +334,7 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
     return { ok: false, items: [], roles: [], filteredGateCount: 0, error: ctx.error }
   }
 
-  const { adminDb, organizationId, org, user, atsRole, perms } = ctx
+  const { adminDb, organizationId, org, user, atsRole, perms, seatAccess } = ctx
   const portalCfg = parseCompanyPortalConfig(org || {})
   const teamBookingLinks = Object.entries(portalCfg.seatSettings || {})
     .filter(([, v]) => Boolean(v?.bookingUrl))
@@ -404,7 +419,7 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
   const [{ data: orgJobs }, { data: rawApps }, shieldLinks] = await Promise.all([
     adminDb
       .from('jobs')
-      .select('id, title, is_active, structured_requirements, created_at')
+      .select('id, title, is_active, employer_id, structured_requirements, created_at')
       .eq('organization_id', organizationId)
       .order('created_at', { ascending: false }),
     adminDb
@@ -423,6 +438,7 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
         jobs!inner (
           id,
           title,
+          employer_id,
           organization_id,
           structured_requirements
         ),
@@ -448,9 +464,12 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
   )
 
   const accessibleJobs = (orgJobs || []).filter((j: any) =>
-    canUserAccessJob({
-      role: atsRole,
+    canSeatAccessJob({
+      access: seatAccess,
+      userId: user.id,
       userEmail: user.email,
+      jobId: j.id,
+      jobEmployerId: j.employer_id,
       structuredRequirements: j.structured_requirements,
     })
   )
@@ -462,13 +481,17 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
     visibilityMode: extractRoleAtsMeta(j.structured_requirements).visibility_mode,
   }))
 
-  // Include all inbound applications + accepted/revealed outbound invitations, scoped by 4-role RBAC
+  // Include all inbound applications + accepted/revealed outbound invitations, scoped by Wave 3B RBAC & recusals
   const eligibleApps = (rawApps || []).filter((app: any) => {
     const jobObj = Array.isArray(app.jobs) ? app.jobs[0] : app.jobs
     if (
-      !canUserAccessApplication({
-        role: atsRole,
+      !canSeatAccessApplication({
+        access: seatAccess,
+        userId: user.id,
         userEmail: user.email,
+        jobId: jobObj?.id,
+        applicationId: app.id,
+        jobEmployerId: jobObj?.employer_id,
         jobStructuredRequirements: jobObj?.structured_requirements,
         appMatchData: app.match_data,
       })
@@ -643,6 +666,8 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
     orgName: String(org?.name || 'Your Company'),
     currentUserEmail: String(user.email || ''),
     viewerAtsRole: atsRole,
+    viewerCapabilities: seatAccess.capabilities,
+    viewerRoleLabel: seatAccess.baseRoleLabel,
     teamBookingLinks,
     teamMembers,
   }
@@ -791,16 +816,16 @@ export async function saveApplicationArchiveMetaAction(params: {
   const ctx = await getAuthenticatedEmployerOrg()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, user, organizationId, atsRole, perms } = ctx
-  if (!perms.canMovePipelineStage) {
+  const { adminDb, user, organizationId, seatAccess } = ctx
+  if (!seatAccess.capabilities.canMoveStagesAndAssign) {
     return {
       ok: false,
-      error: 'Forbidden: Interviewers submit evaluations via Structured Scorecards.',
+      error: 'Forbidden: Your seat does not have permission to edit pipeline notes or On-File disposition.',
     }
   }
   const { data: appRow } = await adminDb
     .from('applications')
-    .select('id, match_data, jobs!inner(id, organization_id, structured_requirements)')
+    .select('id, match_data, jobs!inner(id, employer_id, organization_id, structured_requirements)')
     .eq('id', cleanAppId)
     .eq('jobs.organization_id', organizationId)
     .maybeSingle()
@@ -810,14 +835,18 @@ export async function saveApplicationArchiveMetaAction(params: {
   }
   const jobObjArchive: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
   if (
-    !canUserAccessApplication({
-      role: atsRole,
+    !canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
       userEmail: user.email,
+      jobId: jobObjArchive?.id,
+      applicationId: appRow.id,
+      jobEmployerId: jobObjArchive?.employer_id,
       jobStructuredRequirements: jobObjArchive?.structured_requirements,
       appMatchData: appRow.match_data,
     })
   ) {
-    return { ok: false, error: 'Forbidden: You are not assigned to this role.' }
+    return { ok: false, error: 'Forbidden: You do not have access to this dossier.' }
   }
 
   const cleanInterviewer = String(params.interviewerName || '')
@@ -1432,17 +1461,17 @@ export async function assignInterviewersToApplicationAction(params: {
 
   const ctx = await getAuthenticatedEmployerOrg()
   if ('error' in ctx) return { ok: false, error: ctx.error }
-  if (!ctx.perms.canScheduleInterviews) {
+  if (!ctx.seatAccess.capabilities.canMoveStagesAndAssign) {
     return {
       ok: false,
-      error: 'Forbidden: Only Workspace Admins, Recruiters, or assigned Hiring Managers can manage interview handoffs.',
+      error: 'Forbidden: Your seat does not have permission to assign interview handoffs.',
     }
   }
 
-  const { adminDb, user, organizationId, atsRole } = ctx
+  const { adminDb, user, organizationId, seatAccess } = ctx
   const { data: appRow } = await adminDb
     .from('applications')
-    .select('id, match_data, jobs!inner(id, organization_id, structured_requirements)')
+    .select('id, match_data, jobs!inner(id, employer_id, organization_id, structured_requirements)')
     .eq('id', cleanAppId)
     .eq('jobs.organization_id', organizationId)
     .maybeSingle()
@@ -1450,14 +1479,18 @@ export async function assignInterviewersToApplicationAction(params: {
   if (!appRow) return { ok: false, error: 'Application not found.' }
   const jobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
   if (
-    !canUserAccessApplication({
-      role: atsRole,
+    !canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
       userEmail: user.email,
+      jobId: jobObj?.id,
+      applicationId: appRow.id,
+      jobEmployerId: jobObj?.employer_id,
       jobStructuredRequirements: jobObj?.structured_requirements,
       appMatchData: appRow.match_data,
     })
   ) {
-    return { ok: false, error: 'Forbidden: You are not assigned to this role.' }
+    return { ok: false, error: 'Forbidden: You do not have access to this dossier.' }
   }
 
   const nowIso = new Date().toISOString()

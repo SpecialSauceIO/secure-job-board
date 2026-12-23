@@ -11,11 +11,12 @@ import { parseCompanyPortalConfig, isE2eTestArtifactTitle } from '@/lib/employer
 import {
   EmployerAtsRole,
   extractRoleTeamAssignments,
-  getEmployerRolePermissions,
-  resolveEffectiveEmployerRole,
+  resolveEmployerSeatAccess,
 } from '@/lib/employer-rbac'
+import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
 import { normalizeIndustryVertical } from '@/constants/industries'
 import EmployerCompanyPortalClient from '@/components/EmployerCompanyPortalClient'
+import EmployerRestrictedAccessPanel from '@/components/EmployerRestrictedAccessPanel'
 
 export const dynamic = 'force-dynamic'
 
@@ -144,14 +145,25 @@ export default async function EmployerCompanyPortalPage({
       : member.organizations
     : null
 
-  const viewerAtsRole: EmployerAtsRole = resolveEffectiveEmployerRole({
+  const policyVault = member?.organization_id
+    ? await readEmployerRbacPolicyVault(String(member.organization_id))
+    : null
+  const seatAccess = resolveEmployerSeatAccess({
     memberRole: (member as any)?.role,
+    userId: user.id,
     userEmail: user.email,
     orgDescription: org?.description,
+    policyVault,
   })
-  const viewerPerms = getEmployerRolePermissions(viewerAtsRole)
-  if (!viewerPerms.canViewCompanyAndTeam) {
-    redirect('/dashboard')
+  const viewerAtsRole: EmployerAtsRole = seatAccess.legacyAtsRole
+  if (!seatAccess.permissions.canViewCompanyAndTeam) {
+    return (
+      <EmployerRestrictedAccessPanel
+        title="Company, Portal & Team Settings Restricted"
+        description="Your current seat permissions do not include Company & Portal or Team Seats administration. Contact your Workspace Owner or Admin if you need access."
+        roleLabel={seatAccess.baseRoleLabel}
+      />
+    )
   }
 
   const isOrgVerified = Boolean(
@@ -239,6 +251,8 @@ export default async function EmployerCompanyPortalPage({
         initialSeats={seats}
         activeRolesForMatrix={activeRolesForMatrix}
         viewerAtsRole={viewerAtsRole}
+        viewerCapabilities={seatAccess.capabilities}
+        initialRbacVault={policyVault || undefined}
         userEmail={user.email || ''}
         cleanOrgForVerificationForm={cleanOrgForForm}
         initialSection={initialSection}

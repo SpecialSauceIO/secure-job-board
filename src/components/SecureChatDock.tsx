@@ -251,7 +251,12 @@ export default function SecureChatDock({
         if (role === 'employer') refreshTeamThreads()
       }
     }
+    const handleRbacRefresh = () => {
+      refreshThreads()
+      if (role === 'employer') refreshTeamThreads()
+    }
     document.addEventListener('visibilitychange', handleVisibility)
+    window.addEventListener('ss-rbac-refresh', handleRbacRefresh)
 
     const intervalId = setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -263,6 +268,7 @@ export default function SecureChatDock({
     return () => {
       clearInterval(intervalId)
       document.removeEventListener('visibilitychange', handleVisibility)
+      window.removeEventListener('ss-rbac-refresh', handleRbacRefresh)
       supabase.removeChannel(channel)
     }
   }, [role, refreshThreads, refreshTeamThreads])
@@ -1403,14 +1409,36 @@ export default function SecureChatDock({
             {isTeamLaneActive ? (
               <div className="flex-1 min-h-0 flex flex-col bg-[#0f172a]">
                 {/* Internal Only Audience Strip */}
-                <div className="shrink-0 px-4 py-2 bg-[#0b1220] border-b border-slate-800 flex items-center justify-between gap-2">
-                  <span className="ss-pill-sky">
-                    Internal · Hiring Team Only
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
-                    Live Sync
-                  </span>
+                <div className="shrink-0 px-4 py-2 bg-[#0b1220] border-b border-slate-800 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="ss-pill-sky">
+                      Internal · Hiring Team Only
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-400">
+                      <span className="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                      Live Sync
+                    </span>
+                  </div>
+                  {activeTeamThreadObj?.audienceSummary && (
+                    <p
+                      data-ss-huddle-audience-summary="true"
+                      className="text-[13px] text-slate-400 leading-snug"
+                    >
+                      {activeTeamThreadObj.audienceSummary}
+                      {activeTeamThreadObj.kind === 'huddle' &&
+                      activeTeamThreadObj.audienceNames &&
+                      activeTeamThreadObj.audienceNames.length > 0 ? (
+                        <span className="text-slate-500">
+                          {' '}
+                          ({activeTeamThreadObj.audienceNames.slice(0, 4).join(', ')}
+                          {activeTeamThreadObj.audienceNames.length > 4
+                            ? ` +${activeTeamThreadObj.audienceNames.length - 4} more`
+                            : ''}
+                          )
+                        </span>
+                      ) : null}
+                    </p>
+                  )}
                 </div>
 
                 {/* Internal Team Message Feed */}
@@ -1420,7 +1448,7 @@ export default function SecureChatDock({
                 >
                   {!activeTeamThreadObj ||
                   activeTeamThreadObj.messages.length === 0 ? (
-                    <div className="text-center py-8 px-4 space-y-1">
+                    <div className="text-center py-8 px-4 space-y-1.5">
                       <p className="text-[14px] font-medium text-slate-300">
                         {activeTeamKey === 'general'
                           ? 'Welcome to #general'
@@ -1428,8 +1456,11 @@ export default function SecureChatDock({
                           ? 'Start a private Hiring Team huddle'
                           : `Start a private 1-on-1 DM with ${activeTeamTitle}`}
                       </p>
-                      <p className="text-[13px] text-slate-500">
-                        All workspace seats (Owner, Admin, Recruiter, Hiring Manager, Interviewer) can collaborate here. Applicants can never see these messages.
+                      <p className="text-[13px] text-slate-400">
+                        {activeTeamThreadObj?.audienceSummary ||
+                          (activeTeamKey.startsWith('huddle:')
+                            ? 'Visible only to permitted Hiring Team seats · Excludes recused & restricted seats. Applicants can never see these messages.'
+                            : 'Visible to permitted Hiring Team seats only. Applicants can never see these messages.')}
                       </p>
                     </div>
                   ) : (

@@ -22,9 +22,12 @@ import {
   EMPLOYER_ATS_ROLES,
   getEmployerRoleMeta,
   getEmployerRolePermissions,
+  mapCapabilitiesToLegacyPermissions,
   normalizeEmployerAtsRole,
+  type EmployerRbacPolicyVault,
+  type EmployerSeatCapabilities,
 } from '@/lib/employer-rbac'
-import { SeatMemberItem } from '@/components/EmployerTeamSeatsPanel'
+import EmployerTeamSeatsPanel, { SeatMemberItem } from '@/components/EmployerTeamSeatsPanel'
 import EmployerOrganizationForm from '@/components/EmployerOrganizationForm'
 
 type CompanyAccordionKey = 'portal' | 'seats' | 'verification' | 'support'
@@ -46,6 +49,8 @@ export default function EmployerCompanyPortalClient({
   initialSeats,
   activeRolesForMatrix = [],
   viewerAtsRole = 'admin',
+  viewerCapabilities,
+  initialRbacVault,
   userEmail,
   cleanOrgForVerificationForm,
   initialSection,
@@ -71,12 +76,16 @@ export default function EmployerCompanyPortalClient({
     assignedInterviewers: string[]
   }>
   viewerAtsRole?: EmployerAtsRole
+  viewerCapabilities?: EmployerSeatCapabilities
+  initialRbacVault?: EmployerRbacPolicyVault
   userEmail: string
   cleanOrgForVerificationForm: any
   initialSection?: CompanyAccordionKey | null
 }) {
   const router = useRouter()
-  const viewerPerms = getEmployerRolePermissions(viewerAtsRole)
+  const viewerPerms = viewerCapabilities
+    ? mapCapabilitiesToLegacyPermissions(viewerCapabilities, viewerAtsRole)
+    : getEmployerRolePermissions(viewerAtsRole)
   const canManageWorkspace = viewerPerms.canManageCompanyAndTeam
   const verifiedChecksCount =
     (isDomainVerified ? 1 : 0) + (hasEntityVerified ? 1 : 0) + (isAdminIdVerified ? 1 : 0)
@@ -990,6 +999,28 @@ export default function EmployerCompanyPortalClient({
                   {savingMatrix ? 'Saving Matrix...' : 'Save Seat Roles & Role Assignments'}
                 </button>
               )}
+            </div>
+
+            {/* Granular Custom Roles, Per-Seat Permission Overrides & Conflict-of-Interest Recusals */}
+            <div className="pt-4 border-t border-slate-800 space-y-3">
+              <div>
+                <h3 className="text-[15px] font-bold text-white">
+                  Granular Custom Roles, Per-Seat Overrides &amp; Conflict-of-Interest Recusals
+                </h3>
+                <p className="text-[13px] text-slate-400 mt-0.5">
+                  Build named custom roles, fine-tune individual seat capabilities, and manage role-level or dossier-level recusals.
+                </p>
+              </div>
+              <EmployerTeamSeatsPanel
+                orgName={orgName}
+                tier={tier}
+                tierLabel={tierLabel}
+                maxSeats={maxSeats}
+                initialSeats={seats}
+                initialVault={initialRbacVault}
+                canManageTeam={canManageWorkspace}
+                embedded={true}
+              />
             </div>
           </div>
         )}

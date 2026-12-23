@@ -7,6 +7,11 @@ import {
   generateSimpleDocumentPdf,
 } from '@/lib/pdf-zip-builder'
 import { FormalOfferRecord } from '@/lib/employer-ats'
+import {
+  canSeatAccessApplication,
+  resolveEmployerSeatAccess,
+} from '@/lib/employer-rbac'
+import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,7 +45,9 @@ export async function GET(
       jobs!inner (
         id,
         title,
-        organization_id
+        employer_id,
+        organization_id,
+        structured_requirements
       ),
       profiles:candidate_id (
         full_name,
@@ -65,13 +72,44 @@ export async function GET(
   const jobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
   const { data: mem } = await adminDb
     .from('organization_members')
-    .select('organization_id')
+    .select('organization_id, role, organizations:organization_id (description)')
     .eq('user_id', user.id)
     .eq('organization_id', jobObj.organization_id)
     .maybeSingle()
 
   if (!mem?.organization_id) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
+  const memOrg: any = Array.isArray((mem as any).organizations)
+    ? (mem as any).organizations[0]
+    : (mem as any).organizations
+  const policyVault = await readEmployerRbacPolicyVault(String(mem.organization_id))
+  const seatAccess = resolveEmployerSeatAccess({
+    memberRole: (mem as any).role,
+    userId: user.id,
+    userEmail: user.email,
+    orgDescription: memOrg?.description,
+    policyVault,
+  })
+  if (
+    !seatAccess.capabilities.canSendOffersAndExportPayroll ||
+    !seatAccess.capabilities.canViewCompensationAndOffers ||
+    !canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
+      userEmail: user.email,
+      jobId: jobObj?.id,
+      applicationId: appRow.id,
+      jobEmployerId: jobObj?.employer_id,
+      jobStructuredRequirements: jobObj?.structured_requirements,
+      appMatchData: appRow.match_data,
+    })
+  ) {
+    return NextResponse.json(
+      { error: 'Forbidden: Your seat does not have permission to export Ready-for-Payroll packets for this dossier.' },
+      { status: 403 }
+    )
   }
 
   const md = appRow.match_data && typeof appRow.match_data === 'object' ? appRow.match_data : {}

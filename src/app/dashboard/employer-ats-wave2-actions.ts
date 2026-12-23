@@ -22,10 +22,11 @@ import {
 
 import {
   EmployerAtsRole,
-  canUserAccessApplication,
-  getEmployerRolePermissions,
-  resolveEffectiveEmployerRole,
+  canSeatAccessApplication,
+  canSeatAccessJob,
+  resolveEmployerSeatAccess,
 } from '@/lib/employer-rbac'
+import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
 
 async function getAuthenticatedEmployerContext() {
   const supabase = await createClient()
@@ -57,22 +58,28 @@ async function getAuthenticatedEmployerContext() {
     ? member.organizations[0]
     : member.organizations
 
-  const atsRole: EmployerAtsRole = resolveEffectiveEmployerRole({
+  const organizationId = String(member.organization_id)
+  const policyVault = await readEmployerRbacPolicyVault(organizationId)
+  const seatAccess = resolveEmployerSeatAccess({
     memberRole: (member as any)?.role,
+    userId: user.id,
     userEmail: user.email,
     orgDescription: org?.description,
+    policyVault,
   })
-  const perms = getEmployerRolePermissions(atsRole)
+  const atsRole: EmployerAtsRole = seatAccess.legacyAtsRole
+  const perms = seatAccess.permissions
 
   return {
     supabase,
     adminDb: getOpsServiceClient() || supabase,
     user,
     employerDisplayName: String(profile?.full_name || user.email || 'Hiring Team'),
-    organizationId: String(member.organization_id),
+    organizationId,
     org,
     atsRole,
     perms,
+    seatAccess,
   }
 }
 
@@ -123,7 +130,7 @@ export async function generateAiInterviewBriefAction(params: {
   const ctx = await getAuthenticatedEmployerContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, organizationId } = ctx
+  const { adminDb, user, organizationId, seatAccess } = ctx
   const { data: appRow } = await adminDb
     .from('applications')
     .select(
@@ -136,6 +143,7 @@ export async function generateAiInterviewBriefAction(params: {
         title,
         work_model,
         description,
+        employer_id,
         organization_id,
         structured_requirements
       ),
@@ -154,6 +162,21 @@ export async function generateAiInterviewBriefAction(params: {
     .maybeSingle()
 
   if (!appRow) return { ok: false, error: 'Application not found.' }
+  const briefJobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
+  if (
+    !canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
+      userEmail: user.email,
+      jobId: briefJobObj?.id,
+      applicationId: appRow.id,
+      jobEmployerId: briefJobObj?.employer_id,
+      jobStructuredRequirements: briefJobObj?.structured_requirements,
+      appMatchData: appRow.match_data,
+    })
+  ) {
+    return { ok: false, error: 'Forbidden: You do not have access to this dossier.' }
+  }
 
   const md = appRow.match_data && typeof appRow.match_data === 'object' ? appRow.match_data : {}
   const ssMeta = md._ss_meta && typeof md._ss_meta === 'object' ? md._ss_meta : {}
@@ -263,11 +286,11 @@ export async function sendInterviewBookingInviteAction(params: {
   const ctx = await getAuthenticatedEmployerContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, user, organizationId, org, employerDisplayName, atsRole, perms } = ctx
-  if (!perms.canScheduleInterviews) {
+  const { adminDb, user, organizationId, org, employerDisplayName, seatAccess } = ctx
+  if (!seatAccess.capabilities.canMoveStagesAndAssign) {
     return {
       ok: false,
-      error: 'Forbidden: Only Workspace Admins, Recruiters, or assigned Hiring Managers can schedule interviews.',
+      error: 'Forbidden: Your seat does not have permission to schedule interviews or advance pipeline stages.',
     }
   }
   const { data: appRow } = await adminDb
@@ -281,6 +304,7 @@ export async function sendInterviewBookingInviteAction(params: {
       jobs!inner (
         id,
         title,
+        employer_id,
         organization_id,
         structured_requirements
       )
@@ -293,14 +317,18 @@ export async function sendInterviewBookingInviteAction(params: {
   if (!appRow) return { ok: false, error: 'Application not found for your organization.' }
   const jobObjPerm: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
   if (
-    !canUserAccessApplication({
-      role: atsRole,
+    !canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
       userEmail: user.email,
+      jobId: jobObjPerm?.id,
+      applicationId: appRow.id,
+      jobEmployerId: jobObjPerm?.employer_id,
       jobStructuredRequirements: jobObjPerm?.structured_requirements,
       appMatchData: appRow.match_data,
     })
   ) {
-    return { ok: false, error: 'Forbidden: You are not assigned to this role.' }
+    return { ok: false, error: 'Forbidden: You do not have access to this dossier.' }
   }
 
   // Optionally save booking URL to current user's seat in [PORTAL_CFG:...]
@@ -460,10 +488,13 @@ export async function saveStructuredScorecardAction(params: {
   const ctx = await getAuthenticatedEmployerContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, user, organizationId, employerDisplayName, atsRole } = ctx
+  const { adminDb, user, organizationId, employerDisplayName, seatAccess } = ctx
+  if (!seatAccess.capabilities.canSubmitScorecards) {
+    return { ok: false, error: 'Forbidden: Your seat does not have permission to submit scorecards.' }
+  }
   const { data: appRow } = await adminDb
     .from('applications')
-    .select('id, match_data, jobs!inner(id, organization_id, structured_requirements)')
+    .select('id, match_data, jobs!inner(id, employer_id, organization_id, structured_requirements)')
     .eq('id', cleanAppId)
     .eq('jobs.organization_id', organizationId)
     .maybeSingle()
@@ -471,14 +502,18 @@ export async function saveStructuredScorecardAction(params: {
   if (!appRow) return { ok: false, error: 'Application not found.' }
   const scJobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
   if (
-    !canUserAccessApplication({
-      role: atsRole,
+    !canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
       userEmail: user.email,
+      jobId: scJobObj?.id,
+      applicationId: appRow.id,
+      jobEmployerId: scJobObj?.employer_id,
       jobStructuredRequirements: scJobObj?.structured_requirements,
       appMatchData: appRow.match_data,
     })
   ) {
-    return { ok: false, error: 'Forbidden: You are not assigned to this interview.' }
+    return { ok: false, error: 'Forbidden: You do not have access to this interview.' }
   }
 
   const clampRating = (n: number) => Math.max(1, Math.min(5, Math.round(Number(n) || 3)))
@@ -605,10 +640,10 @@ export async function deleteStructuredScorecardAction(params: {
   const ctx = await getAuthenticatedEmployerContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, user, organizationId, atsRole } = ctx
+  const { adminDb, user, organizationId, seatAccess } = ctx
   const { data: appRow } = await adminDb
     .from('applications')
-    .select('id, match_data, jobs!inner(id, organization_id, structured_requirements)')
+    .select('id, match_data, jobs!inner(id, employer_id, organization_id, structured_requirements)')
     .eq('id', cleanAppId)
     .eq('jobs.organization_id', organizationId)
     .maybeSingle()
@@ -616,14 +651,18 @@ export async function deleteStructuredScorecardAction(params: {
   if (!appRow) return { ok: false, error: 'Application not found.' }
   const scJobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
   if (
-    !canUserAccessApplication({
-      role: atsRole,
+    !canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
       userEmail: user.email,
+      jobId: scJobObj?.id,
+      applicationId: appRow.id,
+      jobEmployerId: scJobObj?.employer_id,
       jobStructuredRequirements: scJobObj?.structured_requirements,
       appMatchData: appRow.match_data,
     })
   ) {
-    return { ok: false, error: 'Forbidden: You are not assigned to this role.' }
+    return { ok: false, error: 'Forbidden: You do not have access to this dossier.' }
   }
 
   const md = appRow.match_data && typeof appRow.match_data === 'object' ? appRow.match_data : {}
@@ -639,13 +678,12 @@ export async function deleteStructuredScorecardAction(params: {
   const isAuthor =
     Boolean(viewerEmail) &&
     String(target.interviewer_email || '').trim().toLowerCase() === viewerEmail
-  const isAuthorizedRole =
-    atsRole === 'admin' || atsRole === 'recruiter' || atsRole === 'hiring_manager'
+  const canManageTeamScorecards = seatAccess.capabilities.canManageTeamScorecards
 
-  if (!isAuthor && !isAuthorizedRole) {
+  if (!isAuthor && !canManageTeamScorecards) {
     return {
       ok: false,
-      error: 'Forbidden: Only the scorecard author or an Admin, Recruiter, or Hiring Manager can remove this entry.',
+      error: 'Forbidden: Only the scorecard author or a seat with Team Scorecard Management can remove this entry.',
     }
   }
 
@@ -704,16 +742,16 @@ export async function sendFormalOfferAction(params: {
   const ctx = await getAuthenticatedEmployerContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, user, organizationId, org, employerDisplayName, atsRole, perms } = ctx
-  if (!perms.canDraftOrSendOffer) {
+  const { adminDb, user, organizationId, org, employerDisplayName, seatAccess } = ctx
+  if (!seatAccess.capabilities.canSendOffersAndExportPayroll || !seatAccess.capabilities.canViewCompensationAndOffers) {
     return {
       ok: false,
-      error: 'Forbidden: Interviewers do not have access to formal offers or compensation.',
+      error: 'Forbidden: Your seat does not have permission to create or send formal offers.',
     }
   }
   const { data: appRow } = await adminDb
     .from('applications')
-    .select('id, candidate_id, match_data, jobs!inner(id, organization_id, structured_requirements)')
+    .select('id, candidate_id, match_data, jobs!inner(id, employer_id, organization_id, structured_requirements)')
     .eq('id', cleanAppId)
     .eq('jobs.organization_id', organizationId)
     .maybeSingle()
@@ -721,14 +759,18 @@ export async function sendFormalOfferAction(params: {
   if (!appRow) return { ok: false, error: 'Application not found.' }
   const offerJobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
   if (
-    !canUserAccessApplication({
-      role: atsRole,
+    !canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
       userEmail: user.email,
+      jobId: offerJobObj?.id,
+      applicationId: appRow.id,
+      jobEmployerId: offerJobObj?.employer_id,
       jobStructuredRequirements: offerJobObj?.structured_requirements,
       appMatchData: appRow.match_data,
     })
   ) {
-    return { ok: false, error: 'Forbidden: You are not assigned to this role.' }
+    return { ok: false, error: 'Forbidden: You do not have access to this dossier.' }
   }
 
   const md = appRow.match_data && typeof appRow.match_data === 'object' ? appRow.match_data : {}
@@ -1017,15 +1059,33 @@ export async function closeRoleAndNotifyRemainingApplicantsAction(params: {
   const ctx = await getAuthenticatedEmployerContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, user, organizationId, org } = ctx
+  const { adminDb, user, organizationId, org, seatAccess } = ctx
+  if (!seatAccess.capabilities.canMoveStagesAndAssign) {
+    return {
+      ok: false,
+      error: 'Forbidden: Your seat does not have permission to close roles or notify applicants.',
+    }
+  }
   const { data: jobRow } = await adminDb
     .from('jobs')
-    .select('id, title, is_active, structured_requirements')
+    .select('id, title, is_active, employer_id, structured_requirements')
     .eq('id', cleanJobId)
     .eq('organization_id', organizationId)
     .maybeSingle()
 
   if (!jobRow) return { ok: false, error: 'Role not found for your organization.' }
+  if (
+    !canSeatAccessJob({
+      access: seatAccess,
+      userId: user.id,
+      userEmail: user.email,
+      jobId: jobRow.id,
+      jobEmployerId: jobRow.employer_id,
+      structuredRequirements: jobRow.structured_requirements,
+    })
+  ) {
+    return { ok: false, error: 'Forbidden: You do not have access to close this role.' }
+  }
 
   const nowIso = new Date().toISOString()
   const reqs = Array.isArray(jobRow.structured_requirements) ? jobRow.structured_requirements : []

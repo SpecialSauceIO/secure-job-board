@@ -12,15 +12,16 @@ import {
 } from '@/lib/employer-workspace-templates-vault'
 import type { PreIdLogisticsGate } from '@/lib/employer-ats'
 import {
-  resolveEffectiveEmployerRole,
-  type EmployerAtsRole,
+  resolveEmployerSeatAccess,
+  type EmployerSeatCapabilities,
 } from '@/lib/employer-rbac'
+import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
 
 async function getAuthenticatedEmployerTemplateContext(): Promise<
   | { error: string }
   | {
       organizationId: string
-      atsRole: EmployerAtsRole
+      capabilities: EmployerSeatCapabilities
       actorLabel: string
     }
 > {
@@ -54,10 +55,14 @@ async function getAuthenticatedEmployerTemplateContext(): Promise<
     ? (member as any).organizations[0]
     : (member as any).organizations
 
-  const atsRole = resolveEffectiveEmployerRole({
+  const organizationId = String(member.organization_id)
+  const policyVault = await readEmployerRbacPolicyVault(organizationId)
+  const seatAccess = resolveEmployerSeatAccess({
     memberRole: (member as any).role,
+    userId: user.id,
     userEmail: user.email,
     orgDescription: org?.description,
+    policyVault,
   })
 
   const actorLabel = String(profile?.full_name || user.email || 'Hiring Team')
@@ -66,8 +71,8 @@ async function getAuthenticatedEmployerTemplateContext(): Promise<
     .slice(0, 80)
 
   return {
-    organizationId: String(member.organization_id),
-    atsRole,
+    organizationId,
+    capabilities: seatAccess.capabilities,
     actorLabel,
   }
 }
@@ -96,7 +101,7 @@ export async function getEmployerWorkspaceTemplatesAction(): Promise<{
     ok: true,
     scorecardTemplates: vault.scorecardTemplates,
     logisticsTemplates: vault.logisticsTemplates,
-    canManageRoleTemplates: ctx.atsRole !== 'interviewer',
+    canManageRoleTemplates: ctx.capabilities.canManageRolesAndTemplates,
   }
 }
 
@@ -114,6 +119,12 @@ export async function saveScorecardTemplateAction(params: {
   noStore()
   const ctx = await getAuthenticatedEmployerTemplateContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
+  if (!ctx.capabilities.canManageRolesAndTemplates) {
+    return {
+      ok: false,
+      error: 'Forbidden: Your seat does not have permission to save org-shared workspace templates.',
+    }
+  }
 
   const cleanName = String(params.name || '').replace(/[<>]/g, '').trim().slice(0, 80)
   if (!cleanName) return { ok: false, error: 'Please enter a template name.' }
@@ -185,6 +196,12 @@ export async function setDefaultScorecardTemplateAction(params: {
   noStore()
   const ctx = await getAuthenticatedEmployerTemplateContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
+  if (!ctx.capabilities.canManageRolesAndTemplates) {
+    return {
+      ok: false,
+      error: 'Forbidden: Your seat does not have permission to update workspace defaults.',
+    }
+  }
 
   const targetId = params.templateId ? String(params.templateId).trim() : null
   const updated = await mutateEmployerWorkspaceTemplatesVault(
@@ -212,6 +229,12 @@ export async function deleteScorecardTemplateAction(params: {
   noStore()
   const ctx = await getAuthenticatedEmployerTemplateContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
+  if (!ctx.capabilities.canManageRolesAndTemplates) {
+    return {
+      ok: false,
+      error: 'Forbidden: Your seat does not have permission to delete workspace templates.',
+    }
+  }
 
   const targetId = String(params.templateId || '').trim()
   if (!targetId) return { ok: false, error: 'Missing template ID.' }
@@ -242,8 +265,8 @@ export async function saveLogisticsTemplateAction(params: {
   noStore()
   const ctx = await getAuthenticatedEmployerTemplateContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
-  if (ctx.atsRole === 'interviewer') {
-    return { ok: false, error: 'Forbidden: Only role editors can save logistics templates.' }
+  if (!ctx.capabilities.canManageRolesAndTemplates) {
+    return { ok: false, error: 'Forbidden: Only seats with Role & Template permissions can save logistics templates.' }
   }
 
   const cleanName = String(params.name || '').replace(/[<>]/g, '').trim().slice(0, 80)
@@ -313,8 +336,8 @@ export async function setDefaultLogisticsTemplateAction(params: {
   noStore()
   const ctx = await getAuthenticatedEmployerTemplateContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
-  if (ctx.atsRole === 'interviewer') {
-    return { ok: false, error: 'Forbidden: Only role editors can update workspace defaults.' }
+  if (!ctx.capabilities.canManageRolesAndTemplates) {
+    return { ok: false, error: 'Forbidden: Only seats with Role & Template permissions can update workspace defaults.' }
   }
 
   const targetId = params.templateId ? String(params.templateId).trim() : null
@@ -343,8 +366,8 @@ export async function deleteLogisticsTemplateAction(params: {
   noStore()
   const ctx = await getAuthenticatedEmployerTemplateContext()
   if ('error' in ctx) return { ok: false, error: ctx.error }
-  if (ctx.atsRole === 'interviewer') {
-    return { ok: false, error: 'Forbidden: Only role editors can delete logistics templates.' }
+  if (!ctx.capabilities.canManageRolesAndTemplates) {
+    return { ok: false, error: 'Forbidden: Only seats with Role & Template permissions can delete logistics templates.' }
   }
 
   const targetId = String(params.templateId || '').trim()

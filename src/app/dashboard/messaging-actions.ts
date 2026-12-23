@@ -17,12 +17,17 @@ import {
   formatChatCandidateDisplayName,
 } from '@/lib/preferred-name'
 import {
-  canUserAccessApplication,
-  getEmployerRoleMeta,
-  resolveEffectiveEmployerRole,
+  canSeatAccessApplicantHuddle,
+  canSeatAccessApplication,
+  canSeatAccessExternalApplicantChat,
+  resolveEmployerSeatAccess,
   sanitizeSeatDisplayName,
   type EmployerAtsRole,
+  type EmployerRbacPolicyVault,
+  type ExternalApplicantChatCapability,
+  type ResolvedEmployerSeatAccess,
 } from '@/lib/employer-rbac'
+import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
 import {
   DEFAULT_CHAT_EMAIL_PREF,
   extractChatEmailPrefFromStructuredSkills,
@@ -492,6 +497,7 @@ export async function sendApplicationMessage(
         title,
         employer_id,
         organization_id,
+        structured_requirements,
         organizations:organization_id (name, domain, description)
       ),
       profiles (*)
@@ -531,17 +537,37 @@ export async function sendApplicationMessage(
     }
   }
 
-  if (!isCandidate && isEmployerMember) {
-    const effectiveEmployerRole = resolveEffectiveEmployerRole({
+  let employerPolicyVault: EmployerRbacPolicyVault | null = null
+  if (!isCandidate && isEmployerMember && jobObj?.organization_id) {
+    employerPolicyVault = await readEmployerRbacPolicyVault(String(jobObj.organization_id))
+    const seatAccess = resolveEmployerSeatAccess({
       memberRole: employerMemberRole,
+      userId: user.id,
       userEmail: user.email,
       orgDescription: orgObj?.description,
+      policyVault: employerPolicyVault,
     })
-    if (effectiveEmployerRole === 'interviewer') {
+    const chatMode = canSeatAccessExternalApplicantChat({
+      access: seatAccess,
+      userId: user.id,
+      userEmail: user.email,
+      jobId: jobObj?.id,
+      applicationId: appRow.id,
+      jobEmployerId: jobObj?.employer_id,
+      jobStructuredRequirements: jobObj?.structured_requirements,
+      appMatchData: appRow.match_data,
+    })
+    if (chatMode === 'none') {
+      return {
+        ok: false,
+        error: 'Forbidden: You do not have access to this external applicant thread.',
+      }
+    }
+    if (chatMode === 'read_only') {
       return {
         ok: false,
         error:
-          'Interviewer seats have read-only access to Secure Chat. Ask an Owner, Admin, or Recruiter to send messages.',
+          'Read-Only External Chat Access: Your seat can read applicant threads, but cannot send external replies.',
       }
     }
   }
@@ -802,18 +828,33 @@ export async function sendApplicationMessage(
       for (const p of memberProfiles || []) profById.set(p.id, p)
 
       const empLastRead = existingMatchData.employer_last_read_at || null
+      const recipientPolicyVault =
+        employerPolicyVault ||
+        (await readEmployerRbacPolicyVault(String(jobObj.organization_id)))
 
       for (const m of orgMembers || []) {
         const uid = String(m.user_id || '')
         if (!uid || uid === user.id) continue
         const recipientEmail = await resolveAuthUserEmail(uid)
         if (!recipientEmail) continue
-        const effRole = resolveEffectiveEmployerRole({
+        const recSeatAccess = resolveEmployerSeatAccess({
           memberRole: m.role,
+          userId: uid,
           userEmail: recipientEmail,
           orgDescription: orgObj?.description,
+          policyVault: recipientPolicyVault,
         })
-        if (effRole === 'interviewer') continue
+        const recChatMode = canSeatAccessExternalApplicantChat({
+          access: recSeatAccess,
+          userId: uid,
+          userEmail: recipientEmail,
+          jobId: jobObj?.id,
+          applicationId: appRow.id,
+          jobEmployerId: jobObj?.employer_id,
+          jobStructuredRequirements: jobObj?.structured_requirements,
+          appMatchData: appRow.match_data,
+        })
+        if (recChatMode !== 'send_reply') continue
 
         const recPref = extractChatEmailPrefFromStructuredSkills(
           profById.get(uid)?.structured_skills
@@ -1689,12 +1730,29 @@ export async function getSecureChatThreads(): Promise<{
       ? primaryMember.organizations[0]
       : primaryMember?.organizations
 
-    const effectiveRole = resolveEffectiveEmployerRole({
+    const primaryOrgId = String(primaryMember?.organization_id || '')
+    const policyVault = primaryOrgId
+      ? await readEmployerRbacPolicyVault(primaryOrgId)
+      : null
+    const seatAccess = resolveEmployerSeatAccess({
       memberRole: primaryMember?.role,
+      userId: user.id,
       userEmail: user.email,
       orgDescription: primaryOrg?.description,
+      policyVault,
     })
-    const canSendMessages = effectiveRole !== 'interviewer'
+    const externalChatMode: ExternalApplicantChatCapability =
+      seatAccess.capabilities.externalApplicantChat
+    const canSendMessages = externalChatMode === 'send_reply'
+
+    if (externalChatMode === 'none') {
+      return {
+        viewerRole: 'employer',
+        canSendMessages: false,
+        totalUnreadCount: 0,
+        threads: [],
+      }
+    }
 
     const orgIds = Array.from(
       new Set(memberList.map((m: any) => m.organization_id).filter(Boolean))
@@ -1703,7 +1761,7 @@ export async function getSecureChatThreads(): Promise<{
     const { data: jobs } = await adminDb
       .from('jobs')
       .select(
-        'id, title, organization_id, structured_requirements, organizations:organization_id (name, domain)'
+        'id, title, employer_id, organization_id, structured_requirements, organizations:organization_id (name, domain)'
       )
       .in('organization_id', orgIds)
 
@@ -1750,12 +1808,16 @@ export async function getSecureChatThreads(): Promise<{
       if (!jobObj) continue
 
       if (
-        !canUserAccessApplication({
-          role: effectiveRole,
+        canSeatAccessExternalApplicantChat({
+          access: seatAccess,
+          userId: user.id,
           userEmail: user.email,
+          jobId: jobObj.id,
+          applicationId: app.id,
+          jobEmployerId: jobObj.employer_id,
           jobStructuredRequirements: jobObj.structured_requirements,
           appMatchData: app.match_data,
-        })
+        }) === 'none'
       ) {
         continue
       }
@@ -2172,6 +2234,8 @@ export interface InternalTeamThreadSummary {
   applicantName?: string | null
   roleTitle?: string | null
   participantUserIds?: string[]
+  audienceSummary?: string
+  audienceNames?: string[]
   lastMessagePreview: string
   lastMessageAt: string
   unreadCount: number
@@ -2209,10 +2273,14 @@ async function resolveAuthenticatedEmployerContext() {
     ? (member as any).organizations[0]
     : (member as any).organizations
 
-  const effectiveRole = resolveEffectiveEmployerRole({
+  const organizationId = String(member.organization_id)
+  const policyVault = await readEmployerRbacPolicyVault(organizationId)
+  const seatAccess = resolveEmployerSeatAccess({
     memberRole: (member as any).role,
+    userId: user.id,
     userEmail: user.email,
     orgDescription: orgObj?.description,
+    policyVault,
   })
 
   const displayName =
@@ -2223,19 +2291,27 @@ async function resolveAuthenticatedEmployerContext() {
 
   return {
     user,
-    organizationId: String(member.organization_id),
+    organizationId,
     organizationName: String(orgObj?.name || 'Hiring Workspace'),
     orgDescription: String(orgObj?.description || ''),
-    effectiveRole,
-    roleLabel: getEmployerRoleMeta(effectiveRole).shortLabel,
+    effectiveRole: seatAccess.legacyAtsRole,
+    roleLabel: seatAccess.baseRoleLabel,
     displayName,
+    policyVault,
+    seatAccess,
   }
+}
+
+interface TeammateWithAccess extends EmployerTeammateContact {
+  memberRole: string
+  seatAccess: ResolvedEmployerSeatAccess
 }
 
 async function fetchOrganizationTeammates(
   organizationId: string,
-  orgDescription: string
-): Promise<EmployerTeammateContact[]> {
+  orgDescription: string,
+  policyVault: EmployerRbacPolicyVault
+): Promise<TeammateWithAccess[]> {
   const adminDb = getAdminSupabaseClient()
   if (!adminDb || !organizationId) return []
 
@@ -2259,15 +2335,17 @@ async function fetchOrganizationTeammates(
     if (p?.id && p?.full_name) profMap.set(p.id, String(p.full_name))
   }
 
-  const contacts: EmployerTeammateContact[] = []
+  const contacts: TeammateWithAccess[] = []
   for (const m of memberList) {
     const uid = String(m.user_id || '')
     if (!uid) continue
     const email = (await resolveAuthUserEmail(uid)) || ''
-    const atsRole = resolveEffectiveEmployerRole({
+    const seatAccess = resolveEmployerSeatAccess({
       memberRole: m.role,
+      userId: uid,
       userEmail: email,
       orgDescription,
+      policyVault,
     })
     const cleanName =
       sanitizeSeatDisplayName(profMap.get(uid)) ||
@@ -2276,8 +2354,10 @@ async function fetchOrganizationTeammates(
       userId: uid,
       email,
       displayName: cleanName,
-      atsRole,
-      roleLabel: getEmployerRoleMeta(atsRole).shortLabel,
+      atsRole: seatAccess.legacyAtsRole,
+      roleLabel: seatAccess.baseRoleLabel,
+      memberRole: String(m.role || 'member'),
+      seatAccess,
     })
   }
 
@@ -2304,6 +2384,8 @@ export async function getEmployerInternalTeamChatData(): Promise<{
   organizationId?: string
   organizationName?: string
   currentUserId?: string
+  canAccessGeneralAndDms?: boolean
+  canAccessHuddles?: boolean
   teammates: EmployerTeammateContact[]
   threads: InternalTeamThreadSummary[]
   totalInternalUnreadCount: number
@@ -2321,17 +2403,27 @@ export async function getEmployerInternalTeamChatData(): Promise<{
     }
   }
 
+  const canAccessGeneralAndDms = ctx.seatAccess.capabilities.canAccessInternalGeneralAndDms
+  const canAccessHuddles = ctx.seatAccess.capabilities.canAccessApplicantHuddles
+
   const adminDb = getAdminSupabaseClient()
-  const [vault, teammates, orgJobsRes] = await Promise.all([
+  const [vault, teammatesWithAccess, orgJobsRes] = await Promise.all([
     readEmployerTeamChatVault(ctx.organizationId),
-    fetchOrganizationTeammates(ctx.organizationId, ctx.orgDescription),
+    fetchOrganizationTeammates(ctx.organizationId, ctx.orgDescription, ctx.policyVault),
     adminDb
       ? adminDb
           .from('jobs')
-          .select('id, title, structured_requirements')
+          .select('id, title, employer_id, structured_requirements')
           .eq('organization_id', ctx.organizationId)
       : Promise.resolve({ data: [] as any[] }),
   ])
+
+  const generalPermittedSeats = teammatesWithAccess.filter(
+    (t) => t.seatAccess.capabilities.canAccessInternalGeneralAndDms
+  )
+  const generalAudienceSummary = `Visible to ${generalPermittedSeats.length} permitted Hiring Team ${
+    generalPermittedSeats.length === 1 ? 'seat' : 'seats'
+  } · Applicants can never see internal rooms`
 
   const jobMap = new Map<string, any>()
   for (const j of orgJobsRes.data || []) {
@@ -2347,10 +2439,12 @@ export async function getEmployerInternalTeamChatData(): Promise<{
       roleTitle: string
       stageLabel: string
       recencyIso: string
+      audienceSummary: string
+      audienceNames: string[]
     }
   >()
 
-  if (adminDb && jobMap.size > 0) {
+  if (canAccessHuddles && adminDb && jobMap.size > 0) {
     const { data: orgApps } = await adminDb
       .from('applications')
       .select(
@@ -2377,15 +2471,36 @@ export async function getEmployerInternalTeamChatData(): Promise<{
       if (!jobObj) continue
 
       if (
-        !canUserAccessApplication({
-          role: ctx.effectiveRole,
+        !canSeatAccessApplicantHuddle({
+          access: ctx.seatAccess,
+          userId: ctx.user.id,
           userEmail: ctx.user.email,
+          jobId: jobObj.id,
+          applicationId: app.id,
+          jobEmployerId: jobObj.employer_id,
           jobStructuredRequirements: jobObj.structured_requirements,
           appMatchData: app.match_data,
         })
       ) {
         continue
       }
+
+      const permittedHuddleSeats = teammatesWithAccess.filter((t) =>
+        canSeatAccessApplicantHuddle({
+          access: t.seatAccess,
+          userId: t.userId,
+          userEmail: t.email,
+          jobId: jobObj.id,
+          applicationId: app.id,
+          jobEmployerId: jobObj.employer_id,
+          jobStructuredRequirements: jobObj.structured_requirements,
+          appMatchData: app.match_data,
+        })
+      )
+      const audienceNames = permittedHuddleSeats.map((t) => t.displayName)
+      const audienceSummary = `Visible to ${permittedHuddleSeats.length} permitted Hiring Team ${
+        permittedHuddleSeats.length === 1 ? 'seat' : 'seats'
+      } · Excludes recused & restricted seats`
 
       const profObj: any = Array.isArray((app as any).profiles)
         ? (app as any).profiles[0]
@@ -2409,18 +2524,21 @@ export async function getEmployerInternalTeamChatData(): Promise<{
         roleTitle,
         stageLabel,
         recencyIso,
+        audienceSummary,
+        audienceNames,
       })
     }
   }
 
-  const teammateMap = new Map<string, EmployerTeammateContact>()
-  for (const t of teammates) teammateMap.set(t.userId, t)
+  const teammateMap = new Map<string, TeammateWithAccess>()
+  for (const t of teammatesWithAccess) teammateMap.set(t.userId, t)
 
   const threads: InternalTeamThreadSummary[] = []
   const seenHuddleAppIds = new Set<string>()
 
   for (const rec of Object.values(vault.threads || {})) {
     if (rec.kind === 'dm') {
+      if (!canAccessGeneralAndDms) continue
       const participants =
         rec.participant_user_ids || parseDmParticipantIds(rec.thread_key) || []
       if (!participants.includes(ctx.user.id)) continue
@@ -2439,6 +2557,9 @@ export async function getEmployerInternalTeamChatData(): Promise<{
         title: peer ? peer.displayName : rec.title || 'Teammate DM',
         subtitle: peer ? `${peer.roleLabel} · 1-on-1 DM` : '1-on-1 Teammate DM',
         participantUserIds: participants,
+        audienceSummary: peer
+          ? `Private 1-on-1 DM between you and ${peer.displayName}`
+          : 'Private 1-on-1 teammate conversation',
         lastMessagePreview: lastMsg
           ? `${lastMsg.sender_name}: ${lastMsg.text}`.slice(0, 120)
           : 'Private 1-on-1 teammate conversation',
@@ -2451,18 +2572,15 @@ export async function getEmployerInternalTeamChatData(): Promise<{
     }
 
     if (rec.kind === 'huddle') {
+      if (!canAccessHuddles) continue
       const huddleAppId =
         rec.application_id ||
         (rec.thread_key.startsWith('huddle:')
           ? rec.thread_key.slice('huddle:'.length)
           : null)
       const liveApp = huddleAppId ? accessibleAppsById.get(huddleAppId) : null
-      // Respect 4-role RBAC seat visibility for role-scoped seats
-      if (
-        ctx.effectiveRole !== 'admin' &&
-        ctx.effectiveRole !== 'recruiter' &&
-        !liveApp
-      ) {
+      // Strictly require live dossier + huddle access (blocks recused & out-of-scope seats)
+      if (!liveApp) {
         continue
       }
       if (huddleAppId) seenHuddleAppIds.add(huddleAppId)
@@ -2475,29 +2593,31 @@ export async function getEmployerInternalTeamChatData(): Promise<{
       const lastMsg =
         rec.messages.length > 0 ? rec.messages[rec.messages.length - 1] : null
       const displayApplicantName =
-        liveApp?.applicantName || rec.applicant_name || rec.title.replace(/\s*·\s*Huddle$/i, '')
-      const displayRoleTitle = liveApp?.roleTitle || rec.role_title || 'Protected Role'
+        liveApp.applicantName || rec.applicant_name || rec.title.replace(/\s*·\s*Huddle$/i, '')
+      const displayRoleTitle = liveApp.roleTitle || rec.role_title || 'Protected Role'
 
       threads.push({
         threadKey: rec.thread_key,
         kind: 'huddle',
         title: displayApplicantName,
-        subtitle: liveApp
-          ? `${displayRoleTitle} · ${liveApp.stageLabel}`
-          : rec.subtitle || displayRoleTitle,
+        subtitle: `${displayRoleTitle} · ${liveApp.stageLabel}`,
         applicationId: huddleAppId,
         applicantName: displayApplicantName,
         roleTitle: displayRoleTitle,
+        audienceSummary: liveApp.audienceSummary,
+        audienceNames: liveApp.audienceNames,
         lastMessagePreview: lastMsg
           ? `${lastMsg.sender_name}: ${lastMsg.text}`.slice(0, 120)
           : 'No team notes yet — start an internal huddle',
-        lastMessageAt: lastMsg ? rec.last_message_at : liveApp?.recencyIso || rec.last_message_at,
+        lastMessageAt: lastMsg ? rec.last_message_at : liveApp.recencyIso || rec.last_message_at,
         unreadCount,
         isUnread: unreadCount > 0,
         messages: rec.messages,
       })
       continue
     }
+
+    if (!canAccessGeneralAndDms) continue
 
     const unreadCount = countInternalUnread(
       rec.messages,
@@ -2514,6 +2634,8 @@ export async function getEmployerInternalTeamChatData(): Promise<{
       applicationId: rec.application_id || null,
       applicantName: rec.applicant_name || null,
       roleTitle: rec.role_title || null,
+      audienceSummary: generalAudienceSummary,
+      audienceNames: generalPermittedSeats.map((t) => t.displayName),
       lastMessagePreview: lastMsg
         ? `${lastMsg.sender_name}: ${lastMsg.text}`.slice(0, 120)
         : 'Announcements & quick workspace syncs',
@@ -2535,6 +2657,8 @@ export async function getEmployerInternalTeamChatData(): Promise<{
       applicationId: appId,
       applicantName: info.applicantName,
       roleTitle: info.roleTitle,
+      audienceSummary: info.audienceSummary,
+      audienceNames: info.audienceNames,
       lastMessagePreview: 'No team notes yet — start an internal huddle',
       lastMessageAt: info.recencyIso,
       unreadCount: 0,
@@ -2567,7 +2691,23 @@ export async function getEmployerInternalTeamChatData(): Promise<{
     organizationId: ctx.organizationId,
     organizationName: ctx.organizationName,
     currentUserId: ctx.user.id,
-    teammates: teammates.filter((t) => t.userId !== ctx.user.id),
+    canAccessGeneralAndDms,
+    canAccessHuddles,
+    teammates: canAccessGeneralAndDms
+      ? teammatesWithAccess
+          .filter(
+            (t) =>
+              t.userId !== ctx.user.id &&
+              t.seatAccess.capabilities.canAccessInternalGeneralAndDms
+          )
+          .map(({ userId, email, displayName, atsRole, roleLabel }) => ({
+            userId,
+            email,
+            displayName,
+            atsRole,
+            roleLabel,
+          }))
+      : [],
     threads,
     totalInternalUnreadCount,
   }
@@ -2583,11 +2723,20 @@ export async function markInternalTeamChatThreadRead(
   const cleanKey = String(threadKey || '').trim()
   if (!cleanKey) return { ok: false, error: 'Missing threadKey' }
 
+  if (cleanKey === 'general' && !ctx.seatAccess.capabilities.canAccessInternalGeneralAndDms) {
+    return { ok: false, error: 'Forbidden: Your seat does not have access to #general.' }
+  }
   if (cleanKey.startsWith('dm:')) {
+    if (!ctx.seatAccess.capabilities.canAccessInternalGeneralAndDms) {
+      return { ok: false, error: 'Forbidden: Your seat does not have access to teammate DMs.' }
+    }
     const participants = parseDmParticipantIds(cleanKey)
     if (!participants || !participants.includes(ctx.user.id)) {
       return { ok: false, error: 'Forbidden: Not a participant in this DM.' }
     }
+  }
+  if (cleanKey.startsWith('huddle:') && !ctx.seatAccess.capabilities.canAccessApplicantHuddles) {
+    return { ok: false, error: 'Forbidden: Your seat does not have access to Applicant Huddles.' }
   }
 
   const nowIso = new Date().toISOString()
@@ -2643,9 +2792,10 @@ export async function sendInternalTeamChatMessage(params: {
   const adminDb = getAdminSupabaseClient()
   const teammates = await fetchOrganizationTeammates(
     ctx.organizationId,
-    ctx.orgDescription
+    ctx.orgDescription,
+    ctx.policyVault
   )
-  const teammateById = new Map<string, EmployerTeammateContact>()
+  const teammateById = new Map<string, TeammateWithAccess>()
   for (const t of teammates) teammateById.set(t.userId, t)
 
   let resolvedKey = String(params.threadKey || '').trim()
@@ -2656,18 +2806,29 @@ export async function sendInternalTeamChatMessage(params: {
   let appId: string | null = params.applicationId || null
   let applicantName: string | null = params.applicantName || null
   let roleTitle: string | null = params.roleTitle || null
+  let huddleJobObj: any = null
+  let huddleAppMatchData: any = null
 
   if (resolvedKey === 'general') {
+    if (!ctx.seatAccess.capabilities.canAccessInternalGeneralAndDms) {
+      return { ok: false, error: 'Forbidden: Your seat does not have access to #general.' }
+    }
     kind = 'general'
   } else if (resolvedKey.startsWith('huddle:')) {
+    if (!ctx.seatAccess.capabilities.canAccessApplicantHuddles) {
+      return {
+        ok: false,
+        error: 'Forbidden: Your seat does not have access to internal Applicant Huddles.',
+      }
+    }
     kind = 'huddle'
     appId = appId || resolvedKey.slice('huddle:'.length)
-    // Verify the application belongs to this Employer's organization & seat RBAC scope
+    // Verify the application belongs to this Employer's organization & seat RBAC + recusal policy
     if (adminDb && appId) {
       const { data: appCheck } = await adminDb
         .from('applications')
         .select(
-          'id, match_data, jobs!inner(organization_id, title, structured_requirements), profiles(full_name)'
+          'id, match_data, jobs!inner(id, employer_id, organization_id, title, structured_requirements), profiles(full_name)'
         )
         .eq('id', appId)
         .maybeSingle()
@@ -2684,18 +2845,24 @@ export async function sendInternalTeamChatMessage(params: {
         }
       }
       if (
-        !canUserAccessApplication({
-          role: ctx.effectiveRole,
+        !canSeatAccessApplicantHuddle({
+          access: ctx.seatAccess,
+          userId: ctx.user.id,
           userEmail: ctx.user.email,
+          jobId: jobRow?.id,
+          applicationId: appCheck.id,
+          jobEmployerId: jobRow?.employer_id,
           jobStructuredRequirements: jobRow?.structured_requirements,
           appMatchData: (appCheck as any)?.match_data,
         })
       ) {
         return {
           ok: false,
-          error: 'Forbidden: You are not assigned to this applicant channel.',
+          error: 'Forbidden: You do not have access to this applicant huddle.',
         }
       }
+      huddleJobObj = jobRow
+      huddleAppMatchData = (appCheck as any)?.match_data
       applicantName =
         applicantName ||
         String(
@@ -2708,6 +2875,12 @@ export async function sendInternalTeamChatMessage(params: {
     title = applicantName || 'Applicant'
     subtitle = roleTitle || 'Internal Team Huddle'
   } else if (resolvedKey.startsWith('dm:') || params.dmTargetUserId) {
+    if (!ctx.seatAccess.capabilities.canAccessInternalGeneralAndDms) {
+      return {
+        ok: false,
+        error: 'Forbidden: Your seat does not have access to 1-on-1 teammate DMs.',
+      }
+    }
     kind = 'dm'
     let participants = parseDmParticipantIds(resolvedKey)
     if (!participants && params.dmTargetUserId) {
@@ -2783,15 +2956,21 @@ export async function sendInternalTeamChatMessage(params: {
   if (adminDb && threadRecord) {
     let candidateRecipientIds: string[] = []
     if (kind === 'dm') {
-      candidateRecipientIds = (participantUserIds || []).filter(
-        (uid) => uid !== ctx.user.id
-      )
+      candidateRecipientIds = (participantUserIds || []).filter((uid) => {
+        if (uid === ctx.user.id) return false
+        const peer = teammateById.get(uid)
+        return Boolean(peer?.seatAccess.capabilities.canAccessInternalGeneralAndDms)
+      })
     } else if (kind === 'general') {
       candidateRecipientIds = teammates
+        .filter(
+          (t) =>
+            t.userId !== ctx.user.id &&
+            t.seatAccess.capabilities.canAccessInternalGeneralAndDms
+        )
         .map((t) => t.userId)
-        .filter((uid) => uid !== ctx.user.id)
     } else {
-      // Huddle: teammates active in huddle + owner/admin/recruiter seats + assigned handoff teammates
+      // Huddle: ONLY teammates who pass canSeatAccessApplicantHuddle (never recused or huddle-blocked seats!)
       const activeSet = new Set<string>()
       for (const m of threadRecord.messages) {
         if (m.sender_user_id && m.sender_user_id !== ctx.user.id) {
@@ -2801,21 +2980,16 @@ export async function sendInternalTeamChatMessage(params: {
       for (const t of teammates) {
         if (
           t.userId !== ctx.user.id &&
-          (t.atsRole === 'admin' || t.atsRole === 'recruiter')
+          t.seatAccess.capabilities.pipelineScope === 'all_roles'
         ) {
           activeSet.add(t.userId)
         }
       }
       if (appId) {
-        const { data: appRow } = await adminDb
-          .from('applications')
-          .select('match_data')
-          .eq('id', appId)
-          .maybeSingle()
         const handoffs: any[] = Array.isArray(
-          appRow?.match_data?._ss_meta?.interview_handoffs
+          huddleAppMatchData?._ss_meta?.interview_handoffs
         )
-          ? appRow.match_data._ss_meta.interview_handoffs
+          ? huddleAppMatchData._ss_meta.interview_handoffs
           : []
         const handoffEmails = new Set(
           handoffs
@@ -2832,7 +3006,20 @@ export async function sendInternalTeamChatMessage(params: {
           }
         }
       }
-      candidateRecipientIds = Array.from(activeSet)
+      candidateRecipientIds = Array.from(activeSet).filter((uid) => {
+        const peer = teammateById.get(uid)
+        if (!peer) return false
+        return canSeatAccessApplicantHuddle({
+          access: peer.seatAccess,
+          userId: peer.userId,
+          userEmail: peer.email,
+          jobId: huddleJobObj?.id,
+          applicationId: appId,
+          jobEmployerId: huddleJobObj?.employer_id,
+          jobStructuredRequirements: huddleJobObj?.structured_requirements,
+          appMatchData: huddleAppMatchData,
+        })
+      })
     }
 
     if (candidateRecipientIds.length > 0) {

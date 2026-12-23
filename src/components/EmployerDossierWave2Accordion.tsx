@@ -33,7 +33,9 @@ import {
 import { UnifiedPipelineCardItem } from '@/app/dashboard/employer-ats-actions'
 import {
   EmployerAtsRole,
+  EmployerSeatCapabilities,
   getEmployerRolePermissions,
+  mapCapabilitiesToLegacyPermissions,
 } from '@/lib/employer-rbac'
 
 type Wave2SectionKey = 'brief' | 'booking' | 'scorecard' | 'offer'
@@ -43,6 +45,7 @@ export default function EmployerDossierWave2Accordion({
   orgName,
   currentUserEmail,
   viewerAtsRole = 'admin',
+  viewerCapabilities,
   teamBookingLinks,
   scrollContainerRef,
   stickyHeaderRef,
@@ -52,12 +55,15 @@ export default function EmployerDossierWave2Accordion({
   orgName: string
   currentUserEmail: string
   viewerAtsRole?: EmployerAtsRole
+  viewerCapabilities?: EmployerSeatCapabilities
   teamBookingLinks: Array<{ email: string; bookingUrl: string }>
   scrollContainerRef?: RefObject<HTMLElement | null>
   stickyHeaderRef?: RefObject<HTMLElement | null>
   onDossierUpdated: (patch: Partial<UnifiedPipelineCardItem>) => void
 }) {
-  const viewerPerms = getEmployerRolePermissions(viewerAtsRole)
+  const viewerPerms = viewerCapabilities
+    ? mapCapabilitiesToLegacyPermissions(viewerCapabilities, viewerAtsRole)
+    : getEmployerRolePermissions(viewerAtsRole)
   const {
     openKey,
     toggleKey,
@@ -1153,15 +1159,21 @@ export default function EmployerDossierWave2Accordion({
             )}
 
             <div className="flex justify-end">
-              <button
-                type="button"
-                data-save-scorecard="true"
-                disabled={savingSc}
-                onClick={handleSaveScorecard}
-                className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
-              >
-                {savingSc ? 'Saving...' : 'Save Scorecard'}
-              </button>
+              {viewerPerms.canSubmitScorecard ? (
+                <button
+                  type="button"
+                  data-save-scorecard="true"
+                  disabled={savingSc}
+                  onClick={handleSaveScorecard}
+                  className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
+                >
+                  {savingSc ? 'Saving...' : 'Save Scorecard'}
+                </button>
+              ) : (
+                <span className="ss-pill-amber">
+                  Scorecard Submission Restricted for Your Seat
+                </span>
+              )}
             </div>
 
             {dossier.scorecards?.length > 0 && (
@@ -1172,10 +1184,7 @@ export default function EmployerDossierWave2Accordion({
                     String(sc.interviewer_email || '').trim().toLowerCase() ===
                       currentUserEmail.trim().toLowerCase()
                   const canDeleteEntry =
-                    isAuthor ||
-                    viewerAtsRole === 'admin' ||
-                    viewerAtsRole === 'recruiter' ||
-                    viewerAtsRole === 'hiring_manager'
+                    isAuthor || viewerPerms.canManageTeamScorecards
                   const displayCriteria: ScorecardCriterionRating[] =
                     Array.isArray(sc.criteria) && sc.criteria.length > 0
                       ? sc.criteria
@@ -1306,13 +1315,19 @@ export default function EmployerDossierWave2Accordion({
                 </div>
 
                 <div className="flex flex-wrap gap-2.5">
-                  <a
-                    href={`/api/employer/payroll-packet/${encodeURIComponent(dossier.id)}`}
-                    data-download-payroll-packet="true"
-                    className="inline-flex items-center justify-center rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition"
-                  >
-                    Download Ready-for-Payroll Packet (ZIP)
-                  </a>
+                  {viewerPerms.canDraftOrSendOffer ? (
+                    <a
+                      href={`/api/employer/payroll-packet/${encodeURIComponent(dossier.id)}`}
+                      data-download-payroll-packet="true"
+                      className="inline-flex items-center justify-center rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition"
+                    >
+                      Download Ready-for-Payroll Packet (ZIP)
+                    </a>
+                  ) : (
+                    <span className="ss-pill-amber">
+                      View-Only Offer Access · Payroll Export Restricted
+                    </span>
+                  )}
                   <a
                     href={`/api/offers/signed-pdf/${encodeURIComponent(dossier.id)}`}
                     data-download-signed-pdf="true"
@@ -1472,15 +1487,21 @@ export default function EmployerDossierWave2Accordion({
                 )}
 
                 <div className="flex justify-end">
-                  <button
-                    type="button"
-                    data-send-formal-offer="true"
-                    disabled={sendingOffer}
-                    onClick={handleSendOffer}
-                    className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
-                  >
-                    {sendingOffer ? 'Sending Offer...' : 'Send Formal Offer / Engagement'}
-                  </button>
+                  {viewerPerms.canDraftOrSendOffer ? (
+                    <button
+                      type="button"
+                      data-send-formal-offer="true"
+                      disabled={sendingOffer}
+                      onClick={handleSendOffer}
+                      className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
+                    >
+                      {sendingOffer ? 'Sending Offer...' : 'Send Formal Offer / Engagement'}
+                    </button>
+                  ) : (
+                    <span className="ss-pill-amber">
+                      View-Only Compensation Access · Sending Offers Restricted
+                    </span>
+                  )}
                 </div>
               </>
             )}

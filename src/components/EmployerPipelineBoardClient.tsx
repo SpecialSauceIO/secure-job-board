@@ -19,11 +19,20 @@ import {
 } from '@/app/dashboard/employer-ats-actions'
 import {
   EmployerAtsRole,
+  EmployerSeatCapabilities,
   formatTeammateDisplayLabel,
   getEmployerRoleMeta,
   getEmployerRolePermissions,
+  mapCapabilitiesToLegacyPermissions,
   sanitizeSeatDisplayName,
 } from '@/lib/employer-rbac'
+import {
+  createConflictRecusalAction,
+  getApplicationDossierSeatAccessAction,
+  liftConflictRecusalAction,
+  selfRecuseFromApplicationAction,
+  type DossierSeatAccessSummary,
+} from '@/app/dashboard/employer-rbac-actions'
 import { closeRoleAndNotifyRemainingApplicantsAction } from '@/app/dashboard/employer-ats-wave2-actions'
 import EmployerDossierWave2Accordion from '@/components/EmployerDossierWave2Accordion'
 
@@ -64,6 +73,8 @@ export default function EmployerPipelineBoardClient({
   orgName = 'Your Company',
   currentUserEmail = '',
   viewerAtsRole = 'admin',
+  viewerCapabilities,
+  viewerRoleLabel,
   teamBookingLinks = [],
   teamMembers = [],
 }: {
@@ -73,10 +84,14 @@ export default function EmployerPipelineBoardClient({
   orgName?: string
   currentUserEmail?: string
   viewerAtsRole?: EmployerAtsRole
+  viewerCapabilities?: EmployerSeatCapabilities
+  viewerRoleLabel?: string
   teamBookingLinks?: Array<{ email: string; bookingUrl: string }>
   teamMembers?: Array<{ email: string; name?: string; atsRole: EmployerAtsRole }>
 }) {
-  const viewerPerms = getEmployerRolePermissions(viewerAtsRole)
+  const viewerPerms = viewerCapabilities
+    ? mapCapabilitiesToLegacyPermissions(viewerCapabilities, viewerAtsRole)
+    : getEmployerRolePermissions(viewerAtsRole)
   const searchParams = useSearchParams()
   const [items, setItems] = useState<UnifiedPipelineCardItem[]>(initialItems)
   const [selectedRoleId, setSelectedRoleId] = useState<string>(
@@ -109,6 +124,95 @@ export default function EmployerPipelineBoardClient({
   const [editAssigneeEmail, setEditAssigneeEmail] = useState('')
   const [editFocus, setEditFocus] = useState('')
   const [editNote, setEditNote] = useState('')
+
+  // Wave 3B: Self-Recusal & Owner/Admin Seat Access Popover State
+  const [selfRecusalOpen, setSelfRecusalOpen] = useState(false)
+  const [selfRecusalReason, setSelfRecusalReason] = useState('')
+  const [selfRecusalSubmitting, setSelfRecusalSubmitting] = useState(false)
+  const [selfRecusalError, setSelfRecusalError] = useState<string | null>(null)
+  const [seatAccessPanelOpen, setSeatAccessPanelOpen] = useState(false)
+  const [seatAccessLoading, setSeatAccessLoading] = useState(false)
+  const [seatAccessList, setSeatAccessList] = useState<DossierSeatAccessSummary[]>([])
+  const [seatAccessMutatingEmail, setSeatAccessMutatingEmail] = useState<string | null>(null)
+  const [seatAccessFeedback, setSeatAccessFeedback] = useState<string | null>(null)
+
+  const loadDossierSeatAccess = async (appId: string) => {
+    setSeatAccessLoading(true)
+    setSeatAccessFeedback(null)
+    const res = await getApplicationDossierSeatAccessAction(appId)
+    if (res.ok) {
+      setSeatAccessList(res.seats)
+    } else {
+      setSeatAccessFeedback(res.error || 'Could not load seat access summary.')
+    }
+    setSeatAccessLoading(false)
+  }
+
+  const handleConfirmSelfRecusal = async (dossier: UnifiedPipelineCardItem) => {
+    setSelfRecusalSubmitting(true)
+    setSelfRecusalError(null)
+    const res = await selfRecuseFromApplicationAction({
+      applicationId: dossier.id,
+      reason: selfRecusalReason,
+    })
+    if (!res.ok) {
+      setSelfRecusalError(res.error || 'Could not complete self-recusal.')
+      setSelfRecusalSubmitting(false)
+      return
+    }
+    setSelfRecusalSubmitting(false)
+    setSelfRecusalOpen(false)
+    setSelfRecusalReason('')
+    setSeatAccessPanelOpen(false)
+    setActiveDossierId(null)
+    setItems((curr) => curr.filter((it) => it.id !== dossier.id))
+    setRoleCloseNotice(
+      `Self-recusal recorded for ${dossier.fullName}. Access to this dossier, scorecards, offers, and chat channels has been removed.`
+    )
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('ss-rbac-refresh'))
+    }
+  }
+
+  const handleAdminToggleSeatRecusal = async (
+    dossier: UnifiedPipelineCardItem,
+    seat: DossierSeatAccessSummary
+  ) => {
+    setSeatAccessMutatingEmail(seat.email)
+    setSeatAccessFeedback(null)
+    if (seat.isRecused && seat.recusalId) {
+      const res = await liftConflictRecusalAction({ recusalId: seat.recusalId })
+      if (!res.ok) {
+        setSeatAccessFeedback(res.error || 'Could not restore access.')
+      } else {
+        setSeatAccessFeedback(`Restored access for ${seat.name}.`)
+        await loadDossierSeatAccess(dossier.id)
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('ss-rbac-refresh'))
+        }
+      }
+    } else {
+      const res = await createConflictRecusalAction({
+        seatEmail: seat.email,
+        seatUserId: seat.userId,
+        seatName: seat.name,
+        targetType: 'application',
+        targetId: dossier.id,
+        targetLabel: `${dossier.fullName} · ${dossier.jobTitle}`,
+        reason: 'Conflict of interest recusal assigned from Dossier',
+      })
+      if (!res.ok) {
+        setSeatAccessFeedback(res.error || 'Could not recuse seat.')
+      } else {
+        setSeatAccessFeedback(`Recused ${seat.name} from this dossier & applicant huddle.`)
+        await loadDossierSeatAccess(dossier.id)
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('ss-rbac-refresh'))
+        }
+      }
+    }
+    setSeatAccessMutatingEmail(null)
+  }
 
   const persistHandoffs = async (appId: string, nextHandoffs: InterviewHandoffRecord[]) => {
     setHandoffSaving(true)
@@ -619,51 +723,49 @@ export default function EmployerPipelineBoardClient({
             <div
               ref={dossierStickyHeaderRef}
               data-dossier-sticky-header="true"
-              className="shrink-0 z-30 bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-800 px-6 py-4 space-y-2.5"
+              className="shrink-0 z-30 bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-800 px-6 py-4"
             >
+              {/* Row 1 — Applicant Identity & Close Button Only */}
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="ss-pill-emerald font-mono">
+                    <span className="ss-pill-emerald font-mono whitespace-nowrap shrink-0">
                       ✓ Verified Shield · {activeDossier.referenceId}
                     </span>
-                    <span className="ss-pill-sky font-mono">
+                    <span className="ss-pill-sky font-mono whitespace-nowrap shrink-0">
                       {activeDossier.matchScore}% TrueFit™
                     </span>
                   </div>
                   <h2
                     data-dossier-applicant-name="true"
-                    className="text-xl font-semibold text-slate-100 mt-1.5 truncate"
+                    className="mt-2 text-lg font-semibold leading-snug text-slate-100 break-words"
                   >
                     {activeDossier.fullName}
                   </h2>
-                  <p className="text-[13px] text-slate-400 truncate">
+                  <p className="mt-0.5 text-[14px] text-slate-400 break-words">
                     {activeDossier.jobTitle} · {activeDossier.location}
                   </p>
+                  {activeDossier.email && viewerPerms.canViewCompensationAndOffers && (
+                    <p className="mt-1 text-[13px] text-slate-400 break-all">
+                      Direct Email:{' '}
+                      <a
+                        href={`mailto:${activeDossier.email}`}
+                        className="font-semibold text-emerald-400 hover:text-emerald-300 hover:underline"
+                      >
+                        {activeDossier.email}
+                      </a>
+                    </p>
+                  )}
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    data-dossier-open-huddle-btn="true"
-                    onClick={() => openSecureChatForApplication(activeDossier, 'huddle')}
-                    className="rounded-xl bg-sky-500/12 hover:bg-sky-500/20 px-3 py-1.5 text-[13px] font-semibold text-sky-300 cursor-pointer transition"
-                  >
-                    Team Huddle
-                  </button>
-                  <button
-                    type="button"
-                    data-dossier-open-chat-btn="true"
-                    onClick={() => openSecureChatForApplication(activeDossier, 'applicant')}
-                    className="rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 px-3 py-1.5 text-[13px] font-semibold text-emerald-300 cursor-pointer transition"
-                  >
-                    Secure Chat
-                  </button>
+                <div className="shrink-0">
                   <button
                     type="button"
                     aria-label="Close Dossier"
                     data-dossier-close-btn="true"
                     onClick={() => {
                       setEditingHandoffId(null)
+                      setSelfRecusalOpen(false)
+                      setSeatAccessPanelOpen(false)
                       setActiveDossierId(null)
                     }}
                     className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer transition"
@@ -672,16 +774,190 @@ export default function EmployerPipelineBoardClient({
                   </button>
                 </div>
               </div>
-              {activeDossier.email && viewerPerms.canViewCompensationAndOffers && (
-                <p className="text-[13px] text-slate-400 truncate">
-                  Direct Email:{' '}
-                  <a
-                    href={`mailto:${activeDossier.email}`}
-                    className="font-semibold text-emerald-400 hover:text-emerald-300 hover:underline"
+
+              {/* Row 2 — Dedicated Dossier Action Bar */}
+              <div className="mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {viewerPerms.canAccessApplicantHuddles && (
+                    <button
+                      type="button"
+                      data-dossier-open-huddle-btn="true"
+                      onClick={() => openSecureChatForApplication(activeDossier, 'huddle')}
+                      className="whitespace-nowrap rounded-lg bg-sky-500/[0.12] hover:bg-sky-500/20 px-3 py-1.5 text-[13px] font-semibold text-sky-300 cursor-pointer transition"
+                    >
+                      Team Huddle
+                    </button>
+                  )}
+                  {viewerPerms.externalApplicantChat !== 'none' && (
+                    <button
+                      type="button"
+                      data-dossier-open-chat-btn="true"
+                      onClick={() => openSecureChatForApplication(activeDossier, 'applicant')}
+                      className="whitespace-nowrap rounded-lg bg-emerald-500/[0.12] hover:bg-emerald-500/20 px-3 py-1.5 text-[13px] font-semibold text-emerald-300 cursor-pointer transition"
+                    >
+                      Secure Chat
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {viewerPerms.canManageCompanyAndTeam && (
+                    <button
+                      type="button"
+                      data-dossier-seat-access-btn="true"
+                      onClick={() => {
+                        const nextOpen = !seatAccessPanelOpen
+                        setSeatAccessPanelOpen(nextOpen)
+                        setSelfRecusalOpen(false)
+                        if (nextOpen) {
+                          void loadDossierSeatAccess(activeDossier.id)
+                        }
+                      }}
+                      className={`whitespace-nowrap rounded-lg border px-3 py-1.5 text-[13px] font-semibold cursor-pointer transition ${
+                        seatAccessPanelOpen
+                          ? 'border-sky-500/40 bg-sky-500/[0.12] text-sky-300'
+                          : 'border-slate-800 bg-[#0f172a] text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      Seat Access
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    data-dossier-self-recuse-btn="true"
+                    onClick={() => {
+                      setSelfRecusalOpen((v) => !v)
+                      setSeatAccessPanelOpen(false)
+                      setSelfRecusalError(null)
+                    }}
+                    className={`whitespace-nowrap rounded-lg border px-3 py-1.5 text-[13px] font-semibold cursor-pointer transition ${
+                      selfRecusalOpen
+                        ? 'border-rose-500/40 bg-rose-500/[0.12] text-rose-300'
+                        : 'border-slate-800 bg-[#0f172a] text-slate-300 hover:text-rose-300 hover:border-rose-500/40'
+                    }`}
                   >
-                    {activeDossier.email}
-                  </a>
-                </p>
+                    Recuse Myself
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 3 — Full-Width Inline Governance Panels */}
+              {/* Inline 1-Click Self-Recusal Confirmation Banner */}
+              {selfRecusalOpen && (
+                <div
+                  data-dossier-self-recuse-panel="true"
+                  className="w-full mt-3 rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-rose p-3.5 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="ss-pill-rose">Conflict-of-Interest Self-Recusal</span>
+                    {viewerRoleLabel ? (
+                      <span className="text-[13px] text-slate-400">Seat: {viewerRoleLabel}</span>
+                    ) : null}
+                  </div>
+                  <p className="text-[13px] text-slate-300 leading-relaxed">
+                    You will immediately lose access to this dossier, scorecards, offers, and applicant chat channels. Only a Workspace Owner or Admin can restore access.
+                  </p>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={selfRecusalReason}
+                      onChange={(e) => setSelfRecusalReason(e.target.value)}
+                      placeholder="Optional 1-line reason (e.g. Former colleague / personal conflict)"
+                      className="flex-1 h-9 rounded-lg border border-slate-800 bg-[#020617] px-3 text-[13px] text-white placeholder:text-slate-500 focus:border-rose-500 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={selfRecusalSubmitting}
+                      onClick={() => handleConfirmSelfRecusal(activeDossier)}
+                      className="h-9 px-3.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-[13px] font-semibold text-white cursor-pointer disabled:opacity-50 shrink-0"
+                    >
+                      {selfRecusalSubmitting ? 'Recusing...' : 'Confirm Self-Recusal'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelfRecusalOpen(false)}
+                      className="h-9 px-3 rounded-lg border border-slate-800 bg-[#0b1220] text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer shrink-0"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                  {selfRecusalError && (
+                    <p className="text-[13px] text-rose-300 font-medium">{selfRecusalError}</p>
+                  )}
+                </div>
+              )}
+
+              {/* Owner/Admin Inline Seat Access & Recusals Panel */}
+              {seatAccessPanelOpen && viewerPerms.canManageCompanyAndTeam && (
+                <div
+                  data-dossier-seat-access-panel="true"
+                  className="w-full mt-3 rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-sky p-3.5 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-semibold uppercase tracking-wider text-slate-300">
+                      Seat Access &amp; Recusals · This Dossier &amp; Huddle
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSeatAccessPanelOpen(false)}
+                      className="text-[13px] font-semibold text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      Close
+                    </button>
+                  </div>
+                  {seatAccessFeedback && (
+                    <p className="text-[13px] text-emerald-300 font-medium">{seatAccessFeedback}</p>
+                  )}
+                  {seatAccessLoading ? (
+                    <p className="text-[13px] text-slate-400">Checking live seat permissions...</p>
+                  ) : (
+                    <div className="max-h-48 overflow-y-auto divide-y divide-slate-800/80 rounded-lg border border-slate-800 bg-[#0b1220]">
+                      {seatAccessList.map((s) => (
+                        <div
+                          key={s.email}
+                          className="px-3 py-2 flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-[13px] font-semibold text-white truncate">
+                                {s.name}
+                              </span>
+                              <span className="ss-pill-slate">{s.roleLabel}</span>
+                              {s.isRecused ? (
+                                <span className="ss-pill-rose">
+                                  Recused ({s.recusalScope === 'job' ? 'Role' : 'Dossier'})
+                                </span>
+                              ) : s.canViewDossier ? (
+                                <span className="ss-pill-emerald">
+                                  {s.canViewHuddle ? 'Dossier + Huddle' : 'Dossier Only'}
+                                </span>
+                              ) : (
+                                <span className="ss-pill-amber">Out of Scope</span>
+                              )}
+                            </div>
+                            <p className="text-[13px] text-slate-500 truncate">{s.email}</p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={seatAccessMutatingEmail === s.email}
+                            onClick={() => handleAdminToggleSeatRecusal(activeDossier, s)}
+                            className={`px-2.5 py-1 rounded-lg border text-[13px] font-semibold cursor-pointer disabled:opacity-50 shrink-0 ${
+                              s.isRecused
+                                ? 'border-emerald-500/40 bg-emerald-500/[0.12] text-emerald-300 hover:bg-emerald-500/20'
+                                : 'border-rose-500/40 bg-rose-500/[0.12] text-rose-300 hover:bg-rose-500/20'
+                            }`}
+                          >
+                            {seatAccessMutatingEmail === s.email
+                              ? '...'
+                              : s.isRecused
+                              ? 'Restore'
+                              : 'Recuse'}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
 
@@ -1057,6 +1333,7 @@ export default function EmployerPipelineBoardClient({
               orgName={orgName}
               currentUserEmail={currentUserEmail}
               viewerAtsRole={viewerAtsRole}
+              viewerCapabilities={viewerCapabilities}
               teamBookingLinks={teamBookingLinks}
               scrollContainerRef={dossierScrollBodyRef}
               stickyHeaderRef={dossierStickyHeaderRef}
