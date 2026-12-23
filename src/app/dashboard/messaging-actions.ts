@@ -2321,15 +2321,104 @@ export async function getEmployerInternalTeamChatData(): Promise<{
     }
   }
 
-  const [vault, teammates] = await Promise.all([
+  const adminDb = getAdminSupabaseClient()
+  const [vault, teammates, orgJobsRes] = await Promise.all([
     readEmployerTeamChatVault(ctx.organizationId),
     fetchOrganizationTeammates(ctx.organizationId, ctx.orgDescription),
+    adminDb
+      ? adminDb
+          .from('jobs')
+          .select('id, title, structured_requirements')
+          .eq('organization_id', ctx.organizationId)
+      : Promise.resolve({ data: [] as any[] }),
   ])
+
+  const jobMap = new Map<string, any>()
+  for (const j of orgJobsRes.data || []) {
+    if (j?.id) jobMap.set(String(j.id), j)
+  }
+
+  // Auto-provision per-applicant Hiring Team channels for every accessible active pipeline item
+  const accessibleAppsById = new Map<
+    string,
+    {
+      applicationId: string
+      applicantName: string
+      roleTitle: string
+      stageLabel: string
+      recencyIso: string
+    }
+  >()
+
+  if (adminDb && jobMap.size > 0) {
+    const { data: orgApps } = await adminDb
+      .from('applications')
+      .select(
+        'id, job_id, status, is_revealed, initiated_by, match_data, created_at, profiles (full_name)'
+      )
+      .in('job_id', Array.from(jobMap.keys()))
+
+    for (const app of orgApps || []) {
+      const normStatus = String(app.status || '').toLowerCase()
+      if (normStatus === 'rejected' || normStatus === 'declined') continue
+
+      const isInvitation = app.initiated_by === 'employer'
+      const isUnlocked = isInvitation
+        ? Boolean(
+            app.is_revealed === true ||
+              ['accepted', 'shortlisted', 'interviewing', 'offer', 'hired'].includes(
+                normStatus
+              )
+          )
+        : true
+      if (!isUnlocked) continue
+
+      const jobObj = jobMap.get(String(app.job_id))
+      if (!jobObj) continue
+
+      if (
+        !canUserAccessApplication({
+          role: ctx.effectiveRole,
+          userEmail: ctx.user.email,
+          jobStructuredRequirements: jobObj.structured_requirements,
+          appMatchData: app.match_data,
+        })
+      ) {
+        continue
+      }
+
+      const profObj: any = Array.isArray((app as any).profiles)
+        ? (app as any).profiles[0]
+        : (app as any).profiles
+      const md = app.match_data || {}
+      const legalName = String(
+        md.candidate_full_name || profObj?.full_name || 'Verified Professional'
+      ).trim()
+      const roleTitle = String(jobObj.title || 'Protected Role').trim()
+      const stageLabel = resolveChatStageLabel(app)
+      const recencyIso = String(
+        md._ss_meta?.ats_stage_updated_at ||
+          md.last_message_at ||
+          app.created_at ||
+          new Date(0).toISOString()
+      )
+
+      accessibleAppsById.set(String(app.id), {
+        applicationId: String(app.id),
+        applicantName: legalName,
+        roleTitle,
+        stageLabel,
+        recencyIso,
+      })
+    }
+  }
 
   const teammateMap = new Map<string, EmployerTeammateContact>()
   for (const t of teammates) teammateMap.set(t.userId, t)
 
   const threads: InternalTeamThreadSummary[] = []
+  const seenHuddleAppIds = new Set<string>()
+
   for (const rec of Object.values(vault.threads || {})) {
     if (rec.kind === 'dm') {
       const participants =
@@ -2361,6 +2450,55 @@ export async function getEmployerInternalTeamChatData(): Promise<{
       continue
     }
 
+    if (rec.kind === 'huddle') {
+      const huddleAppId =
+        rec.application_id ||
+        (rec.thread_key.startsWith('huddle:')
+          ? rec.thread_key.slice('huddle:'.length)
+          : null)
+      const liveApp = huddleAppId ? accessibleAppsById.get(huddleAppId) : null
+      // Respect 4-role RBAC seat visibility for role-scoped seats
+      if (
+        ctx.effectiveRole !== 'admin' &&
+        ctx.effectiveRole !== 'recruiter' &&
+        !liveApp
+      ) {
+        continue
+      }
+      if (huddleAppId) seenHuddleAppIds.add(huddleAppId)
+
+      const unreadCount = countInternalUnread(
+        rec.messages,
+        ctx.user.id,
+        rec.last_read_at
+      )
+      const lastMsg =
+        rec.messages.length > 0 ? rec.messages[rec.messages.length - 1] : null
+      const displayApplicantName =
+        liveApp?.applicantName || rec.applicant_name || rec.title.replace(/\s*·\s*Huddle$/i, '')
+      const displayRoleTitle = liveApp?.roleTitle || rec.role_title || 'Protected Role'
+
+      threads.push({
+        threadKey: rec.thread_key,
+        kind: 'huddle',
+        title: displayApplicantName,
+        subtitle: liveApp
+          ? `${displayRoleTitle} · ${liveApp.stageLabel}`
+          : rec.subtitle || displayRoleTitle,
+        applicationId: huddleAppId,
+        applicantName: displayApplicantName,
+        roleTitle: displayRoleTitle,
+        lastMessagePreview: lastMsg
+          ? `${lastMsg.sender_name}: ${lastMsg.text}`.slice(0, 120)
+          : 'No team notes yet — start an internal huddle',
+        lastMessageAt: lastMsg ? rec.last_message_at : liveApp?.recencyIso || rec.last_message_at,
+        unreadCount,
+        isUnread: unreadCount > 0,
+        messages: rec.messages,
+      })
+      continue
+    }
+
     const unreadCount = countInternalUnread(
       rec.messages,
       ctx.user.id,
@@ -2372,19 +2510,13 @@ export async function getEmployerInternalTeamChatData(): Promise<{
       threadKey: rec.thread_key,
       kind: rec.kind,
       title: rec.title,
-      subtitle:
-        rec.subtitle ||
-        (rec.kind === 'general'
-          ? 'Workspace-wide hiring team room'
-          : rec.role_title || 'Internal Team Huddle'),
+      subtitle: rec.subtitle || 'Workspace-wide hiring team room',
       applicationId: rec.application_id || null,
       applicantName: rec.applicant_name || null,
       roleTitle: rec.role_title || null,
       lastMessagePreview: lastMsg
         ? `${lastMsg.sender_name}: ${lastMsg.text}`.slice(0, 120)
-        : rec.kind === 'general'
-        ? 'Announcements & quick workspace syncs'
-        : 'Private internal applicant debrief',
+        : 'Announcements & quick workspace syncs',
       lastMessageAt: rec.last_message_at,
       unreadCount,
       isUnread: unreadCount > 0,
@@ -2392,10 +2524,34 @@ export async function getEmployerInternalTeamChatData(): Promise<{
     })
   }
 
-  // Keep #general pinned at top, then sort remaining threads by latest activity
+  // Append auto-provisioned applicant channels that have not been messaged yet
+  for (const [appId, info] of accessibleAppsById.entries()) {
+    if (seenHuddleAppIds.has(appId)) continue
+    threads.push({
+      threadKey: `huddle:${appId}`,
+      kind: 'huddle',
+      title: info.applicantName,
+      subtitle: `${info.roleTitle} · ${info.stageLabel}`,
+      applicationId: appId,
+      applicantName: info.applicantName,
+      roleTitle: info.roleTitle,
+      lastMessagePreview: 'No team notes yet — start an internal huddle',
+      lastMessageAt: info.recencyIso,
+      unreadCount: 0,
+      isUnread: false,
+      messages: [],
+    })
+  }
+
+  // Keep #general pinned at top; within huddles, prioritize active message threads first, then pipeline recency
   threads.sort((a, b) => {
     if (a.threadKey === 'general') return -1
     if (b.threadKey === 'general') return 1
+    if (a.kind === 'huddle' && b.kind === 'huddle') {
+      const aHasMsg = a.messages.length > 0 ? 1 : 0
+      const bHasMsg = b.messages.length > 0 ? 1 : 0
+      if (aHasMsg !== bHasMsg) return bHasMsg - aHasMsg
+    }
     return (
       new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()
     )
@@ -2506,11 +2662,13 @@ export async function sendInternalTeamChatMessage(params: {
   } else if (resolvedKey.startsWith('huddle:')) {
     kind = 'huddle'
     appId = appId || resolvedKey.slice('huddle:'.length)
-    // Verify the application belongs to this Employer's organization
+    // Verify the application belongs to this Employer's organization & seat RBAC scope
     if (adminDb && appId) {
       const { data: appCheck } = await adminDb
         .from('applications')
-        .select('id, jobs!inner(organization_id, title), profiles(full_name)')
+        .select(
+          'id, match_data, jobs!inner(organization_id, title, structured_requirements), profiles(full_name)'
+        )
         .eq('id', appId)
         .maybeSingle()
       const jobRow: any = Array.isArray((appCheck as any)?.jobs)
@@ -2525,11 +2683,29 @@ export async function sendInternalTeamChatMessage(params: {
           error: 'Forbidden: Application does not belong to your workspace.',
         }
       }
+      if (
+        !canUserAccessApplication({
+          role: ctx.effectiveRole,
+          userEmail: ctx.user.email,
+          jobStructuredRequirements: jobRow?.structured_requirements,
+          appMatchData: (appCheck as any)?.match_data,
+        })
+      ) {
+        return {
+          ok: false,
+          error: 'Forbidden: You are not assigned to this applicant channel.',
+        }
+      }
       applicantName =
-        applicantName || String(profRow?.full_name || 'Verified Professional')
+        applicantName ||
+        String(
+          (appCheck as any)?.match_data?.candidate_full_name ||
+            profRow?.full_name ||
+            'Verified Professional'
+        )
       roleTitle = roleTitle || String(jobRow?.title || 'Protected Role')
     }
-    title = `${applicantName || 'Applicant'} · Huddle`
+    title = applicantName || 'Applicant'
     subtitle = roleTitle || 'Internal Team Huddle'
   } else if (resolvedKey.startsWith('dm:') || params.dmTargetUserId) {
     kind = 'dm'

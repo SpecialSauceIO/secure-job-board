@@ -39,7 +39,7 @@ export default async function EmployerPipelinePage() {
     <div className="max-w-6xl mx-auto py-3">
       <Suspense
         fallback={
-          <div className="rounded-2xl border border-slate-800 bg-[#0b1220] p-8 text-center text-xs text-slate-400">
+          <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-8 text-center text-[15px] text-slate-400">
             Loading hiring pipeline...
           </div>
         }

@@ -466,9 +466,23 @@ export default function SecureChatDock({
       (t) =>
         t.title.toLowerCase().includes(q) ||
         t.subtitle.toLowerCase().includes(q) ||
+        (t.roleTitle || '').toLowerCase().includes(q) ||
         t.lastMessagePreview.toLowerCase().includes(q)
     )
   }, [teamThreads, teamSearchQuery])
+
+  const workspaceChannels = useMemo(
+    () => filteredTeamThreads.filter((t) => t.kind === 'general'),
+    [filteredTeamThreads]
+  )
+  const applicantChannels = useMemo(
+    () => filteredTeamThreads.filter((t) => t.kind === 'huddle'),
+    [filteredTeamThreads]
+  )
+  const dmChannels = useMemo(
+    () => filteredTeamThreads.filter((t) => t.kind === 'dm'),
+    [filteredTeamThreads]
+  )
 
   const activeThread = useMemo(
     () => threads.find((t) => t.applicationId === activeAppId) || null,
@@ -1077,49 +1091,188 @@ export default function SecureChatDock({
                   />
                 </div>
 
-                <div className="flex-1 overflow-y-auto divide-y divide-slate-800/80">
-                  {filteredTeamThreads.map((t) => {
-                    const isSelected = activeTeamKey === t.threadKey
-                    return (
-                      <button
-                        key={t.threadKey}
-                        type="button"
-                        data-ss-team-thread-row={t.threadKey}
-                        onClick={() => {
-                          setActiveTeamKey(t.threadKey)
-                          setDmDraftTarget(null)
-                          setSingleColView('thread')
-                        }}
-                        className={`w-full text-left px-3.5 py-3 transition-colors cursor-pointer space-y-1 ${
-                          isSelected || t.isUnread ? 'ss-rail-sky' : ''
-                        } ${
-                          isSelected ? 'bg-[#0f172a]' : 'hover:bg-[#0f172a]/70'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[14px] font-semibold text-slate-100 truncate">
-                            {t.title}
-                          </span>
-                          <span className="text-[13px] font-mono tabular-nums text-slate-500 shrink-0">
-                            {formatRelativeTime(t.lastMessageAt)}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[13px] text-slate-400 truncate">
-                            {t.subtitle}
-                          </span>
-                          {t.unreadCount > 0 && (
-                            <span className="font-mono tabular-nums px-1.5 py-0.5 rounded-full text-[13px] font-semibold bg-sky-500/20 text-sky-300 shrink-0">
-                              {t.unreadCount}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[13px] text-slate-500 truncate">
-                          {t.lastMessagePreview}
-                        </p>
-                      </button>
-                    )
-                  })}
+                <div className="flex-1 overflow-y-auto">
+                  {/* 1. Workspace Channel (#general) */}
+                  {workspaceChannels.length > 0 && (
+                    <div data-ss-team-section="workspace">
+                      <div className="px-3.5 py-2 bg-[#020617]/60 border-b border-slate-800/80 flex items-center justify-between">
+                        <span className="text-[13px] font-semibold uppercase tracking-wider text-slate-400">
+                          Workspace Channel
+                        </span>
+                      </div>
+                      <div className="divide-y divide-slate-800/80 border-b border-slate-800">
+                        {workspaceChannels.map((t) => {
+                          const isSelected = activeTeamKey === t.threadKey
+                          return (
+                            <button
+                              key={t.threadKey}
+                              type="button"
+                              data-ss-team-thread-row={t.threadKey}
+                              onClick={() => {
+                                setActiveTeamKey(t.threadKey)
+                                setDmDraftTarget(null)
+                                setSingleColView('thread')
+                              }}
+                              className={`w-full text-left px-3.5 py-2.5 transition-colors cursor-pointer space-y-1 ${
+                                isSelected || t.isUnread ? 'ss-rail-sky' : ''
+                              } ${
+                                isSelected ? 'bg-[#0f172a]' : 'hover:bg-[#0f172a]/70'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[14px] font-semibold text-slate-100 truncate">
+                                  {t.title}
+                                </span>
+                                <span className="text-[13px] font-mono tabular-nums text-slate-500 shrink-0">
+                                  {formatRelativeTime(t.lastMessageAt)}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[13px] text-slate-400 truncate">
+                                  {t.subtitle}
+                                </span>
+                                {t.unreadCount > 0 && (
+                                  <span className="font-mono tabular-nums px-1.5 py-0.5 rounded-full text-[13px] font-semibold bg-sky-500/20 text-sky-300 shrink-0">
+                                    {t.unreadCount}
+                                  </span>
+                                )}
+                              </div>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 2. Applicant Channels (Auto-Provisioned per Pipeline Applicant) */}
+                  <div data-ss-team-section="applicants">
+                    <div className="px-3.5 py-2 bg-[#020617]/60 border-b border-slate-800/80 flex items-center justify-between">
+                      <span className="text-[13px] font-semibold uppercase tracking-wider text-slate-400">
+                        Applicant Channels
+                      </span>
+                      <span className="font-mono tabular-nums text-[13px] text-slate-500">
+                        {applicantChannels.length}
+                      </span>
+                    </div>
+                    {applicantChannels.length === 0 ? (
+                      <div className="px-3.5 py-3 border-b border-slate-800 text-[13px] text-slate-500">
+                        {teamSearchQuery.trim()
+                          ? 'No matching applicant channels.'
+                          : 'Active pipeline applicants appear here automatically.'}
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-800/80 border-b border-slate-800">
+                        {applicantChannels.map((t) => {
+                          const isSelected = activeTeamKey === t.threadKey
+                          return (
+                            <button
+                              key={t.threadKey}
+                              type="button"
+                              data-ss-team-thread-row={t.threadKey}
+                              onClick={() => {
+                                setActiveTeamKey(t.threadKey)
+                                setDmDraftTarget(null)
+                                setSingleColView('thread')
+                              }}
+                              className={`w-full text-left px-3.5 py-2.5 transition-colors cursor-pointer space-y-1 ${
+                                isSelected || t.isUnread ? 'ss-rail-sky' : ''
+                              } ${
+                                isSelected ? 'bg-[#0f172a]' : 'hover:bg-[#0f172a]/70'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[14px] font-semibold text-slate-100 truncate">
+                                  {t.title}
+                                </span>
+                                <span className="text-[13px] font-mono tabular-nums text-slate-500 shrink-0">
+                                  {formatRelativeTime(t.lastMessageAt)}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[13px] text-slate-400 truncate">
+                                  {t.subtitle}
+                                </span>
+                                {t.unreadCount > 0 && (
+                                  <span className="font-mono tabular-nums px-1.5 py-0.5 rounded-full text-[13px] font-semibold bg-sky-500/20 text-sky-300 shrink-0">
+                                    {t.unreadCount}
+                                  </span>
+                                )}
+                              </div>
+                              {t.messages.length > 0 && (
+                                <p className="text-[13px] text-slate-500 truncate">
+                                  {t.lastMessagePreview}
+                                </p>
+                              )}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 3. Direct Messages (1-on-1 Teammate DMs) */}
+                  <div data-ss-team-section="dms">
+                    <div className="px-3.5 py-2 bg-[#020617]/60 border-b border-slate-800/80 flex items-center justify-between">
+                      <span className="text-[13px] font-semibold uppercase tracking-wider text-slate-400">
+                        Direct Messages
+                      </span>
+                      <span className="font-mono tabular-nums text-[13px] text-slate-500">
+                        {dmChannels.length}
+                      </span>
+                    </div>
+                    {dmChannels.length === 0 ? (
+                      <div className="px-3.5 py-3 text-[13px] text-slate-500">
+                        {teamSearchQuery.trim()
+                          ? 'No matching teammate DMs.'
+                          : 'Use + Teammate DM above to start a 1-on-1 conversation.'}
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-800/80">
+                        {dmChannels.map((t) => {
+                          const isSelected = activeTeamKey === t.threadKey
+                          return (
+                            <button
+                              key={t.threadKey}
+                              type="button"
+                              data-ss-team-thread-row={t.threadKey}
+                              onClick={() => {
+                                setActiveTeamKey(t.threadKey)
+                                setDmDraftTarget(null)
+                                setSingleColView('thread')
+                              }}
+                              className={`w-full text-left px-3.5 py-2.5 transition-colors cursor-pointer space-y-1 ${
+                                isSelected || t.isUnread ? 'ss-rail-sky' : ''
+                              } ${
+                                isSelected ? 'bg-[#0f172a]' : 'hover:bg-[#0f172a]/70'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[14px] font-semibold text-slate-100 truncate">
+                                  {t.title}
+                                </span>
+                                <span className="text-[13px] font-mono tabular-nums text-slate-500 shrink-0">
+                                  {formatRelativeTime(t.lastMessageAt)}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[13px] text-slate-400 truncate">
+                                  {t.subtitle}
+                                </span>
+                                {t.unreadCount > 0 && (
+                                  <span className="font-mono tabular-nums px-1.5 py-0.5 rounded-full text-[13px] font-semibold bg-sky-500/20 text-sky-300 shrink-0">
+                                    {t.unreadCount}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[13px] text-slate-500 truncate">
+                                {t.lastMessagePreview}
+                              </p>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </>
             ) : (
@@ -1247,49 +1400,12 @@ export default function SecureChatDock({
         {/* RIGHT COLUMN: Active Conversation Pane */}
         {showActivePane && (
           <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-[#0f172a]">
-            {/* Dossier Companion 2-Tab Quick-Toggle (Applicant Chat vs. Team Huddle) */}
-            {isEmployer && activeHuddleAppId && (
-              <div className="shrink-0 px-3 py-2 bg-[#0b1220] border-b border-slate-800 flex items-center gap-2">
-                <button
-                  type="button"
-                  data-ss-companion-tab="applicant"
-                  onClick={() => {
-                    setActiveAppId(activeHuddleAppId)
-                    setActiveLane('applicants')
-                  }}
-                  className={`flex-1 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
-                    !isTeamLaneActive
-                      ? 'bg-emerald-500/15 text-emerald-300'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-                  }`}
-                >
-                  Applicant Chat
-                </button>
-                <button
-                  type="button"
-                  data-ss-companion-tab="huddle"
-                  onClick={() => {
-                    setActiveLane('team')
-                    setActiveTeamKey(`huddle:${activeHuddleAppId}`)
-                    refreshTeamThreads()
-                  }}
-                  className={`flex-1 rounded-lg px-3 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
-                    isTeamLaneActive
-                      ? 'bg-sky-500/15 text-sky-300'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-                  }`}
-                >
-                  Team Huddle · Internal
-                </button>
-              </div>
-            )}
-
             {isTeamLaneActive ? (
               <div className="flex-1 min-h-0 flex flex-col bg-[#0f172a]">
                 {/* Internal Only Audience Strip */}
                 <div className="shrink-0 px-4 py-2 bg-[#0b1220] border-b border-slate-800 flex items-center justify-between gap-2">
                   <span className="ss-pill-sky">
-                    Internal Only · Hidden from Applicants
+                    Internal · Hiring Team Only
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-400">
                     <span className="w-1.5 h-1.5 rounded-full bg-sky-400"></span>

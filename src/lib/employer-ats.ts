@@ -395,6 +395,12 @@ export interface InterviewHandoffRecord {
   assignedBy?: string
 }
 
+export interface ScorecardCriterionRating {
+  id: string
+  label: string
+  score: number
+}
+
 export interface StructuredScorecard {
   id: string
   signal: 'advance' | 'pass'
@@ -404,6 +410,8 @@ export interface StructuredScorecard {
     communication: number
     team_pace_fit: number
   }
+  criteria?: ScorecardCriterionRating[]
+  template_name?: string
   average_score: number
   takeaway: string
   interviewer_name: string

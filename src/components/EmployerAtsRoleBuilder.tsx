@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
 import {
@@ -9,6 +9,13 @@ import {
   parseJobAutoFill,
 } from '@/app/dashboard/actions'
 import { ensureActiveApplyLinkForRoleAction } from '@/app/dashboard/employer-ats-actions'
+import {
+  deleteLogisticsTemplateAction,
+  getEmployerWorkspaceTemplatesAction,
+  saveLogisticsTemplateAction,
+  setDefaultLogisticsTemplateAction,
+} from '@/app/dashboard/employer-workspace-templates-actions'
+import type { PreIdLogisticsTemplateRecord } from '@/lib/employer-workspace-templates-vault'
 import {
   PRESET_PRE_ID_LOGISTICS,
   PreIdLogisticsGate,
@@ -184,6 +191,9 @@ export default function EmployerAtsRoleBuilder({
   const [bridgeGateMode, setBridgeGateMode] = useState<
     'credit_shield' | 'advisory_score_verify' | 'identity_fast_pass'
   >(initialData?.bridge_gate_mode || 'credit_shield')
+  const [gateInfoHover, setGateInfoHover] = useState(false)
+  const [gateInfoPinned, setGateInfoPinned] = useState(false)
+  const gateInfoContainerRef = useRef<HTMLDivElement | null>(null)
   const [preIdLogistics, setPreIdLogistics] = useState<PreIdLogisticsGate[]>(
     Array.isArray(initialData?.pre_id_logistics) ? initialData!.pre_id_logistics!.slice(0, 4) : []
   )
@@ -191,6 +201,65 @@ export default function EmployerAtsRoleBuilder({
   const [humanIntentPrompt, setHumanIntentPrompt] = useState(
     initialData?.human_intent_prompt || ''
   )
+
+  // Shared Org-Level Pre-ID Logistics Templates
+  const [logisticsTemplates, setLogisticsTemplates] = useState<PreIdLogisticsTemplateRecord[]>([])
+  const [selectedLogisticsTplId, setSelectedLogisticsTplId] = useState<string>('')
+  const [canManageRoleTemplates, setCanManageRoleTemplates] = useState(true)
+  const [showSaveLogisticsTpl, setShowSaveLogisticsTpl] = useState(false)
+  const [logisticsTplName, setLogisticsTplName] = useState('')
+  const [logisticsTplSetDefault, setLogisticsTplSetDefault] = useState(false)
+  const [savingLogisticsTpl, setSavingLogisticsTpl] = useState(false)
+  const [logisticsTplFeedback, setLogisticsTplFeedback] = useState<{
+    type: 'ok' | 'err'
+    text: string
+  } | null>(null)
+
+  useEffect(() => {
+    let active = true
+    getEmployerWorkspaceTemplatesAction()
+      .then((res) => {
+        if (!active || !res.ok) return
+        setLogisticsTemplates(res.logisticsTemplates)
+        setCanManageRoleTemplates(res.canManageRoleTemplates)
+        // Auto-load starred Workspace Default logistics template ONLY for new roles
+        const hasInitialChecks =
+          Array.isArray(initialData?.pre_id_logistics) &&
+          initialData!.pre_id_logistics!.length > 0
+        if (mode === 'create' && !hasInitialChecks) {
+          const defTpl = res.logisticsTemplates.find((t) => t.isDefault)
+          if (defTpl) {
+            setSelectedLogisticsTplId(defTpl.id)
+            setPreIdLogistics(defTpl.checks.slice(0, 4))
+          }
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [mode, initialData?.pre_id_logistics])
+
+  useEffect(() => {
+    if (!gateInfoPinned) return
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        gateInfoContainerRef.current &&
+        !gateInfoContainerRef.current.contains(e.target as Node)
+      ) {
+        setGateInfoPinned(false)
+      }
+    }
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setGateInfoPinned(false)
+    }
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('keydown', handleKey)
+    }
+  }, [gateInfoPinned])
 
   // Section 4: Optional Advanced Details
   const [postVerifyRedirectUrl, setPostVerifyRedirectUrl] = useState(
@@ -316,6 +385,113 @@ export default function EmployerAtsRoleBuilder({
       )
     )
   }
+
+  const handleLoadLogisticsTemplate = (templateId: string) => {
+    setSelectedLogisticsTplId(templateId)
+    setLogisticsTplFeedback(null)
+    if (!templateId) return
+    const found = logisticsTemplates.find((t) => t.id === templateId)
+    if (found) {
+      setPreIdLogistics(found.checks.slice(0, 4))
+    }
+  }
+
+  const handleSaveLogisticsTemplate = async () => {
+    const cleanName = logisticsTplName.trim()
+    if (!cleanName) {
+      setLogisticsTplFeedback({ type: 'err', text: 'Please enter a template name.' })
+      return
+    }
+    setSavingLogisticsTpl(true)
+    setLogisticsTplFeedback(null)
+    try {
+      const existingMatch = logisticsTemplates.find(
+        (t) =>
+          t.id === selectedLogisticsTplId &&
+          t.name.toLowerCase() === cleanName.toLowerCase()
+      )
+      const res = await saveLogisticsTemplateAction({
+        id: existingMatch?.id || null,
+        name: cleanName,
+        checks: preIdLogistics,
+        setAsDefault: logisticsTplSetDefault,
+      })
+      if (!res.ok || !res.templates || !res.template) {
+        setLogisticsTplFeedback({ type: 'err', text: res.error || 'Could not save template.' })
+      } else {
+        setLogisticsTemplates(res.templates)
+        setSelectedLogisticsTplId(res.template.id)
+        setShowSaveLogisticsTpl(false)
+        setLogisticsTplName('')
+        setLogisticsTplSetDefault(false)
+        setLogisticsTplFeedback({
+          type: 'ok',
+          text: `Saved shared template "${res.template.name}"${res.template.isDefault ? ' as Workspace Default' : ''}.`,
+        })
+      }
+    } catch {
+      setLogisticsTplFeedback({ type: 'err', text: 'Network error saving template.' })
+    } finally {
+      setSavingLogisticsTpl(false)
+    }
+  }
+
+  const handleToggleDefaultLogisticsTemplate = async (templateId: string) => {
+    const target = logisticsTemplates.find((t) => t.id === templateId)
+    if (!target) return
+    setSavingLogisticsTpl(true)
+    setLogisticsTplFeedback(null)
+    try {
+      const nextId = target.isDefault ? null : target.id
+      const res = await setDefaultLogisticsTemplateAction({ templateId: nextId })
+      if (!res.ok || !res.templates) {
+        setLogisticsTplFeedback({
+          type: 'err',
+          text: res.error || 'Could not update workspace default.',
+        })
+      } else {
+        setLogisticsTemplates(res.templates)
+        setLogisticsTplFeedback({
+          type: 'ok',
+          text: nextId
+            ? `"${target.name}" will auto-load on every new role.`
+            : 'Cleared Workspace Default logistics template.',
+        })
+      }
+    } catch {
+      setLogisticsTplFeedback({ type: 'err', text: 'Network error updating default template.' })
+    } finally {
+      setSavingLogisticsTpl(false)
+    }
+  }
+
+  const handleDeleteLogisticsTemplate = async (templateId: string) => {
+    setSavingLogisticsTpl(true)
+    setLogisticsTplFeedback(null)
+    try {
+      const res = await deleteLogisticsTemplateAction({ templateId })
+      if (!res.ok || !res.templates) {
+        setLogisticsTplFeedback({ type: 'err', text: res.error || 'Could not delete template.' })
+      } else {
+        setLogisticsTemplates(res.templates)
+        if (selectedLogisticsTplId === templateId) {
+          setSelectedLogisticsTplId('')
+        }
+        setLogisticsTplFeedback({ type: 'ok', text: 'Deleted saved logistics template.' })
+      }
+    } catch {
+      setLogisticsTplFeedback({ type: 'err', text: 'Network error deleting template.' })
+    } finally {
+      setSavingLogisticsTpl(false)
+    }
+  }
+
+  const selectedGateModeDescription =
+    bridgeGateMode === 'identity_fast_pass'
+      ? 'Skips upfront resume match gating so every applicant verifies their photo ID and enters your pipeline immediately.'
+      : bridgeGateMode === 'advisory_score_verify'
+      ? 'Shows the TrueFit™ score in the Dossier for review without blocking sub-40% applicants from verifying their ID.'
+      : 'Pre-screens resumes for a 40%+ skills match before unlocking a sponsored photo ID check — protects your balance from spam.'
 
   const applyExtractedData = (data: any, sourceLabel: string) => {
     if (data?.title) setTitle(String(data.title))
@@ -477,19 +653,19 @@ export default function EmployerAtsRoleBuilder({
 
   if (publishedInfo) {
     return (
-      <div className="rounded-2xl border border-emerald-500/40 bg-[#0b1220] p-6 space-y-4">
+      <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+            <span className="ss-pill-emerald">
               {isPracticeMode ? '✓ Practice Draft Saved' : '✓ Role Live & Ready for Applicants'}
             </span>
-            <h2 className="text-lg font-extrabold text-white mt-2">{publishedInfo.title}</h2>
+            <h2 className="text-lg font-bold text-white mt-2">{publishedInfo.title}</h2>
           </div>
           {onCancel && (
             <button
               type="button"
               onClick={onCancel}
-              className="rounded-xl border border-slate-700 bg-[#0f172a] hover:bg-slate-800 px-4 py-2 text-xs font-bold text-slate-200 cursor-pointer"
+              className="rounded-lg border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200 transition cursor-pointer"
             >
               Done — Back to Roles
             </button>
@@ -497,12 +673,12 @@ export default function EmployerAtsRoleBuilder({
         </div>
 
         {publishedInfo.applyUrl && (
-          <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-400">
                 Direct Front-Door Apply Link
               </p>
-              <p className="font-mono text-xs text-sky-300 truncate mt-1">
+              <p className="font-mono text-sm text-sky-300 truncate mt-1">
                 {publishedInfo.applyUrl}
               </p>
             </div>
@@ -513,7 +689,7 @@ export default function EmployerAtsRoleBuilder({
                 setCopiedNewLink(true)
                 setTimeout(() => setCopiedNewLink(false), 2500)
               }}
-              className="shrink-0 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+              className="shrink-0 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
             >
               {copiedNewLink ? '✓ Copied Apply Link' : 'Copy Apply Link'}
             </button>
@@ -526,15 +702,15 @@ export default function EmployerAtsRoleBuilder({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 space-y-3"
+      className="rounded-xl border border-slate-800 bg-[#0b1220] p-5 sm:p-6 space-y-4"
     >
       {/* Compact Header */}
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800">
+      <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-800">
         <div>
-          <h2 className="text-base sm:text-lg font-extrabold text-white">
+          <h2 className="text-lg font-bold text-white">
             {mode === 'edit' ? 'Edit Role' : 'New Role'}
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-[15px] text-slate-400 mt-0.5">
             Complete one section at a time — click any header to switch steps.
           </p>
         </div>
@@ -542,7 +718,7 @@ export default function EmployerAtsRoleBuilder({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-xl border border-slate-700 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-300 cursor-pointer"
+            className="rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-3.5 py-2 text-sm font-semibold text-slate-300 transition cursor-pointer"
           >
             Cancel
           </button>
@@ -550,7 +726,7 @@ export default function EmployerAtsRoleBuilder({
       </div>
 
       {errorMsg && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-950/50 px-4 py-2.5 text-xs font-semibold text-rose-200">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/[0.12] px-4 py-3 text-sm font-medium text-rose-200">
           {errorMsg}
         </div>
       )}
@@ -570,25 +746,25 @@ export default function EmployerAtsRoleBuilder({
           data-accordion-trigger="basics"
           aria-expanded={openSection === 'basics'}
           onClick={() => toggleSection('basics')}
-          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition cursor-pointer"
+          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/70 transition cursor-pointer"
         >
           <div className="min-w-0 flex items-center gap-3">
-            <span className="h-6 w-6 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+            <span className="h-7 w-7 rounded-lg bg-emerald-500/[0.12] text-emerald-300 font-mono tabular-nums text-[13px] font-bold flex items-center justify-center shrink-0">
               1
             </span>
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-extrabold text-white">
+              <p className="text-[15px] font-bold text-white">
                 Import or Role Basics
               </p>
-              <p className="text-[11px] text-slate-400 truncate mt-0.5">{basicsSummary}</p>
+              <p className="text-[13px] text-slate-400 truncate mt-0.5">{basicsSummary}</p>
             </div>
           </div>
           <span
             data-accordion-label="basics"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold shrink-0 transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-semibold shrink-0 transition ${
               openSection === 'basics'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-700 bg-[#0b1220] text-slate-300'
+                ? 'bg-emerald-500/[0.12] text-emerald-300'
+                : 'border border-slate-800 bg-[#0b1220] text-slate-300'
             }`}
           >
             <span>{openSection === 'basics' ? 'Collapse' : 'Expand'}</span>
@@ -604,26 +780,26 @@ export default function EmployerAtsRoleBuilder({
         </button>
 
         {openSection === 'basics' && (
-          <div className="px-4 pb-4 pt-3 border-t border-slate-800 space-y-4">
+          <div className="px-4 pb-5 pt-4 border-t border-slate-800 space-y-4">
             {/* Compact Quick Import Toggle */}
             {mode === 'create' && (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <button
                   type="button"
                   onClick={() => setShowImportBox((prev) => !prev)}
-                  className="text-xs font-bold text-sky-400 hover:text-sky-300 cursor-pointer"
+                  className="text-sm font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
                 >
                   {showImportBox
                     ? '▾ Hide Quick Import (Paste Notes or Upload PDF/DOCX/TXT)'
                     : '▸ Have existing job notes or a PDF/DOCX? Quick Import'}
                 </button>
                 {showImportBox && (
-                  <div className="rounded-xl border border-slate-700 bg-[#020617] p-3.5 space-y-2.5">
+                  <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold text-slate-300">
+                      <span className="text-[13px] font-semibold text-slate-300">
                         Paste job notes or drop a file to auto-fill fields
                       </span>
-                      <label className="inline-flex items-center rounded-lg border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 px-2.5 py-1 text-[11px] font-bold text-sky-300 cursor-pointer">
+                      <label className="inline-flex items-center rounded-lg bg-sky-500/[0.12] hover:bg-sky-500/20 px-3 py-1.5 text-[13px] font-semibold text-sky-300 transition cursor-pointer">
                         {isExtracting ? 'Extracting...' : 'Upload PDF / DOCX / TXT'}
                         <input
                           type="file"
@@ -639,26 +815,26 @@ export default function EmployerAtsRoleBuilder({
                       value={importNotes}
                       onChange={(e) => setImportNotes(e.target.value)}
                       placeholder="Paste job notes here (e.g., Senior Cloud Engineer, Remote, $160k-$195k, Kubernetes, AWS, Terraform)..."
-                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2.5 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={handleExtractFromNotes}
-                      className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-white cursor-pointer"
+                      className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
                     >
                       Auto-Fill Role Basics
                     </button>
                   </div>
                 )}
                 {extractStatus && (
-                  <p className="text-[11px] font-semibold text-emerald-300">{extractStatus}</p>
+                  <p className="text-[13px] font-medium text-emerald-300">{extractStatus}</p>
                 )}
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
               <div className="md:col-span-6">
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                   Job Title *
                 </label>
                 <input
@@ -668,19 +844,19 @@ export default function EmployerAtsRoleBuilder({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g., Senior Platform Engineer"
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div className="md:col-span-3">
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                   Work Model
                 </label>
                 <select
                   name="work_model"
                   value={workModel}
                   onChange={(e) => setWorkModel(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
                 >
                   <option value="remote">Remote</option>
                   <option value="hybrid">Hybrid</option>
@@ -689,7 +865,7 @@ export default function EmployerAtsRoleBuilder({
               </div>
 
               <div className="md:col-span-3">
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                   Location
                 </label>
                 <input
@@ -698,19 +874,19 @@ export default function EmployerAtsRoleBuilder({
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="Remote (US) or Austin, TX"
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div className="md:col-span-4">
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                   Pay Type
                 </label>
                 <select
                   name="pay_type"
                   value={payType}
                   onChange={(e) => setPayType(e.target.value as 'annual' | 'hourly')}
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
                 >
                   <option value="annual">Annual ($/yr)</option>
                   <option value="hourly">Hourly ($/hr)</option>
@@ -718,7 +894,7 @@ export default function EmployerAtsRoleBuilder({
               </div>
 
               <div className="md:col-span-4">
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                   Min Compensation
                 </label>
                 <input
@@ -727,12 +903,12 @@ export default function EmployerAtsRoleBuilder({
                   value={salaryMin}
                   onChange={(e) => setSalaryMin(e.target.value)}
                   placeholder={payType === 'hourly' ? '65' : '145000'}
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] font-mono tabular-nums text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div className="md:col-span-4">
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                   Max Compensation
                 </label>
                 <input
@@ -741,25 +917,27 @@ export default function EmployerAtsRoleBuilder({
                   value={salaryMax}
                   onChange={(e) => setSalaryMax(e.target.value)}
                   placeholder={payType === 'hourly' ? '85' : '185000'}
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] font-mono tabular-nums text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Core Skills Chips */}
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-300">
-                Core Skills for TrueFit™ Scoring ({skills.length} added · min 3) *
+            <div className="space-y-2.5">
+              <label className="block text-[13px] font-semibold text-slate-300">
+                Core Skills for TrueFit™ Scoring (
+                <span className="font-mono tabular-nums">{skills.length}</span> added · min{' '}
+                <span className="font-mono tabular-nums">3</span>) *
               </label>
               {skills.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {skills.map((item, idx) => (
                     <span
                       key={`${item.skill}-${idx}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-200"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/[0.12] px-3 py-1 text-[13px] font-medium text-sky-300"
                     >
                       <span>{item.skill}</span>
-                      <span className="text-[10px] text-sky-400">({item.years}y)</span>
+                      <span className="font-mono tabular-nums text-sky-400">({item.years}y)</span>
                       <button
                         type="button"
                         onClick={() => removeSkill(idx)}
@@ -772,7 +950,7 @@ export default function EmployerAtsRoleBuilder({
                   ))}
                 </div>
               )}
-              <div className="flex flex-col sm:flex-row gap-2">
+              <div className="flex flex-col sm:flex-row gap-2.5">
                 <input
                   type="text"
                   value={newSkillText}
@@ -784,7 +962,7 @@ export default function EmployerAtsRoleBuilder({
                     }
                   }}
                   placeholder="Add a core skill (e.g., Kubernetes, AWS, Terraform)..."
-                  className="flex-1 rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="flex-1 rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
                 <input
                   type="number"
@@ -792,13 +970,13 @@ export default function EmployerAtsRoleBuilder({
                   max={25}
                   value={newSkillYears}
                   onChange={(e) => setNewSkillYears(e.target.value)}
-                  className="w-20 rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white"
+                  className="w-24 rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] font-mono tabular-nums text-white focus:border-emerald-500 focus:outline-none"
                   title="Years of experience"
                 />
                 <button
                   type="button"
                   onClick={addSkill}
-                  className="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3.5 py-2 text-xs font-bold text-white cursor-pointer"
+                  className="rounded-lg border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
                 >
                   + Add Skill
                 </button>
@@ -806,16 +984,16 @@ export default function EmployerAtsRoleBuilder({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1">
+              <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                 Role Summary
               </label>
               <textarea
                 name="description"
-                rows={2}
+                rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Brief overview of key responsibilities and team impact..."
-                className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2.5 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none leading-relaxed"
               />
             </div>
 
@@ -823,7 +1001,7 @@ export default function EmployerAtsRoleBuilder({
               <button
                 type="button"
                 onClick={() => setOpenSection('visibility')}
-                className="rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 px-4 py-1.5 text-xs font-bold text-sky-300 cursor-pointer"
+                className="rounded-lg bg-sky-500/[0.12] hover:bg-sky-500/20 px-4 py-2 text-sm font-semibold text-sky-300 transition cursor-pointer"
               >
                 Continue to Visibility →
               </button>
@@ -847,25 +1025,25 @@ export default function EmployerAtsRoleBuilder({
           data-accordion-trigger="visibility"
           aria-expanded={openSection === 'visibility'}
           onClick={() => toggleSection('visibility')}
-          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition cursor-pointer"
+          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/70 transition cursor-pointer"
         >
           <div className="min-w-0 flex items-center gap-3">
-            <span className="h-6 w-6 rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+            <span className="h-7 w-7 rounded-lg bg-sky-500/[0.12] text-sky-300 font-mono tabular-nums text-[13px] font-bold flex items-center justify-center shrink-0">
               2
             </span>
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-extrabold text-white">
+              <p className="text-[15px] font-bold text-white">
                 Brand Visibility &amp; Careers Page Placement
               </p>
-              <p className="text-[11px] text-slate-400 truncate mt-0.5">{visibilitySummary}</p>
+              <p className="text-[13px] text-slate-400 truncate mt-0.5">{visibilitySummary}</p>
             </div>
           </div>
           <span
             data-accordion-label="visibility"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold shrink-0 transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-semibold shrink-0 transition ${
               openSection === 'visibility'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-700 bg-[#0b1220] text-slate-300'
+                ? 'bg-emerald-500/[0.12] text-emerald-300'
+                : 'border border-slate-800 bg-[#0b1220] text-slate-300'
             }`}
           >
             <span>{openSection === 'visibility' ? 'Collapse' : 'Expand'}</span>
@@ -881,26 +1059,26 @@ export default function EmployerAtsRoleBuilder({
         </button>
 
         {openSection === 'visibility' && (
-          <div className="px-4 pb-4 pt-3 border-t border-slate-800 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="px-4 pb-5 pt-4 border-t border-slate-800 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <button
                 type="button"
                 onClick={() => setVisibilityMode('public_branded')}
-                className={`text-left rounded-xl border p-3.5 transition cursor-pointer ${
+                className={`text-left rounded-xl border p-4 transition cursor-pointer ${
                   visibilityMode === 'public_branded'
-                    ? 'border-emerald-500 bg-emerald-500/10'
+                    ? 'border-emerald-500/50 bg-emerald-500/[0.12] ss-rail-emerald'
                     : 'border-slate-800 bg-[#0b1220] hover:border-slate-700'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-white">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[15px] font-bold text-white">
                     Public Branded Role (Default)
                   </span>
                   {visibilityMode === 'public_branded' && (
-                    <span className="text-[10px] font-bold text-emerald-300 uppercase">Selected</span>
+                    <span className="ss-pill-emerald">Selected</span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-sm text-slate-400 mt-1.5 leading-relaxed">
                   Published under your real company name on your public Careers Portal.
                 </p>
               </button>
@@ -908,21 +1086,21 @@ export default function EmployerAtsRoleBuilder({
               <button
                 type="button"
                 onClick={() => setVisibilityMode('confidential')}
-                className={`text-left rounded-xl border p-3.5 transition cursor-pointer ${
+                className={`text-left rounded-xl border p-4 transition cursor-pointer ${
                   visibilityMode === 'confidential'
-                    ? 'border-amber-500 bg-amber-500/10'
+                    ? 'border-amber-500/50 bg-amber-500/[0.12] ss-rail-amber'
                     : 'border-slate-800 bg-[#0b1220] hover:border-slate-700'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-white">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[15px] font-bold text-white">
                     Confidential Role (2-Stage Privacy Handshake)
                   </span>
                   {visibilityMode === 'confidential' && (
-                    <span className="text-[10px] font-bold text-amber-300 uppercase">Selected</span>
+                    <span className="ss-pill-amber">Selected</span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-sm text-slate-400 mt-1.5 leading-relaxed">
                   Hidden from your public Careers Portal; reveals company name only after handshake.
                 </p>
               </button>
@@ -930,7 +1108,7 @@ export default function EmployerAtsRoleBuilder({
 
             {visibilityMode === 'confidential' && (
               <div>
-                <label className="block text-xs font-bold text-amber-200 mb-1">
+                <label className="block text-[13px] font-semibold text-amber-300 mb-1.5">
                   Anonymous Company Teaser *
                 </label>
                 <input
@@ -940,7 +1118,7 @@ export default function EmployerAtsRoleBuilder({
                   onChange={(e) => setConfidentialTeaser(e.target.value)}
                   maxLength={140}
                   placeholder="e.g., Series B Cloud Infrastructure Company (Austin, TX)"
-                  className="w-full rounded-xl border border-amber-500/40 bg-[#020617] px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                  className="w-full rounded-lg border border-amber-500/40 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
                 />
               </div>
             )}
@@ -949,7 +1127,7 @@ export default function EmployerAtsRoleBuilder({
               <button
                 type="button"
                 onClick={() => setOpenSection('screening')}
-                className="rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 px-4 py-1.5 text-xs font-bold text-sky-300 cursor-pointer"
+                className="rounded-lg bg-sky-500/[0.12] hover:bg-sky-500/20 px-4 py-2 text-sm font-semibold text-sky-300 transition cursor-pointer"
               >
                 Continue to Screening Guardrails →
               </button>
@@ -965,7 +1143,9 @@ export default function EmployerAtsRoleBuilder({
         ref={registerPanelRef('screening')}
         data-accordion-section="screening"
         data-open={openSection === 'screening' ? 'true' : 'false'}
-        className="scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
+        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] ${
+          openSection === 'screening' ? 'overflow-visible' : 'overflow-hidden'
+        }`}
       >
         <button
           type="button"
@@ -973,25 +1153,25 @@ export default function EmployerAtsRoleBuilder({
           data-accordion-trigger="screening"
           aria-expanded={openSection === 'screening'}
           onClick={() => toggleSection('screening')}
-          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition cursor-pointer"
+          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/70 transition cursor-pointer"
         >
           <div className="min-w-0 flex items-center gap-3">
-            <span className="h-6 w-6 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+            <span className="h-7 w-7 rounded-lg bg-emerald-500/[0.12] text-emerald-300 font-mono tabular-nums text-[13px] font-bold flex items-center justify-center shrink-0">
               3
             </span>
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-extrabold text-white">
+              <p className="text-[15px] font-bold text-white">
                 Front-Door Screening &amp; Pre-ID Guardrails
               </p>
-              <p className="text-[11px] text-slate-400 truncate mt-0.5">{screeningSummary}</p>
+              <p className="text-[13px] text-slate-400 truncate mt-0.5">{screeningSummary}</p>
             </div>
           </div>
           <span
             data-accordion-label="screening"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold shrink-0 transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-semibold shrink-0 transition ${
               openSection === 'screening'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-700 bg-[#0b1220] text-slate-300'
+                ? 'bg-emerald-500/[0.12] text-emerald-300'
+                : 'border border-slate-800 bg-[#0b1220] text-slate-300'
             }`}
           >
             <span>{openSection === 'screening' ? 'Collapse' : 'Expand'}</span>
@@ -1007,26 +1187,93 @@ export default function EmployerAtsRoleBuilder({
         </button>
 
         {openSection === 'screening' && (
-          <div className="px-4 pb-4 pt-3 border-t border-slate-800 space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="px-4 pb-5 pt-4 border-t border-slate-800 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
-                  Gate Mode
-                </label>
+                <div className="flex items-center gap-2 mb-1.5">
+                  <label className="block text-[13px] font-semibold text-slate-300">
+                    Gate Mode
+                  </label>
+                  <div
+                    ref={gateInfoContainerRef}
+                    className="relative inline-flex"
+                    onMouseEnter={() => setGateInfoHover(true)}
+                    onMouseLeave={() => setGateInfoHover(false)}
+                  >
+                    <button
+                      type="button"
+                      aria-label="Compare Gate Modes"
+                      aria-expanded={gateInfoHover || gateInfoPinned}
+                      data-gate-mode-info-trigger="true"
+                      onClick={() => setGateInfoPinned((prev) => !prev)}
+                      onFocus={() => setGateInfoHover(true)}
+                      onBlur={() => setGateInfoHover(false)}
+                      className="h-5 w-5 rounded-full border border-slate-700 bg-[#0b1220] hover:border-sky-500/60 hover:text-sky-300 text-slate-300 text-[13px] font-mono font-bold inline-flex items-center justify-center leading-none transition cursor-pointer focus:border-sky-500 focus:outline-none"
+                    >
+                      i
+                    </button>
+                    {(gateInfoHover || gateInfoPinned) && (
+                      <div
+                        role="tooltip"
+                        data-gate-mode-info-popover="true"
+                        className="absolute left-0 top-7 z-30 w-[min(90vw,420px)] rounded-xl border border-slate-800 bg-[#0b1220] p-4 shadow-lg space-y-3"
+                      >
+                        <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
+                          <span className="text-[13px] font-bold text-white">
+                            Compare Front-Door Gate Modes
+                          </span>
+                          <span className="ss-pill-emerald">Pre-ID Guardrail</span>
+                        </div>
+                        <div className="space-y-2.5 text-[13px] leading-relaxed">
+                          <div>
+                            <p className="font-semibold text-emerald-300">
+                              1. 40%+ TrueFit™ + Verified ID (Default)
+                            </p>
+                            <p className="text-slate-400">
+                              Pre-screens resumes for at least a 40% skills/role match before unlocking a sponsored Stripe photo ID check — protects your ID-check balance against off-target spam.
+                            </p>
+                          </div>
+                          <div>
+                            <p className="font-semibold text-sky-300">
+                              2. Advisory Match + Verified ID
+                            </p>
+                            <p className="text-slate-400">
+                              Calculates and displays the TrueFit™ score in the Dossier for your team&apos;s review without blocking sub-40% applicants from verifying their ID and applying.
+                            </p>
+                          </div>
+                          <div>
+                            <p className="font-semibold text-amber-300">
+                              3. Verified ID Fast-Pass
+                            </p>
+                            <p className="text-slate-400">
+                              Skips upfront resume match gating so every invited or direct applicant proceeds straight to photo ID verification and lands in your pipeline immediately.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
                 <select
                   name="bridge_gate_mode"
                   value={bridgeGateMode}
                   onChange={(e) => setBridgeGateMode(e.target.value as any)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs font-semibold text-white focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] font-medium text-white focus:border-emerald-500 focus:outline-none"
                 >
                   <option value="credit_shield">40%+ TrueFit™ + Verified ID (Default)</option>
                   <option value="advisory_score_verify">Advisory Match + Verified ID</option>
                   <option value="identity_fast_pass">Verified ID Fast-Pass</option>
                 </select>
+                <p
+                  data-gate-mode-summary="true"
+                  className="text-[13px] text-slate-400 mt-1.5 leading-snug"
+                >
+                  {selectedGateModeDescription}
+                </p>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-300 mb-1.5">
                   Optional Human-Intent Question (1 prompt)
                 </label>
                 <input
@@ -1036,15 +1283,140 @@ export default function EmployerAtsRoleBuilder({
                   onChange={(e) => setHumanIntentPrompt(e.target.value)}
                   maxLength={240}
                   placeholder="e.g., What drew you to this role and our team?"
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="space-y-2">
-              <span className="block text-xs font-bold text-slate-300">
-                Pre-ID Logistics Checks ({preIdLogistics.length}/4 active)
-              </span>
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="block text-[13px] font-semibold text-slate-300">
+                  Pre-ID Logistics Checks (
+                  <span className="font-mono tabular-nums">{preIdLogistics.length}/4</span> active)
+                </span>
+              </div>
+
+              {/* Shared Org-Level Reusable Logistics Template Toolbar */}
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+                    <label className="text-[13px] font-semibold text-slate-400 shrink-0">
+                      Load Template
+                    </label>
+                    <select
+                      data-logistics-template-select="true"
+                      value={selectedLogisticsTplId}
+                      onChange={(e) => handleLoadLogisticsTemplate(e.target.value)}
+                      className="rounded-lg border border-slate-800 bg-[#0f172a] px-3 py-1.5 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none min-w-[200px]"
+                    >
+                      <option value="">
+                        {logisticsTemplates.length > 0
+                          ? 'Select a shared workspace template...'
+                          : 'No saved templates yet'}
+                      </option>
+                      {logisticsTemplates.map((tpl) => (
+                        <option key={tpl.id} value={tpl.id}>
+                          {tpl.isDefault ? '★ ' : ''}
+                          {tpl.name} ({tpl.checks.length} checks)
+                          {tpl.isDefault ? ' · Workspace Default' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {canManageRoleTemplates && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {selectedLogisticsTplId &&
+                        (() => {
+                          const activeTpl = logisticsTemplates.find(
+                            (t) => t.id === selectedLogisticsTplId
+                          )
+                          if (!activeTpl) return null
+                          return (
+                            <>
+                              <button
+                                type="button"
+                                disabled={savingLogisticsTpl}
+                                onClick={() => handleToggleDefaultLogisticsTemplate(activeTpl.id)}
+                                className={`rounded-lg px-2.5 py-1 text-[13px] font-semibold transition cursor-pointer ${
+                                  activeTpl.isDefault
+                                    ? 'bg-amber-500/[0.12] text-amber-300'
+                                    : 'border border-slate-800 bg-[#0f172a] hover:bg-slate-800 text-slate-300'
+                                }`}
+                              >
+                                {activeTpl.isDefault ? '★ Workspace Default' : '☆ Set Default'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={savingLogisticsTpl}
+                                onClick={() => handleDeleteLogisticsTemplate(activeTpl.id)}
+                                className="rounded-lg border border-slate-800 bg-[#0f172a] hover:border-rose-500/40 hover:text-rose-300 px-2.5 py-1 text-[13px] font-semibold text-slate-400 transition cursor-pointer"
+                              >
+                                Delete
+                              </button>
+                            </>
+                          )
+                        })()}
+                      <button
+                        type="button"
+                        data-logistics-save-template-toggle="true"
+                        onClick={() => {
+                          const activeTpl = logisticsTemplates.find(
+                            (t) => t.id === selectedLogisticsTplId
+                          )
+                          if (!showSaveLogisticsTpl && activeTpl) {
+                            setLogisticsTplName(activeTpl.name)
+                            setLogisticsTplSetDefault(activeTpl.isDefault)
+                          }
+                          setShowSaveLogisticsTpl((prev) => !prev)
+                        }}
+                        className="rounded-lg bg-sky-500/[0.12] hover:bg-sky-500/20 px-3 py-1 text-[13px] font-semibold text-sky-300 transition cursor-pointer"
+                      >
+                        {showSaveLogisticsTpl ? 'Close' : 'Save Template'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {showSaveLogisticsTpl && canManageRoleTemplates && (
+                  <div className="pt-2.5 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                    <input
+                      type="text"
+                      value={logisticsTplName}
+                      onChange={(e) => setLogisticsTplName(e.target.value)}
+                      maxLength={80}
+                      placeholder="Template name (e.g., Standard US Remote Checks)..."
+                      className="flex-1 rounded-lg border border-slate-800 bg-[#0f172a] px-3 py-1.5 text-[15px] text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+                    />
+                    <label className="inline-flex items-center gap-2 text-[13px] text-slate-300 cursor-pointer shrink-0">
+                      <input
+                        type="checkbox"
+                        checked={logisticsTplSetDefault}
+                        onChange={(e) => setLogisticsTplSetDefault(e.target.checked)}
+                      />
+                      Workspace Default
+                    </label>
+                    <button
+                      type="button"
+                      disabled={savingLogisticsTpl}
+                      onClick={handleSaveLogisticsTemplate}
+                      className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-3.5 py-1.5 text-[13px] font-semibold text-white transition cursor-pointer shrink-0"
+                    >
+                      {savingLogisticsTpl ? 'Saving...' : 'Save Shared Template'}
+                    </button>
+                  </div>
+                )}
+
+                {logisticsTplFeedback && (
+                  <p
+                    className={`text-[13px] font-medium ${
+                      logisticsTplFeedback.type === 'ok' ? 'text-emerald-300' : 'text-rose-300'
+                    }`}
+                  >
+                    {logisticsTplFeedback.text}
+                  </p>
+                )}
+              </div>
               <div className="flex flex-wrap gap-2">
                 {PRESET_PRE_ID_LOGISTICS.map((preset) => {
                   const active = preIdLogistics.some((g) => g.id === preset.id)
@@ -1053,10 +1425,10 @@ export default function EmployerAtsRoleBuilder({
                       key={preset.id}
                       type="button"
                       onClick={() => togglePresetLogistics(preset)}
-                      className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                      className={`rounded-lg border px-3 py-1.5 text-[13px] font-medium transition cursor-pointer ${
                         active
-                          ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
-                          : 'border-slate-700 bg-[#0b1220] text-slate-400 hover:text-slate-200'
+                          ? 'border-emerald-500/40 bg-emerald-500/[0.12] text-emerald-300'
+                          : 'border-slate-800 bg-[#0b1220] text-slate-400 hover:text-slate-200'
                       }`}
                     >
                       {active ? '✓ ' : '+ '}
@@ -1067,19 +1439,19 @@ export default function EmployerAtsRoleBuilder({
               </div>
 
               {preIdLogistics.length < 4 && (
-                <div className="flex gap-2">
+                <div className="flex gap-2.5">
                   <input
                     type="text"
                     value={customLogisticsText}
                     onChange={(e) => setCustomLogisticsText(e.target.value)}
                     maxLength={140}
                     placeholder="Add custom requirement (max 140 chars)..."
-                    className="flex-1 rounded-xl border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                    className="flex-1 rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={addCustomLogistics}
-                    className="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+                    className="rounded-lg border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
                   >
                     + Add
                   </button>
@@ -1087,21 +1459,21 @@ export default function EmployerAtsRoleBuilder({
               )}
 
               {preIdLogistics.length > 0 && (
-                <div className="space-y-1.5 pt-1">
+                <div className="rounded-xl border border-slate-800 bg-[#0b1220] divide-y divide-slate-800/80 overflow-hidden mt-2">
                   {preIdLogistics.map((gate) => (
                     <div
                       key={gate.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#0b1220] px-3 py-2"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5"
                     >
-                      <span className="text-xs text-slate-200">{gate.label}</span>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-[15px] text-slate-200">{gate.label}</span>
+                      <div className="flex items-center gap-2.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => toggleLogisticsMode(gate.id)}
-                          className={`rounded-md border px-2 py-0.5 text-[10px] font-bold cursor-pointer ${
+                          className={`rounded-full px-3 py-1 text-[13px] font-medium cursor-pointer ${
                             gate.mode === 'hard_stop'
-                              ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
-                              : 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+                              ? 'bg-rose-500/[0.12] text-rose-300'
+                              : 'bg-amber-500/[0.12] text-amber-300'
                           }`}
                         >
                           {gate.mode === 'hard_stop' ? 'Hard Stop Before ID Check' : 'Advisory Flag'}
@@ -1111,7 +1483,7 @@ export default function EmployerAtsRoleBuilder({
                           onClick={() =>
                             setPreIdLogistics((prev) => prev.filter((item) => item.id !== gate.id))
                           }
-                          className="text-xs text-slate-500 hover:text-rose-300 cursor-pointer"
+                          className="text-[13px] font-semibold text-slate-400 hover:text-rose-300 cursor-pointer"
                         >
                           Remove
                         </button>
@@ -1126,7 +1498,7 @@ export default function EmployerAtsRoleBuilder({
               <button
                 type="button"
                 onClick={() => setOpenSection('advanced')}
-                className="rounded-xl border border-slate-700 bg-[#0b1220] hover:bg-slate-800 px-4 py-1.5 text-xs font-bold text-slate-300 cursor-pointer"
+                className="rounded-lg border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-300 transition cursor-pointer"
               >
                 Optional Advanced Details →
               </button>
@@ -1150,25 +1522,25 @@ export default function EmployerAtsRoleBuilder({
           data-accordion-trigger="advanced"
           aria-expanded={openSection === 'advanced'}
           onClick={() => toggleSection('advanced')}
-          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition cursor-pointer"
+          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/70 transition cursor-pointer"
         >
           <div className="min-w-0 flex items-center gap-3">
-            <span className="h-6 w-6 rounded-lg border border-slate-700 bg-[#0b1220] text-slate-300 text-xs font-extrabold flex items-center justify-center shrink-0">
+            <span className="h-7 w-7 rounded-lg bg-slate-800/80 text-slate-300 font-mono tabular-nums text-[13px] font-bold flex items-center justify-center shrink-0">
               4
             </span>
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-extrabold text-white">
+              <p className="text-[15px] font-bold text-white">
                 Optional Advanced Details
               </p>
-              <p className="text-[11px] text-slate-400 truncate mt-0.5">{advancedSummary}</p>
+              <p className="text-[13px] text-slate-400 truncate mt-0.5">{advancedSummary}</p>
             </div>
           </div>
           <span
             data-accordion-label="advanced"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold shrink-0 transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-semibold shrink-0 transition ${
               openSection === 'advanced'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-700 bg-[#0b1220] text-slate-300'
+                ? 'bg-emerald-500/[0.12] text-emerald-300'
+                : 'border border-slate-800 bg-[#0b1220] text-slate-300'
             }`}
           >
             <span>{openSection === 'advanced' ? 'Collapse' : 'Expand'}</span>
@@ -1184,17 +1556,17 @@ export default function EmployerAtsRoleBuilder({
         </button>
 
         {openSection === 'advanced' && (
-          <div className="px-4 pb-4 pt-3 border-t border-slate-800 space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="px-4 pb-5 pt-4 border-t border-slate-800 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Experience Level
                 </label>
                 <select
                   name="experience_level"
                   value={experienceLevel}
                   onChange={(e) => setExperienceLevel(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
                 >
                   <option value="Entry / Junior (0–2 yrs)">Entry / Junior (0–2 yrs)</option>
                   <option value="Mid-Level (3–5 yrs)">Mid-Level (3–5 yrs)</option>
@@ -1205,14 +1577,14 @@ export default function EmployerAtsRoleBuilder({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Employment Type
                 </label>
                 <select
                   name="employment_type"
                   value={employmentType}
                   onChange={(e) => setEmploymentType(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
                 >
                   <option value="Full-Time (W-2)">Full-Time (W-2)</option>
                   <option value="Contract-to-Hire">Contract-to-Hire</option>
@@ -1222,14 +1594,14 @@ export default function EmployerAtsRoleBuilder({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Industry
                 </label>
                 <select
                   name="industry"
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
                 >
                   {STANDARD_INDUSTRY_VERTICALS.map((ind) => (
                     <option key={ind} value={ind}>
@@ -1240,14 +1612,14 @@ export default function EmployerAtsRoleBuilder({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Education
                 </label>
                 <select
                   name="education_req"
                   value={educationReq}
                   onChange={(e) => setEducationReq(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
                 >
                   {JOB_EDUCATION_REQUIREMENTS.map((ed) => (
                     <option key={ed} value={ed}>
@@ -1258,7 +1630,7 @@ export default function EmployerAtsRoleBuilder({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Openings Count
                 </label>
                 <input
@@ -1267,24 +1639,24 @@ export default function EmployerAtsRoleBuilder({
                   max={25}
                   value={openingsCount}
                   onChange={(e) => setOpeningsCount(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] font-mono tabular-nums text-white focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Hiring Timeline
                 </label>
                 <input
                   type="text"
                   value={hiringTimeline}
                   onChange={(e) => setHiringTimeline(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Certifications (Optional)
                 </label>
                 <input
@@ -1292,38 +1664,38 @@ export default function EmployerAtsRoleBuilder({
                   value={requiredCertifications}
                   onChange={(e) => setRequiredCertifications(e.target.value)}
                   placeholder="e.g., AWS Solutions Architect, CPA"
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Comp Perks
                 </label>
                 <input
                   type="text"
                   value={compPerks}
                   onChange={(e) => setCompPerks(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Work Authorization
                 </label>
                 <input
                   type="text"
                   value={workAuth}
                   onChange={(e) => setWorkAuth(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-800">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-3 border-t border-slate-800">
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Post-Verify Redirect URL (HTTPS)
                 </label>
                 <input
@@ -1332,11 +1704,11 @@ export default function EmployerAtsRoleBuilder({
                   value={postVerifyRedirectUrl}
                   onChange={(e) => setPostVerifyRedirectUrl(e.target.value)}
                   placeholder="https://calendly.com/..."
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Dossier Notification Email
                 </label>
                 <input
@@ -1345,11 +1717,11 @@ export default function EmployerAtsRoleBuilder({
                   value={dossierNotifyEmail}
                   onChange={(e) => setDossierNotifyEmail(e.target.value)}
                   placeholder="hiring@company.com"
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Dossier Webhook URL (HTTPS)
                 </label>
                 <input
@@ -1358,17 +1730,17 @@ export default function EmployerAtsRoleBuilder({
                   value={dossierWebhookUrl}
                   onChange={(e) => setDossierWebhookUrl(e.target.value)}
                   placeholder="https://hooks.company.com/..."
-                  className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
             </div>
 
-            <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <label className="inline-flex items-center gap-2.5 text-sm text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={mirrorToDirectory}
                 onChange={(e) => setMirrorToDirectory(e.target.checked)}
-                className="rounded border-slate-600 bg-[#020617] text-emerald-500"
+                className="rounded border-slate-600 bg-[#0b1220] text-emerald-500"
               />
               Mirror to Verified Ecosystem Directory
             </label>
@@ -1376,9 +1748,9 @@ export default function EmployerAtsRoleBuilder({
         )}
       </div>
 
-      {/* Bottom Action Footer (Always Visible) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
-        <span className="text-[11px] text-slate-400">
+      {/* Sticky Bottom Action Footer (Cleared for bottom-right Secure Chat launcher) */}
+      <div className="sticky bottom-0 z-20 -mx-5 sm:-mx-6 px-5 sm:px-6 lg:pr-44 py-3.5 bg-[#0b1220]/95 backdrop-blur border-t border-slate-800 rounded-b-xl flex flex-wrap items-center justify-between gap-3">
+        <span className="text-[13px] text-slate-400">
           {skills.length >= 3 && title.trim()
             ? '✓ Ready to publish'
             : 'Complete Role Title & 3+ skills in Section 1'}
@@ -1388,7 +1760,7 @@ export default function EmployerAtsRoleBuilder({
             <button
               type="button"
               onClick={onCancel}
-              className="rounded-xl border border-slate-700 bg-[#0f172a] hover:bg-slate-800 px-4 py-2 text-xs font-bold text-slate-300 cursor-pointer"
+              className="rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-300 transition cursor-pointer"
             >
               Cancel
             </button>
@@ -1396,7 +1768,7 @@ export default function EmployerAtsRoleBuilder({
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-5 py-2 text-xs font-extrabold text-white shadow-sm transition cursor-pointer"
+            className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-5 py-2 text-sm font-semibold text-white transition cursor-pointer"
           >
             {submitting
               ? 'Saving...'

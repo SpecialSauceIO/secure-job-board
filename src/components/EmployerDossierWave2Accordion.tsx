@@ -8,16 +8,28 @@ import {
   BookingInviteEvent,
   FormalOfferMode,
   FormalOfferRecord,
+  ScorecardCriterionRating,
   StructuredScorecard,
   draftDefaultOfferLetterBody,
   formatCentralTimestamp,
 } from '@/lib/employer-ats'
 import {
+  deleteStructuredScorecardAction,
   generateAiInterviewBriefAction,
   saveStructuredScorecardAction,
   sendFormalOfferAction,
   sendInterviewBookingInviteAction,
 } from '@/app/dashboard/employer-ats-wave2-actions'
+import {
+  deleteScorecardTemplateAction,
+  getEmployerWorkspaceTemplatesAction,
+  saveScorecardTemplateAction,
+  setDefaultScorecardTemplateAction,
+} from '@/app/dashboard/employer-workspace-templates-actions'
+import {
+  DEFAULT_SCORECARD_CRITERIA,
+  type ScorecardTemplateRecord,
+} from '@/lib/employer-workspace-templates-vault'
 import { UnifiedPipelineCardItem } from '@/app/dashboard/employer-ats-actions'
 import {
   EmployerAtsRole,
@@ -62,6 +74,20 @@ export default function EmployerDossierWave2Accordion({
   const [brief, setBrief] = useState<AiInterviewBrief | null>(dossier.aiInterviewBrief)
   const [loadingBrief, setLoadingBrief] = useState(false)
   const [briefError, setBriefError] = useState<string | null>(null)
+  const [copiedBriefPart, setCopiedBriefPart] = useState<'all' | 'bullets' | 'questions' | null>(null)
+
+  const handleCopyBriefText = async (
+    part: 'all' | 'bullets' | 'questions',
+    text: string
+  ) => {
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {}
+    setCopiedBriefPart(part)
+    setTimeout(() => {
+      setCopiedBriefPart((cur) => (cur === part ? null : cur))
+    }, 2000)
+  }
 
   // Section 2: Booking Invite
   const defaultSeatUrl =
@@ -79,18 +105,45 @@ export default function EmployerDossierWave2Accordion({
   const [sendingInvite, setSendingInvite] = useState(false)
   const [bookingFeedback, setBookingFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
 
-  // Section 3: Structured Scorecard
+  // Section 3: Structured Scorecard + Shared Org Templates
   const [scSignal, setScSignal] = useState<'advance' | 'pass'>('advance')
-  const [scSkill, setScSkill] = useState(4)
-  const [scProblem, setScProblem] = useState(4)
-  const [scComm, setScComm] = useState(4)
-  const [scPace, setScPace] = useState(4)
+  const [scCriteria, setScCriteria] = useState<ScorecardCriterionRating[]>(() =>
+    DEFAULT_SCORECARD_CRITERIA.map((c) => ({ ...c, score: 4 }))
+  )
+  const [newCriterionLabel, setNewCriterionLabel] = useState('')
+  const [scTemplates, setScTemplates] = useState<ScorecardTemplateRecord[]>([])
+  const [selectedScTemplateId, setSelectedScTemplateId] = useState<string>('standard')
+  const [showSaveScTemplate, setShowSaveScTemplate] = useState(false)
+  const [scTemplateNameDraft, setScTemplateNameDraft] = useState('')
+  const [scTemplateSetDefault, setScTemplateSetDefault] = useState(false)
+  const [savingScTemplate, setSavingScTemplate] = useState(false)
+  const [confirmDeleteScId, setConfirmDeleteScId] = useState<string | null>(null)
+  const [deletingScId, setDeletingScId] = useState<string | null>(null)
   const [scTakeaway, setScTakeaway] = useState('')
   const [scInterviewer, setScInterviewer] = useState(
     dossier.interviewerName || currentUserEmail.split('@')[0] || 'Hiring Manager'
   )
   const [savingSc, setSavingSc] = useState(false)
   const [scFeedback, setScFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+
+  // Load org-shared scorecard templates & auto-apply starred Workspace Default
+  useEffect(() => {
+    let active = true
+    getEmployerWorkspaceTemplatesAction()
+      .then((res) => {
+        if (!active || !res.ok) return
+        setScTemplates(res.scorecardTemplates)
+        const defTpl = res.scorecardTemplates.find((t) => t.isDefault)
+        if (defTpl && defTpl.criteria.length > 0) {
+          setSelectedScTemplateId(defTpl.id)
+          setScCriteria(defTpl.criteria.map((c) => ({ id: c.id, label: c.label, score: 4 })))
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
 
   // Section 4: Formal Offer / Engagement Builder
   const existingOffer = dossier.formalOffer
@@ -245,28 +298,148 @@ export default function EmployerDossierWave2Accordion({
   }
 
   const computedScAvg =
-    Math.round(((scSkill + scProblem + scComm + scPace) / 4) * 10) / 10
+    scCriteria.length > 0
+      ? Math.round(
+          (scCriteria.reduce((acc, c) => acc + c.score, 0) / scCriteria.length) * 10
+        ) / 10
+      : 0
+
+  const handleAddCriterion = () => {
+    const clean = newCriterionLabel.replace(/[<>]/g, '').trim().slice(0, 60)
+    if (!clean || scCriteria.length >= 12) return
+    const nextId = `crit_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`
+    setScCriteria((prev) => [...prev, { id: nextId, label: clean, score: 4 }])
+    setNewCriterionLabel('')
+  }
+
+  const handleRemoveCriterion = (id: string) => {
+    if (scCriteria.length <= 1) return
+    setScCriteria((prev) => prev.filter((c) => c.id !== id))
+  }
+
+  const handleSelectScorecardTemplate = (templateId: string) => {
+    setSelectedScTemplateId(templateId)
+    setScFeedback(null)
+    if (templateId === 'standard') {
+      setScCriteria(DEFAULT_SCORECARD_CRITERIA.map((c) => ({ ...c, score: 4 })))
+      return
+    }
+    const found = scTemplates.find((t) => t.id === templateId)
+    if (found && found.criteria.length > 0) {
+      setScCriteria(found.criteria.map((c) => ({ id: c.id, label: c.label, score: 4 })))
+    }
+  }
+
+  const handleSaveScorecardTemplate = async () => {
+    const cleanName = scTemplateNameDraft.trim()
+    if (!cleanName) {
+      setScFeedback({ type: 'err', text: 'Please enter a name for this scorecard template.' })
+      return
+    }
+    setSavingScTemplate(true)
+    setScFeedback(null)
+    try {
+      const existingMatch = scTemplates.find(
+        (t) =>
+          t.id === selectedScTemplateId &&
+          t.name.toLowerCase() === cleanName.toLowerCase()
+      )
+      const res = await saveScorecardTemplateAction({
+        id: existingMatch?.id || null,
+        name: cleanName,
+        criteria: scCriteria.map((c) => ({ id: c.id, label: c.label })),
+        setAsDefault: scTemplateSetDefault,
+      })
+      if (!res.ok || !res.templates || !res.template) {
+        setScFeedback({ type: 'err', text: res.error || 'Could not save template.' })
+      } else {
+        setScTemplates(res.templates)
+        setSelectedScTemplateId(res.template.id)
+        setShowSaveScTemplate(false)
+        setScTemplateNameDraft('')
+        setScTemplateSetDefault(false)
+        setScFeedback({
+          type: 'ok',
+          text: `Saved shared template "${res.template.name}"${res.template.isDefault ? ' as Workspace Default' : ''}.`,
+        })
+      }
+    } catch {
+      setScFeedback({ type: 'err', text: 'Network error saving template.' })
+    } finally {
+      setSavingScTemplate(false)
+    }
+  }
+
+  const handleToggleDefaultScorecardTemplate = async (templateId: string) => {
+    const target = scTemplates.find((t) => t.id === templateId)
+    if (!target) return
+    setSavingScTemplate(true)
+    setScFeedback(null)
+    try {
+      const nextDefaultId = target.isDefault ? null : target.id
+      const res = await setDefaultScorecardTemplateAction({ templateId: nextDefaultId })
+      if (!res.ok || !res.templates) {
+        setScFeedback({ type: 'err', text: res.error || 'Could not update workspace default.' })
+      } else {
+        setScTemplates(res.templates)
+        setScFeedback({
+          type: 'ok',
+          text: nextDefaultId
+            ? `"${target.name}" is now the Workspace Default scorecard template.`
+            : 'Cleared Workspace Default scorecard template.',
+        })
+      }
+    } catch {
+      setScFeedback({ type: 'err', text: 'Network error updating default template.' })
+    } finally {
+      setSavingScTemplate(false)
+    }
+  }
+
+  const handleDeleteScorecardTemplate = async (templateId: string) => {
+    setSavingScTemplate(true)
+    setScFeedback(null)
+    try {
+      const res = await deleteScorecardTemplateAction({ templateId })
+      if (!res.ok || !res.templates) {
+        setScFeedback({ type: 'err', text: res.error || 'Could not delete template.' })
+      } else {
+        setScTemplates(res.templates)
+        if (selectedScTemplateId === templateId) {
+          setSelectedScTemplateId('standard')
+          setScCriteria(DEFAULT_SCORECARD_CRITERIA.map((c) => ({ ...c, score: 4 })))
+        }
+        setScFeedback({ type: 'ok', text: 'Deleted saved scorecard template.' })
+      }
+    } catch {
+      setScFeedback({ type: 'err', text: 'Network error deleting template.' })
+    } finally {
+      setSavingScTemplate(false)
+    }
+  }
 
   const handleSaveScorecard = async () => {
+    if (scCriteria.length === 0) {
+      setScFeedback({ type: 'err', text: 'Add at least 1 criterion before saving.' })
+      return
+    }
     setSavingSc(true)
     setScFeedback(null)
     try {
+      const activeTemplate = scTemplates.find((t) => t.id === selectedScTemplateId)
       const res = await saveStructuredScorecardAction({
         applicationId: dossier.id,
         signal: scSignal,
-        ratings: {
-          role_skill_match: scSkill,
-          problem_solving: scProblem,
-          communication: scComm,
-          team_pace_fit: scPace,
-        },
+        criteria: scCriteria,
+        templateName: activeTemplate?.name,
         takeaway: scTakeaway,
         interviewerName: scInterviewer,
       })
       if (!res.ok || !res.scorecard) {
         setScFeedback({ type: 'err', text: res.error || 'Could not save scorecard.' })
       } else {
-        const nextList: StructuredScorecard[] = [res.scorecard, ...(dossier.scorecards || [])]
+        const nextList: StructuredScorecard[] =
+          res.scorecards || [res.scorecard, ...(dossier.scorecards || [])]
         onDossierUpdated({ scorecards: nextList })
         setScTakeaway('')
         setScFeedback({
@@ -278,6 +451,28 @@ export default function EmployerDossierWave2Accordion({
       setScFeedback({ type: 'err', text: 'Network error saving scorecard.' })
     } finally {
       setSavingSc(false)
+    }
+  }
+
+  const handleDeleteScorecardEntry = async (scorecardId: string) => {
+    setDeletingScId(scorecardId)
+    setScFeedback(null)
+    try {
+      const res = await deleteStructuredScorecardAction({
+        applicationId: dossier.id,
+        scorecardId,
+      })
+      if (!res.ok || !res.scorecards) {
+        setScFeedback({ type: 'err', text: res.error || 'Could not delete scorecard.' })
+      } else {
+        onDossierUpdated({ scorecards: res.scorecards })
+        setConfirmDeleteScId(null)
+        setScFeedback({ type: 'ok', text: 'Scorecard entry removed.' })
+      }
+    } catch {
+      setScFeedback({ type: 'err', text: 'Network error removing scorecard.' })
+    } finally {
+      setDeletingScId(null)
     }
   }
 
@@ -356,28 +551,28 @@ export default function EmployerDossierWave2Accordion({
         data-wave2-trigger={key}
         aria-expanded={isOpen}
         onClick={() => toggleKey(key)}
-        className="w-full px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-slate-800/40 transition cursor-pointer"
+        className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/70 transition cursor-pointer"
       >
-        <div className="min-w-0 flex items-center gap-2.5">
-          <span className="h-6 w-6 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-[11px] font-extrabold flex items-center justify-center shrink-0">
+        <div className="min-w-0 flex items-center gap-3">
+          <span className="h-7 w-7 rounded-lg bg-emerald-500/[0.12] text-emerald-300 font-mono tabular-nums text-[13px] font-bold flex items-center justify-center shrink-0">
             {num}
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-extrabold text-white">{title}</p>
-            <p className="text-[11px] text-slate-400 truncate">{summary}</p>
+            <p className="text-[15px] font-bold text-white">{title}</p>
+            <p className="text-[13px] text-slate-400 truncate mt-0.5">{summary}</p>
           </div>
         </div>
         <span
           data-wave2-label={key}
-          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold shrink-0 ${
+          className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-semibold shrink-0 transition ${
             isOpen
-              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-              : 'border-slate-700 bg-[#0b1220] text-slate-300'
+              ? 'bg-emerald-500/[0.12] text-emerald-300'
+              : 'border border-slate-800 bg-[#0b1220] text-slate-300'
           }`}
         >
           <span>{isOpen ? 'Collapse' : 'Expand'}</span>
           <svg
-            className={`h-3 w-3 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+            className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`}
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -390,7 +585,7 @@ export default function EmployerDossierWave2Accordion({
   }
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-3">
       {/* 1. AI INTERVIEW BRIEF */}
       <div
         ref={registerPanelRef('brief')}
@@ -405,45 +600,149 @@ export default function EmployerDossierWave2Accordion({
           brief ? '3-bullet Fit & Gap Brief + 4 tailored questions ready' : 'Generate 3-bullet Fit & Gap Brief'
         )}
         {openKey === 'brief' && (
-          <div className="px-4 pb-4 pt-2 border-t border-slate-800 space-y-3">
+          <div className="px-4 pb-4 pt-3 border-t border-slate-800 space-y-4">
             {loadingBrief ? (
-              <p className="text-xs text-slate-400 py-2">Generating role-grounded Fit &amp; Gap Brief...</p>
+              <p className="text-[15px] text-slate-400 py-2">Generating role-grounded Fit &amp; Gap Brief...</p>
             ) : briefError ? (
-              <p className="text-xs text-rose-300">{briefError}</p>
+              <p className="text-sm text-rose-300">{briefError}</p>
             ) : brief ? (
               <>
-                <div className="space-y-1.5">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                    3-Bullet Fit &amp; Gap Brief
-                  </p>
-                  <ul className="space-y-1.5 text-xs text-slate-200 leading-relaxed list-disc pl-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
+                  <span className="text-[13px] text-slate-400">
+                    Role-grounded brief for <strong className="text-slate-200">{dossier.fullName}</strong> · {dossier.jobTitle}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      data-copy-brief="all"
+                      onClick={() => {
+                        const formattedAll = [
+                          `AI Interview Brief — ${dossier.fullName} (${dossier.jobTitle})`,
+                          '',
+                          '3-Bullet Fit & Gap Brief:',
+                          ...brief.bullets.map((b) => `- ${b}`),
+                          '',
+                          '4 Tailored Interview Questions:',
+                          ...brief.questions.map((q, i) => `${i + 1}. ${q}`),
+                        ].join('\n')
+                        void handleCopyBriefText('all', formattedAll)
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-[13px] font-semibold transition cursor-pointer ${
+                        copiedBriefPart === 'all'
+                          ? 'border-emerald-500/50 bg-emerald-500/[0.12] text-emerald-300'
+                          : 'border-slate-800 bg-[#0b1220] hover:bg-slate-800 text-slate-200'
+                      }`}
+                    >
+                      {copiedBriefPart === 'all' ? (
+                        <span>Copied ✓</span>
+                      ) : (
+                        <>
+                          <svg className="h-3.5 w-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                          </svg>
+                          <span>Copy All</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loadingBrief}
+                      onClick={() => handleGenerateBrief(true)}
+                      className="rounded-lg border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-3 py-1 text-[13px] font-semibold text-slate-200 transition cursor-pointer"
+                    >
+                      {loadingBrief ? 'Refreshing...' : 'Refresh Brief'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[13px] font-semibold uppercase tracking-wider text-emerald-400">
+                      3-Bullet Fit &amp; Gap Brief
+                    </p>
+                    <button
+                      type="button"
+                      data-copy-brief="bullets"
+                      onClick={() => {
+                        const formattedBullets = brief.bullets.map((b) => `- ${b}`).join('\n')
+                        void handleCopyBriefText('bullets', formattedBullets)
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[13px] font-semibold transition cursor-pointer ${
+                        copiedBriefPart === 'bullets'
+                          ? 'border-emerald-500/50 bg-emerald-500/[0.12] text-emerald-300'
+                          : 'border-slate-800 bg-[#0b1220] hover:bg-slate-800 text-slate-300'
+                      }`}
+                    >
+                      {copiedBriefPart === 'bullets' ? (
+                        <span>Copied ✓</span>
+                      ) : (
+                        <>
+                          <svg className="h-3.5 w-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                          </svg>
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <ul className="space-y-2 text-[15px] text-slate-200 leading-relaxed list-disc pl-5">
                     {brief.bullets.map((b, i) => (
                       <li key={i}>{b}</li>
                     ))}
                   </ul>
                 </div>
-                <div className="space-y-1.5 pt-1 border-t border-slate-800">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-sky-400">
-                    4 Tailored Interview Questions
-                  </p>
-                  <ol className="space-y-1.5 text-xs text-slate-300 leading-relaxed list-decimal pl-4">
+
+                <div className="space-y-2 pt-3 border-t border-slate-800">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[13px] font-semibold uppercase tracking-wider text-sky-400">
+                      4 Tailored Interview Questions
+                    </p>
+                    <button
+                      type="button"
+                      data-copy-brief="questions"
+                      onClick={() => {
+                        const formattedQuestions = brief.questions
+                          .map((q, i) => `${i + 1}. ${q}`)
+                          .join('\n')
+                        void handleCopyBriefText('questions', formattedQuestions)
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[13px] font-semibold transition cursor-pointer ${
+                        copiedBriefPart === 'questions'
+                          ? 'border-emerald-500/50 bg-emerald-500/[0.12] text-emerald-300'
+                          : 'border-slate-800 bg-[#0b1220] hover:bg-slate-800 text-slate-300'
+                      }`}
+                    >
+                      {copiedBriefPart === 'questions' ? (
+                        <span>Copied ✓</span>
+                      ) : (
+                        <>
+                          <svg className="h-3.5 w-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                          </svg>
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <ol className="space-y-2 text-[15px] text-slate-300 leading-relaxed list-decimal pl-5">
                     {brief.questions.map((q, i) => (
                       <li key={i}>{q}</li>
                     ))}
                   </ol>
                 </div>
               </>
-            ) : null}
-            <div className="flex justify-end">
-              <button
-                type="button"
-                disabled={loadingBrief}
-                onClick={() => handleGenerateBrief(true)}
-                className="rounded-lg border border-slate-700 bg-[#0b1220] hover:bg-slate-800 px-3 py-1 text-[11px] font-bold text-slate-200 cursor-pointer"
-              >
-                {loadingBrief ? 'Refreshing...' : 'Refresh Brief'}
-              </button>
-            </div>
+            ) : (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={loadingBrief}
+                  onClick={() => handleGenerateBrief(true)}
+                  className="rounded-lg border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-3.5 py-1.5 text-[13px] font-semibold text-slate-200 transition cursor-pointer"
+                >
+                  {loadingBrief ? 'Generating...' : 'Generate Brief'}
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -467,16 +766,16 @@ export default function EmployerDossierWave2Accordion({
             : 'Add your calendar link to send in 1 click'
         )}
         {openKey === 'booking' && (
-          <div className="px-4 pb-4 pt-2 border-t border-slate-800 space-y-3">
+          <div className="px-4 pb-4 pt-3 border-t border-slate-800 space-y-3.5">
             {teamBookingLinks.length > 0 && (
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Team Seat Calendar Link
                 </label>
                 <select
                   value={bookingUrl}
                   onChange={(e) => setBookingUrl(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
                 >
                   {teamBookingLinks.map((t) => (
                     <option key={t.email} value={t.bookingUrl}>
@@ -487,9 +786,9 @@ export default function EmployerDossierWave2Accordion({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Booking URL (HTTPS) *
                 </label>
                 <input
@@ -498,24 +797,24 @@ export default function EmployerDossierWave2Accordion({
                   value={bookingUrl}
                   onChange={(e) => setBookingUrl(e.target.value)}
                   placeholder="https://calendly.com/your-name"
-                  className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                   Interviewer Name
                 </label>
                 <input
                   type="text"
                   value={bookingInterviewer}
                   onChange={(e) => setBookingInterviewer(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white"
+                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <label className="inline-flex items-center gap-1.5 text-slate-300 cursor-pointer">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+              <label className="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={saveBookingToSeat}
@@ -525,7 +824,7 @@ export default function EmployerDossierWave2Accordion({
               </label>
               <Link
                 href="/dashboard/employer/company?section=seats"
-                className="text-sky-400 hover:text-sky-300 font-bold"
+                className="text-sky-400 hover:text-sky-300 font-semibold"
               >
                 Manage Seat Links →
               </Link>
@@ -534,7 +833,7 @@ export default function EmployerDossierWave2Accordion({
             <button
               type="button"
               onClick={() => setShowInvitePreview((p) => !p)}
-              className="text-[11px] font-bold text-sky-400 hover:text-sky-300 cursor-pointer"
+              className="text-[13px] font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
             >
               {showInvitePreview ? '▾ Hide Email Preview' : '▸ Preview / Customize Invite Message'}
             </button>
@@ -545,13 +844,13 @@ export default function EmployerDossierWave2Accordion({
                 value={bookingMessage}
                 onChange={(e) => setBookingMessage(e.target.value)}
                 placeholder={`${bookingInterviewer} at ${orgName} would like to schedule an interview for ${dossier.jobTitle}.`}
-                className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white"
+                className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
               />
             )}
 
             {bookingFeedback && (
               <p
-                className={`text-[11px] font-semibold ${
+                className={`text-sm font-medium ${
                   bookingFeedback.type === 'ok' ? 'text-emerald-300' : 'text-rose-300'
                 }`}
               >
@@ -565,18 +864,20 @@ export default function EmployerDossierWave2Accordion({
                 data-send-booking-invite="true"
                 disabled={sendingInvite}
                 onClick={handleSendBookingInvite}
-                className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-1.5 text-xs font-bold text-white cursor-pointer"
+                className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
               >
                 {sendingInvite ? 'Sending Invite...' : '1-Click Send Interview Invite'}
               </button>
             </div>
 
             {dossier.bookingInvites?.length > 0 && (
-              <div className="pt-2 border-t border-slate-800 space-y-1">
+              <div className="pt-2.5 border-t border-slate-800 divide-y divide-slate-800/80">
                 {dossier.bookingInvites.slice(0, 3).map((ev) => (
-                  <p key={ev.id} className="text-[11px] text-slate-400">
+                  <p key={ev.id} className="py-1.5 text-[13px] text-slate-400">
                     ✓ Sent by <strong className="text-slate-200">{ev.sent_by}</strong> on{' '}
-                    {formatCentralTimestamp(ev.sent_at)}
+                    <span className="font-mono tabular-nums text-slate-300">
+                      {formatCentralTimestamp(ev.sent_at)}
+                    </span>
                   </p>
                 ))}
               </div>
@@ -599,20 +900,121 @@ export default function EmployerDossierWave2Accordion({
           'Structured Interview Scorecard',
           latestSc
             ? `${latestSc.signal === 'advance' ? 'Advance' : 'Pass'} · ${latestSc.average_score}/5 (${dossier.scorecards.length} logged)`
-            : 'Rate 4 criteria (1–5) + Advance / Pass signal'
+            : `Rate ${scCriteria.length} ${scCriteria.length === 1 ? 'criterion' : 'criteria'} (1–5) + Advance / Pass signal`
         )}
         {openKey === 'scorecard' && (
-          <div className="px-4 pb-4 pt-2 border-t border-slate-800 space-y-3">
-            <div className="flex items-center justify-between gap-2">
+          <div className="px-4 pb-4 pt-3 border-t border-slate-800 space-y-4">
+            {/* Shared Workspace Scorecard Template Selector & Manager */}
+            <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                  <label className="text-[13px] font-semibold text-slate-400 shrink-0">
+                    Template
+                  </label>
+                  <select
+                    data-scorecard-template-select="true"
+                    value={selectedScTemplateId}
+                    onChange={(e) => handleSelectScorecardTemplate(e.target.value)}
+                    className="rounded-lg border border-slate-800 bg-[#0f172a] px-3 py-1.5 text-[13px] font-medium text-slate-100 focus:border-emerald-500 focus:outline-none min-w-[200px]"
+                  >
+                    <option value="standard">Standard 4 Criteria (Built-In)</option>
+                    {scTemplates.map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>
+                        {tpl.isDefault ? '★ ' : ''}
+                        {tpl.name}
+                        {tpl.isDefault ? ' (Workspace Default)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {selectedScTemplateId !== 'standard' &&
+                    (() => {
+                      const activeTpl = scTemplates.find((t) => t.id === selectedScTemplateId)
+                      if (!activeTpl) return null
+                      return (
+                        <>
+                          <button
+                            type="button"
+                            disabled={savingScTemplate}
+                            onClick={() => handleToggleDefaultScorecardTemplate(activeTpl.id)}
+                            className={`rounded-lg px-2.5 py-1 text-[13px] font-semibold transition cursor-pointer ${
+                              activeTpl.isDefault
+                                ? 'bg-amber-500/[0.12] text-amber-300'
+                                : 'border border-slate-800 bg-[#0f172a] hover:bg-slate-800 text-slate-300'
+                            }`}
+                          >
+                            {activeTpl.isDefault ? '★ Workspace Default' : '☆ Set Default'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={savingScTemplate}
+                            onClick={() => handleDeleteScorecardTemplate(activeTpl.id)}
+                            className="rounded-lg border border-slate-800 bg-[#0f172a] hover:border-rose-500/40 hover:text-rose-300 px-2.5 py-1 text-[13px] font-semibold text-slate-400 transition cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )
+                    })()}
+                  <button
+                    type="button"
+                    data-scorecard-save-template-toggle="true"
+                    onClick={() => {
+                      const activeTpl = scTemplates.find((t) => t.id === selectedScTemplateId)
+                      if (!showSaveScTemplate && activeTpl) {
+                        setScTemplateNameDraft(activeTpl.name)
+                        setScTemplateSetDefault(activeTpl.isDefault)
+                      }
+                      setShowSaveScTemplate((prev) => !prev)
+                    }}
+                    className="rounded-lg bg-sky-500/[0.12] hover:bg-sky-500/20 px-3 py-1 text-[13px] font-semibold text-sky-300 transition cursor-pointer"
+                  >
+                    {showSaveScTemplate ? 'Close' : 'Save as Template'}
+                  </button>
+                </div>
+              </div>
+
+              {showSaveScTemplate && (
+                <div className="pt-2.5 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                  <input
+                    type="text"
+                    value={scTemplateNameDraft}
+                    onChange={(e) => setScTemplateNameDraft(e.target.value)}
+                    maxLength={80}
+                    placeholder="Template name (e.g., Senior Engineering Loop)..."
+                    className="flex-1 rounded-lg border border-slate-800 bg-[#0f172a] px-3 py-1.5 text-[15px] text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+                  />
+                  <label className="inline-flex items-center gap-2 text-[13px] text-slate-300 cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={scTemplateSetDefault}
+                      onChange={(e) => setScTemplateSetDefault(e.target.checked)}
+                    />
+                    Workspace Default
+                  </label>
+                  <button
+                    type="button"
+                    disabled={savingScTemplate}
+                    onClick={handleSaveScorecardTemplate}
+                    className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-3.5 py-1.5 text-[13px] font-semibold text-white transition cursor-pointer shrink-0"
+                  >
+                    {savingScTemplate ? 'Saving...' : 'Save Shared Template'}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex gap-2">
                 <button
                   type="button"
                   data-scorecard-signal="advance"
                   onClick={() => setScSignal('advance')}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                  className={`rounded-lg border px-3.5 py-2 text-sm font-semibold transition cursor-pointer ${
                     scSignal === 'advance'
-                      ? 'border-emerald-500 bg-emerald-500/20 text-emerald-200'
-                      : 'border-slate-700 bg-[#0b1220] text-slate-400'
+                      ? 'border-emerald-500/50 bg-emerald-500/[0.12] text-emerald-300'
+                      : 'border-slate-800 bg-[#0b1220] text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   👍 Advance
@@ -621,42 +1023,57 @@ export default function EmployerDossierWave2Accordion({
                   type="button"
                   data-scorecard-signal="pass"
                   onClick={() => setScSignal('pass')}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                  className={`rounded-lg border px-3.5 py-2 text-sm font-semibold transition cursor-pointer ${
                     scSignal === 'pass'
-                      ? 'border-rose-500 bg-rose-500/20 text-rose-200'
-                      : 'border-slate-700 bg-[#0b1220] text-slate-400'
+                      ? 'border-rose-500/50 bg-rose-500/[0.12] text-rose-300'
+                      : 'border-slate-800 bg-[#0b1220] text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   👎 Pass
                 </button>
               </div>
-              <span className="rounded-md border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-xs font-extrabold text-sky-300">
-                Avg: {computedScAvg} / 5.0
+              <span className="ss-pill-sky font-mono tabular-nums">
+                Avg: {computedScAvg.toFixed(1)} / 5.0
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                { label: 'Role Skill Match', val: scSkill, set: setScSkill },
-                { label: 'Problem Solving', val: scProblem, set: setScProblem },
-                { label: 'Communication', val: scComm, set: setScComm },
-                { label: 'Team & Pace Fit', val: scPace, set: setScPace },
-              ].map((row) => (
-                <div key={row.label} className="rounded-lg border border-slate-800 bg-[#0b1220] p-2.5">
-                  <div className="flex items-center justify-between text-[11px] mb-1.5">
-                    <span className="font-bold text-slate-300">{row.label}</span>
-                    <span className="font-mono text-emerald-300">{row.val}/5</span>
+            {/* Dynamic Editable Criteria Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {scCriteria.map((row) => (
+                <div key={row.id} className="rounded-xl border border-slate-800 bg-[#0b1220] p-3">
+                  <div className="flex items-center justify-between gap-2 text-[13px] mb-2">
+                    <span className="font-semibold text-slate-200 truncate">{row.label}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono tabular-nums font-semibold text-emerald-300">
+                        {row.score}/5
+                      </span>
+                      {scCriteria.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveCriterion(row.id)}
+                          aria-label={`Remove ${row.label}`}
+                          title="Remove criterion"
+                          className="rounded-md px-1.5 py-0.5 text-[13px] font-semibold text-slate-400 hover:text-rose-300 hover:bg-rose-500/[0.12] transition cursor-pointer"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex gap-1">
+                  <div className="flex gap-1.5">
                     {[1, 2, 3, 4, 5].map((n) => (
                       <button
                         key={n}
                         type="button"
-                        onClick={() => row.set(n)}
-                        className={`flex-1 rounded py-0.5 text-[11px] font-bold cursor-pointer ${
-                          row.val >= n
+                        onClick={() =>
+                          setScCriteria((prev) =>
+                            prev.map((c) => (c.id === row.id ? { ...c, score: n } : c))
+                          )
+                        }
+                        className={`flex-1 rounded-lg py-1 text-[13px] font-mono tabular-nums font-bold transition cursor-pointer ${
+                          row.score >= n
                             ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-800 text-slate-400'
+                            : 'bg-slate-800/80 text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         {n}
@@ -667,27 +1084,67 @@ export default function EmployerDossierWave2Accordion({
               ))}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {/* Add Custom Criterion Row */}
+            {scCriteria.length < 12 && (
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={newCriterionLabel}
+                  onChange={(e) => setNewCriterionLabel(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      handleAddCriterion()
+                    }
+                  }}
+                  maxLength={60}
+                  placeholder="Add custom criterion (e.g., Active CPA License, Kubernetes Ops)..."
+                  className="flex-1 rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  data-add-scorecard-criterion="true"
+                  onClick={handleAddCriterion}
+                  className="rounded-lg border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-4 py-2 text-[13px] font-semibold text-slate-200 transition cursor-pointer shrink-0"
+                >
+                  + Add Criterion
+                </button>
+              </div>
+            )}
+
+            {/* Interviewer Name */}
+            <div>
+              <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                Interviewer Name
+              </label>
               <input
                 type="text"
                 value={scInterviewer}
                 onChange={(e) => setScInterviewer(e.target.value)}
                 placeholder="Interviewer name"
-                className="rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white"
+                className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
               />
-              <input
-                type="text"
+            </div>
+
+            {/* Full-Width Expandable Interview Feedback & Key Takeaways */}
+            <div>
+              <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                Interview Feedback &amp; Key Takeaways
+              </label>
+              <textarea
+                rows={4}
                 name="scorecard_takeaway"
                 value={scTakeaway}
                 onChange={(e) => setScTakeaway(e.target.value)}
-                placeholder="Key scorecard takeaway..."
-                className="rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white"
+                maxLength={2500}
+                placeholder="Capture strengths, technical depth, risks, and next-round focus areas..."
+                className="w-full min-h-[108px] resize-y rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2.5 text-[15px] leading-relaxed text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
               />
             </div>
 
             {scFeedback && (
               <p
-                className={`text-[11px] font-semibold ${
+                className={`text-sm font-medium ${
                   scFeedback.type === 'ok' ? 'text-emerald-300' : 'text-rose-300'
                 }`}
               >
@@ -701,30 +1158,116 @@ export default function EmployerDossierWave2Accordion({
                 data-save-scorecard="true"
                 disabled={savingSc}
                 onClick={handleSaveScorecard}
-                className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-1.5 text-xs font-bold text-white cursor-pointer"
+                className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
               >
                 {savingSc ? 'Saving...' : 'Save Scorecard'}
               </button>
             </div>
 
             {dossier.scorecards?.length > 0 && (
-              <div className="pt-2 border-t border-slate-800 space-y-1.5">
-                {dossier.scorecards.slice(0, 3).map((sc) => (
-                  <div
-                    key={sc.id}
-                    className="rounded-lg border border-slate-800 bg-[#0b1220] px-3 py-2 text-[11px] text-slate-300"
-                  >
-                    <span
-                      className={`font-extrabold ${
-                        sc.signal === 'advance' ? 'text-emerald-300' : 'text-rose-300'
-                      }`}
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] divide-y divide-slate-800/80 overflow-hidden">
+                {dossier.scorecards.map((sc) => {
+                  const isAuthor =
+                    Boolean(currentUserEmail) &&
+                    String(sc.interviewer_email || '').trim().toLowerCase() ===
+                      currentUserEmail.trim().toLowerCase()
+                  const canDeleteEntry =
+                    isAuthor ||
+                    viewerAtsRole === 'admin' ||
+                    viewerAtsRole === 'recruiter' ||
+                    viewerAtsRole === 'hiring_manager'
+                  const displayCriteria: ScorecardCriterionRating[] =
+                    Array.isArray(sc.criteria) && sc.criteria.length > 0
+                      ? sc.criteria
+                      : [
+                          { id: 'role_skill_match', label: 'Role Skill Match', score: sc.ratings.role_skill_match },
+                          { id: 'problem_solving', label: 'Problem Solving', score: sc.ratings.problem_solving },
+                          { id: 'communication', label: 'Communication', score: sc.ratings.communication },
+                          { id: 'team_pace_fit', label: 'Team & Pace Fit', score: sc.ratings.team_pace_fit },
+                        ]
+
+                  return (
+                    <div
+                      key={sc.id}
+                      data-scorecard-entry={sc.id}
+                      className="px-3.5 py-3 text-[13px] text-slate-300 space-y-2"
                     >
-                      {sc.signal === 'advance' ? 'Advance' : 'Pass'} · {sc.average_score}/5
-                    </span>{' '}
-                    by {sc.interviewer_name} ({formatCentralTimestamp(sc.created_at)})
-                    {sc.takeaway ? <p className="text-slate-400 mt-0.5">{sc.takeaway}</p> : null}
-                  </div>
-                ))}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={
+                              sc.signal === 'advance'
+                                ? 'ss-pill-emerald font-mono tabular-nums'
+                                : 'ss-pill-rose font-mono tabular-nums'
+                            }
+                          >
+                            {sc.signal === 'advance' ? 'Advance' : 'Pass'} · {sc.average_score}/5
+                          </span>
+                          {sc.template_name && (
+                            <span className="ss-pill-slate">{sc.template_name}</span>
+                          )}
+                          <span className="text-slate-300">by {sc.interviewer_name}</span>
+                          <span className="font-mono tabular-nums text-slate-400">
+                            ({formatCentralTimestamp(sc.created_at)})
+                          </span>
+                        </div>
+
+                        {canDeleteEntry && (
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {confirmDeleteScId === sc.id ? (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={deletingScId === sc.id}
+                                  onClick={() => handleDeleteScorecardEntry(sc.id)}
+                                  className="rounded-lg bg-rose-500/[0.12] hover:bg-rose-500/20 px-2.5 py-1 text-[13px] font-semibold text-rose-300 transition cursor-pointer"
+                                >
+                                  {deletingScId === sc.id ? 'Removing...' : 'Confirm Delete'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteScId(null)}
+                                  className="rounded-lg border border-slate-800 bg-[#0f172a] px-2.5 py-1 text-[13px] font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                data-delete-scorecard={sc.id}
+                                onClick={() => setConfirmDeleteScId(sc.id)}
+                                className="rounded-lg px-2 py-1 text-[13px] font-semibold text-slate-400 hover:text-rose-300 hover:bg-rose-500/[0.12] transition cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {displayCriteria.map((c) => (
+                          <span
+                            key={c.id}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-slate-800/70 px-2.5 py-0.5 text-[13px] text-slate-300"
+                          >
+                            <span>{c.label}</span>
+                            <span className="font-mono tabular-nums font-semibold text-emerald-300">
+                              {c.score}/5
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+
+                      {sc.takeaway ? (
+                        <p className="text-[15px] text-slate-200 leading-relaxed whitespace-pre-wrap">
+                          {sc.takeaway}
+                        </p>
+                      ) : null}
+                    </div>
+                  )
+                })}
               </div>
             )}
           </div>
@@ -746,52 +1289,52 @@ export default function EmployerDossierWave2Accordion({
           offerStatusSummary
         )}
         {openKey === 'offer' && (
-          <div className="px-4 pb-4 pt-2 border-t border-slate-800 space-y-3">
+          <div className="px-4 pb-4 pt-3 border-t border-slate-800 space-y-3.5">
             {dossier.formalOffer?.status === 'signed' ? (
-              <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/25 p-4 space-y-3">
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-emerald p-4 space-y-3">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-emerald-300">
+                  <span className="ss-pill-emerald">
                     ✓ Electronically Signed &amp; Locked
                   </span>
-                  <p className="text-sm font-extrabold text-white mt-1.5">
+                  <p className="text-[15px] font-bold text-white mt-2">
                     {dossier.formalOffer.signed_legal_name} — {dossier.formalOffer.role_title}
                   </p>
-                  <p className="text-xs text-slate-300 mt-0.5">
+                  <p className="text-sm font-mono tabular-nums text-slate-300 mt-1">
                     {dossier.formalOffer.compensation} · Start: {dossier.formalOffer.target_start_date} · Signed{' '}
                     {dossier.formalOffer.signed_at_cst || dossier.formalOffer.signed_at}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2.5">
                   <a
                     href={`/api/employer/payroll-packet/${encodeURIComponent(dossier.id)}`}
                     data-download-payroll-packet="true"
-                    className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-extrabold text-white transition"
+                    className="inline-flex items-center justify-center rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition"
                   >
                     Download Ready-for-Payroll Packet (ZIP)
                   </a>
                   <a
                     href={`/api/offers/signed-pdf/${encodeURIComponent(dossier.id)}`}
                     data-download-signed-pdf="true"
-                    className="inline-flex items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 px-3.5 py-2 text-xs font-bold text-sky-300 transition"
+                    className="inline-flex items-center justify-center rounded-lg bg-sky-500/[0.12] hover:bg-sky-500/20 px-4 py-2 text-sm font-semibold text-sky-300 transition"
                   >
                     Locked Signed PDF
                   </a>
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[13px] text-slate-400 leading-relaxed">
                   Includes Signed Offer PDF + Audit Certificate, Resume, Verified Identity Confirmation, and Gusto/QuickBooks/ADP/Paychex CSV. Tax &amp; I-9 onboarding run directly in your payroll platform.
                 </p>
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() => setOfferMode('w2_offer')}
-                    className={`rounded-lg border px-3 py-2 text-xs font-bold cursor-pointer ${
+                    className={`rounded-lg border px-3.5 py-2.5 text-sm font-semibold transition cursor-pointer ${
                       offerMode === 'w2_offer'
-                        ? 'border-emerald-500 bg-emerald-500/15 text-emerald-200'
-                        : 'border-slate-700 bg-[#0b1220] text-slate-400'
+                        ? 'border-emerald-500/50 bg-emerald-500/[0.12] text-emerald-300'
+                        : 'border-slate-800 bg-[#0b1220] text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     Direct W-2 Offer ($0 Commission)
@@ -799,19 +1342,19 @@ export default function EmployerDossierWave2Accordion({
                   <button
                     type="button"
                     onClick={() => setOfferMode('contractor_1099_c2c')}
-                    className={`rounded-lg border px-3 py-2 text-xs font-bold cursor-pointer ${
+                    className={`rounded-lg border px-3.5 py-2.5 text-sm font-semibold transition cursor-pointer ${
                       offerMode === 'contractor_1099_c2c'
-                        ? 'border-sky-500 bg-sky-500/15 text-sky-200'
-                        : 'border-slate-700 bg-[#0b1220] text-slate-400'
+                        ? 'border-sky-500/50 bg-sky-500/[0.12] text-sky-300'
+                        : 'border-slate-800 bg-[#0b1220] text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     1099 / C2C Engagement ($0 Commission)
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                    <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                       1. Role / Engagement Title *
                     </label>
                     <input
@@ -819,11 +1362,11 @@ export default function EmployerDossierWave2Accordion({
                       name="offer_role_title"
                       value={offerRoleTitle}
                       onChange={(e) => setOfferRoleTitle(e.target.value)}
-                      className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white"
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                    <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                       2. Compensation &amp; Pay Cadence *
                     </label>
                     <input
@@ -832,11 +1375,11 @@ export default function EmployerDossierWave2Accordion({
                       value={offerComp}
                       onChange={(e) => setOfferComp(e.target.value)}
                       placeholder="$150,000 / year salaried"
-                      className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white"
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] font-mono tabular-nums text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                    <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                       3. Target Start Date *
                     </label>
                     <input
@@ -844,11 +1387,11 @@ export default function EmployerDossierWave2Accordion({
                       name="offer_start_date"
                       value={offerStart}
                       onChange={(e) => setOfferStart(e.target.value)}
-                      className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white"
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] font-mono tabular-nums text-white focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                    <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                       4. Work Arrangement &amp; Location *
                     </label>
                     <input
@@ -856,11 +1399,11 @@ export default function EmployerDossierWave2Accordion({
                       name="offer_work_arrangement"
                       value={offerWorkArr}
                       onChange={(e) => setOfferWorkArr(e.target.value)}
-                      className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white"
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                    <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                       5. Reporting Contact / Manager *
                     </label>
                     <input
@@ -868,11 +1411,11 @@ export default function EmployerDossierWave2Accordion({
                       name="offer_reporting_manager"
                       value={offerManager}
                       onChange={(e) => setOfferManager(e.target.value)}
-                      className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white"
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-400 mb-1">
+                    <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                       6. Offer Expiration Date *
                     </label>
                     <input
@@ -880,32 +1423,32 @@ export default function EmployerDossierWave2Accordion({
                       name="offer_expiration_date"
                       value={offerExp}
                       onChange={(e) => setOfferExp(e.target.value)}
-                      className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white"
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] font-mono tabular-nums text-white focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                 </div>
 
-                <label className="flex items-start gap-2 text-[11px] text-slate-300 cursor-pointer">
+                <label className="flex items-start gap-2.5 text-[13px] text-slate-300 leading-relaxed cursor-pointer">
                   <input
                     type="checkbox"
                     checked={offerContingency}
                     onChange={(e) => setOfferContingency(e.target.checked)}
-                    className="mt-0.5"
+                    className="mt-1"
                   />
                   <span>
                     Contingent on completion of employer&apos;s standard off-platform reference or background verification
                   </span>
                 </label>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold text-slate-400">
+                    <label className="text-[13px] font-semibold text-slate-400">
                       Editable Plain-English Letter Body
                     </label>
                     <button
                       type="button"
                       onClick={handleResetOfferBody}
-                      className="text-[11px] font-bold text-sky-400 hover:text-sky-300 cursor-pointer"
+                      className="text-[13px] font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
                     >
                       Reset from Fields
                     </button>
@@ -914,13 +1457,13 @@ export default function EmployerDossierWave2Accordion({
                     rows={5}
                     value={offerBody}
                     onChange={(e) => setOfferBody(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-2 text-xs text-white leading-relaxed"
+                    className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2.5 text-[15px] text-white leading-relaxed focus:border-emerald-500 focus:outline-none"
                   />
                 </div>
 
                 {offerFeedback && (
                   <p
-                    className={`text-[11px] font-semibold ${
+                    className={`text-sm font-medium ${
                       offerFeedback.type === 'ok' ? 'text-emerald-300' : 'text-rose-300'
                     }`}
                   >
@@ -934,7 +1477,7 @@ export default function EmployerDossierWave2Accordion({
                     data-send-formal-offer="true"
                     disabled={sendingOffer}
                     onClick={handleSendOffer}
-                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-xs font-extrabold text-white cursor-pointer"
+                    className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
                   >
                     {sendingOffer ? 'Sending Offer...' : 'Send Formal Offer / Engagement'}
                   </button>

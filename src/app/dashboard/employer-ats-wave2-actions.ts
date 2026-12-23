@@ -438,15 +438,22 @@ export async function sendInterviewBookingInviteAction(params: {
 export async function saveStructuredScorecardAction(params: {
   applicationId: string
   signal: 'advance' | 'pass'
-  ratings: {
+  ratings?: {
     role_skill_match: number
     problem_solving: number
     communication: number
     team_pace_fit: number
   }
+  criteria?: Array<{ id: string; label: string; score: number }>
+  templateName?: string
   takeaway?: string
   interviewerName?: string
-}): Promise<{ ok: boolean; scorecard?: StructuredScorecard; error?: string }> {
+}): Promise<{
+  ok: boolean
+  scorecard?: StructuredScorecard
+  scorecards?: StructuredScorecard[]
+  error?: string
+}> {
   const cleanAppId = String(params.applicationId || '').trim()
   if (!cleanAppId) return { ok: false, error: 'Missing application ID.' }
 
@@ -475,21 +482,58 @@ export async function saveStructuredScorecardAction(params: {
   }
 
   const clampRating = (n: number) => Math.max(1, Math.min(5, Math.round(Number(n) || 3)))
+
+  const dynamicCriteria = Array.isArray(params.criteria)
+    ? params.criteria
+        .slice(0, 12)
+        .map((c, idx) => ({
+          id: String(c?.id || `crit_${idx + 1}`).trim().slice(0, 50) || `crit_${idx + 1}`,
+          label: String(c?.label || '').replace(/[<>]/g, '').trim().slice(0, 60),
+          score: clampRating(c?.score),
+        }))
+        .filter((c) => c.label.length > 0)
+    : []
+
   const ratings = {
-    role_skill_match: clampRating(params.ratings.role_skill_match),
-    problem_solving: clampRating(params.ratings.problem_solving),
-    communication: clampRating(params.ratings.communication),
-    team_pace_fit: clampRating(params.ratings.team_pace_fit),
+    role_skill_match: clampRating(
+      params.ratings?.role_skill_match ??
+        dynamicCriteria.find((c) => c.id === 'role_skill_match')?.score ??
+        dynamicCriteria[0]?.score ??
+        4
+    ),
+    problem_solving: clampRating(
+      params.ratings?.problem_solving ??
+        dynamicCriteria.find((c) => c.id === 'problem_solving')?.score ??
+        dynamicCriteria[1]?.score ??
+        4
+    ),
+    communication: clampRating(
+      params.ratings?.communication ??
+        dynamicCriteria.find((c) => c.id === 'communication')?.score ??
+        dynamicCriteria[2]?.score ??
+        4
+    ),
+    team_pace_fit: clampRating(
+      params.ratings?.team_pace_fit ??
+        dynamicCriteria.find((c) => c.id === 'team_pace_fit')?.score ??
+        dynamicCriteria[3]?.score ??
+        4
+    ),
   }
+
   const avg =
-    Math.round(
-      ((ratings.role_skill_match +
-        ratings.problem_solving +
-        ratings.communication +
-        ratings.team_pace_fit) /
-        4) *
-        10
-    ) / 10
+    dynamicCriteria.length > 0
+      ? Math.round(
+          (dynamicCriteria.reduce((acc, c) => acc + c.score, 0) / dynamicCriteria.length) * 10
+        ) / 10
+      : Math.round(
+          ((ratings.role_skill_match +
+            ratings.problem_solving +
+            ratings.communication +
+            ratings.team_pace_fit) /
+            4) *
+            10
+        ) / 10
 
   const interviewer = String(params.interviewerName || employerDisplayName)
     .replace(/[<>]/g, '')
@@ -498,7 +542,10 @@ export async function saveStructuredScorecardAction(params: {
   const takeaway = String(params.takeaway || '')
     .replace(/[<>]/g, '')
     .trim()
-    .slice(0, 600)
+    .slice(0, 2500)
+  const templateName = params.templateName
+    ? String(params.templateName).replace(/[<>]/g, '').trim().slice(0, 80)
+    : undefined
   const nowIso = new Date().toISOString()
 
   const viewerEmail = String(user.email || '').trim().toLowerCase()
@@ -508,38 +555,28 @@ export async function saveStructuredScorecardAction(params: {
     ? ssMeta.scorecards
     : []
 
-  const existingOwnIdx = viewerEmail
-    ? prevScorecards.findIndex(
-        (sc) => String(sc.interviewer_email || '').trim().toLowerCase() === viewerEmail
-      )
-    : -1
-
   const scorecard: StructuredScorecard = {
-    id:
-      existingOwnIdx >= 0
-        ? prevScorecards[existingOwnIdx].id
-        : `sc_${crypto.randomBytes(6).toString('hex')}`,
+    id: `sc_${crypto.randomBytes(6).toString('hex')}`,
     signal: params.signal === 'pass' ? 'pass' : 'advance',
     ratings,
+    ...(dynamicCriteria.length > 0 ? { criteria: dynamicCriteria } : {}),
+    ...(templateName ? { template_name: templateName } : {}),
     average_score: avg,
     takeaway,
     interviewer_name: interviewer,
     interviewer_email: viewerEmail || undefined,
-    created_at: existingOwnIdx >= 0 ? prevScorecards[existingOwnIdx].created_at : nowIso,
+    created_at: nowIso,
     updated_at: nowIso,
   }
 
-  const nextScorecards =
-    existingOwnIdx >= 0
-      ? [scorecard, ...prevScorecards.filter((_, i) => i !== existingOwnIdx)]
-      : [scorecard, ...prevScorecards]
+  const nextScorecards = [scorecard, ...prevScorecards].slice(0, 20)
 
   const nextMatchData = {
     ...md,
     _ss_meta: {
       ...ssMeta,
       interviewer_name: ssMeta.interviewer_name || interviewer,
-      scorecards: nextScorecards.slice(0, 20),
+      scorecards: nextScorecards,
     },
   }
 
@@ -552,7 +589,85 @@ export async function saveStructuredScorecardAction(params: {
 
   revalidatePath('/dashboard/employer/pipeline')
   revalidatePath('/dashboard/employer/search')
-  return { ok: true, scorecard }
+  return { ok: true, scorecard, scorecards: nextScorecards }
+}
+
+export async function deleteStructuredScorecardAction(params: {
+  applicationId: string
+  scorecardId: string
+}): Promise<{ ok: boolean; scorecards?: StructuredScorecard[]; error?: string }> {
+  const cleanAppId = String(params.applicationId || '').trim()
+  const cleanScId = String(params.scorecardId || '').trim()
+  if (!cleanAppId || !cleanScId) {
+    return { ok: false, error: 'Missing application or scorecard ID.' }
+  }
+
+  const ctx = await getAuthenticatedEmployerContext()
+  if ('error' in ctx) return { ok: false, error: ctx.error }
+
+  const { adminDb, user, organizationId, atsRole } = ctx
+  const { data: appRow } = await adminDb
+    .from('applications')
+    .select('id, match_data, jobs!inner(id, organization_id, structured_requirements)')
+    .eq('id', cleanAppId)
+    .eq('jobs.organization_id', organizationId)
+    .maybeSingle()
+
+  if (!appRow) return { ok: false, error: 'Application not found.' }
+  const scJobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
+  if (
+    !canUserAccessApplication({
+      role: atsRole,
+      userEmail: user.email,
+      jobStructuredRequirements: scJobObj?.structured_requirements,
+      appMatchData: appRow.match_data,
+    })
+  ) {
+    return { ok: false, error: 'Forbidden: You are not assigned to this role.' }
+  }
+
+  const md = appRow.match_data && typeof appRow.match_data === 'object' ? appRow.match_data : {}
+  const ssMeta = md._ss_meta && typeof md._ss_meta === 'object' ? md._ss_meta : {}
+  const prevScorecards: StructuredScorecard[] = Array.isArray(ssMeta.scorecards)
+    ? ssMeta.scorecards
+    : []
+
+  const target = prevScorecards.find((sc) => sc.id === cleanScId)
+  if (!target) return { ok: false, error: 'Scorecard entry not found.' }
+
+  const viewerEmail = String(user.email || '').trim().toLowerCase()
+  const isAuthor =
+    Boolean(viewerEmail) &&
+    String(target.interviewer_email || '').trim().toLowerCase() === viewerEmail
+  const isAuthorizedRole =
+    atsRole === 'admin' || atsRole === 'recruiter' || atsRole === 'hiring_manager'
+
+  if (!isAuthor && !isAuthorizedRole) {
+    return {
+      ok: false,
+      error: 'Forbidden: Only the scorecard author or an Admin, Recruiter, or Hiring Manager can remove this entry.',
+    }
+  }
+
+  const nextScorecards = prevScorecards.filter((sc) => sc.id !== cleanScId)
+  const nextMatchData = {
+    ...md,
+    _ss_meta: {
+      ...ssMeta,
+      scorecards: nextScorecards,
+    },
+  }
+
+  const { error } = await adminDb
+    .from('applications')
+    .update({ match_data: nextMatchData })
+    .eq('id', cleanAppId)
+
+  if (error) return { ok: false, error: error.message || 'Could not delete scorecard.' }
+
+  revalidatePath('/dashboard/employer/pipeline')
+  revalidatePath('/dashboard/employer/search')
+  return { ok: true, scorecards: nextScorecards }
 }
 
 // ============================================================================

@@ -64,14 +64,14 @@ export default function NewJobPage() {
       <div className="flex items-center justify-between">
         <Link
           href="/dashboard/employer/roles"
-          className="text-xs font-bold text-sky-400 hover:text-sky-300 transition"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-400 hover:text-sky-300 transition"
         >
           ← Back to Roles
         </Link>
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-slate-800 bg-[#0b1220] p-8 text-center text-xs text-slate-400">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-8 text-center text-[15px] text-slate-400">
           Loading Role Builder...
         </div>
       ) : (

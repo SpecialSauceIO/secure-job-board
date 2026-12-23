@@ -108,18 +108,18 @@ export default function EditJobPage() {
       <div className="flex items-center justify-between">
         <Link
           href="/dashboard/employer/roles"
-          className="text-xs font-bold text-sky-400 hover:text-sky-300 transition"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-400 hover:text-sky-300 transition"
         >
           ← Back to Roles
         </Link>
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-slate-800 bg-[#0b1220] p-8 text-center text-xs text-slate-400">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-8 text-center text-[15px] text-slate-400">
           Loading role details...
         </div>
       ) : errorMsg || !initialData ? (
-        <div className="rounded-2xl border border-rose-500/40 bg-rose-950/40 p-6 text-xs font-semibold text-rose-200">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/[0.12] ss-rail-rose p-6 text-[15px] font-medium text-rose-200">
           {errorMsg || 'Role not found.'}
         </div>
       ) : (
