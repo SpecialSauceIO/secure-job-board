@@ -103,14 +103,14 @@ export function StructuredLanguageEditor({
   }
 
   return (
-    <div className="space-y-4 pt-4 border-t border-slate-300">
+    <div className="space-y-4 pt-4 border-t border-slate-800">
       <input type="hidden" name={name} value={JSON.stringify(entries)} />
 
       <div>
-        <label className="block text-sm font-bold text-slate-800">
+        <label className="block text-[14px] font-semibold text-slate-200">
           {title}
         </label>
-        <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
+        <p className="text-[13px] text-slate-400 mt-0.5">{subtitle}</p>
       </div>
 
       {/* Active Languages List */}
@@ -118,13 +118,13 @@ export function StructuredLanguageEditor({
         {entries.map((entry, idx) => (
           <div
             key={`${entry.language}-${idx}`}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-white border-2 border-slate-300 shadow-2xs border-slate-300"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#0b1220] border border-slate-800"
           >
             <div className="flex items-center gap-2.5">
-              <span className="w-7 h-7 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 flex items-center justify-center text-xs font-extrabold shrink-0">
+              <span className="w-7 h-7 rounded-lg bg-emerald-500/[0.12] text-emerald-300 flex items-center justify-center text-[13px] font-semibold shrink-0">
                 🌐
               </span>
-              <span className="text-sm font-extrabold text-slate-900">
+              <span className="text-[14px] font-semibold text-white">
                 {entry.language}
               </span>
             </div>
@@ -135,7 +135,7 @@ export function StructuredLanguageEditor({
                 onChange={(e) =>
                   handleUpdateRow(idx, 'modality', e.target.value)
                 }
-                className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                className="rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1.5 text-[13px] font-medium text-slate-200 focus:border-sky-500 focus:outline-none cursor-pointer"
               >
                 {LANGUAGE_MODALITIES.map((mod) => (
                   <option key={mod} value={mod}>
@@ -149,7 +149,7 @@ export function StructuredLanguageEditor({
                 onChange={(e) =>
                   handleUpdateRow(idx, 'proficiency', e.target.value)
                 }
-                className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-extrabold text-indigo-700 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                className="rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1.5 text-[13px] font-semibold text-sky-300 focus:border-sky-500 focus:outline-none cursor-pointer"
               >
                 {LANGUAGE_PROFICIENCIES.map((prof) => (
                   <option key={prof} value={prof}>
@@ -162,7 +162,7 @@ export function StructuredLanguageEditor({
                 <button
                   type="button"
                   onClick={() => handleRemoveLanguage(entry.language)}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg text-[13px] font-semibold text-rose-400 hover:bg-rose-500/[0.12] transition-colors cursor-pointer"
                   title="Remove language"
                 >
                   Remove
@@ -174,8 +174,8 @@ export function StructuredLanguageEditor({
       </div>
 
       {/* Add New Language Row */}
-      <div className="p-4 rounded-xl bg-slate-100/80 border-2 border-slate-300/90 space-y-3 border-slate-300">
-        <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">
+      <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800 space-y-3">
+        <span className="text-[13px] font-semibold text-slate-400 block">
           + Add Another Language
         </span>
 
@@ -184,7 +184,7 @@ export function StructuredLanguageEditor({
             <select
               value={selectedLang}
               onChange={(e) => setSelectedLang(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-indigo-500 focus:outline-none cursor-pointer"
+              className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-[13px] font-medium text-white focus:border-sky-500 focus:outline-none cursor-pointer"
             >
               {STANDARD_LANGUAGES.map((lang) => (
                 <option key={lang} value={lang}>
@@ -201,7 +201,7 @@ export function StructuredLanguageEditor({
               onChange={(e) =>
                 setSelectedModality(e.target.value as LanguageModality)
               }
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-indigo-500 focus:outline-none cursor-pointer"
+              className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-[13px] font-medium text-white focus:border-sky-500 focus:outline-none cursor-pointer"
             >
               {LANGUAGE_MODALITIES.map((mod) => (
                 <option key={mod} value={mod}>
@@ -217,7 +217,7 @@ export function StructuredLanguageEditor({
               onChange={(e) =>
                 setSelectedProficiency(e.target.value as LanguageProficiency)
               }
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-indigo-500 focus:outline-none cursor-pointer"
+              className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-[13px] font-medium text-white focus:border-sky-500 focus:outline-none cursor-pointer"
             >
               {LANGUAGE_PROFICIENCIES.map((prof) => (
                 <option key={prof} value={prof}>
@@ -231,7 +231,7 @@ export function StructuredLanguageEditor({
             <button
               type="button"
               onClick={handleAddLanguage}
-              className="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white text-xs font-extrabold transition-colors shadow-2xs cursor-pointer"
+              className="w-full py-2 px-3 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[13px] font-semibold transition-colors cursor-pointer"
             >
               + Add
             </button>
@@ -245,7 +245,7 @@ export function StructuredLanguageEditor({
               value={customLang}
               onChange={(e) => setCustomLang(e.target.value)}
               placeholder="Enter custom language name (e.g., Swahili, Bengali, Farsi)..."
-              className="w-full sm:w-1/2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-indigo-500 focus:outline-none"
+              className="w-full sm:w-1/2 rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-[14px] text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
             />
           </div>
         )}

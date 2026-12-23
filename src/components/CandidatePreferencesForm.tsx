@@ -107,12 +107,12 @@ export default function CandidatePreferencesForm({
     >
         {/* 1. MINIMUM SALARY EXPECTATION */}
         <div>
-          <label className="block text-sm font-bold text-slate-700">
+          <label className="block text-[14px] font-semibold text-slate-200">
             Minimum Salary Expectation (Annual USD)
           </label>
           <div className="relative mt-2">
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-              <span className="text-slate-500 font-bold">$</span>
+              <span className="text-slate-400 font-mono font-semibold">$</span>
             </div>
             <input
               type="number"
@@ -122,25 +122,25 @@ export default function CandidatePreferencesForm({
               value={minSalary}
               onChange={(e) => setMinSalary(e.target.value)}
               placeholder="95000"
-              className="block w-full rounded-lg border border-slate-300 bg-white pl-8 pr-16 py-2.5 text-slate-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm font-bold"
+              className="block w-full rounded-lg border border-slate-700 bg-[#0b1220] pl-8 pr-20 py-2.5 text-white font-mono tabular-nums focus:border-sky-500 focus:outline-none text-[15px] font-semibold"
             />
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5">
-              <span className="text-xs font-extrabold text-slate-400">
+              <span className="text-[13px] font-mono font-semibold text-slate-400">
                 USD /yr
               </span>
             </div>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-[13px] text-slate-400 mt-1.5 leading-relaxed">
             Employers whose role maximum budget (annual or annualized hourly rate) falls below this floor are blocked from sending you inbound invitations.
           </p>
         </div>
 
         {/* 2. ACCEPTED EMPLOYMENT TYPES (DEALBREAKER) */}
-        <div className="pt-2 border-t border-slate-300">
-          <label className="block text-sm font-bold text-slate-700">
+        <div className="pt-4 border-t border-slate-800">
+          <label className="block text-[14px] font-semibold text-slate-200">
             Accepted Employment Types (Dealbreaker)
           </label>
-          <p className="text-xs text-slate-500 mt-0.5 mb-3">
+          <p className="text-[13px] text-slate-400 mt-1 mb-3 leading-relaxed">
             Select all employment arrangements you accept. At least one option stays active so roles outside your selection are blocked automatically.
           </p>
 
@@ -150,10 +150,10 @@ export default function CandidatePreferencesForm({
               return (
                 <label
                   key={opt.value}
-                  className={`relative flex items-start gap-3 p-3.5 rounded-xl border-2 transition-colors cursor-pointer ${
+                  className={`relative flex items-start gap-3 p-3.5 rounded-xl border transition-colors cursor-pointer ${
                     isChecked
-                      ? 'border-indigo-300 bg-indigo-50/40'
-                      : 'border-slate-300 bg-slate-50/60 hover:bg-indigo-50/30'
+                      ? 'border-sky-500/50 bg-sky-500/[0.12] ss-rail-sky'
+                      : 'border-slate-800 bg-[#0b1220] hover:border-slate-700'
                   }`}
                 >
                   <input
@@ -162,13 +162,13 @@ export default function CandidatePreferencesForm({
                     value={opt.value}
                     checked={isChecked}
                     onChange={() => toggleEmploymentType(opt.value)}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-600 text-[#0077D4] focus:ring-sky-500"
                   />
-                  <div className="text-xs">
-                    <span className="font-extrabold text-slate-900 block">
+                  <div className="text-[13px]">
+                    <span className="font-semibold text-white block">
                       {opt.label}
                     </span>
-                    <span className="text-slate-500 leading-snug block mt-0.5">
+                    <span className="text-slate-400 leading-snug block mt-0.5">
                       {opt.desc}
                     </span>
                   </div>
@@ -179,19 +179,19 @@ export default function CandidatePreferencesForm({
         </div>
 
         {/* 3. PREFERRED WORK MODEL & SEARCH AVAILABILITY */}
-        <div className="pt-2 border-t border-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div className="pt-4 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-6">
           <div>
-            <label className="block text-sm font-bold text-slate-700">
+            <label className="block text-[14px] font-semibold text-slate-200">
               Preferred Work Model (Dealbreaker)
             </label>
-            <p className="text-xs text-slate-500 mt-0.5 mb-2">
+            <p className="text-[13px] text-slate-400 mt-1 mb-2 leading-relaxed">
               Controls which work arrangements verified employers are permitted to send you.
             </p>
             <select
               name="preferred_work_model"
               value={workModel}
               onChange={(e) => setWorkModel(e.target.value)}
-              className="block w-full rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 py-2.5 px-3.5 text-sm font-medium cursor-pointer"
+              className="block w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white focus:border-sky-500 focus:outline-none py-2.5 px-3.5 text-[15px] cursor-pointer"
             >
               <option value="remote">Remote Only</option>
               <option value="hybrid">Hybrid</option>
@@ -201,17 +201,17 @@ export default function CandidatePreferencesForm({
           </div>
 
           <div>
-            <label className="block text-sm font-bold text-slate-700">
-              ⚡ Search Status &amp; Start Availability
+            <label className="block text-[14px] font-semibold text-slate-200">
+              Search Status &amp; Start Availability
             </label>
-            <p className="text-xs text-slate-500 mt-0.5 mb-2">
+            <p className="text-[13px] text-slate-400 mt-1 mb-2 leading-relaxed">
               Signals your notice period to verified employers or pauses inbound invitations.
             </p>
             <select
               name="availability_window"
               value={availabilityWindow}
               onChange={(e) => setAvailabilityWindow(e.target.value)}
-              className="block w-full rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 py-2.5 px-3.5 text-sm font-medium cursor-pointer"
+              className="block w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white focus:border-sky-500 focus:outline-none py-2.5 px-3.5 text-[15px] cursor-pointer"
             >
               {CANDIDATE_AVAILABILITY_STATUSES.map((statusOpt) => (
                 <option key={statusOpt} value={statusOpt}>
@@ -220,7 +220,7 @@ export default function CandidatePreferencesForm({
               ))}
             </select>
             {isPausedStatus && (
-              <p className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mt-2">
+              <p className="text-[13px] font-semibold text-amber-300 bg-amber-500/[0.12] border border-amber-500/30 rounded-lg px-3 py-2 mt-2">
                 Inbound employer invitations are paused while this status is active.
               </p>
             )}
@@ -228,13 +228,13 @@ export default function CandidatePreferencesForm({
         </div>
 
         {/* 4. U.S. WORK AUTHORIZATION */}
-        <div className="pt-2 border-t border-slate-300 space-y-2.5">
+        <div className="pt-4 border-t border-slate-800 space-y-2.5">
           <div>
-            <label className="block text-sm font-bold text-slate-700">
+            <label className="block text-[14px] font-semibold text-slate-200">
               U.S. Work Authorization Status
             </label>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Helps verified employers match you with Direct Hire and Direct Contractor roles aligned with your work authorization.
+            <p className="text-[13px] text-slate-400 mt-1 leading-relaxed">
+              Helps verified employers match you with Direct W-2 Hire and Direct Contractor roles aligned with your work authorization.
             </p>
           </div>
           <select
@@ -243,7 +243,7 @@ export default function CandidatePreferencesForm({
             onChange={(e) =>
               setWorkAuthStatus(normalizeWorkAuthStatus(e.target.value))
             }
-            className="block w-full rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:border-sky-500 focus:ring-sky-500 py-2.5 px-3.5 text-sm font-medium cursor-pointer"
+            className="block w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white focus:border-sky-500 focus:outline-none py-2.5 px-3.5 text-[15px] cursor-pointer"
           >
             {WORK_AUTH_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -254,11 +254,11 @@ export default function CandidatePreferencesForm({
         </div>
 
         {/* 5. US CASCADING LOCATION SELECTOR */}
-        <div className="pt-2 border-t border-slate-300">
-          <label className="block text-sm font-bold text-slate-700 mb-1">
+        <div className="pt-4 border-t border-slate-800">
+          <label className="block text-[14px] font-semibold text-slate-200 mb-1">
             Target Work Location
           </label>
-          <p className="text-xs text-slate-500 mb-3">
+          <p className="text-[13px] text-slate-400 mb-3 leading-relaxed">
             Select your preferred US state and metro area for hybrid or on-site roles, or choose US Remote alignment when set to Remote Only.
           </p>
           <UsLocationSelector
@@ -271,18 +271,18 @@ export default function CandidatePreferencesForm({
         </div>
 
       {!embedded && (
-        <div className="p-4 rounded-xl bg-slate-50 border border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-extrabold text-slate-900">
+            <p className="text-[14px] font-semibold text-white">
               Looking for Industry Vertical, Education, Certifications, Languages, or Core Skills?
             </p>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Your professional capabilities and credentials live exclusively on your Anonymous Profile so you never have to maintain duplicate fields.
+            <p className="text-[13px] text-slate-400 mt-0.5">
+              Your professional capabilities and credentials live exclusively on your Profile so you never have to maintain duplicate fields.
             </p>
           </div>
           <Link
             href="/dashboard/profile"
-            className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-extrabold border border-indigo-200 transition-colors"
+            className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-500/[0.12] hover:bg-sky-500/20 text-sky-300 text-[13px] font-semibold transition-colors"
           >
             Edit My Profile &rarr;
           </Link>
@@ -298,7 +298,7 @@ export default function CandidatePreferencesForm({
   return (
     <form
       action={action}
-      className="bg-white p-4 sm:p-6 md:p-8 rounded-2xl border-2 border-slate-300 shadow-sm space-y-6"
+      className="bg-[#0f172a] p-5 sm:p-6 md:p-8 rounded-xl border border-slate-800 space-y-6"
     >
       <input type="hidden" name="experience_years" value={hiddenExperienceYears} />
       <input type="hidden" name="bio" value={hiddenBio} />
@@ -312,7 +312,7 @@ export default function CandidatePreferencesForm({
         <SubmitButton
           disabled={!isVerified}
           pendingText="Saving Preferences..."
-          className="w-full sm:w-auto rounded-xl bg-indigo-600 px-8 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-indigo-700 transition-colors cursor-pointer"
+          className="w-full sm:w-auto rounded-lg bg-[#0077D4] px-8 py-2.5 text-[14px] font-semibold text-white hover:bg-sky-500 transition-colors cursor-pointer"
         >
           Save Match Preferences
         </SubmitButton>

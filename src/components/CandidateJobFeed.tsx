@@ -502,10 +502,10 @@ export function CandidateJobFeed({
 
   if (totalFreshCount === 0) {
     return (
-      <div className="bg-white p-12 rounded-2xl border-2 border-slate-300 text-center shadow-sm border-slate-300">
-        <div className="w-16 h-16 bg-slate-50 border border-slate-300 rounded-full flex items-center justify-center mx-auto mb-4">
+      <div className="bg-[#0f172a] p-10 rounded-xl border border-slate-800 text-center">
+        <div className="w-14 h-14 bg-[#0b1220] border border-slate-800 rounded-xl flex items-center justify-center mx-auto mb-4">
           <svg
-            className="w-8 h-8 text-slate-300"
+            className="w-7 h-7 text-slate-500"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -518,15 +518,15 @@ export function CandidateJobFeed({
             />
           </svg>
         </div>
-        <h3 className="text-xl font-bold text-slate-900 mb-2">
-          No unapplied roles match right now
+        <h3 className="text-lg font-semibold text-white mb-2">
+          No unapplied Protected Roles match right now
         </h3>
-        <p className="text-slate-500 text-sm max-w-md mx-auto mb-6">
+        <p className="text-slate-400 text-[15px] leading-relaxed max-w-md mx-auto mb-6">
           You have either applied to all matching active roles or no roles match your current filter.
         </p>
         <Link
           href="/dashboard/applications"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-indigo-600 transition-colors shadow-sm"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0077D4] text-white text-[13px] font-semibold hover:bg-sky-500 transition-colors"
         >
           Check My Application Tracker →
         </Link>
@@ -535,14 +535,14 @@ export function CandidateJobFeed({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* SORT, INDUSTRY VERTICAL, LANGUAGE & WORK TYPE ORGANIZER BAR */}
       {showSortControls && (
-        <div className="bg-white p-4 rounded-2xl border-2 border-slate-300 shadow-xs space-y-3.5 border-slate-300">
+        <div className="bg-[#0b1220] p-4 rounded-xl border border-slate-800 space-y-3.5">
           {/* Row 1: Employment Type Quick Filter Pills + Role Count */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mr-1.5">
+              <span className="text-[13px] font-semibold text-slate-400 mr-1">
                 Work Type:
               </span>
               {[
@@ -557,11 +557,11 @@ export function CandidateJobFeed({
                   key={tab.id}
                   type="button"
                   onClick={() => toggleEmploymentTypeFilter(tab.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
                     (tab.id === 'all' && employmentTypeFilters.length === 0) ||
                     employmentTypeFilters.includes(tab.id)
-                      ? 'bg-slate-900 text-white shadow-2xs'
-                      : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-300'
+                      ? 'bg-[#0077D4] text-white'
+                      : 'bg-[#0f172a] text-slate-300 hover:text-white border border-slate-800'
                   }`}
                 >
                   {employmentTypeFilters.includes(tab.id) ? `✓ ${tab.label}` : tab.label}
@@ -569,9 +569,9 @@ export function CandidateJobFeed({
               ))}
             </div>
 
-            <span className="text-xs font-bold text-slate-500">
+            <span className="text-[13px] text-slate-400 font-mono tabular-nums">
               Showing{' '}
-              <strong className="text-slate-900">
+              <strong className="text-white">
                 {sortedAndFilteredJobs.length}
               </strong>{' '}
               of {totalFreshCount}{' '}
@@ -580,11 +580,11 @@ export function CandidateJobFeed({
           </div>
 
           {/* Row 2: Industry Vertical + Language Requirement + Sort By Dropdown */}
-          <div className="pt-3 border-t border-slate-300 grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="pt-3 border-t border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="flex items-center gap-2">
               <label
                 htmlFor="candidate-industry-filter"
-                className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap shrink-0"
+                className="text-[13px] font-medium text-slate-400 whitespace-nowrap shrink-0"
               >
                 Industry:
               </label>
@@ -592,7 +592,7 @@ export function CandidateJobFeed({
                 id="candidate-industry-filter"
                 value={industryFilter}
                 onChange={(e) => setIndustryFilter(e.target.value)}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer shadow-2xs border-slate-300"
+                className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-[13px] font-semibold text-slate-200 focus:border-sky-500 focus:outline-none cursor-pointer"
               >
                 <option value="all">All Industry Verticals</option>
                 {STANDARD_INDUSTRY_VERTICALS.map((vertical) => (
@@ -606,7 +606,7 @@ export function CandidateJobFeed({
             <div className="flex items-center gap-2">
               <label
                 htmlFor="candidate-language-filter"
-                className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap shrink-0"
+                className="text-[13px] font-medium text-slate-400 whitespace-nowrap shrink-0"
               >
                 Language:
               </label>
@@ -614,12 +614,12 @@ export function CandidateJobFeed({
                 id="candidate-language-filter"
                 value={languageFilter}
                 onChange={(e) => setLanguageFilter(e.target.value)}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer shadow-2xs border-slate-300"
+                className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-[13px] font-semibold text-slate-200 focus:border-sky-500 focus:outline-none cursor-pointer"
               >
                 <option value="all">All Languages</option>
                 {STANDARD_LANGUAGES.map((lang) => (
                   <option key={lang} value={lang}>
-                    🌐 {lang}
+                    {lang}
                   </option>
                 ))}
               </select>
@@ -628,7 +628,7 @@ export function CandidateJobFeed({
             <div className="flex items-center gap-2">
               <label
                 htmlFor="candidate-job-sort"
-                className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap shrink-0"
+                className="text-[13px] font-medium text-slate-400 whitespace-nowrap shrink-0"
               >
                 Sort By:
               </label>
@@ -636,7 +636,7 @@ export function CandidateJobFeed({
                 id="candidate-job-sort"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer shadow-2xs border-slate-300"
+                className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-[13px] font-semibold text-slate-200 focus:border-sky-500 focus:outline-none cursor-pointer"
               >
                 <option value="newest">Newest Posted (Freshness)</option>
                 <option value="closing_soon">
@@ -659,9 +659,9 @@ export function CandidateJobFeed({
       )}
 
       {sortedAndFilteredJobs.length === 0 ? (
-        <div className="bg-white p-6 sm:p-10 rounded-2xl border-2 border-slate-300 text-center shadow-xs border-slate-300">
-          <p className="text-sm font-bold text-slate-700 mb-2">
-            No open roles match your selected Work Type, Industry Vertical, or Language filter.
+        <div className="bg-[#0f172a] p-8 rounded-xl border border-slate-800 text-center">
+          <p className="text-[15px] font-medium text-slate-300 mb-3">
+            No open Protected Roles match your selected Work Type, Industry Vertical, or Language filter.
           </p>
           <button
             type="button"
@@ -670,7 +670,7 @@ export function CandidateJobFeed({
               setIndustryFilter('all')
               setLanguageFilter('all')
             }}
-            className="px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-extrabold hover:bg-indigo-100 transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-sky-500/[0.12] text-sky-300 text-[13px] font-semibold hover:bg-sky-500/20 transition-colors cursor-pointer"
           >
             Reset Active Filters →
           </button>
@@ -704,33 +704,31 @@ export function CandidateJobFeed({
           return (
             <div
               key={jobId}
-              className={`bg-white rounded-2xl border transition-all overflow-hidden ${
+              className={`bg-[#0f172a] rounded-xl border border-slate-800 transition-colors overflow-hidden ${
                 isApplied
-                  ? 'border-emerald-300 ring-2 ring-emerald-500/10 shadow-md'
-                  : isBookmarked
-                  ? 'border-2 border-slate-300 shadow-sm'
-                  : meta.rankInfo.isFounder
-                  ? 'border-2 border-slate-300 shadow-sm '
-                  : 'border-2 border-slate-300 shadow-sm hover:border-slate-400'
+                  ? 'ss-rail-emerald'
+                  : meta.isSandboxBenchmark
+                  ? 'ss-rail-amber'
+                  : 'ss-rail-sky hover:border-slate-700'
               }`}
             >
-              <div className="p-4 sm:p-6 md:p-7 space-y-4">
+              <div className="p-5 sm:p-6 space-y-4">
                 {/* Row 1: Fixed Top Identity Bar & Save / Compensation Action Group */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
                     <span
-                      title={`${orgVerified ? 'Verified Employer' : 'Employer'} • ${employerTeaserParts.join(' • ')}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-slate-900 text-white text-[11px] font-extrabold uppercase tracking-wider min-w-0 shrink overflow-hidden"
+                      title={`${orgVerified ? 'Verified Employer' : 'Employer'} · ${employerTeaserParts.join(' · ')}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0b1220] border border-slate-800 text-slate-200 text-[13px] font-semibold min-w-0 shrink overflow-hidden"
                     >
                       <span className="shrink-0 text-emerald-400">{orgVerified ? '✓' : '🛡️'}</span>
                       <span className="truncate">
-                        {employerTeaserParts.join(' • ')}
+                        {employerTeaserParts.join(' · ')}
                       </span>
                     </span>
 
                     <div className="shrink-0">
                       {meta.isSandboxBenchmark ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-extrabold uppercase tracking-wider">
+                        <span className="ss-pill-amber">
                           ⚡ Practice Role (Sample)
                         </span>
                       ) : (
@@ -756,16 +754,16 @@ export function CandidateJobFeed({
                           ? 'Remove from saved roles'
                           : 'Save role to bookmark list'
                       }
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-extrabold transition-all cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[13px] font-semibold transition-colors cursor-pointer ${
                         isBookmarked
-                          ? 'bg-amber-50 border-amber-300 text-amber-900'
-                          : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400 hover:text-slate-900'
+                          ? 'bg-amber-500/[0.12] border-amber-500/35 text-amber-300'
+                          : 'bg-[#0b1220] border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white'
                       }`}
                     >
                       <svg
                         className={`w-3.5 h-3.5 ${
                           isBookmarked
-                            ? 'text-amber-500 fill-amber-500'
+                            ? 'text-amber-400 fill-amber-400'
                             : 'text-slate-400'
                         }`}
                         fill={isBookmarked ? 'currentColor' : 'none'}
@@ -781,35 +779,35 @@ export function CandidateJobFeed({
                       </svg>
                       {isBookmarked ? 'Saved' : 'Save'}
                     </button>
-                      <SafetyReportButton targetType="job" referenceId={`#${String(job.uuid || job.id || '').replace(/-/g, '').slice(0, 6).toUpperCase()}`} />
+                    <SafetyReportButton targetType="job" referenceId={`#${String(job.uuid || job.id || '').replace(/-/g, '').slice(0, 6).toUpperCase()}`} />
 
-                    <div className="px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 font-black text-sm">
+                    <div className="px-3.5 py-1.5 rounded-lg bg-emerald-500/[0.12] text-emerald-300 font-mono tabular-nums font-semibold text-[14px]">
                       {meta.formattedPay}
                     </div>
                   </div>
                 </div>
 
                 {/* Row 2: Dedicated Trust & Timeline Bar + Role Title */}
-                <div className="pb-3.5 border-b border-slate-300 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <div className="pb-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                   <div className="space-y-1.5 min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
-                      <span className="text-emerald-700 font-bold">
-                        {orgVerified ? '✓ Verified Domain' : '🛡️ Protected Listing'}
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px]">
+                      <span className="text-emerald-400 font-semibold">
+                        {orgVerified ? '✓ Verified Domain' : 'Protected Listing'}
                       </span>
-                      <span className="text-slate-300">•</span>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold text-[11px] border border-indigo-300">
-                        ⏱️ {meta.hiringTimeline}
+                      <span className="text-slate-600">·</span>
+                      <span className="ss-pill-sky">
+                        {meta.hiringTimeline}
                       </span>
-                      <span className="text-slate-300">•</span>
-                      <span className="text-slate-500 font-medium">
+                      <span className="text-slate-600">·</span>
+                      <span className="text-slate-400 font-mono tabular-nums">
                         Posted {new Date(job.created_at).toLocaleDateString()}
                       </span>
-                      <span className="text-slate-300">•</span>
+                      <span className="text-slate-600">·</span>
                       <span
-                        className={`font-bold ${
+                        className={`font-mono tabular-nums font-semibold ${
                           meta.daysRemaining <= 5
-                            ? 'text-amber-700'
-                            : 'text-slate-600'
+                            ? 'text-amber-300'
+                            : 'text-slate-400'
                         }`}
                         title="All Special Sauce roles auto-expire after 30 days to prevent ghost listings"
                       >
@@ -817,7 +815,7 @@ export function CandidateJobFeed({
                       </span>
                     </div>
 
-                    <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight truncate">
+                    <h3 className="text-xl font-semibold text-white tracking-tight truncate">
                       {meta.isSandboxBenchmark && !String(job.title || '').endsWith('(Demo)')
                         ? `${job.title} (Demo)`
                         : job.title}
@@ -825,67 +823,67 @@ export function CandidateJobFeed({
                   </div>
 
                   {meta.compPerks && meta.compPerks !== 'Base Salary Only' && (
-                    <span className="text-[11px] font-bold text-indigo-700 shrink-0">
+                    <span className="text-[13px] font-semibold text-sky-300 shrink-0">
                       {meta.compPerks}
                     </span>
                   )}
                 </div>
 
                 {/* Row 3: Uniform 4-Column Role Specification Grid */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-50/90 border border-slate-300 text-xs">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 p-4 rounded-xl bg-[#0b1220] border border-slate-800 text-[13px]">
                   <div className="min-w-0">
-                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <span className="block text-[13px] font-medium text-slate-400">
                       Work Model &amp; Location
                     </span>
-                    <span className="font-bold text-slate-900 leading-snug block mt-0.5">
-                      {(job.work_model || 'Flexible').toUpperCase()} • {meta.location || 'US Nationwide'}
+                    <span className="font-semibold text-slate-100 leading-snug block mt-1">
+                      {(job.work_model || 'Flexible').toUpperCase()} · {meta.location || 'US Nationwide'}
                     </span>
                   </div>
 
                   <div className="min-w-0">
-                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <span className="block text-[13px] font-medium text-slate-400">
                       Employment &amp; Level
                     </span>
-                    <span className="font-bold text-slate-900 leading-snug block mt-0.5">
-                      {meta.employmentType || 'Full-Time (W-2)'} • {meta.experienceLevel || 'Mid-Senior'}
+                    <span className="font-semibold text-slate-100 leading-snug block mt-1">
+                      {meta.employmentType || 'Full-Time (W-2)'} · {meta.experienceLevel || 'Mid-Senior'}
                     </span>
                   </div>
 
                   <div className="min-w-0">
-                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <span className="block text-[13px] font-medium text-slate-400">
                       Education &amp; Auth
                     </span>
                     <span
-                      title={`${meta.educationReq || 'Skills First'} • ${meta.workAuth || 'US Authorized'}`}
-                      className="font-bold text-slate-900 leading-snug block mt-0.5"
+                      title={`${meta.educationReq || 'Skills First'} · ${meta.workAuth || 'US Authorized'}`}
+                      className="font-semibold text-slate-100 leading-snug block mt-1"
                     >
                       {meta.educationReq || 'Skills & Experience First'}
                     </span>
                   </div>
 
                   <div className="min-w-0">
-                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <span className="block text-[13px] font-medium text-slate-400">
                       Languages &amp; Certs
                     </span>
-                    <span className="font-bold text-slate-900 leading-snug block mt-0.5">
+                    <span className="font-semibold text-slate-100 leading-snug block mt-1">
                       {meta.requiredLanguages.length > 0
                         ? meta.requiredLanguages
                             .map((l) => `${l.language} (${l.proficiency})`)
                             .join(', ')
                         : 'English (Standard)'}
-                      {meta.requiredCertifications ? ` • ${meta.requiredCertifications}` : ''}
+                      {meta.requiredCertifications ? ` · ${meta.requiredCertifications}` : ''}
                     </span>
                   </div>
                 </div>
 
                 {/* Row 4: Role Description (Clamped for Uniform Card Height) */}
-                <p className="text-sm text-slate-600 leading-relaxed line-clamp-3">
+                <p className="text-[15px] text-slate-300 leading-relaxed line-clamp-3">
                   {job.description}
                 </p>
 
                 {/* Row 5: Uniform Core Skills Footer Bar */}
-                <div className="text-xs text-slate-600 pt-2.5 border-t border-slate-200 truncate">
-                  <strong className="text-slate-800 uppercase tracking-wider text-[11px] mr-2">
+                <div className="text-[13px] text-slate-300 pt-3 border-t border-slate-800 truncate">
+                  <strong className="text-slate-400 font-semibold mr-2">
                     Core Skills:
                   </strong>
                   {meta.visibleReqs.length > 0
@@ -895,19 +893,19 @@ export function CandidateJobFeed({
                             ? `${req.skill || req.name} (${req.level})`
                             : req.skill || req.name
                         )
-                        .join(' • ')
+                        .join(' · ')
                     : 'General role competencies'}
                 </div>
 
                 {/* Live 30-Second Progress Notifier Banner */}
                 {isAnalyzing && (
-                  <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-300 flex items-center gap-3.5 animate-pulse">
-                    <div className="w-5 h-5 border-3 border-indigo-300 border-t-indigo-600 rounded-full animate-spin shrink-0" />
-                    <div className="text-xs text-indigo-950">
-                      <span className="font-extrabold block">
+                  <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-sky flex items-center gap-3.5 animate-pulse">
+                    <div className="w-5 h-5 border-[2px] border-slate-700 border-t-sky-400 rounded-full animate-spin shrink-0" />
+                    <div className="text-[13px] text-sky-200">
+                      <span className="font-semibold block">
                         Analyzing TrueFit Score™ (This may take up to 30 seconds)...
                       </span>
-                      <span className="text-indigo-700 font-medium">
+                      <span className="text-slate-400">
                         Evaluating your anonymous skill matrix, education, certifications, and language proficiencies.
                       </span>
                     </div>
@@ -916,24 +914,24 @@ export function CandidateJobFeed({
 
                 {/* TrueFit Score™ & Fit Analysis Results Box */}
                 {matchData && !isAnalyzing && (
-                  <div className="p-5 rounded-2xl bg-slate-50 border-2 border-slate-300 space-y-5 animate-in fade-in duration-300 border-slate-300">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-300 pb-4">
+                  <div className="p-5 rounded-xl bg-[#0b1220] border border-slate-800 space-y-5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
                       <div>
-                        <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-600 block">
+                        <span className="text-[13px] font-semibold uppercase tracking-wider text-sky-400 block">
                           5-Point TrueFit Score™ Breakdown
                         </span>
-                        <p className="text-sm font-semibold text-slate-800 mt-1">
+                        <p className="text-[15px] text-slate-200 mt-1 leading-relaxed">
                           {matchData.brief_analysis || matchData.summary || (score >= 40 ? `Verified alignment (${score}% overall fit) across Core Competencies, Skill Tenure, Logistics & Pay, and Industry Credentials.` : `Low role alignment (${score}% overall fit): Core competency and skill tenure requirements do not meet the 40% threshold for this role.`)}
                         </p>
                       </div>
 
                       <div
-                        className={`shrink-0 px-4 py-2 rounded-xl font-black text-lg border text-center ${
+                        className={`shrink-0 px-4 py-2 rounded-lg font-mono tabular-nums font-semibold text-lg text-center ${
                           score >= 80
-                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                            ? 'bg-emerald-500/[0.12] text-emerald-300'
                             : score >= MIN_MATCH_THRESHOLD
-                            ? 'bg-indigo-100 text-indigo-800 border-indigo-300'
-                            : 'bg-rose-100 text-rose-800 border-rose-300'
+                            ? 'bg-sky-500/[0.12] text-sky-300'
+                            : 'bg-rose-500/[0.12] text-rose-300'
                         }`}
                       >
                         {score}% Match
@@ -949,25 +947,25 @@ export function CandidateJobFeed({
                             return (
                               <div
                                 key={i}
-                                className="bg-white px-3.5 py-2.5 rounded-lg border border-slate-300 flex items-center justify-between gap-2"
+                                className="bg-[#0f172a] px-3.5 py-2.5 rounded-lg border border-slate-800 flex items-center justify-between gap-2"
                               >
                                 <div>
-                                  <span className="text-xs font-bold text-slate-800 block">
+                                  <span className="text-[13px] font-semibold text-slate-100 block">
                                     {label}
                                   </span>
                                   {sub && (
-                                    <span className="text-[10px] font-medium text-slate-400 block">
+                                    <span className="text-[13px] text-slate-400 block">
                                       {sub}
                                     </span>
                                   )}
                                 </div>
                                 <span
-                                  className={`text-sm font-black shrink-0 ${
+                                  className={`text-[14px] font-mono tabular-nums font-semibold shrink-0 ${
                                     item.score >= 80
-                                      ? 'text-emerald-600'
+                                      ? 'text-emerald-400'
                                       : item.score >= 60
-                                      ? 'text-indigo-600'
-                                      : 'text-rose-600'
+                                      ? 'text-sky-400'
+                                      : 'text-rose-400'
                                   }`}
                                 >
                                   {item.score}%
@@ -989,13 +987,13 @@ export function CandidateJobFeed({
                                 subject: normalizePillarLabel(d.subject),
                               }))}
                             >
-                              <PolarGrid stroke="#cbd5e1" />
+                              <PolarGrid stroke="#334155" />
                               <PolarAngleAxis
                                 dataKey="subject"
                                 tick={{
-                                  fill: '#334155',
-                                  fontSize: 9.5,
-                                  fontWeight: 700,
+                                  fill: '#cbd5e1',
+                                  fontSize: 10,
+                                  fontWeight: 600,
                                 }}
                               />
                               <PolarRadiusAxis
@@ -1008,7 +1006,7 @@ export function CandidateJobFeed({
                               <Radar
                                 name="Match Score"
                                 dataKey="score"
-                                stroke="#4f46e5"
+                                stroke="#0077D4"
                                 strokeWidth={2}
                                 fill="#10b981"
                                 fillOpacity={0.35}
@@ -1023,24 +1021,24 @@ export function CandidateJobFeed({
 
                 {/* Persistent Application Confirmation & Tracker CTA Banner */}
                 {isApplied && (
-                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in duration-300">
+                  <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-emerald flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-start gap-3">
-                      <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 font-black text-sm">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-500/[0.12] text-emerald-300 flex items-center justify-center shrink-0 mt-0.5 font-semibold text-sm">
                         ✓
                       </div>
                       <div>
-                        <h4 className="text-sm font-extrabold text-emerald-950">
+                        <h4 className="text-[14px] font-semibold text-emerald-300">
                           Protected Application Submitted (Ref:{' '}
-                          {appliedRef})
+                          <span className="font-mono tabular-nums">{appliedRef}</span>)
                         </h4>
-                        <p className="text-xs text-emerald-800 mt-0.5 leading-relaxed">
+                        <p className="text-[13px] text-slate-300 mt-0.5 leading-relaxed">
                           Your anonymous skills summary and {score}% TrueFit Score™ have been shared with the employer—your personal info stays private until you choose to unlock it.
                         </p>
                       </div>
                     </div>
                     <Link
                       href="/dashboard/applications"
-                      className="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold hover:bg-emerald-800 transition-colors text-center shadow-sm whitespace-nowrap"
+                      className="shrink-0 px-4 py-2 rounded-lg bg-emerald-600 text-white text-[13px] font-semibold hover:bg-emerald-500 transition-colors text-center whitespace-nowrap"
                     >
                       View in Application Tracker →
                     </Link>
@@ -1049,7 +1047,7 @@ export function CandidateJobFeed({
 
                 {/* Error / Upgrade Prompt Banner */}
                 {cardFeedback && cardFeedback.type === 'error' && (
-                  <div className="p-3.5 rounded-xl text-xs font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-rose-50 text-rose-700 border border-rose-300">
+                  <div className="p-4 rounded-xl text-[13px] font-semibold flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-rose-500/[0.12] text-rose-200 border border-rose-500/30">
                     <span>{cardFeedback.text}</span>
                     <div className="flex items-center gap-2 shrink-0">
                       {!cardFeedback.text.includes('Membership & Plan Settings') &&
@@ -1058,7 +1056,7 @@ export function CandidateJobFeed({
                         <button
                           type="button"
                           onClick={() => handleAnalyzeFit(jobId)}
-                          className="px-3.5 py-1.5 rounded-lg bg-rose-700 text-white text-xs font-extrabold hover:bg-rose-800 transition-colors cursor-pointer"
+                          className="px-3.5 py-1.5 rounded-lg bg-rose-600 text-white text-[13px] font-semibold hover:bg-rose-500 transition-colors cursor-pointer"
                         >
                           ↻ Recalculate TrueFit Score™
                         </button>
@@ -1068,7 +1066,7 @@ export function CandidateJobFeed({
                         cardFeedback.text.includes('Unlock full ecosystem access')) && (
                         <Link
                           href="/dashboard/membership"
-                          className="px-3.5 py-1.5 rounded-lg bg-[#0077D4] text-white text-xs font-extrabold hover:bg-sky-600 transition-colors text-center"
+                          className="px-3.5 py-1.5 rounded-lg bg-[#0077D4] text-white text-[13px] font-semibold hover:bg-sky-500 transition-colors text-center"
                         >
                           {cardFeedback.text.includes('Unlock full ecosystem access')
                             ? 'Unlock Full Ecosystem ($5) →'
@@ -1080,8 +1078,8 @@ export function CandidateJobFeed({
                 )}
 
                 {/* Bottom Action Bar */}
-                <div className="pt-3 border-t border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <p className="text-xs text-slate-500">
+                <div className="pt-3.5 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <p className="text-[13px] text-slate-400">
                     {isApplied
                       ? `✓ Application logged under Reference ID ${appliedRef}.`
                       : !matchData
@@ -1096,16 +1094,16 @@ export function CandidateJobFeed({
                       !isVerified ? (
                         <Link
                           href="/dashboard/membership?select=explorer"
-                          className="w-full sm:w-auto text-center justify-center px-4 py-2.5 sm:py-2 rounded-xl border-2 border-amber-300 bg-amber-50 text-amber-950 text-xs font-extrabold hover:bg-amber-100 transition-colors shadow-2xs whitespace-nowrap"
+                          className="w-full sm:w-auto text-center justify-center px-4 py-2 rounded-lg border border-amber-500/35 bg-amber-500/[0.12] text-amber-300 text-[13px] font-semibold hover:bg-amber-500/20 transition-colors whitespace-nowrap"
                         >
-                          🔒 Verify ID ($5) to Check TrueFit™ →
+                          Verify ID ($5) to Check TrueFit™ →
                         </Link>
                       ) : (
                         <button
                           type="button"
                           disabled={isAnalyzing || isApplying}
                           onClick={() => handleAnalyzeFit(jobId)}
-                          className="w-full sm:w-auto text-center justify-center px-4 py-2.5 sm:py-2 rounded-xl border-2 border-slate-300 bg-white text-slate-800 text-xs font-extrabold hover:bg-slate-50 transition-colors shadow-2xs disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                          className="w-full sm:w-auto text-center justify-center px-4 py-2 rounded-lg border border-slate-700 bg-[#0b1220] text-slate-200 text-[13px] font-semibold hover:border-sky-500/50 hover:text-white transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
                         >
                           {isAnalyzing
                             ? 'Analyzing Fit...'
@@ -1118,23 +1116,23 @@ export function CandidateJobFeed({
 
                     {matchData &&
                       (isApplied ? (
-                        <span className="w-full sm:w-auto text-center justify-center px-4 py-2 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-extrabold">
+                        <span className="ss-pill-emerald justify-center">
                           ✓ Protected Application Sent
                         </span>
                       ) : meta.isSandboxBenchmark ? (
                         <span
-                          title="Practice Role — Check your TrueFit Score™ for free without using any monthly applications"
-                          className="w-full sm:w-auto text-center justify-center px-4 py-2 rounded-xl bg-amber-50 text-amber-900 border border-amber-300 text-xs font-extrabold"
+                          title="Practice Role — Check your TrueFit Score™ on sample roles before applying to live Protected Roles"
+                          className="ss-pill-amber justify-center"
                         >
-                          ⚡ Practice Role (0 Apps Used)
+                          ⚡ Practice Role (Sample)
                         </span>
                       ) : (
                         !isVerified && score >= MIN_MATCH_THRESHOLD ? (
                           <Link
                             href="/dashboard/membership"
-                            className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 sm:py-2 rounded-xl bg-[#0077D4] text-white text-xs font-extrabold hover:bg-sky-600 transition-colors shadow-2xs whitespace-nowrap"
+                            className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2 rounded-lg bg-[#0077D4] text-white text-[13px] font-semibold hover:bg-sky-500 transition-colors whitespace-nowrap"
                           >
-                            🔒 Complete $5 One-Time ID Check to Apply →
+                            Complete $5 One-Time ID Check to Apply →
                           </Link>
                         ) : (
                           <button
@@ -1145,7 +1143,7 @@ export function CandidateJobFeed({
                               score < MIN_MATCH_THRESHOLD
                             }
                             onClick={() => handleBlindApply(jobId)}
-                            className="w-full sm:w-auto text-center justify-center px-5 py-2.5 sm:py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-[#0077D4] transition-colors shadow-2xs disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                            className="w-full sm:w-auto text-center justify-center px-5 py-2 rounded-lg bg-[#0077D4] text-white text-[13px] font-semibold hover:bg-sky-500 transition-colors disabled:opacity-40 cursor-pointer whitespace-nowrap"
                           >
                             {isApplying
                               ? 'Submitting...'
@@ -1164,21 +1162,21 @@ export function CandidateJobFeed({
       )}
 
       {sortedAndFilteredJobs.length > 0 && (
-        <div className="bg-white px-5 py-4 rounded-2xl border-2 border-slate-300 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-          <div className="flex flex-wrap items-center gap-3 text-slate-600 font-medium">
-            <span>
+        <div className="bg-[#0b1220] px-5 py-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px]">
+          <div className="flex flex-wrap items-center gap-3 text-slate-400">
+            <span className="font-mono tabular-nums">
               Showing{' '}
-              <strong className="text-slate-900 font-extrabold">
+              <strong className="text-white">
                 {startIndex + 1}–{endIndex}
               </strong>{' '}
               of{' '}
-              <strong className="text-slate-900 font-extrabold">
+              <strong className="text-white">
                 {totalFilteredJobs}
               </strong>{' '}
               {totalFilteredJobs === 1 ? 'role' : 'roles'}
             </span>
-            <span className="hidden sm:inline text-slate-300">|</span>
-            <label className="inline-flex items-center gap-2 font-bold text-slate-700">
+            <span className="hidden sm:inline text-slate-700">|</span>
+            <label className="inline-flex items-center gap-2 font-medium text-slate-300">
               <span>Per page:</span>
               <select
                 value={itemsPerPage}
@@ -1190,7 +1188,7 @@ export function CandidateJobFeed({
                     localStorage.setItem('ss_jobs_per_page_v2', String(nextSize))
                   } catch {}
                 }}
-                className="rounded-lg border-2 border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                className="rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-[13px] font-semibold text-white focus:border-sky-500 focus:outline-none cursor-pointer"
               >
                 <option value={5}>5</option>
                 <option value={10}>10</option>
@@ -1208,7 +1206,7 @@ export function CandidateJobFeed({
                 setCurrentPage(Math.max(1, safeCurrentPage - 1))
                 if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
               }}
-              className="px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg border border-slate-700 bg-[#0f172a] text-slate-200 font-semibold hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
             >
               ← Prev
             </button>
@@ -1225,7 +1223,7 @@ export function CandidateJobFeed({
                 }, [])
                 .map((item, idx) =>
                   item === '...' ? (
-                    <span key={`ellipsis-${idx}`} className="px-1.5 text-slate-400 font-bold">
+                    <span key={`ellipsis-${idx}`} className="px-1.5 text-slate-500 font-semibold">
                       …
                     </span>
                   ) : (
@@ -1236,10 +1234,10 @@ export function CandidateJobFeed({
                         setCurrentPage(Number(item))
                         if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
                       }}
-                      className={`min-w-[32px] h-8 px-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
+                      className={`min-w-[32px] h-8 px-2 rounded-lg text-[13px] font-mono tabular-nums font-semibold border transition-colors cursor-pointer ${
                         safeCurrentPage === item
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                          ? 'bg-[#0077D4] text-white border-sky-500'
+                          : 'bg-[#0f172a] text-slate-200 border-slate-700 hover:bg-slate-800'
                       }`}
                     >
                       {item}
@@ -1255,7 +1253,7 @@ export function CandidateJobFeed({
                 setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))
                 if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
               }}
-              className="px-3 py-1.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 font-extrabold hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg border border-slate-700 bg-[#0f172a] text-slate-200 font-semibold hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
             >
               Next →
             </button>

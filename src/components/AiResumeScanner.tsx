@@ -141,11 +141,11 @@ function ScannerForm({ profile, scanError }: { profile: any; scanError: string |
   const hasExistingData = Boolean(profile?.bio || profile?.experience_years || skillPills.length > 0);
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border-2 border-slate-300 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+    <div className="bg-[#0f172a] rounded-xl border border-slate-800 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
       {/* Left Column: Document Dropzone */}
-      <div className="p-6 sm:p-8 lg:col-span-5 bg-slate-50 border-b lg:border-b-0 lg:border-r border-slate-300 flex flex-col justify-between">
+      <div className="p-6 lg:col-span-5 bg-[#0b1220] border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-[#0077D4] text-[11px] font-extrabold uppercase tracking-wider mb-4">
+          <div className="ss-pill-sky mb-4">
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
@@ -153,24 +153,24 @@ function ScannerForm({ profile, scanError }: { profile: any; scanError: string |
           </div>
 
           {scanError && (
-            <div className="mt-3 mb-3 rounded-xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
+            <div className="mt-3 mb-3 rounded-xl border border-rose-500/30 bg-rose-500/[0.12] px-4 py-3 text-[13px] font-semibold text-rose-200">
               {scanError}
             </div>
           )}
-          <h3 className="text-base font-extrabold text-slate-900">
+          <h3 className="text-base font-semibold text-white">
             Upload Resume PDF to Refresh Your Profile
           </h3>
-          <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+          <p className="text-[14px] text-slate-400 mt-1 leading-relaxed">
             Uploading an updated resume refreshes your structured work summary for direct role applications and follows your Employer Directory Visibility setting above.
           </p>
 
           <label
-            className={`mt-5 flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-xl cursor-pointer transition-all ${
+            className={`mt-5 flex flex-col items-center justify-center p-6 border border-dashed rounded-xl cursor-pointer transition-colors ${
               pending
-                ? 'border-sky-400 bg-sky-50/50'
+                ? 'border-sky-500 bg-sky-500/[0.08]'
                 : fileName
-                ? 'border-emerald-500 bg-emerald-50/40'
-                : 'border-slate-300 bg-white hover:border-sky-500 hover:bg-sky-50/20'
+                ? 'border-emerald-500 bg-emerald-500/[0.08]'
+                : 'border-slate-700 bg-[#0f172a] hover:border-sky-500'
             }`}
           >
             <div
@@ -179,7 +179,7 @@ function ScannerForm({ profile, scanError }: { profile: any; scanError: string |
                   ? 'bg-[#0077D4] text-white'
                   : fileName
                   ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-100 text-slate-500'
+                  : 'bg-[#0b1220] text-slate-400 border border-slate-800'
               }`}
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -192,11 +192,11 @@ function ScannerForm({ profile, scanError }: { profile: any; scanError: string |
               </svg>
             </div>
 
-            <span className="text-sm font-bold text-slate-800 text-center break-all px-2">
+            <span className="text-[14px] font-semibold text-white text-center break-all px-2">
               {fileName ? fileName : 'Select PDF Resume or Drag & Drop'}
             </span>
-            <span className="text-[11px] font-medium text-slate-500 mt-1">
-              {fileName ? 'Ready to build your profile' : 'Standard PDF format • Max 10MB'}
+            <span className="text-[13px] text-slate-400 mt-1">
+              {fileName ? 'Ready to build your profile' : 'Standard PDF format · Max 10MB'}
             </span>
 
             <input
@@ -214,7 +214,7 @@ function ScannerForm({ profile, scanError }: { profile: any; scanError: string |
           <button
             type="submit"
             disabled={pending || !fileName}
-            className="w-full px-5 py-3 bg-[#0077D4] text-white rounded-xl text-sm font-extrabold hover:bg-sky-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex justify-center items-center gap-2 shadow-sm cursor-pointer"
+            className="w-full px-5 py-2.5 bg-[#0077D4] text-white rounded-lg text-[14px] font-semibold hover:bg-sky-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex justify-center items-center gap-2 cursor-pointer"
           >
             {pending ? (
               <>
@@ -232,7 +232,7 @@ function ScannerForm({ profile, scanError }: { profile: any; scanError: string |
       </div>
 
       {/* Right Column: Extracted Snapshot */}
-      <div className="p-6 sm:p-8 lg:col-span-7 bg-[#0f172a] text-white flex flex-col justify-between">
+      <div className="p-6 lg:col-span-7 bg-[#0f172a] text-white flex flex-col justify-between">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
             <div className="flex items-center gap-2.5">
@@ -245,7 +245,7 @@ function ScannerForm({ profile, scanError }: { profile: any; scanError: string |
                     : 'bg-slate-500'
                 }`}
               />
-              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-200">
+              <span className="text-[13px] font-semibold uppercase tracking-wider text-slate-200">
                 {pending
                   ? 'Updating Your Profile'
                   : hasExistingData
@@ -254,7 +254,7 @@ function ScannerForm({ profile, scanError }: { profile: any; scanError: string |
               </span>
             </div>
 
-            <span className="text-[11px] font-bold px-2.5 py-1 rounded-md bg-slate-900 border border-slate-700 text-slate-300">
+            <span className={hasExistingData ? 'ss-pill-emerald' : 'ss-pill-slate'}>
               {pending ? `${progress}% Complete` : hasExistingData ? '✓ Ready for Applications' : 'Verified Resume'}
             </span>
           </div>
@@ -262,7 +262,7 @@ function ScannerForm({ profile, scanError }: { profile: any; scanError: string |
           {/* Progress Bar when scanning */}
           {pending && (
             <div className="mt-4">
-              <div className="h-2 w-full rounded-full bg-slate-900 overflow-hidden border border-slate-800">
+              <div className="h-2 w-full rounded-full bg-[#0b1220] overflow-hidden border border-slate-800">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-[#0077D4] via-sky-400 to-emerald-400 transition-all duration-300"
                   style={{ width: `${progress}%` }}
@@ -276,28 +276,28 @@ function ScannerForm({ profile, scanError }: { profile: any; scanError: string |
                   return (
                     <div
                       key={step.title}
-                      className={`p-3.5 rounded-xl border transition-all duration-300 flex items-start gap-3 ${
+                      className={`p-3.5 rounded-xl border transition-colors flex items-start gap-3 ${
                         isCurrent
-                          ? 'bg-slate-900/95 border-sky-500/50 shadow-sm'
+                          ? 'bg-[#0b1220] border-sky-500/50 ss-rail-sky'
                           : isDone
-                          ? 'bg-slate-900/50 border-emerald-500/30 opacity-90'
-                          : 'bg-slate-900/30 border-slate-800/80 opacity-50'
+                          ? 'bg-[#0b1220] border-slate-800 ss-rail-emerald opacity-90'
+                          : 'bg-[#0b1220]/50 border-slate-800 opacity-50'
                       }`}
                     >
                       <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ${
+                        className={`w-6 h-6 rounded-full flex items-center justify-center text-[13px] font-mono font-semibold shrink-0 mt-0.5 ${
                           isDone
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                            ? 'bg-emerald-500/[0.12] text-emerald-300'
                             : isCurrent
-                            ? 'bg-sky-500/20 text-sky-300 border border-sky-400/50 animate-pulse'
+                            ? 'bg-sky-500/[0.12] text-sky-300 animate-pulse'
                             : 'bg-slate-800 text-slate-500'
                         }`}
                       >
                         {isDone ? '✓' : index + 1}
                       </div>
                       <div>
-                        <div className="text-xs font-extrabold text-white">{step.title}</div>
-                        <div className="text-[11px] text-slate-400 mt-0.5">{step.detail}</div>
+                        <div className="text-[14px] font-semibold text-white">{step.title}</div>
+                        <div className="text-[13px] text-slate-400 mt-0.5">{step.detail}</div>
                       </div>
                     </div>
                   );
@@ -310,29 +310,29 @@ function ScannerForm({ profile, scanError }: { profile: any; scanError: string |
           {!pending && (
             <div className="mt-5 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-sky">
+                  <div className="text-[13px] font-medium text-slate-400">
                     Experience
                   </div>
-                  <div className="text-base font-extrabold text-white mt-1">
+                  <div className="text-base font-mono tabular-nums font-semibold text-white mt-1">
                     {profile?.experience_years
                       ? `${Math.round(Number(profile.experience_years) || 0)} Years Experience`
                       : 'Not Set Yet'}
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-emerald">
+                  <div className="text-[13px] font-medium text-slate-400">
                     Visibility &amp; Contact Control
                   </div>
-                  <div className="text-xs font-extrabold text-emerald-400 mt-1.5 flex items-center gap-1.5">
+                  <div className="text-[13px] font-semibold text-emerald-300 mt-1.5 flex items-center gap-1.5">
                     <span>✓</span> Follows Employer Directory Visibility Setting
                   </div>
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-900/90 border border-slate-800">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+              <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800">
+                <div className="text-[13px] font-medium text-slate-400 mb-2">
                   Top Skills
                 </div>
                 {skillPills.length > 0 ? (
@@ -340,29 +340,29 @@ function ScannerForm({ profile, scanError }: { profile: any; scanError: string |
                     {skillPills.slice(0, 16).map((skill) => (
                       <span
                         key={skill}
-                        className="px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold"
+                        className="ss-pill-slate"
                       >
                         {skill}
                       </span>
                     ))}
                     {skillPills.length > 16 && (
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+                      <span className="ss-pill-emerald">
                         +{skillPills.length - 16} more skills in editor
                       </span>
                     )}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-[14px] text-slate-400">
                     Upload your PDF resume on the left to automatically populate your skills.
                   </p>
                 )}
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-900/90 border border-slate-800">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+              <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800">
+                <div className="text-[13px] font-medium text-slate-400 mb-1.5">
                   Verified Work Summary
                 </div>
-                <p className="text-xs text-slate-300 leading-relaxed line-clamp-3">
+                <p className="text-[14px] text-slate-300 leading-relaxed line-clamp-3">
                   {sanitizeDisplayBio(profile?.bio, profile?.experience_years) ||
                     'Your structured work summary will appear here after uploading your resume.'}
                 </p>
@@ -371,7 +371,7 @@ function ScannerForm({ profile, scanError }: { profile: any; scanError: string |
           )}
         </div>
 
-        <div className="mt-5 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+        <div className="mt-5 pt-3 border-t border-slate-800 flex items-center justify-between text-[13px] text-slate-400">
           <span>✓ Verified Resume &amp; Work Summary</span>
           <span>Profile Synced</span>
         </div>

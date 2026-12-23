@@ -111,18 +111,18 @@ export default function UsLocationSelector({
 
       {/* 1. US State Dropdown */}
       <div>
-        <label className="block text-sm font-bold text-slate-700">
+        <label className="block text-[14px] font-semibold text-slate-200">
           US State {allowRemoteOption && workModel === 'remote' ? '/ Remote Scope' : ''}
         </label>
         <select
           required={required}
           value={selectedState}
           onChange={(e) => handleStateChange(e.target.value)}
-          className="mt-2 block w-full rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 py-2.5 px-3.5 text-sm font-medium"
+          className="mt-2 block w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white focus:border-sky-500 focus:outline-none py-2.5 px-3.5 text-[15px] cursor-pointer"
         >
           <option value="">Select a US State...</option>
           {allowRemoteOption && (
-            <option value="REMOTE_US">🇺🇸 US Remote (By Timezone / Nationwide)</option>
+            <option value="REMOTE_US">US Remote (By Timezone / Nationwide)</option>
           )}
           {US_STATES_AND_METROS.map((st) => (
             <option key={st.code} value={st.code}>
@@ -134,7 +134,7 @@ export default function UsLocationSelector({
 
       {/* 2. Major Metro / City Dropdown */}
       <div>
-        <label className="block text-sm font-bold text-slate-700">
+        <label className="block text-[14px] font-semibold text-slate-200">
           {selectedState === 'REMOTE_US' ? 'US Remote Timezone / Region' : 'Major Metro Area / City'}
         </label>
         <select
@@ -142,7 +142,7 @@ export default function UsLocationSelector({
           disabled={!selectedState}
           value={selectedMetro}
           onChange={(e) => handleMetroChange(e.target.value)}
-          className="mt-2 block w-full rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 py-2.5 px-3.5 text-sm font-medium disabled:bg-slate-100 disabled:text-slate-400"
+          className="mt-2 block w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white focus:border-sky-500 focus:outline-none py-2.5 px-3.5 text-[15px] disabled:opacity-50 cursor-pointer"
         >
           {!selectedState ? (
             <option value="">Select a state first...</option>

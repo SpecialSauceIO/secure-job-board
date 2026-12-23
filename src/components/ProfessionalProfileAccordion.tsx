@@ -27,13 +27,13 @@ export interface ProfilePanelMeta {
 function pillClasses(tone: ProfileSummaryPill['tone'] = 'slate'): string {
   switch (tone) {
     case 'emerald':
-      return 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
+      return 'ss-pill-emerald'
     case 'sky':
-      return 'border-sky-500/35 bg-sky-500/15 text-sky-300'
+      return 'ss-pill-sky'
     case 'amber':
-      return 'border-amber-500/35 bg-amber-500/15 text-amber-300'
+      return 'ss-pill-amber'
     default:
-      return 'border-slate-700 bg-[#0f172a] text-slate-300'
+      return 'ss-pill-slate'
   }
 }
 
@@ -76,7 +76,9 @@ export default function ProfessionalProfileAccordion({
         ref={registerPanelRef(key)}
         data-profile-panel={key}
         data-open={isOpen ? 'true' : 'false'}
-        className="scroll-mt-36 rounded-2xl border border-slate-800 bg-[#0b1220] overflow-hidden shadow-sm"
+        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
+          isOpen ? 'ss-rail-sky' : ''
+        }`}
       >
         <button
           type="button"
@@ -84,23 +86,23 @@ export default function ProfessionalProfileAccordion({
           data-profile-trigger={key}
           aria-expanded={isOpen}
           onClick={() => togglePanel(key)}
-          className="w-full px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
+          className="w-full px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition-colors cursor-pointer"
         >
           <div className="min-w-0 flex items-center gap-3">
             <span
-              className={`h-7 w-7 rounded-lg border text-xs font-extrabold flex items-center justify-center shrink-0 ${
+              className={`h-7 w-7 rounded-lg font-mono tabular-nums text-[13px] font-semibold flex items-center justify-center shrink-0 ${
                 isOpen
-                  ? 'border-sky-400/50 bg-[#0077D4]/20 text-sky-300'
-                  : 'border-slate-700 bg-[#0f172a] text-slate-300'
+                  ? 'bg-sky-500/[0.12] text-sky-300'
+                  : 'border border-slate-700 bg-[#0f172a] text-slate-300'
               }`}
             >
               {meta.number}
             </span>
             <div className="min-w-0">
-              <p className="text-sm sm:text-base font-extrabold text-white">
+              <p className="text-[15px] font-semibold text-white">
                 {meta.title}
               </p>
-              <p className="text-xs text-slate-400 truncate mt-0.5">
+              <p className="text-[13px] text-slate-400 truncate mt-0.5">
                 {meta.subtitle}
               </p>
             </div>
@@ -110,18 +112,16 @@ export default function ProfessionalProfileAccordion({
             {meta.pills.map((pill, idx) => (
               <span
                 key={`${key}-pill-${idx}`}
-                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${pillClasses(
-                  pill.tone
-                )}`}
+                className={pillClasses(pill.tone)}
               >
                 {pill.label}
               </span>
             ))}
             <span
               data-profile-label={key}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold shrink-0 transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[13px] font-semibold shrink-0 transition-colors ${
                 isOpen
-                  ? 'border-sky-500/40 bg-sky-500/10 text-sky-300'
+                  ? 'border-sky-500/40 bg-sky-500/[0.12] text-sky-300'
                   : 'border-slate-700 bg-[#0f172a] text-slate-300'
               }`}
             >
@@ -160,7 +160,7 @@ export default function ProfessionalProfileAccordion({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-slate-400">
+        <p className="text-[13px] text-slate-400">
           Select any section below to edit. Opening a section automatically collapses the previous one while keeping all saved preferences intact.
         </p>
       </div>
@@ -178,13 +178,13 @@ export default function ProfessionalProfileAccordion({
         {renderDrawer('skills', panel4Content)}
 
         {/* Always-Accessible Save Bar */}
-        <div className="rounded-2xl border border-slate-800 bg-[#0f172a] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
-          <p className="text-xs text-slate-300">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-[14px] text-slate-300">
             Changes across Identity, Match Preferences, Credentials, and Skills save together in one click.
           </p>
           <SubmitButton
             pendingText="Saving Profile & Preferences..."
-            className="w-full sm:w-auto rounded-xl bg-[#0077D4] px-7 py-2.5 text-sm font-extrabold text-white shadow-sm hover:bg-sky-500 transition-colors cursor-pointer shrink-0"
+            className="w-full sm:w-auto rounded-lg bg-[#0077D4] px-6 py-2.5 text-[14px] font-semibold text-white hover:bg-sky-500 transition-colors cursor-pointer shrink-0"
           >
             Save Profile &amp; Preferences
           </SubmitButton>

@@ -129,17 +129,17 @@ export default function StructuredCertificationSelector({
 
       {/* Selected Certification Pills */}
       {selectedCerts.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+        <div className="flex flex-wrap gap-1.5 p-2.5 rounded-lg bg-[#0b1220] border border-slate-800">
           {selectedCerts.map((cert) => (
             <span
               key={cert}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 shadow-2xs"
+              className="ss-pill-sky"
             >
-              <span>🏅 {cert}</span>
+              <span>{cert}</span>
               <button
                 type="button"
                 onClick={() => removeCertification(cert)}
-                className="text-indigo-500 hover:text-rose-600 font-extrabold px-1 rounded transition-colors"
+                className="text-sky-300 hover:text-rose-300 font-semibold px-1 rounded transition-colors cursor-pointer"
                 title={`Remove ${cert}`}
               >
                 ×
@@ -148,7 +148,7 @@ export default function StructuredCertificationSelector({
           ))}
         </div>
       ) : (
-        <div className="text-[11px] font-medium text-slate-400 italic">
+        <div className="text-[13px] text-slate-400 italic">
           No certifications or licenses selected yet. Choose from your industry vertical below or search by keyword.
         </div>
       )}
@@ -179,12 +179,12 @@ export default function StructuredCertificationSelector({
               }
             }}
             placeholder={placeholder}
-            className="block w-full rounded-lg border border-slate-300 bg-white text-slate-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 py-2 px-3 text-xs sm:text-sm font-medium"
+            className="block w-full rounded-lg border border-slate-700 bg-[#0b1220] text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none py-2.5 px-3 text-[14px]"
           />
           <button
             type="button"
             onClick={() => setDropdownOpen((prev) => !prev)}
-            className="px-3 py-2 rounded-lg border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap transition-colors"
+            className="px-3.5 py-2.5 rounded-lg border border-slate-700 bg-[#0b1220] hover:bg-slate-800 text-slate-200 text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
           >
             {dropdownOpen ? 'Hide List ▲' : 'Browse List ▼'}
           </button>
@@ -192,25 +192,25 @@ export default function StructuredCertificationSelector({
 
         {/* Categorized Dropdown Menu */}
         {dropdownOpen && (
-          <div className="mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-slate-300 bg-white shadow-lg p-3 space-y-3 z-30">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
-              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+          <div className="mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-slate-800 bg-[#0b1220] p-3.5 space-y-3 z-30">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+              <span className="text-[13px] font-semibold text-slate-400">
                 {activeIndustry
                   ? `Filtered for: ${activeIndustry}`
                   : 'Standardized Certification & License Directory'}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setShowAllVerticals((prev) => !prev)}
-                  className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 underline"
+                  className="text-[13px] font-semibold text-sky-400 hover:text-sky-300 underline cursor-pointer"
                 >
                   {showAllVerticals ? 'Show My Industry Only' : 'Show All 28 Industries'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setDropdownOpen(false)}
-                  className="text-[11px] font-bold text-slate-400 hover:text-slate-700 px-1.5"
+                  className="text-[13px] font-semibold text-slate-400 hover:text-white px-1.5 cursor-pointer"
                 >
                   ✕ Close
                 </button>
@@ -220,7 +220,7 @@ export default function StructuredCertificationSelector({
             {/* 1. Industry-Specific Recommendations */}
             {filteredResults.domain.length > 0 && (
               <div>
-                <p className="text-[11px] font-extrabold text-emerald-700 uppercase tracking-wider mb-1.5">
+                <p className="text-[13px] font-semibold text-emerald-300 mb-1.5">
                   ★ Top Credentials for {activeIndustry || 'Selected Vertical'}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -229,7 +229,7 @@ export default function StructuredCertificationSelector({
                       key={cert.canonical}
                       type="button"
                       onClick={() => addCertification(cert.canonical)}
-                      className="text-left px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 transition-colors"
+                      className="text-left px-2.5 py-1 rounded-lg text-[13px] font-medium bg-emerald-500/[0.12] hover:bg-emerald-500/20 text-emerald-300 transition-colors cursor-pointer"
                     >
                       + {cert.canonical}
                     </button>
@@ -241,8 +241,8 @@ export default function StructuredCertificationSelector({
             {/* 2. Cross-Industry PM, Agile & Operations */}
             {filteredResults.cross.length > 0 && (
               <div>
-                <p className="text-[11px] font-extrabold text-indigo-700 uppercase tracking-wider mb-1.5">
-                  ⚡ Cross-Industry Project Mgmt, Agile &amp; Operations
+                <p className="text-[13px] font-semibold text-sky-300 mb-1.5">
+                  Cross-Industry Project Mgmt, Agile &amp; Operations
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {filteredResults.cross.map((cert) => (
@@ -250,7 +250,7 @@ export default function StructuredCertificationSelector({
                       key={cert.canonical}
                       type="button"
                       onClick={() => addCertification(cert.canonical)}
-                      className="text-left px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 transition-colors"
+                      className="text-left px-2.5 py-1 rounded-lg text-[13px] font-medium bg-sky-500/[0.12] hover:bg-sky-500/20 text-sky-300 transition-colors cursor-pointer"
                     >
                       + {cert.canonical}
                     </button>
@@ -262,8 +262,8 @@ export default function StructuredCertificationSelector({
             {/* 3. Other Industry Verticals (when searching or toggled) */}
             {filteredResults.other.length > 0 && (
               <div>
-                <p className="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-1.5">
-                  🌐 Other Industry Licenses &amp; Certifications
+                <p className="text-[13px] font-semibold text-slate-400 mb-1.5">
+                  Other Industry Licenses &amp; Certifications
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {filteredResults.other.map((cert) => (
@@ -271,7 +271,7 @@ export default function StructuredCertificationSelector({
                       key={cert.canonical}
                       type="button"
                       onClick={() => addCertification(cert.canonical)}
-                      className="text-left px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition-colors"
+                      className="text-left px-2.5 py-1 rounded-lg text-[13px] font-medium bg-[#0f172a] hover:bg-slate-800 text-slate-200 border border-slate-800 transition-colors cursor-pointer"
                     >
                       + {cert.canonical}
                     </button>
@@ -282,14 +282,14 @@ export default function StructuredCertificationSelector({
 
             {/* 4. Escape Hatch for Custom / Niche Credential */}
             {searchQuery.trim().length > 1 && (
-              <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
-                <span className="text-xs text-slate-600">
-                  Don&apos;t see an exact match for <strong>&ldquo;{searchQuery.trim()}&rdquo;</strong>?
+              <div className="pt-2.5 border-t border-slate-800 flex items-center justify-between gap-2">
+                <span className="text-[13px] text-slate-400">
+                  Don&apos;t see an exact match for <strong className="text-white">&ldquo;{searchQuery.trim()}&rdquo;</strong>?
                 </span>
                 <button
                   type="button"
                   onClick={() => addCertification(searchQuery.trim())}
-                  className="px-3 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-indigo-600 transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-[#0077D4] text-white text-[13px] font-semibold hover:bg-sky-500 transition-colors cursor-pointer"
                 >
                   + Add Custom Credential
                 </button>

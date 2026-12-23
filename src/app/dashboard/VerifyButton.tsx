@@ -47,10 +47,10 @@ export default function VerifyButton() {
       <button
         onClick={handleVerification}
         disabled={isLoading}
-        className={`inline-flex items-center justify-center rounded-xl px-5 py-2.5 text-xs font-extrabold text-white shadow-xs transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+        className={`inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-[14px] font-semibold text-white transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/60 cursor-pointer ${
           isLoading
-            ? 'bg-slate-500 cursor-not-allowed'
-            : 'bg-slate-900 hover:bg-slate-800 focus:ring-slate-900'
+            ? 'bg-slate-700 cursor-not-allowed'
+            : 'bg-emerald-600 hover:bg-emerald-500'
         }`}
       >
         {isLoading ? (
@@ -62,21 +62,21 @@ export default function VerifyButton() {
             Opening Stripe Identity...
           </>
         ) : (
-          '🔒 Verify Identity with Stripe →'
+          'Verify Identity with Stripe →'
         )}
       </button>
 
-      <span className="text-[11px] text-slate-500 font-medium">
-        Driver&apos;s License, Passport, or State ID • Encrypted by Stripe (never stored on our servers)
+      <span className="text-[13px] text-slate-400">
+        Driver&apos;s License, Passport, or State ID · Encrypted by Stripe (never stored on our servers)
       </span>
 
       {errorMsg && (
-        <div className="mt-1 max-w-md rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 shadow-2xs">
-          <p className="font-bold">{errorMsg}</p>
+        <div className="mt-1 max-w-md rounded-xl border border-rose-500/30 bg-rose-500/[0.12] px-4 py-3 text-[13px] text-rose-200">
+          <p className="font-semibold">{errorMsg}</p>
           {needsTierUpgrade && (
             <Link
               href="/dashboard/membership"
-              className="mt-1.5 inline-flex items-center font-extrabold text-rose-800 underline hover:text-rose-950"
+              className="mt-1.5 inline-flex items-center font-semibold text-rose-300 underline hover:text-rose-200"
             >
               Verify Once ($5) · $0/mo Free for Life →
             </Link>

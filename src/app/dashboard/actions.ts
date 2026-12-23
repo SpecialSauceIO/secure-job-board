@@ -694,7 +694,7 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
   if (rawPlan === 'prestige' || rawPlan === 'pro') {
     return {
       tier: 'prestige',
-      label: 'Verified Professional ($0/mo Free for Life · Uncapped 40%+ Protected Applications)',
+      label: 'Verified Professional ($0/mo Free for Life · Unlimited 40%+ Protected Applications)',
       canApply: true,
       appsUsed: totalOutboundApps || 0,
       freeAppsRemaining: 999,
@@ -730,7 +730,7 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
 
       return {
         tier: 'explorer',
-        label: 'Verified Professional ($0/mo Free for Life · Uncapped 40%+ Protected Applications)',
+        label: 'Verified Professional ($0/mo Free for Life · Unlimited 40%+ Protected Applications)',
         canApply: true,
         appsUsed: totalOutboundApps || 0,
         freeAppsRemaining: 999,
@@ -751,7 +751,7 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
       tier: 'professional',
       label: isInstitutionalSeat
         ? `★ Sponsored Verified Professional (${sponsoredOrgName} · ${sponsoredDaysRemaining}d left)`
-        : 'Verified Professional ($0/mo Free for Life · Uncapped 40%+ Protected Applications)',
+        : 'Verified Professional ($0/mo Free for Life · Unlimited 40%+ Protected Applications)',
       canApply: true,
       appsUsed: totalOutboundApps || 0,
       freeAppsRemaining: 999,
@@ -785,7 +785,7 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
   if (rawPlan === 'explorer' || isProfileIdVerified) {
     return {
       tier: 'explorer',
-      label: 'Verified Professional ($0/mo Free for Life · Uncapped 40%+ Protected Applications)',
+      label: 'Verified Professional ($0/mo Free for Life · Unlimited 40%+ Protected Applications)',
       canApply: true,
       appsUsed: totalOutboundApps || 0,
       freeAppsRemaining: 999,
@@ -924,7 +924,7 @@ export async function activateSandboxCandidateTier(
       referenceId: refId,
       heading: 'Welcome to SpecialSauce.io ($0/mo Free for Life)',
       bodyLines: [
-        'Your one-time $5 ID verification pass is active. Complete your quick government ID check to unlock uncapped 40%+ TrueFit™ Protected Applications, equal merit-based visibility in Employer Search, and unlimited inbound Employer Invitations at $0/mo forever.',
+        'Your one-time $5 ID verification pass is active. Complete your quick government ID check to unlock unlimited 40%+ TrueFit™ Protected Applications, equal merit-based visibility in Employer Search, and unlimited inbound Employer Invitations at $0/mo forever.',
         `Verification Reference ID: ${refId}`,
       ],
       ctaUrl: '/dashboard',
@@ -946,7 +946,7 @@ export async function activateSandboxCandidateTier(
     message:
       normalizedMode === 'free'
         ? '✓ Reset professional account to Unverified Vault.'
-        : '✓ Activated Verified Professional ($5 One-Time · $0/mo Free for Life)! Uncapped 40%+ TrueFit™ Protected Applications and unlimited Employer Invitations are active.',
+        : '✓ Activated Verified Professional ($5 One-Time · $0/mo Free for Life)! Unlimited 40%+ TrueFit™ Protected Applications and unlimited Employer Invitations are active.',
   }
 }
 

@@ -402,8 +402,10 @@ export default async function ProfilePage() {
       subtitle:
         'Employer Directory Visibility, active availability, Verified Legal Name & Preferred Name',
       pills: [
-        isOpenToEmployers
+        dirVis === 'open_to_employers'
           ? { label: 'Open to Employers', tone: 'emerald' }
+          : dirVis === 'this_application_only'
+          ? { label: 'This Application Only', tone: 'amber' }
           : { label: 'Private Account', tone: 'sky' },
         isAvailabilityFresh
           ? { label: 'Active (30d)', tone: 'emerald' }
@@ -481,13 +483,14 @@ export default async function ProfilePage() {
       {isProfileVerified && (
         <ProfessionalDirectoryControlsCard
           initialDiscoverable={isOpenToEmployers}
+          initialDirectoryVisibility={dirVis}
           initialAvailabilityFresh={isAvailabilityFresh}
           initialAvailabilityConfirmedAt={proBridgeMeta.availability_confirmed_at}
         />
       )}
 
       {/* Verified Identity Box */}
-      <div className="p-5 rounded-xl bg-[#0f172a] border border-sky-500/30 space-y-5">
+      <div className="p-5 rounded-xl bg-[#0f172a] border border-slate-800 ss-rail-emerald space-y-5">
         <div className="flex items-start gap-3">
           <div className="w-8 h-8 rounded-lg bg-[#0077D4] text-white flex items-center justify-center shrink-0 mt-0.5">
             <svg
@@ -508,22 +511,22 @@ export default async function ProfilePage() {
             {/* Verified Legal Name */}
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <label className="block text-sm font-bold text-white">
+                <label className="block text-[14px] font-semibold text-white">
                   Verified Legal Name
                 </label>
                 {isProfileVerified ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[13px] font-semibold uppercase tracking-wider">
-                    🔒 Locked to Verified Government ID (ATS, Offers &amp; Payroll)
+                  <span className="ss-pill-emerald">
+                    Locked to Verified Government ID (ATS, Offers &amp; Payroll)
                   </span>
                 ) : (
-                  <span className="text-xs font-extrabold text-sky-400 uppercase tracking-wider">
-                    (Verified via Government ID)
+                  <span className="ss-pill-sky">
+                    Verified via Government ID
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-300 mt-1 mb-2.5">
+              <p className="text-[14px] text-slate-300 mt-1.5 mb-2.5 leading-relaxed">
                 {isProfileVerified
-                  ? 'Locked to your verified government ID. All official ATS records, offer letters, 1099 summaries, and Ready-for-Payroll packets strictly use your verified legal name.'
+                  ? 'Locked to your verified government ID. All official ATS records, formal e-sign offers, 1099 summaries, and Ready-for-Payroll onboarding packets strictly use your verified legal name.'
                   : 'Complete your one-time government ID check to verify your legal name. When you set Employer Directory Visibility to Open to Employers, verified Employers see your real name and work summary while your personal email and phone stay private until you apply or accept an invite.'}
               </p>
               <div className="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -534,10 +537,10 @@ export default async function ProfilePage() {
                   readOnly={isProfileVerified}
                   aria-readonly={isProfileVerified}
                   placeholder="e.g. Jordan Taylor"
-                  className={`block w-full sm:w-2/3 rounded-lg border py-2.5 px-3.5 text-sm font-semibold shadow-sm ${
+                  className={`block w-full sm:w-2/3 rounded-lg border py-2.5 px-3.5 text-[15px] font-medium ${
                     isProfileVerified
-                      ? 'border-emerald-500/40 bg-[#020617]/80 text-slate-200 cursor-not-allowed'
-                      : 'border-sky-500/40 bg-[#020617] text-white focus:border-sky-400 focus:outline-none'
+                      ? 'border-emerald-500/35 bg-[#0b1220] text-slate-200 cursor-not-allowed'
+                      : 'border-slate-700 bg-[#0b1220] text-white focus:border-sky-500 focus:outline-none'
                   }`}
                 />
               </div>
@@ -553,19 +556,19 @@ export default async function ProfilePage() {
               )}
             </div>
 
-            {/* Optional Preferred Name (Profile + Secure Chat Only) */}
+            {/* Optional Preferred First Name (Profile + Secure Chat Only) */}
             <div className="pt-4 border-t border-slate-800">
               <label
                 htmlFor="preferred_name"
-                className="block text-sm font-bold text-white"
+                className="block text-[14px] font-semibold text-white"
               >
-                Preferred Name{' '}
-                <span className="text-xs font-semibold text-slate-400">
-                  (Optional · Profile &amp; Secure Chat Only)
+                Preferred First Name{' '}
+                <span className="text-[13px] font-normal text-slate-400">
+                  (Optional · Profile &amp; External Applicant Secure Chat Only)
                 </span>
               </label>
-              <p className="text-xs text-slate-300 mt-1 mb-2.5">
-                Used on your profile and in Secure Chat messages with employers. All official ATS records, offer letters, and payroll packets strictly use your verified legal name.
+              <p className="text-[14px] text-slate-300 mt-1 mb-2.5 leading-relaxed">
+                Shown on your Profile and in external Applicant Secure Chat with employers. Your Verified Legal Name is reserved strictly for revealed ATS dossiers, formal e-sign offers, and payroll onboarding packets.
               </p>
               <input
                 id="preferred_name"
@@ -574,7 +577,7 @@ export default async function ProfilePage() {
                 maxLength={MAX_PREFERRED_NAME_LENGTH}
                 defaultValue={currentPreferredName}
                 placeholder="e.g. Alex (optional)"
-                className="block w-full sm:w-2/3 rounded-lg border border-slate-700 bg-[#020617] text-white shadow-sm focus:border-sky-500 focus:outline-none py-2.5 px-3.5 text-sm font-medium"
+                className="block w-full sm:w-2/3 rounded-lg border border-slate-700 bg-[#0b1220] text-white focus:border-sky-500 focus:outline-none py-2.5 px-3.5 text-[15px]"
               />
             </div>
 
@@ -794,21 +797,21 @@ export default async function ProfilePage() {
         </header>
 
         {!isProfileVerified && (
-          <div className="p-6 sm:p-7 rounded-2xl bg-amber-950/35 border border-amber-500/40 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="p-6 rounded-xl bg-[#0f172a] border border-slate-800 ss-rail-amber flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div className="space-y-1.5">
-              <span className="inline-block px-2.5 py-0.5 rounded-md bg-amber-900/60 text-amber-200 text-[13px] font-semibold uppercase tracking-wider">
-                Step 1 Required • $5 One-Time ID Check Pending
+              <span className="ss-pill-amber">
+                Step 1 Required · $5 One-Time ID Check Pending
               </span>
-              <h2 className="text-lg font-extrabold text-white">
+              <h2 className="text-lg font-semibold text-white">
                 Verify Your Identity to Build &amp; Publish Your Profile
               </h2>
-              <p className="text-xs sm:text-sm text-amber-200/90 leading-relaxed max-w-2xl">
+              <p className="text-[15px] text-slate-300 leading-relaxed max-w-2xl">
                 Every professional completes a one-time $5 Stripe ID check before running the One-Click Profile Builder™, saving skills, or entering employer search.
               </p>
             </div>
             <Link
               href="/dashboard/membership?select=explorer"
-              className="shrink-0 inline-flex items-center justify-center px-5 py-3 rounded-xl bg-[#0077D4] hover:bg-sky-500 text-white text-xs sm:text-sm font-extrabold shadow-sm transition-colors"
+              className="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[13px] font-semibold transition-colors"
             >
               Complete $5 ID Check →
             </Link>

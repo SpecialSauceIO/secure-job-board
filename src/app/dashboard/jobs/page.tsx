@@ -425,12 +425,12 @@ export default function CandidateJobsPage() {
   return (
     <div className="max-w-6xl mx-auto py-3 space-y-6">
       {/* Clean Page Header */}
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-300">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-800">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight">
             Discover Protected Roles
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-[15px] text-slate-400 mt-1 leading-relaxed">
             Upfront pay transparency (/yr or /hr) and instant TrueFit Score™ checks—while company identities stay protected until mutual unlock.
           </p>
         </div>
@@ -439,15 +439,15 @@ export default function CandidateJobsPage() {
           <button
             type="button"
             onClick={() => setOnlySavedJobs((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[13px] font-semibold border transition-colors cursor-pointer ${
               onlySavedJobs
-                ? 'bg-amber-50 border-slate-300 text-amber-900'
-                : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
+                ? 'bg-amber-500/[0.12] border-amber-500/35 text-amber-300'
+                : 'bg-[#0f172a] text-slate-200 border-slate-800 hover:border-slate-700'
             }`}
           >
             <svg
-              className={`w-3.5 h-3.5 ${
-                onlySavedJobs ? 'text-amber-500 fill-amber-500' : 'text-slate-400'
+              className={`w-4 h-4 ${
+                onlySavedJobs ? 'text-amber-400 fill-amber-400' : 'text-slate-400'
               }`}
               fill={onlySavedJobs ? 'currentColor' : 'none'}
               stroke="currentColor"
@@ -460,17 +460,17 @@ export default function CandidateJobsPage() {
                 d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
               />
             </svg>
-            Saved Roles ({savedJobIds.length})
+            <span className="font-mono tabular-nums">Saved Roles ({savedJobIds.length})</span>
           </button>
 
           {(savedEmpTypes.length > 0 || (savedWorkModel && savedWorkModel !== 'any') || savedMinSalary > 0) && (
             <button
               type="button"
               onClick={() => setOnlyMyDealbreakers((prev) => !prev)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
+              className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold border transition-colors cursor-pointer ${
                 onlyMyDealbreakers
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
+                  ? 'bg-[#0077D4] text-white border-sky-500'
+                  : 'bg-[#0f172a] text-slate-200 border-slate-800 hover:border-slate-700'
               }`}
             >
               {onlyMyDealbreakers
@@ -482,20 +482,20 @@ export default function CandidateJobsPage() {
       </header>
 
       {/* SEGMENTED LIVE ECOSYSTEM VS. PRACTICE MODE SWITCHER */}
-      <div className="rounded-2xl border-2 border-slate-800 bg-slate-900 p-4 sm:p-5 text-white shadow-sm space-y-3.5">
+      <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 text-white space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="inline-flex flex-wrap sm:flex-nowrap shrink-0 self-start lg:self-auto items-center gap-1.5 rounded-xl bg-slate-950 p-1.5 border border-slate-800">
+          <div className="inline-flex flex-wrap sm:flex-nowrap shrink-0 self-start lg:self-auto items-center gap-1.5 rounded-lg bg-[#0b1220] p-1 border border-slate-800">
             <button
               type="button"
               onClick={() => switchViewMode('live')}
-              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
+              className={`px-4 py-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
                 viewMode === 'live'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-xs'
-                  : 'border border-transparent text-slate-400 hover:text-white'
+                  ? 'bg-emerald-500/[0.12] text-emerald-300'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
-              <span>🟢 Live Ecosystem</span>
-              <span className="px-2 py-0.5 rounded-md bg-slate-900 text-[11px] font-black text-emerald-300 border border-slate-700">
+              <span>Live Ecosystem</span>
+              <span className="px-2 py-0.5 rounded-full bg-[#0f172a] text-[13px] font-mono tabular-nums font-semibold text-emerald-300">
                 {liveRolesCount}
               </span>
             </button>
@@ -503,69 +503,69 @@ export default function CandidateJobsPage() {
             <button
               type="button"
               onClick={() => switchViewMode('sandbox')}
-              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-extrabold transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
+              className={`px-4 py-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
                 viewMode === 'sandbox'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-xs'
-                  : 'border border-transparent text-slate-400 hover:text-white'
+                  ? 'bg-amber-500/[0.12] text-amber-300'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               <span>⚡ Practice Mode (Sample Roles)</span>
-              <span className="px-2 py-0.5 rounded-md bg-slate-900 text-[11px] font-black text-amber-300 border border-slate-700">
+              <span className="px-2 py-0.5 rounded-full bg-[#0f172a] text-[13px] font-mono tabular-nums font-semibold text-amber-300">
                 {sandboxRolesCount}
               </span>
             </button>
           </div>
 
-          <p className="min-w-0 text-xs text-slate-300 font-medium leading-relaxed">
+          <p className="min-w-0 text-[14px] text-slate-300 leading-relaxed">
             {viewMode === 'live'
-              ? 'Showing 100% verified, active roles from Founding Partner employers.'
-              : 'Practice Mode: Check your TrueFit Score™ on sample roles across all 28 industries without using any monthly applications.'}
+              ? 'Showing 100% verified, active Protected Roles from Founding Partner employers.'
+              : 'Practice Mode: Check your TrueFit Score™ on sample roles across all 28 industries before applying to live Protected Roles.'}
           </p>
         </div>
 
         {viewMode === 'live' ? (
-          <div className="rounded-xl bg-emerald-950/60 border border-emerald-500/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-emerald p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <div className="text-xs font-extrabold text-emerald-300 flex items-center gap-1.5">
-                <span>🟢 Founding Member Onboarding Active</span>
+              <div className="text-[13px] font-semibold text-emerald-300">
+                Founding Member Onboarding Active
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Verified employers are actively setting up their accounts and posting open jobs across all 28 industries. Want to test-drive your TrueFit Score™ right now?
+              <p className="text-[14px] text-slate-300 leading-relaxed">
+                Verified employers are actively setting up their accounts and posting Protected Roles across all 28 industries. Want to test-drive your TrueFit Score™ right now?
               </p>
             </div>
             <button
               type="button"
               onClick={() => switchViewMode('sandbox')}
-              className="shrink-0 w-full sm:w-auto px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black text-center transition-colors cursor-pointer whitespace-normal sm:whitespace-nowrap shadow-xs"
+              className="shrink-0 w-full sm:w-auto px-4 py-2 rounded-lg bg-amber-500/[0.12] hover:bg-amber-500/20 text-amber-300 text-[13px] font-semibold text-center transition-colors cursor-pointer whitespace-normal sm:whitespace-nowrap"
             >
               ⚡ Try Practice Mode ({sandboxRolesCount} Sample Roles) →
             </button>
           </div>
         ) : (
-          <div className="rounded-xl bg-amber-950/50 border border-amber-500/40 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-amber p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <div className="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
-                <span>⚡ Practice Mode — Zero Applications Used</span>
+              <div className="text-[13px] font-semibold text-amber-300">
+                ⚡ Practice Mode — Interactive TrueFit™ Preview
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Run live TrueFit Score™ checks on our {sandboxRolesCount} sample roles across all 28 industries to see how your skills and experience match up before applying to live jobs.
+              <p className="text-[14px] text-slate-300 leading-relaxed">
+                Run live TrueFit Score™ checks on our {sandboxRolesCount} sample roles across all 28 industries to see how your skills and experience match up before applying to live Protected Roles.
               </p>
             </div>
             <button
               type="button"
               onClick={() => switchViewMode('live')}
-              className="shrink-0 w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 text-xs font-extrabold text-center transition-colors cursor-pointer whitespace-normal sm:whitespace-nowrap"
+              className="shrink-0 w-full sm:w-auto px-4 py-2 rounded-lg bg-[#0f172a] hover:bg-slate-800 text-emerald-300 border border-slate-700 text-[13px] font-semibold text-center transition-colors cursor-pointer whitespace-normal sm:whitespace-nowrap"
             >
-              ← Return to 🟢 Live Ecosystem
+              ← Return to Live Ecosystem
             </button>
           </div>
         )}
       </div>
 
-      {/* SINGLE UNIFIED COMMAND BAR (REPLACES THE 2 STACKED FILTER BOXES) */}
+      {/* SINGLE UNIFIED COMMAND BAR */}
       <form
         onSubmit={handleSearch}
-        className="bg-white p-4 sm:p-5 rounded-2xl border-2 border-slate-300 shadow-xs space-y-3.5 border-slate-300"
+        className="bg-[#0b1220] p-4 sm:p-5 rounded-xl border border-slate-800 space-y-3.5"
       >
         {/* Primary Everyday Row: Keyword + Work Model + Sort By + Filters Toggle + Search Button */}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
@@ -598,7 +598,7 @@ export default function CandidateJobsPage() {
                 }
               }}
               placeholder="Search title, skills, or certifications..."
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl border-2 border-slate-300 bg-slate-50 text-xs sm:text-sm font-medium text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none border-slate-300"
+              className="w-full pl-10 pr-9 py-2.5 rounded-lg border border-slate-700 bg-[#0f172a] text-[15px] text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
             />
             {query.trim() !== '' && (
               <button
@@ -612,7 +612,7 @@ export default function CandidateJobsPage() {
                     void handleSearch(undefined, '')
                   }
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 text-[11px] font-black flex items-center justify-center cursor-pointer transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 text-[13px] font-semibold flex items-center justify-center cursor-pointer transition-colors"
               >
                 ✕
               </button>
@@ -623,7 +623,7 @@ export default function CandidateJobsPage() {
             <select
               value={workModel}
               onChange={(e) => setWorkModel(e.target.value)}
-              className="rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2.5 text-xs font-extrabold text-slate-700 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer border-slate-300"
+              className="rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2.5 text-[13px] font-semibold text-slate-200 focus:border-sky-500 focus:outline-none cursor-pointer"
             >
               <option value="all">All Work Models</option>
               <option value="remote">Remote Only</option>
@@ -634,7 +634,7 @@ export default function CandidateJobsPage() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2.5 text-xs font-extrabold text-slate-700 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer border-slate-300"
+              className="rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2.5 text-[13px] font-semibold text-slate-200 focus:border-sky-500 focus:outline-none cursor-pointer"
             >
               <option value="newest">Sort: Newest First</option>
               <option value="pay_high">Sort: Highest Pay</option>
@@ -645,10 +645,10 @@ export default function CandidateJobsPage() {
             <button
               type="button"
               onClick={() => setShowAdvancedFilters((prev) => !prev)}
-              className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg border text-[13px] font-semibold transition-colors cursor-pointer ${
                 showAdvancedFilters || activeAdvancedCount > 0
-                  ? 'bg-indigo-50 border-indigo-300 text-indigo-700'
-                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                  ? 'bg-sky-500/[0.12] border-sky-500/40 text-sky-300'
+                  : 'bg-[#0f172a] border-slate-700 text-slate-200 hover:border-slate-600'
               }`}
             >
               <svg
@@ -672,7 +672,7 @@ export default function CandidateJobsPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="px-4 py-2.5 bg-slate-900 text-white text-xs font-extrabold rounded-xl hover:bg-indigo-600 transition-colors shadow-2xs disabled:opacity-50 cursor-pointer"
+              className="px-4 py-2.5 bg-[#0077D4] text-white text-[13px] font-semibold rounded-lg hover:bg-sky-500 transition-colors disabled:opacity-50 cursor-pointer"
             >
               {isLoading ? '...' : 'Search'}
             </button>
@@ -681,15 +681,15 @@ export default function CandidateJobsPage() {
 
         {/* Collapsible Advanced Filters Drawer (Progressive Disclosure) */}
         {showAdvancedFilters && (
-          <div className="pt-3.5 border-t border-slate-300 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 animate-in fade-in duration-150">
+          <div className="pt-4 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[13px] font-medium text-slate-400 mb-1.5">
                 Employment Type
               </label>
               <select
                 value={employmentType}
                 onChange={(e) => setEmploymentType(e.target.value)}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer border-slate-300"
+                className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-[13px] font-semibold text-slate-200 focus:border-sky-500 focus:outline-none cursor-pointer"
               >
                 <option value="all">All Employment Types</option>
                 {EMPLOYMENT_TYPES.map((type) => (
@@ -701,13 +701,13 @@ export default function CandidateJobsPage() {
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[13px] font-medium text-slate-400 mb-1.5">
                 Industry Vertical
               </label>
               <select
                 value={industryFilter}
                 onChange={(e) => setIndustryFilter(e.target.value)}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer border-slate-300"
+                className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-[13px] font-semibold text-slate-200 focus:border-sky-500 focus:outline-none cursor-pointer"
               >
                 <option value="all">All 28 Industries</option>
                 {STANDARD_INDUSTRY_VERTICALS.map((vertical) => (
@@ -719,13 +719,13 @@ export default function CandidateJobsPage() {
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[13px] font-medium text-slate-400 mb-1.5">
                 Required Language
               </label>
               <select
                 value={languageFilter}
                 onChange={(e) => setLanguageFilter(e.target.value)}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer border-slate-300"
+                className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-[13px] font-semibold text-slate-200 focus:border-sky-500 focus:outline-none cursor-pointer"
               >
                 <option value="all">All Languages</option>
                 {STANDARD_LANGUAGES.map((lang) => (
@@ -737,7 +737,7 @@ export default function CandidateJobsPage() {
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[13px] font-medium text-slate-400 mb-1.5">
                 US State / Remote Region
               </label>
               <select
@@ -746,10 +746,10 @@ export default function CandidateJobsPage() {
                   setSelectedState(e.target.value)
                   setSelectedMetro('')
                 }}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer border-slate-300"
+                className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-[13px] font-semibold text-slate-200 focus:border-sky-500 focus:outline-none cursor-pointer"
               >
                 <option value="">All US States</option>
-                <option value="REMOTE_US">🇺🇸 US Remote Regions</option>
+                <option value="REMOTE_US">US Remote Regions</option>
                 {US_STATES_AND_METROS.map((st) => (
                   <option key={st.code} value={st.code}>
                     {st.name} ({st.code})
@@ -759,14 +759,14 @@ export default function CandidateJobsPage() {
             </div>
 
             <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">
+              <label className="block text-[13px] font-medium text-slate-400 mb-1.5">
                 Metro Area
               </label>
               <select
                 disabled={!selectedState}
                 value={selectedMetro}
                 onChange={(e) => setSelectedMetro(e.target.value)}
-                className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none disabled:opacity-50 cursor-pointer border-slate-300"
+                className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-[13px] font-semibold text-slate-200 focus:border-sky-500 focus:outline-none disabled:opacity-50 cursor-pointer"
               >
                 <option value="">
                   {!selectedState
@@ -786,11 +786,11 @@ export default function CandidateJobsPage() {
         )}
 
         {/* Subtle Status & Active Filter Summary Bar */}
-        <div className="pt-2 border-t border-slate-300 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-400">
           <div className="flex flex-wrap items-center gap-2">
             <span>
               Showing{' '}
-              <strong className="text-slate-900">
+              <strong className="text-white font-mono tabular-nums">
                 {filteredAndSortedJobs.length}
               </strong>{' '}
               active {filteredAndSortedJobs.length === 1 ? 'role' : 'roles'}
@@ -800,7 +800,7 @@ export default function CandidateJobsPage() {
               <button
                 type="button"
                 onClick={() => setEmploymentType('all')}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold hover:bg-slate-200 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-500/[0.15] text-slate-200 font-semibold hover:bg-slate-700 cursor-pointer"
               >
                 {employmentType} ✕
               </button>
@@ -810,7 +810,7 @@ export default function CandidateJobsPage() {
               <button
                 type="button"
                 onClick={() => setIndustryFilter('all')}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold hover:bg-slate-200 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-500/[0.15] text-slate-200 font-semibold hover:bg-slate-700 cursor-pointer"
               >
                 {industryFilter} ✕
               </button>
@@ -820,7 +820,7 @@ export default function CandidateJobsPage() {
               <button
                 type="button"
                 onClick={() => setLanguageFilter('all')}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold hover:bg-slate-200 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-500/[0.15] text-slate-200 font-semibold hover:bg-slate-700 cursor-pointer"
               >
                 {languageFilter} ✕
               </button>
@@ -833,7 +833,7 @@ export default function CandidateJobsPage() {
                   setSelectedState('')
                   setSelectedMetro('')
                 }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold hover:bg-slate-200 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-500/[0.15] text-slate-200 font-semibold hover:bg-slate-700 cursor-pointer"
               >
                 {selectedMetro || (selectedState === 'REMOTE_US' ? 'US Remote' : selectedState)} ✕
               </button>
@@ -847,7 +847,7 @@ export default function CandidateJobsPage() {
             <button
               type="button"
               onClick={resetAllFilters}
-              className="text-indigo-600 hover:text-indigo-800 font-extrabold cursor-pointer"
+              className="text-sky-400 hover:text-sky-300 font-semibold cursor-pointer"
             >
               Reset all filters
             </button>
@@ -856,34 +856,32 @@ export default function CandidateJobsPage() {
       </form>
 
       {isLoading ? (
-        <div className="py-16 text-center bg-white rounded-2xl border-2 border-slate-300 shadow-xs border-slate-300">
-          <div className="inline-block w-8 h-8 border-4 border-slate-300 border-t-indigo-600 rounded-full animate-spin mb-4" />
-          <p className="text-slate-500 font-medium text-sm">
-            Loading protected roles...
+        <div className="py-16 text-center bg-[#0f172a] rounded-xl border border-slate-800">
+          <div className="inline-block w-8 h-8 border-4 border-slate-700 border-t-sky-500 rounded-full animate-spin mb-4" />
+          <p className="text-slate-400 font-medium text-[15px]">
+            Loading Protected Roles...
           </p>
         </div>
       ) : viewMode === 'live' && filteredAndSortedJobs.length === 0 ? (
-        <div className="bg-white p-8 sm:p-12 rounded-2xl border-2 border-slate-300 text-center shadow-xs space-y-4">
-          <div className="w-14 h-14 bg-emerald-50 border border-emerald-300 text-emerald-700 rounded-2xl flex items-center justify-center mx-auto font-black text-xl">
-            🟢
-          </div>
-          <div className="max-w-lg mx-auto space-y-1.5">
-            <h3 className="text-lg sm:text-xl font-black text-slate-900">
+        <div className="bg-[#0f172a] p-8 sm:p-12 rounded-xl border border-slate-800 ss-rail-emerald text-center space-y-4">
+          <div className="max-w-lg mx-auto space-y-2">
+            <span className="ss-pill-emerald">Live Ecosystem</span>
+            <h3 className="text-lg sm:text-xl font-semibold text-white">
               {industryFilter !== 'all'
                 ? `Founding Employers Are Onboarding in ${industryFilter}`
-                : 'Live Roles Rolling Out Daily'}
+                : 'Live Protected Roles Rolling Out Daily'}
             </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <p className="text-[15px] text-slate-400 leading-relaxed">
               {(activeAdvancedCount > 0 || workModel !== 'all' || query.trim() !== '' || onlySavedJobs)
-                ? `No open jobs match this exact filter right now. Switch to Practice Mode to check your TrueFit Score™ on our ${sandboxRolesCount} sample roles, or reset filters below.`
-                : `Verified employers are actively setting up their accounts and posting open jobs in this industry. While new jobs go live, try checking your TrueFit Score™ on our ${sandboxRolesCount} sample roles in Practice Mode.`}
+                ? `No open roles match this exact filter right now. Switch to Practice Mode to check your TrueFit Score™ on our ${sandboxRolesCount} sample roles, or reset filters below.`
+                : `Verified employers are actively setting up their accounts and posting Protected Roles in this industry. While new roles go live, try checking your TrueFit Score™ on our ${sandboxRolesCount} sample roles in Practice Mode.`}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
               onClick={() => switchViewMode('sandbox')}
-              className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition-colors cursor-pointer shadow-xs"
+              className="px-5 py-2.5 rounded-lg bg-amber-500/[0.12] hover:bg-amber-500/20 text-amber-300 text-[13px] font-semibold transition-colors cursor-pointer"
             >
               ⚡ Try Practice Mode ({sandboxRolesCount} Sample Roles) →
             </button>
@@ -891,7 +889,7 @@ export default function CandidateJobsPage() {
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-xs font-extrabold transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-lg border border-slate-700 bg-[#0b1220] text-slate-200 hover:bg-slate-800 text-[13px] font-semibold transition-colors cursor-pointer"
               >
                 Reset Active Filters
               </button>

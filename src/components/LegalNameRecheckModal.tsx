@@ -152,12 +152,12 @@ export default function LegalNameRecheckModal({
     <div className="space-y-3">
       {statusBanner && (
         <div
-          className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold ${
+          className={`rounded-xl border px-4 py-3 text-[13px] font-semibold ${
             statusBanner.type === 'error'
-              ? 'border-rose-500/40 bg-rose-950/40 text-rose-200'
+              ? 'border-rose-500/30 bg-rose-500/[0.12] text-rose-200'
               : statusBanner.type === 'success'
-              ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-200'
-              : 'border-sky-500/40 bg-sky-950/40 text-sky-200'
+              ? 'border-emerald-500/30 bg-emerald-500/[0.12] text-emerald-200'
+              : 'border-sky-500/30 bg-sky-500/[0.12] text-sky-200'
           }`}
         >
           {statusBanner.text}
@@ -165,22 +165,22 @@ export default function LegalNameRecheckModal({
       )}
 
       {variant === 'card' ? (
-        <div className="rounded-2xl border border-slate-800 bg-[#0b1220] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
+        <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-sky p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-sky-300">
-                🛡️ Verified Legal Name Recheck
+              <span className="ss-pill-sky">
+                Verified Legal Name Recheck
               </span>
               {lastRecheckedAt && (
-                <span className="text-[11px] font-semibold text-slate-400">
+                <span className="text-[13px] font-mono tabular-nums text-slate-400">
                   Last rechecked {new Date(lastRecheckedAt).toLocaleDateString()}
                 </span>
               )}
             </div>
-            <h3 className="text-sm sm:text-base font-extrabold text-white">
+            <h3 className="text-base font-semibold text-white">
               Changed your legal name? Run a $5 ID Recheck
             </h3>
-            <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
+            <p className="text-[14px] text-slate-300 max-w-2xl leading-relaxed">
               Your Verified Legal Name{currentLegalName ? ` (${currentLegalName})` : ''} is locked to your government ID for ATS records, offers, and payroll handoffs. After marriage, divorce, or a court-ordered legal name change, run a one-time $5 Stripe ID recheck with your updated ID.
             </p>
           </div>
@@ -189,24 +189,24 @@ export default function LegalNameRecheckModal({
             disabled={busy}
             onClick={() => setOpen(true)}
             data-testid="legal-name-recheck-trigger"
-            className="shrink-0 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-[#0077D4] border border-slate-700 hover:border-sky-500 text-white text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50"
+            className="shrink-0 px-4 py-2.5 rounded-lg bg-[#0f172a] hover:bg-[#0077D4] border border-slate-700 hover:border-sky-500 text-white text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
           >
             Changed your legal name? Run a $5 ID Recheck
           </button>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             disabled={busy}
             onClick={() => setOpen(true)}
             data-testid="legal-name-recheck-trigger"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-500/40 bg-[#0f172a] hover:bg-[#0077D4] text-sky-300 hover:text-white text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-sky-500/40 bg-[#0b1220] hover:bg-[#0077D4] text-sky-300 hover:text-white text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
           >
             Changed your legal name? Run a $5 ID Recheck
           </button>
           {lastRecheckedAt && (
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            <span className="text-[13px] font-mono tabular-nums text-slate-400">
               Last updated {new Date(lastRecheckedAt).toLocaleDateString()}
             </span>
           )}
@@ -221,15 +221,15 @@ export default function LegalNameRecheckModal({
           aria-labelledby="legal-name-recheck-title"
           data-testid="legal-name-recheck-modal"
         >
-          <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-[#0b1220] text-white shadow-2xl overflow-hidden">
-            <div className="px-6 py-5 border-b border-slate-800 bg-[#0f172a] flex items-start justify-between gap-4">
+          <div className="w-full max-w-lg rounded-xl border border-slate-800 bg-[#0f172a] text-white overflow-hidden">
+            <div className="px-6 py-5 border-b border-slate-800 bg-[#0b1220] flex items-start justify-between gap-4">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-sky-300">
-                  🛡️ Government ID Recheck · $5 One-Time
+                <span className="ss-pill-sky">
+                  Government ID Recheck · $5 One-Time
                 </span>
                 <h2
                   id="legal-name-recheck-title"
-                  className="text-lg font-black text-white mt-2"
+                  className="text-lg font-semibold text-white mt-2"
                 >
                   Update Your Verified Legal Name
                 </h2>
@@ -237,57 +237,57 @@ export default function LegalNameRecheckModal({
               <button
                 type="button"
                 onClick={() => !busy && setOpen(false)}
-                className="text-slate-400 hover:text-white text-sm font-bold px-2 py-1 rounded-lg hover:bg-slate-800 cursor-pointer"
+                className="text-slate-400 hover:text-white text-sm font-semibold px-2 py-1 rounded-lg hover:bg-slate-800 cursor-pointer"
                 aria-label="Close modal"
               >
                 ✕
               </button>
             </div>
 
-            <div className="p-6 space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <div className="p-6 space-y-4 text-[15px] text-slate-300 leading-relaxed">
               {currentLegalName && (
-                <div className="rounded-xl border border-slate-800 bg-[#020617] px-4 py-3 flex items-center justify-between gap-3">
-                  <span className="text-xs font-semibold text-slate-400">
+                <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-4 py-3 flex items-center justify-between gap-3">
+                  <span className="text-[13px] font-medium text-slate-400">
                     Current Verified Legal Name
                   </span>
-                  <span className="text-sm font-extrabold text-white">
+                  <span className="text-[14px] font-semibold text-white">
                     {currentLegalName}
                   </span>
                 </div>
               )}
 
-              <ul className="space-y-2.5 text-xs sm:text-sm">
+              <ul className="space-y-3 text-[14px]">
                 <li className="flex items-start gap-2.5">
-                  <span className="text-sky-400 font-bold shrink-0">1.</span>
+                  <span className="text-sky-400 font-mono font-semibold shrink-0">1.</span>
                   <span>
                     <strong className="text-white">When to use this:</strong> After marriage, divorce, or a court-ordered legal name change once you have your updated government-issued photo ID in hand.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="text-sky-400 font-bold shrink-0">2.</span>
+                  <span className="text-sky-400 font-mono font-semibold shrink-0">2.</span>
                   <span>
                     <strong className="text-white">One-time $5 Stripe ID check:</strong> Charges a one-time $5 verification fee and launches a fresh Stripe Identity document + live selfie check.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <span className="text-emerald-400 font-bold shrink-0">3.</span>
+                  <span className="text-emerald-400 font-mono font-semibold shrink-0">3.</span>
                   <span>
                     <strong className="text-white">Zero interruption to your account:</strong> Your existing verified access stays active until the new government ID check succeeds, at which point your locked Verified Legal Name updates automatically from the newly verified ID.
                   </span>
                 </li>
               </ul>
 
-              <p className="text-[11px] text-slate-400 border-t border-slate-800 pt-3">
+              <p className="text-[13px] text-slate-400 border-t border-slate-800 pt-3">
                 Want to go by a nickname or shortened name in Secure Chat instead? You can set an optional <strong className="text-slate-200">Preferred Name</strong> for free on My Profile without changing your legal name.
               </p>
             </div>
 
-            <div className="px-6 py-4 border-t border-slate-800 bg-[#0f172a] flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5">
+            <div className="px-6 py-4 border-t border-slate-800 bg-[#0b1220] flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5">
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => setOpen(false)}
-                className="px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-lg border border-slate-700 bg-[#0f172a] hover:bg-slate-800 text-slate-200 text-[13px] font-semibold transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -295,7 +295,7 @@ export default function LegalNameRecheckModal({
                 type="button"
                 disabled={busy}
                 onClick={handleStartRecheckCheckout}
-                className="px-5 py-2.5 rounded-xl bg-[#0077D4] hover:bg-sky-500 text-white text-xs font-extrabold transition-colors shadow-sm cursor-pointer disabled:opacity-50"
+                className="px-5 py-2.5 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50"
               >
                 {busy
                   ? 'Opening Stripe Checkout...'

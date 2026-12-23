@@ -107,20 +107,20 @@ export default function DashboardAnalyticsReport({
   }
 
   return (
-    <div className="bg-white rounded-2xl border-2 border-slate-300 shadow-xs overflow-hidden">
-      <div className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden">
+      <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+          <span className="text-[13px] font-semibold uppercase tracking-wider text-slate-400">
             {mode === 'employer' ? 'Hiring Funnel & ROI Reporting' : 'Application & Match Reporting'}
           </span>
-          <span className="px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-extrabold">
+          <span className="ss-pill-sky font-mono tabular-nums">
             {stats.total} Total Records
           </span>
-          <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-extrabold">
+          <span className="ss-pill-emerald font-mono tabular-nums">
             Avg TrueFit: {stats.avgScore > 0 ? `${stats.avgScore}%` : '—'}
           </span>
-          <span className="px-2.5 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-900 text-xs font-extrabold">
-            {stats.stage1} Unlocked • {stats.stage2} Vault Released
+          <span className="ss-pill-slate font-mono tabular-nums">
+            {stats.stage1} Unlocked · {stats.stage2} Vault Released
           </span>
         </div>
 
@@ -129,14 +129,14 @@ export default function DashboardAnalyticsReport({
             type="button"
             onClick={handleExportCsv}
             disabled={filteredRecords.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white text-xs font-extrabold transition-colors disabled:opacity-50 cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[13px] font-semibold transition-colors disabled:opacity-50 cursor-pointer"
           >
             <span>⬇ Export CSV</span>
           </button>
           <button
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border-2 border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700 hover:border-slate-600 bg-[#0b1220] hover:bg-slate-800 text-slate-200 text-[13px] font-semibold transition-colors cursor-pointer"
           >
             <span>{isOpen ? 'Hide Report' : 'View Funnel Report'}</span>
           </button>
@@ -144,54 +144,54 @@ export default function DashboardAnalyticsReport({
       </div>
 
       {isOpen && (
-        <div className="px-6 py-5 bg-slate-50/80 border-t-2 border-slate-200 space-y-4 animate-in fade-in duration-150">
+        <div className="px-5 py-5 bg-[#0b1220] border-t border-slate-800 space-y-4">
           {/* Funnel KPI Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div className="bg-white p-3.5 rounded-xl border border-slate-300">
-              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div className="bg-[#0f172a] p-4 rounded-xl border border-slate-800 ss-rail-sky">
+              <span className="block text-[13px] font-medium text-slate-400">
                 {mode === 'employer' ? 'Inbound Apps' : 'Apps Submitted'}
               </span>
-              <span className="text-xl font-black text-slate-900 mt-0.5 block">
+              <span className="text-[28px] font-mono tabular-nums font-semibold tracking-tight text-white mt-1 block">
                 {stats.inbound}
               </span>
             </div>
-            <div className="bg-white p-3.5 rounded-xl border border-slate-300">
-              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            <div className="bg-[#0f172a] p-4 rounded-xl border border-slate-800 ss-rail-sky">
+              <span className="block text-[13px] font-medium text-slate-400">
                 {mode === 'employer' ? 'Sent Invitations' : 'Invitations Received'}
               </span>
-              <span className="text-xl font-black text-indigo-700 mt-0.5 block">
+              <span className="text-[28px] font-mono tabular-nums font-semibold tracking-tight text-sky-300 mt-1 block">
                 {stats.pitches}
               </span>
             </div>
-            <div className="bg-white p-3.5 rounded-xl border border-slate-300">
-              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            <div className="bg-[#0f172a] p-4 rounded-xl border border-slate-800 ss-rail-emerald">
+              <span className="block text-[13px] font-medium text-slate-400">
                 Avg 5-Point Fit
               </span>
-              <span className="text-xl font-black text-emerald-700 mt-0.5 block">
+              <span className="text-[28px] font-mono tabular-nums font-semibold tracking-tight text-emerald-300 mt-1 block">
                 {stats.avgScore > 0 ? `${stats.avgScore}%` : '—'}
               </span>
             </div>
-            <div className="bg-white p-3.5 rounded-xl border border-slate-300">
-              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            <div className="bg-[#0f172a] p-4 rounded-xl border border-slate-800 ss-rail-sky">
+              <span className="block text-[13px] font-medium text-slate-400">
                 Private Chat Open
               </span>
-              <span className="text-xl font-black text-sky-700 mt-0.5 block">
+              <span className="text-[28px] font-mono tabular-nums font-semibold tracking-tight text-sky-300 mt-1 block">
                 {stats.stage1}
               </span>
             </div>
-            <div className="bg-white p-3.5 rounded-xl border border-slate-300">
-              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            <div className="bg-[#0f172a] p-4 rounded-xl border border-slate-800 ss-rail-emerald">
+              <span className="block text-[13px] font-medium text-slate-400">
                 Full Resume Shared
               </span>
-              <span className="text-xl font-black text-violet-700 mt-0.5 block">
+              <span className="text-[28px] font-mono tabular-nums font-semibold tracking-tight text-emerald-300 mt-1 block">
                 {stats.stage2}
               </span>
             </div>
-            <div className="bg-white p-3.5 rounded-xl border border-slate-300">
-              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+            <div className="bg-[#0f172a] p-4 rounded-xl border border-slate-800 ss-rail-amber">
+              <span className="block text-[13px] font-medium text-slate-400">
                 {mode === 'employer' ? 'Active Roles / Credits' : 'Archived / Declined'}
               </span>
-              <span className="text-xl font-black text-slate-700 mt-0.5 block">
+              <span className="text-[28px] font-mono tabular-nums font-semibold tracking-tight text-slate-200 mt-1 block">
                 {mode === 'employer'
                   ? `${activeRolesCount} / ${creditsRemaining}`
                   : stats.archived}
@@ -207,67 +207,67 @@ export default function DashboardAnalyticsReport({
                   key={tab}
                   type="button"
                   onClick={() => setChannelFilter(tab)}
-                  className={`px-3 py-1 rounded-lg text-xs font-extrabold border transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold border transition-colors cursor-pointer ${
                     channelFilter === tab
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                      ? 'bg-[#0077D4] text-white border-sky-500'
+                      : 'bg-[#0f172a] text-slate-300 border-slate-800 hover:border-slate-700 hover:text-white'
                   }`}
                 >
                   {tab === 'all'
-                        ? 'All Channels'
-                        : tab === 'inbound'
-                        ? mode === 'employer'
-                          ? 'Inbound Applications'
-                          : 'My Applications'
-                        : mode === 'employer'
-                        ? 'Sent Invitations'
-                        : 'Employer Invitations'}
+                    ? 'All Channels'
+                    : tab === 'inbound'
+                    ? mode === 'employer'
+                      ? 'Inbound Applications'
+                      : 'My Applications'
+                    : mode === 'employer'
+                    ? 'Sent Invitations'
+                    : 'Employer Invitations'}
                 </button>
               ))}
             </div>
-            <span className="text-[11px] font-mono font-bold text-slate-500">
+            <span className="text-[13px] font-mono tabular-nums text-slate-400">
               Report Ref: {orgOrBlindId}
             </span>
           </div>
 
           {filteredRecords.length === 0 ? (
-            <div className="bg-white p-6 rounded-xl border border-slate-300 text-center text-xs font-bold text-slate-500">
+            <div className="bg-[#0f172a] p-6 rounded-xl border border-slate-800 text-center text-[14px] text-slate-400">
               No records match the selected channel filter yet.
             </div>
           ) : (
-            <div className="bg-white rounded-xl border border-slate-300 overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
+            <div className="bg-[#0f172a] rounded-xl border border-slate-800 overflow-x-auto">
+              <table className="w-full text-left border-collapse text-[13px]">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                    <th className="py-2.5 px-3.5">Ref ID</th>
-                    <th className="py-2.5 px-3.5">Channel</th>
-                    <th className="py-2.5 px-3.5">Role</th>
-                    <th className="py-2.5 px-3.5">
+                  <tr className="border-b border-slate-800 bg-[#0b1220] text-[13px] font-semibold text-slate-400">
+                    <th className="py-3 px-4">Ref ID</th>
+                    <th className="py-3 px-4">Channel</th>
+                    <th className="py-3 px-4">Role</th>
+                    <th className="py-3 px-4">
                       {mode === 'employer' ? 'Professional Protected ID' : 'Role / Org Ref'}
                     </th>
-                    <th className="py-2.5 px-3.5">TrueFit</th>
-                    <th className="py-2.5 px-3.5">Vault Stage</th>
-                    <th className="py-2.5 px-3.5">Status</th>
+                    <th className="py-3 px-4">TrueFit</th>
+                    <th className="py-3 px-4">Vault Stage</th>
+                    <th className="py-3 px-4">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 font-medium text-slate-700">
+                <tbody className="divide-y divide-slate-800 text-slate-300">
                   {filteredRecords.slice(0, 15).map((rec) => (
-                    <tr key={rec.id} className="hover:bg-slate-50/80">
-                      <td className="py-2.5 px-3.5 font-mono font-bold text-slate-900">
+                    <tr key={rec.id} className="hover:bg-slate-800/40">
+                      <td className="py-3 px-4 font-mono tabular-nums font-semibold text-white">
                         {rec.referenceId}
                       </td>
-                      <td className="py-2.5 px-3.5">{rec.channel}</td>
-                      <td className="py-2.5 px-3.5 font-bold text-slate-900 truncate max-w-[200px]">
+                      <td className="py-3 px-4">{rec.channel}</td>
+                      <td className="py-3 px-4 font-semibold text-white truncate max-w-[220px]">
                         {rec.roleTitle}
                       </td>
-                      <td className="py-2.5 px-3.5 font-mono text-indigo-700 font-bold">
+                      <td className="py-3 px-4 font-mono tabular-nums text-sky-300 font-semibold">
                         {rec.counterpartyId}
                       </td>
-                      <td className="py-2.5 px-3.5 font-extrabold">
+                      <td className="py-3 px-4 font-mono tabular-nums font-semibold text-emerald-300">
                         {rec.matchScore !== null ? `${rec.matchScore}%` : '—'}
                       </td>
-                      <td className="py-2.5 px-3.5">{rec.vaultStage}</td>
-                      <td className="py-2.5 px-3.5 uppercase text-[11px] font-extrabold">
+                      <td className="py-3 px-4">{rec.vaultStage}</td>
+                      <td className="py-3 px-4 uppercase text-[13px] font-semibold text-slate-200">
                         {rec.status}
                       </td>
                     </tr>

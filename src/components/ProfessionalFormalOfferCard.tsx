@@ -73,25 +73,31 @@ export default function ProfessionalFormalOfferCard({
   return (
     <div
       data-formal-offer-card={applicationId}
-      className="rounded-2xl border border-emerald-500/40 bg-[#0b1220] p-5 sm:p-6 space-y-4 text-slate-100"
+      className={`rounded-xl border border-slate-800 bg-[#0f172a] p-5 sm:p-6 space-y-4 text-slate-100 ${
+        offer.status === 'signed'
+          ? 'ss-rail-emerald'
+          : offer.status === 'declined'
+          ? 'ss-rail-rose'
+          : 'ss-rail-amber'
+      }`}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 border-b border-slate-800">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+          <span className="ss-pill-emerald">
             {isW2 ? 'Direct W-2 Offer Letter' : '1099 / C2C Engagement Summary'} · v{offer.version}
           </span>
-          <h2 className="text-lg font-extrabold text-white mt-1.5">
+          <h2 className="text-lg font-semibold text-white mt-2">
             {offer.role_title} — {offer.employer_org_name}
           </h2>
         </div>
 
         <span
-          className={`rounded-lg border px-3 py-1 text-xs font-extrabold shrink-0 ${
+          className={`shrink-0 ${
             offer.status === 'signed'
-              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+              ? 'ss-pill-emerald'
               : offer.status === 'declined'
-              ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
-              : 'border-amber-500/40 bg-amber-500/15 text-amber-200'
+              ? 'ss-pill-rose'
+              : 'ss-pill-amber'
           }`}
         >
           {offer.status === 'signed'
@@ -103,75 +109,75 @@ export default function ProfessionalFormalOfferCard({
       </div>
 
       {/* 6 Structured Terms */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
-        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3">
-          <p className="text-[10px] font-bold uppercase text-slate-400">Compensation</p>
-          <p className="font-bold text-emerald-300 mt-0.5">{offer.compensation}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-[13px]">
+        <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5">
+          <p className="text-[13px] font-medium text-slate-400">Compensation</p>
+          <p className="font-mono tabular-nums font-semibold text-emerald-300 mt-1 text-[14px]">{offer.compensation}</p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3">
-          <p className="text-[10px] font-bold uppercase text-slate-400">Target Start Date</p>
-          <p className="font-bold text-white mt-0.5">{offer.target_start_date}</p>
+        <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5">
+          <p className="text-[13px] font-medium text-slate-400">Target Start Date</p>
+          <p className="font-mono tabular-nums font-semibold text-white mt-1 text-[14px]">{offer.target_start_date}</p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3">
-          <p className="text-[10px] font-bold uppercase text-slate-400">Work Arrangement</p>
-          <p className="font-bold text-white mt-0.5">{offer.work_arrangement}</p>
+        <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5">
+          <p className="text-[13px] font-medium text-slate-400">Work Arrangement</p>
+          <p className="font-semibold text-white mt-1 text-[14px]">{offer.work_arrangement}</p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3">
-          <p className="text-[10px] font-bold uppercase text-slate-400">Reporting Manager</p>
-          <p className="font-bold text-white mt-0.5">{offer.reporting_manager}</p>
+        <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5">
+          <p className="text-[13px] font-medium text-slate-400">Reporting Manager</p>
+          <p className="font-semibold text-white mt-1 text-[14px]">{offer.reporting_manager}</p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3">
-          <p className="text-[10px] font-bold uppercase text-slate-400">Offer Expiration</p>
-          <p className="font-bold text-amber-200 mt-0.5">{offer.expiration_date}</p>
+        <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5">
+          <p className="text-[13px] font-medium text-slate-400">Offer Expiration</p>
+          <p className="font-mono tabular-nums font-semibold text-amber-300 mt-1 text-[14px]">{offer.expiration_date}</p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3">
-          <p className="text-[10px] font-bold uppercase text-slate-400">Document Hash</p>
-          <p className="font-mono text-[11px] text-sky-300 mt-0.5 truncate">
+        <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5">
+          <p className="text-[13px] font-medium text-slate-400">Document Hash</p>
+          <p className="font-mono tabular-nums text-[13px] text-sky-300 mt-1 truncate">
             {offer.content_sha256.slice(0, 16)}...
           </p>
         </div>
       </div>
 
       {/* Formal Letter Body */}
-      <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 text-xs text-slate-200 whitespace-pre-line leading-relaxed">
+      <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-4 text-[15px] text-slate-200 whitespace-pre-line leading-relaxed">
         {offer.letter_body}
       </div>
 
       {errorMsg && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2.5 text-xs font-semibold text-rose-200">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/[0.12] px-4 py-3 text-[13px] font-semibold text-rose-200">
           {errorMsg}
         </div>
       )}
 
       {offer.status === 'signed' ? (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="text-xs space-y-0.5">
-            <p className="font-extrabold text-emerald-300">
+        <div className="rounded-xl border border-slate-800 ss-rail-emerald bg-[#0b1220] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-[13px] space-y-0.5">
+            <p className="font-semibold text-emerald-300 text-[14px]">
               Electronically Signed by {offer.signed_legal_name}
             </p>
-            <p className="text-slate-400">
+            <p className="text-slate-400 font-mono tabular-nums">
               {offer.signed_at_cst || offer.signed_at} · Audit ID {offer.id.toUpperCase()}
             </p>
           </div>
           <a
             href={`/api/offers/signed-pdf/${encodeURIComponent(applicationId)}`}
             data-pro-download-signed-pdf="true"
-            className="shrink-0 inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-xs font-extrabold text-white transition"
+            className="shrink-0 inline-flex items-center justify-center rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors"
           >
             Download Locked Signed PDF
           </a>
         </div>
       ) : offer.status === 'declined' ? (
-        <p className="text-xs text-slate-400">
+        <p className="text-[14px] text-slate-400">
           You declined this offer{offer.decline_note ? `: "${offer.decline_note}"` : '.'}
         </p>
       ) : (
-        <form onSubmit={handleAccept} className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-3">
-          <p className="text-xs font-extrabold text-white">
+        <form onSubmit={handleAccept} className="rounded-xl border border-slate-800 bg-[#0b1220] p-4 sm:p-5 space-y-3.5">
+          <p className="text-[14px] font-semibold text-white">
             Identity-Backed Electronic Acceptance
           </p>
           <div>
-            <label className="block text-[11px] font-bold text-slate-400 mb-1">
+            <label className="block text-[13px] font-medium text-slate-300 mb-1.5">
               Type Your Full Legal Name *
             </label>
             <input
@@ -181,17 +187,17 @@ export default function ProfessionalFormalOfferCard({
               value={legalName}
               onChange={(e) => setLegalName(e.target.value)}
               placeholder="e.g., Morgan Vance"
-              className="w-full rounded-xl border border-slate-700 bg-[#020617] px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3.5 py-2.5 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
             />
           </div>
 
-          <label className="flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
+          <label className="flex items-start gap-2.5 text-[14px] text-slate-300 cursor-pointer leading-relaxed">
             <input
               type="checkbox"
               name="esign_consent"
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
-              className="mt-0.5"
+              className="mt-1"
             />
             <span>
               I agree to sign this {isW2 ? 'Direct W-2 Offer Letter' : '1099 / C2C Engagement Summary'} electronically using my verified SpecialSauce identity and understand that my signature and timestamp will be locked in the audit trail.
@@ -202,7 +208,7 @@ export default function ProfessionalFormalOfferCard({
             <button
               type="button"
               onClick={() => setShowDecline((p) => !p)}
-              className="text-xs font-bold text-slate-400 hover:text-rose-300 cursor-pointer"
+              className="text-[13px] font-semibold text-slate-400 hover:text-rose-300 cursor-pointer"
             >
               {showDecline ? 'Cancel Decline' : 'Decline Offer'}
             </button>
@@ -210,26 +216,26 @@ export default function ProfessionalFormalOfferCard({
               type="submit"
               data-accept-esign-offer="true"
               disabled={submitting}
-              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-5 py-2 text-xs font-extrabold text-white cursor-pointer"
+              className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-5 py-2.5 text-[13px] font-semibold text-white transition-colors cursor-pointer"
             >
               {submitting ? 'Signing...' : 'Accept & E-Sign Offer'}
             </button>
           </div>
 
           {showDecline && (
-            <div className="pt-3 border-t border-slate-800 space-y-2">
+            <div className="pt-3 border-t border-slate-800 space-y-2.5">
               <textarea
                 rows={2}
                 value={declineNote}
                 onChange={(e) => setDeclineNote(e.target.value)}
                 placeholder="Optional note to the hiring team..."
-                className="w-full rounded-lg border border-slate-700 bg-[#020617] px-3 py-1.5 text-xs text-white"
+                className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-2 text-[14px] text-white placeholder:text-slate-500 focus:border-rose-500 focus:outline-none"
               />
               <button
                 type="button"
                 disabled={submitting}
                 onClick={handleDecline}
-                className="rounded-lg border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 px-3.5 py-1.5 text-xs font-bold text-rose-200 cursor-pointer"
+                className="rounded-lg border border-rose-500/35 bg-rose-500/[0.12] hover:bg-rose-500/20 px-4 py-2 text-[13px] font-semibold text-rose-200 transition-colors cursor-pointer"
               >
                 Confirm Decline
               </button>

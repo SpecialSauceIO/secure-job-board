@@ -242,25 +242,25 @@ export default async function MatchPreferencesPage({
   return (
     <div className="py-2">
       <div className="max-w-6xl mx-auto py-3 space-y-6">
-        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-300 pb-4">
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight">
               Match Preferences &amp; Dealbreakers
             </h1>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-[15px] text-slate-400 mt-1 leading-relaxed">
               Set your minimum salary floor, accepted employment types, preferred work model, target US location, and search availability.
             </p>
           </div>
         </header>
 
         {!isVerified && (
-          <div className="p-4 sm:p-6 rounded-2xl bg-amber-50 border-2 border-slate-300 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-5 rounded-xl bg-[#0f172a] border border-slate-800 ss-rail-amber flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-sm font-extrabold text-amber-950">
+              <h2 className="text-[15px] font-semibold text-amber-300">
                 Identity Verification Required
               </h2>
-              <p className="text-xs text-amber-800 mt-0.5">
-                Complete the $5 One-Time ID Verification to unlock your anonymous profile in Employer Search and configure inbound dealbreaker rules.
+              <p className="text-[14px] text-slate-300 mt-1 leading-relaxed">
+                Complete the $5 One-Time ID Verification to unlock your profile in Employer Search and configure inbound dealbreaker rules.
               </p>
             </div>
             <div className="shrink-0">
@@ -270,8 +270,8 @@ export default async function MatchPreferencesPage({
         )}
 
         {showSavedBanner && isVerified && (
-          <div className="p-4 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-emerald-900 flex items-center justify-between gap-3 shadow-sm">
-            <div className="text-xs sm:text-sm font-bold">
+          <div className="p-4 rounded-xl bg-[#0f172a] border border-slate-800 ss-rail-emerald text-emerald-300 flex items-center justify-between gap-3">
+            <div className="text-[14px] font-semibold">
               ✓ Match Preferences &amp; Dealbreakers saved. Your Recommended Roles, Find Roles filters, and Employer Search rules are updated.
             </div>
           </div>

@@ -185,23 +185,51 @@ export default function CandidateApplicationsPage() {
   return (
     <div className="max-w-6xl mx-auto py-3 space-y-6">
       {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight">
             My Applications
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Track your submitted applications, chat privately with verified employers, and share your full resume when ready.
+          <p className="text-[15px] text-slate-400 mt-1 leading-relaxed">
+            Track your submitted Protected Applications, chat privately with verified employers, and share your full resume when ready.
           </p>
         </div>
 
         <Link
           href="/dashboard/roles"
-          className="shrink-0 inline-flex items-center px-5 py-2.5 rounded-xl bg-[#0077D4] text-white text-xs font-extrabold hover:bg-sky-600 transition-colors shadow-sm"
+          className="shrink-0 inline-flex items-center px-5 py-2.5 rounded-lg bg-[#0077D4] text-white text-[13px] font-semibold hover:bg-sky-500 transition-colors"
         >
           + Browse More Roles →
         </Link>
       </header>
+
+      {/* Top KPI Rail Summary */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-sky p-4">
+          <span className="text-[13px] font-medium text-slate-400 block">Total Sent</span>
+          <span className="text-[28px] font-mono tabular-nums font-semibold tracking-tight text-white mt-1 block">
+            {statusCounts.all}
+          </span>
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-4">
+          <span className="text-[13px] font-medium text-slate-400 block">Shortlisted / Chat Open</span>
+          <span className="text-[28px] font-mono tabular-nums font-semibold tracking-tight text-emerald-300 mt-1 block">
+            {statusCounts.shortlisted + statusCounts.unlocked}
+          </span>
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-amber p-4">
+          <span className="text-[13px] font-medium text-slate-400 block">Pending Review</span>
+          <span className="text-[28px] font-mono tabular-nums font-semibold tracking-tight text-amber-300 mt-1 block">
+            {statusCounts.pending}
+          </span>
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-rose p-4">
+          <span className="text-[13px] font-medium text-slate-400 block">Archived</span>
+          <span className="text-[28px] font-mono tabular-nums font-semibold tracking-tight text-slate-300 mt-1 block">
+            {statusCounts.rejected}
+          </span>
+        </div>
+      </div>
 
       {/* Wave 2: Pending or Signed Formal Offers */}
       {applications.some((app) => Boolean(app?.match_data?._ss_meta?.formal_offer)) && (
@@ -237,41 +265,41 @@ export default function CandidateApplicationsPage() {
       )}
 
       {/* Filter & Search Bar */}
-      <div className="bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
+      <div className="bg-[#0b1220] p-4 sm:p-5 rounded-xl border border-slate-800 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Status Filter Pills */}
           <div className="flex flex-wrap items-center gap-1.5">
             {[
               { id: 'all', label: 'All Applications' },
               { id: 'shortlisted', label: '★ Shortlisted' },
-              { id: 'unlocked', label: '💬 Chat Open' },
-              { id: 'pending', label: '🔒 Pending Review' },
+              { id: 'unlocked', label: 'Chat Open' },
+              { id: 'pending', label: 'Pending Review' },
               { id: 'rejected', label: 'Archived' },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
                   statusFilter === tab.id
-                    ? 'bg-slate-900 dark:bg-[#0077D4] text-white shadow-2xs'
-                    : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+                    ? 'bg-[#0077D4] text-white'
+                    : 'bg-[#0f172a] text-slate-300 hover:text-white border border-slate-800'
                 }`}
               >
-                {tab.label} ({statusCounts[tab.id] ?? 0})
+                {tab.label} <span className="font-mono tabular-nums">({statusCounts[tab.id] ?? 0})</span>
               </button>
             ))}
           </div>
 
           {/* Timeframe Filter & Clear Filters */}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="text-[13px] font-medium text-slate-400">
               Timeframe:
             </span>
             <select
               value={daysFilter}
               onChange={(e) => setDaysFilter(Number(e.target.value))}
-              className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs font-extrabold text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-950 focus:border-sky-500 focus:outline-none cursor-pointer"
+              className="rounded-lg border border-slate-700 bg-[#0f172a] px-3 py-1.5 text-[13px] font-semibold text-slate-100 focus:border-sky-500 focus:outline-none cursor-pointer"
             >
               <option value={0}>All Time</option>
               <option value={7}>Last 7 Days</option>
@@ -282,7 +310,7 @@ export default function CandidateApplicationsPage() {
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40 text-xs font-extrabold hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-rose-500/[0.12] text-rose-300 text-[13px] font-semibold hover:bg-rose-500/20 transition-colors cursor-pointer"
               >
                 Clear Filters
               </button>
@@ -293,18 +321,18 @@ export default function CandidateApplicationsPage() {
         {/* Keyword Search */}
         <form
           onSubmit={handleSearchSubmit}
-          className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-2"
+          className="pt-3 border-t border-slate-800 flex flex-col sm:flex-row gap-2"
         >
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by role title, skill, certification, location, Reference ID (SS-...), or unlocked company..."
-            className="w-full min-w-0 sm:flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 sm:px-4 py-2.5 sm:py-2 text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-950 focus:border-sky-500 focus:outline-none"
+            className="w-full min-w-0 sm:flex-1 rounded-lg border border-slate-700 bg-[#0f172a] px-3.5 py-2.5 text-[15px] text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
           />
           <button
             type="submit"
-            className="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-[#0077D4] text-white text-xs font-extrabold hover:bg-sky-600 transition-colors cursor-pointer shrink-0"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-[#0077D4] text-white text-[13px] font-semibold hover:bg-sky-500 transition-colors cursor-pointer shrink-0"
           >
             Search
           </button>
@@ -315,7 +343,7 @@ export default function CandidateApplicationsPage() {
                 setSearchQuery('')
                 setAppliedSearch('')
               }}
-              className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-200 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+              className="px-3 py-2.5 rounded-lg bg-[#0f172a] border border-slate-700 text-slate-200 text-[13px] font-semibold hover:bg-slate-800 cursor-pointer"
             >
               Reset
             </button>
@@ -325,37 +353,37 @@ export default function CandidateApplicationsPage() {
 
       {/* Applications List */}
       {isLoading ? (
-        <div className="bg-white dark:bg-slate-900 p-12 rounded-2xl border border-slate-200 dark:border-slate-800 text-center shadow-xs">
-          <div className="inline-block w-8 h-8 border-4 border-slate-300 dark:border-slate-700 border-t-sky-500 rounded-full animate-spin mb-3" />
-          <p className="text-sm font-bold text-slate-500 dark:text-slate-400">
+        <div className="bg-[#0f172a] p-12 rounded-xl border border-slate-800 text-center">
+          <div className="inline-block w-8 h-8 border-4 border-slate-700 border-t-sky-500 rounded-full animate-spin mb-3" />
+          <p className="text-[15px] font-medium text-slate-400">
             Loading your applications...
           </p>
         </div>
       ) : filteredApplications.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 p-12 rounded-2xl border border-slate-200 dark:border-slate-800 text-center shadow-xs space-y-3">
-          <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
+        <div className="bg-[#0f172a] p-12 rounded-xl border border-slate-800 text-center space-y-3">
+          <h3 className="text-lg font-semibold text-white">
             {hasActiveFilters
               ? 'No applications match your current filters'
               : 'No applications submitted yet'}
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+          <p className="text-[15px] text-slate-400 max-w-md mx-auto leading-relaxed">
             {hasActiveFilters
               ? 'Clear your active status, timeframe, or keyword filters to view all submitted applications.'
-              : 'Browse open roles, check your TrueFit Score™, and apply to roles that match your skills.'}
+              : 'Browse open Protected Roles, check your TrueFit Score™, and apply to roles that match your skills.'}
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="inline-flex items-center px-5 py-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-[#0077D4] dark:text-sky-300 border border-sky-200 dark:border-sky-500/30 text-xs font-extrabold hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors cursor-pointer"
+                className="inline-flex items-center px-5 py-2.5 rounded-lg bg-sky-500/[0.12] text-sky-300 text-[13px] font-semibold hover:bg-sky-500/20 transition-colors cursor-pointer"
               >
                 Clear All Filters
               </button>
             )}
             <Link
               href="/dashboard/roles"
-              className="inline-flex items-center px-5 py-2.5 rounded-xl bg-[#0077D4] text-white text-xs font-extrabold hover:bg-sky-600 transition-colors"
+              className="inline-flex items-center px-5 py-2.5 rounded-lg bg-[#0077D4] text-white text-[13px] font-semibold hover:bg-sky-500 transition-colors"
             >
               Explore Open Roles →
             </Link>
@@ -374,6 +402,7 @@ export default function CandidateApplicationsPage() {
             const vaultReleased = Boolean(
               app.match_data?.candidate_vault_released === true
             )
+            void vaultReleased
 
             const rankInfo = getQuickJobCardRank(job)
             const payBand = formatJobPayBand(job)
@@ -409,34 +438,28 @@ export default function CandidateApplicationsPage() {
               ? app.unlocked_employer_name ||
                 job.organizations?.name ||
                 'Verified Employer'
-              : `Protected Role • ${industryLabel}`
+              : `Protected Role · ${industryLabel}`
 
             return (
               <div
                 key={app.id}
-                className={`bg-white dark:bg-slate-900 rounded-2xl border shadow-sm overflow-hidden transition-all ${
+                className={`bg-[#0f172a] rounded-xl border border-slate-800 overflow-hidden transition-colors ${
                   normStatus === 'shortlisted'
-                    ? 'border-emerald-300 dark:border-emerald-500/40 ring-1 ring-emerald-500/15'
+                    ? 'ss-rail-emerald'
                     : isUnlocked
-                    ? 'border-sky-300 dark:border-sky-500/40 ring-1 ring-sky-500/15'
+                    ? 'ss-rail-sky'
                     : normStatus === 'rejected'
-                    ? 'border-slate-200 dark:border-slate-800 opacity-75'
-                    : rankInfo.isFounder
-                    ? 'border-amber-300/90 dark:border-amber-500/40 hover:border-sky-400 dark:hover:border-sky-500/50'
-                    : 'border-slate-200 dark:border-slate-800 hover:border-sky-400 dark:hover:border-sky-500/50'
+                    ? 'ss-rail-rose opacity-80'
+                    : 'ss-rail-amber'
                 }`}
               >
-                <div className="p-6 md:p-8 space-y-5">
+                <div className="p-5 sm:p-6 space-y-5">
                   {/* Top Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-                    <div className="space-y-1.5">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-slate-800">
+                    <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[13px] font-semibold uppercase tracking-wider ${
-                            isUnlocked
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-slate-900 dark:bg-slate-800 border border-slate-700 text-white'
-                          }`}
+                          className={isUnlocked ? 'ss-pill-emerald' : 'ss-pill-slate'}
                         >
                           {isUnlocked ? '🔓' : '🔒'} {employerBadgeText}
                         </span>
@@ -449,54 +472,54 @@ export default function CandidateApplicationsPage() {
                           size="xs"
                         />
 
-                        <span className="px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-xs font-bold border border-slate-200 dark:border-slate-700">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#0b1220] text-slate-300 font-mono tabular-nums text-[13px] font-medium border border-slate-800">
                           Ref: {app.reference_id}
                         </span>
 
-                        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                        <span className="text-[13px] font-mono tabular-nums text-slate-400">
                           Applied{' '}
                           {new Date(app.created_at).toLocaleDateString()}
                         </span>
                       </div>
 
-                      <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                      <h2 className="text-xl font-semibold text-white tracking-tight">
                         {job.title || 'Open Role'}
                       </h2>
                     </div>
 
                     {/* Right Side: Pay Band & Status Pill */}
                     <div className="flex flex-col sm:items-end gap-2 shrink-0">
-                      <div className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 font-black text-base shadow-2xs">
+                      <div className="inline-flex items-center px-3.5 py-1.5 rounded-lg bg-emerald-500/[0.12] text-emerald-300 font-mono tabular-nums font-semibold text-[15px]">
                         <span>{payBand}</span>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5">
                         {matchScore !== null && (
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-sky-50 dark:bg-sky-950/60 text-[#0077D4] dark:text-sky-300 border border-sky-200 dark:border-sky-500/30">
+                          <span className="ss-pill-sky font-mono tabular-nums">
                             {matchScore}% TrueFit
                           </span>
                         )}
 
                         {normStatus === 'shortlisted' && (
-                          <span className="px-3 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
-                            ★ Shortlisted • Resume Shared
+                          <span className="ss-pill-emerald">
+                            ★ Shortlisted · Resume Shared
                           </span>
                         )}
 
                         {normStatus === 'unlocked' && (
-                          <span className="px-3 py-0.5 rounded-full text-xs font-extrabold bg-emerald-600 text-white">
+                          <span className="ss-pill-emerald">
                             ✓ Verified Application Active
                           </span>
                         )}
 
                         {normStatus === 'pending' && (
-                          <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-500/40">
-                            🔒 Pending Review
+                          <span className="ss-pill-amber">
+                            Pending Review
                           </span>
                         )}
 
                         {normStatus === 'rejected' && (
-                          <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-500/40">
+                          <span className="ss-pill-rose">
                             Archived by Employer
                           </span>
                         )}
@@ -506,47 +529,47 @@ export default function CandidateApplicationsPage() {
 
                   {/* Role Metadata Pills */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-3 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-500/30 text-xs font-extrabold capitalize">
+                    <span className="ss-pill-sky capitalize">
                       {job.work_model || 'Flexible'} Work Model
                     </span>
                     {job.location && (
-                      <span className="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold">
-                        📍 {job.location}
+                      <span className="ss-pill-slate">
+                        {job.location}
                       </span>
                     )}
                     {job.employment_type && (
-                      <span className="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                      <span className="ss-pill-slate">
                         {job.employment_type}
                       </span>
                     )}
                     {eduReqLabel && (
-                      <span className="px-3 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-500/30 text-xs font-bold">
-                        🎓 {eduReqLabel}
+                      <span className="ss-pill-sky">
+                        {eduReqLabel}
                       </span>
                     )}
                     {reqCerts && (
-                      <span className="px-3 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-500/40 text-xs font-bold">
-                        🏅 Certs: {reqCerts}
+                      <span className="ss-pill-amber">
+                        Certs: {reqCerts}
                       </span>
                     )}
                     {reqLanguages.map((langEntry, lIdx) => (
                       <span
                         key={`${langEntry.language}-${lIdx}`}
-                        className="px-3 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 text-xs font-bold"
+                        className="ss-pill-emerald"
                       >
-                        🌐 {formatLanguageBadge(langEntry)}
+                        {formatLanguageBadge(langEntry)}
                       </span>
                     ))}
                   </div>
 
                   {/* EMPLOYER ARCHIVE FEEDBACK */}
                   {normStatus === 'rejected' && (
-                    <div className="px-4 py-3 rounded-xl bg-rose-50/90 dark:bg-rose-950/35 border border-rose-300 dark:border-rose-500/40 text-xs text-rose-900 dark:text-rose-200 flex flex-wrap items-center justify-between gap-2">
+                    <div className="px-4 py-3 rounded-xl bg-rose-500/[0.12] border border-rose-500/30 text-[13px] text-rose-200 flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="font-semibold uppercase tracking-wider text-[13px] text-rose-700 dark:text-rose-300 mr-2">
-                          📋 Employer Feedback:
+                        <span className="font-semibold text-rose-300 mr-2">
+                          Employer Feedback:
                         </span>
-                        <span className="font-bold">
+                        <span className="font-medium">
                           {app.match_data?.employer_archive_reason ||
                             'Archived after review'}
                         </span>
@@ -569,7 +592,7 @@ export default function CandidateApplicationsPage() {
                               )
                             }
                           }}
-                          className="rounded-xl bg-sky-500/12 hover:bg-sky-500/20 px-3 py-1.5 text-[13px] font-semibold text-sky-300 transition cursor-pointer"
+                          className="rounded-lg bg-sky-500/[0.12] hover:bg-sky-500/20 px-3 py-1.5 text-[13px] font-semibold text-sky-300 transition-colors cursor-pointer"
                         >
                           Open in Secure Chat →
                         </button>
@@ -597,16 +620,16 @@ export default function CandidateApplicationsPage() {
                   )}
 
                   {/* TrueFit Score™ Summary */}
-                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-800">
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                      <span className="text-xs font-bold text-[#0077D4] dark:text-sky-400">
+                  <div className="p-4 rounded-xl bg-[#0b1220] border border-slate-800">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                      <span className="text-[13px] font-semibold text-sky-400">
                         ⚡ TrueFit Score™ Summary
                       </span>
                       {radarData && (
                         <button
                           type="button"
                           onClick={() => toggleRadar(app.id)}
-                          className="text-xs font-bold text-[#0077D4] dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 underline cursor-pointer"
+                          className="text-[13px] font-semibold text-sky-400 hover:text-sky-300 underline cursor-pointer"
                         >
                           {showRadar
                             ? 'Hide Breakdown'
@@ -614,7 +637,7 @@ export default function CandidateApplicationsPage() {
                         </button>
                       )}
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-medium leading-relaxed">
+                    <p className="text-[15px] text-slate-300 leading-relaxed">
                       {app.match_data?.brief_analysis ||
                         app.employer_pitch ||
                         'Submitted with a verified TrueFit Score™ match.'}
@@ -622,23 +645,23 @@ export default function CandidateApplicationsPage() {
                   </div>
 
                   {isMounted && showRadar && radarData && (
-                    <div className="p-5 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row items-center gap-6 animate-in fade-in duration-200">
+                    <div className="p-5 rounded-xl bg-[#0b1220] border border-slate-800 flex flex-col lg:flex-row items-center gap-6">
                       <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {radarData.map((item: any, idx: number) => (
                           <div
                             key={idx}
-                            className="bg-white dark:bg-slate-900 px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800 flex justify-between items-center"
+                            className="bg-[#0f172a] px-3.5 py-2.5 rounded-lg border border-slate-800 flex justify-between items-center"
                           >
-                            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                            <span className="text-[13px] font-semibold text-slate-300">
                               {item.subject}
                             </span>
                             <span
-                              className={`text-sm font-black ${
+                              className={`text-[14px] font-mono tabular-nums font-semibold ${
                                 item.score >= 80
-                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  ? 'text-emerald-400'
                                   : item.score >= 60
-                                  ? 'text-[#0077D4] dark:text-sky-400'
-                                  : 'text-rose-600 dark:text-rose-400'
+                                  ? 'text-sky-400'
+                                  : 'text-rose-400'
                               }`}
                             >
                               {item.score}%
@@ -655,11 +678,11 @@ export default function CandidateApplicationsPage() {
                             margin={{ top: 14, right: 62, bottom: 14, left: 62 }}
                             data={radarData}
                           >
-                            <PolarGrid stroke="#cbd5e1" />
+                            <PolarGrid stroke="#334155" />
                             <PolarAngleAxis
                               dataKey="subject"
                               tick={{
-                                fill: '#475569',
+                                fill: '#cbd5e1',
                                 fontSize: 10,
                                 fontWeight: 600,
                               }}
@@ -687,9 +710,9 @@ export default function CandidateApplicationsPage() {
 
                   {/* Privacy Status Footer */}
                   {!isUnlocked && normStatus === 'pending' && (
-                    <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                    <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-[13px] text-slate-400">
                       <span>
-                        🛡️ <strong className="text-slate-700 dark:text-slate-200">Identity Protected:</strong> Your name, email, and PDF resume remain hidden while the hiring team reviews your profile.
+                        <strong className="text-slate-200">Identity Protected:</strong> Your name, email, and PDF resume remain hidden while the hiring team reviews your profile.
                       </span>
                     </div>
                   )}
@@ -697,21 +720,21 @@ export default function CandidateApplicationsPage() {
               </div>
             )
           })}
-          <div className="bg-white dark:bg-slate-900 px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-            <div className="flex flex-wrap items-center gap-3 text-slate-600 dark:text-slate-400 font-medium">
-              <span>
+          <div className="bg-[#0b1220] px-5 py-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px]">
+            <div className="flex flex-wrap items-center gap-3 text-slate-400">
+              <span className="font-mono tabular-nums">
                 Showing{' '}
-                <strong className="text-slate-900 dark:text-white font-extrabold">
+                <strong className="text-white">
                   {startIndex + 1}–{endIndex}
                 </strong>{' '}
                 of{' '}
-                <strong className="text-slate-900 dark:text-white font-extrabold">
+                <strong className="text-white">
                   {totalApplications}
                 </strong>{' '}
                 {totalApplications === 1 ? 'application' : 'applications'}
               </span>
-              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
-              <label className="inline-flex items-center gap-2 font-bold text-slate-700 dark:text-slate-300">
+              <span className="hidden sm:inline text-slate-700">|</span>
+              <label className="inline-flex items-center gap-2 font-medium text-slate-300">
                 <span>Per page:</span>
                 <select
                   value={itemsPerPage}
@@ -723,7 +746,7 @@ export default function CandidateApplicationsPage() {
                       localStorage.setItem('ss_cand_apps_per_page_v1', String(nextSize))
                     } catch {}
                   }}
-                  className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2.5 py-1 text-xs font-extrabold text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-950 focus:border-sky-500 focus:outline-none cursor-pointer"
+                  className="rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-[13px] font-semibold text-white focus:border-sky-500 focus:outline-none cursor-pointer"
                 >
                   <option value={5}>5</option>
                   <option value={10}>10</option>
@@ -741,7 +764,7 @@ export default function CandidateApplicationsPage() {
                   setCurrentPage(Math.max(1, safeCurrentPage - 1))
                   if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
                 }}
-                className="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-extrabold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 rounded-lg border border-slate-700 bg-[#0f172a] text-slate-200 font-semibold hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
               >
                 ← Prev
               </button>
@@ -758,7 +781,7 @@ export default function CandidateApplicationsPage() {
                   }, [])
                   .map((item, idx) =>
                     item === '...' ? (
-                      <span key={`ellipsis-${idx}`} className="px-1.5 text-slate-400 font-bold">
+                      <span key={`ellipsis-${idx}`} className="px-1.5 text-slate-500 font-semibold">
                         …
                       </span>
                     ) : (
@@ -769,10 +792,10 @@ export default function CandidateApplicationsPage() {
                           setCurrentPage(Number(item))
                           if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
                         }}
-                        className={`min-w-[32px] h-8 px-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
+                        className={`min-w-[32px] h-8 px-2 rounded-lg text-[13px] font-mono tabular-nums font-semibold border transition-colors cursor-pointer ${
                           safeCurrentPage === item
-                            ? 'bg-slate-900 dark:bg-[#0077D4] text-white border-slate-900 dark:border-sky-500'
-                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+                            ? 'bg-[#0077D4] text-white border-sky-500'
+                            : 'bg-[#0f172a] text-slate-200 border-slate-700 hover:bg-slate-800'
                         }`}
                       >
                         {item}
@@ -788,7 +811,7 @@ export default function CandidateApplicationsPage() {
                   setCurrentPage(Math.min(totalPages, safeCurrentPage + 1))
                   if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
                 }}
-                className="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-extrabold hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 rounded-lg border border-slate-700 bg-[#0f172a] text-slate-200 font-semibold hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shrink-0"
               >
                 Next →
               </button>

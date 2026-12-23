@@ -40,6 +40,7 @@ import {
   isProfessionalAvailabilityFresh,
   listEmployerTalentShieldLinks,
 } from '@/lib/inbound-shield'
+import { extractProfessionalDirectoryVisibility } from '@/lib/ecosystem-scope'
 import {
   evaluateStripeSessionLegalNameMatch,
   mergeLegalNameMatchIntoStructuredSkills,
@@ -239,30 +240,30 @@ export default async function DashboardPage({
   if (!profile?.role) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center p-2 sm:p-6">
-        <div className="max-w-4xl w-full bg-[#0b1220] rounded-3xl shadow-2xl border border-slate-800 overflow-hidden">
+        <div className="max-w-4xl w-full bg-[#0b1220] rounded-xl border border-slate-800 overflow-hidden">
           <div className="p-6 sm:p-10 text-center bg-[#0f172a] border-b border-slate-800 text-white">
-            <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 mb-3">
+            <span className="ss-pill-emerald mb-3">
               The World&apos;s First Secured Workforce Ecosystem™
             </span>
-            <h1 className="text-xl sm:text-2xl md:text-4xl font-extrabold mb-3 tracking-tight">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-semibold mb-3 tracking-tight">
               Welcome to Special Sauce
             </h1>
-            <p className="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto">
+            <p className="text-slate-400 text-[15px] leading-relaxed max-w-2xl mx-auto">
               Select your account type below to launch your workspace.
             </p>
           </div>
 
           <div className="p-5 sm:p-8 bg-[#0b1220]">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <form action={setRole} className="contents">
                 <button
                   type="submit"
                   name="role"
                   value="candidate"
-                  className="group relative p-5 sm:p-7 border border-slate-800 bg-[#0f172a]/80 rounded-2xl hover:border-sky-500/60 hover:bg-[#0f172a] transition-all text-left shadow-sm hover:shadow-md cursor-pointer flex flex-col justify-between"
+                  className="group relative p-5 sm:p-7 border border-slate-800 ss-rail-sky bg-[#0f172a] rounded-xl hover:border-sky-500/60 transition-colors text-left cursor-pointer flex flex-col justify-between"
                 >
                   <div>
-                    <div className="w-12 h-12 bg-sky-500/15 border border-sky-500/30 text-sky-400 rounded-xl flex items-center justify-center mb-5">
+                    <div className="w-11 h-11 bg-sky-500/[0.12] text-sky-400 rounded-lg flex items-center justify-center mb-5">
                       <svg
                         className="w-6 h-6"
                         fill="none"
@@ -277,14 +278,14 @@ export default async function DashboardPage({
                         ></path>
                       </svg>
                     </div>
-                    <h3 className="text-xl font-bold text-white mb-2">
+                    <h3 className="text-lg font-semibold text-white mb-2">
                       I&apos;m a Professional
                     </h3>
-                    <p className="text-sm text-slate-400 leading-relaxed">
+                    <p className="text-[15px] text-slate-400 leading-relaxed">
                       Build your private skill profile, check your TrueFit Score™, and connect with verified employers.
                     </p>
                   </div>
-                  <div className="mt-5 text-xs font-extrabold text-sky-400">
+                  <div className="mt-5 text-[13px] font-semibold text-sky-400">
                     Launch Professional Workspace →
                   </div>
                 </button>
@@ -293,10 +294,10 @@ export default async function DashboardPage({
                   type="submit"
                   name="role"
                   value="employer"
-                  className="group relative p-5 sm:p-7 border border-slate-800 bg-[#0f172a]/80 rounded-2xl hover:border-emerald-500/60 hover:bg-[#0f172a] transition-all text-left shadow-sm hover:shadow-md cursor-pointer flex flex-col justify-between"
+                  className="group relative p-5 sm:p-7 border border-slate-800 ss-rail-emerald bg-[#0f172a] rounded-xl hover:border-emerald-500/60 transition-colors text-left cursor-pointer flex flex-col justify-between"
                 >
                   <div>
-                    <div className="w-12 h-12 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 rounded-xl flex items-center justify-center mb-5">
+                    <div className="w-11 h-11 bg-emerald-500/[0.12] text-emerald-400 rounded-lg flex items-center justify-center mb-5">
                       <svg
                         className="w-6 h-6"
                         fill="none"
@@ -311,14 +312,14 @@ export default async function DashboardPage({
                         ></path>
                       </svg>
                     </div>
-                    <h3 className="text-xl font-bold text-white mb-2">
+                    <h3 className="text-lg font-semibold text-white mb-2">
                       I&apos;m an Employer
                     </h3>
-                    <p className="text-sm text-slate-400 leading-relaxed">
+                    <p className="text-[15px] text-slate-400 leading-relaxed">
                       Verify your organization, post Protected Roles with upfront pay, and invite matched professionals.
                     </p>
                   </div>
-                  <div className="mt-5 text-xs font-extrabold text-emerald-400">
+                  <div className="mt-5 text-[13px] font-semibold text-emerald-400">
                     Launch Employer Workspace →
                   </div>
                 </button>
@@ -821,16 +822,21 @@ export default async function DashboardPage({
 
   const candidateDisplayName =
     profile?.full_name || profile?.name || 'Professional Workspace'
+  const candidateDirVisibility = extractProfessionalDirectoryVisibility(
+    profile?.structured_skills,
+    profile?.is_discoverable
+  )
+  void a11yColorTiles
 
   return (
     <div className="max-w-6xl mx-auto py-3 space-y-6">
       <DashboardLiveSync />
 
       {/* PROFESSIONAL HERO ROW */}
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b-2 border-slate-300">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight">
               {candidateDisplayName}
             </h1>
             <RankAndFounderPill
@@ -841,24 +847,22 @@ export default async function DashboardPage({
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 text-xs font-semibold text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-2 text-[13px] text-slate-400">
             {isVerified ? (
-              <span className="inline-flex items-center gap-1.5 text-emerald-700 font-bold">
-                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span className="ss-pill-emerald">
+                <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
                 Identity Verified
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-amber-700 font-bold">
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+              <span className="ss-pill-amber">
+                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                 ID Check Pending
               </span>
             )}
-            <span>·</span>
-            <span>Private Resume Vault Active</span>
-            <span>·</span>
+            <span className="ss-pill-slate">Private Resume Vault Active</span>
             <span
               title="Your Anonymous Ecosystem ID"
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 font-mono text-[11px] font-bold text-indigo-800"
+              className="ss-pill-sky font-mono tabular-nums"
             >
               Protected ID: #{String(user.id).slice(0, 6).toUpperCase()}
             </span>
@@ -868,16 +872,16 @@ export default async function DashboardPage({
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <Link
             href="/dashboard/roles?saved=true"
-            className={`inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2.5 rounded-xl border-2 text-xs font-extrabold transition-colors shadow-xs ${
+            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border text-[13px] font-semibold transition-colors ${
               activeSavedJobsCount > 0
-                ? 'bg-amber-50 border-slate-300 text-amber-900 hover:bg-amber-100'
-                : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400'
+                ? 'bg-amber-500/[0.12] border-amber-500/30 text-amber-300 hover:bg-amber-500/20'
+                : 'bg-[#0f172a] border-slate-800 text-slate-200 hover:border-slate-700'
             }`}
           >
             <svg
-              className={`w-3.5 h-3.5 ${
+              className={`w-4 h-4 ${
                 activeSavedJobsCount > 0
-                  ? 'text-amber-500 fill-amber-500'
+                  ? 'text-amber-400 fill-amber-400'
                   : 'text-slate-400'
               }`}
               fill={activeSavedJobsCount > 0 ? 'currentColor' : 'none'}
@@ -891,12 +895,12 @@ export default async function DashboardPage({
                 d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"
               />
             </svg>
-            Saved Roles ({activeSavedJobsCount})
+            <span className="font-mono tabular-nums">Saved Roles ({activeSavedJobsCount})</span>
           </Link>
 
           <Link
             href="/dashboard/roles"
-            className="inline-flex items-center justify-center px-4 sm:px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold shadow-sm transition-colors"
+            className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#0077D4] hover:bg-sky-500 text-white text-[13px] font-semibold transition-colors"
           >
             Browse Open Roles →
           </Link>
@@ -904,18 +908,18 @@ export default async function DashboardPage({
       </header>
 
       {isReturningFromStripe && isVerified && (
-        <div className="rounded-2xl border-2 border-emerald-400 bg-emerald-50/90 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
+        <div className="rounded-xl border border-slate-800 ss-rail-emerald bg-[#0f172a] p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-sm font-extrabold text-emerald-950">
-              ✅ Identity Verified! Your Protected Profile Is Active
+            <h2 className="text-[15px] font-semibold text-emerald-300">
+              Identity Verified — Your Protected Profile Is Active
             </h2>
-            <p className="mt-0.5 text-xs text-emerald-800">
+            <p className="mt-1 text-[14px] text-slate-300 leading-relaxed">
               Your photo ID check succeeded. Your personal contact details remain hidden until you choose to share them.
             </p>
           </div>
           <Link
             href="/dashboard"
-            className="shrink-0 rounded-xl bg-emerald-800 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-900 transition-all"
+            className="shrink-0 rounded-lg bg-emerald-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-emerald-500 transition-colors"
           >
             Dismiss
           </Link>
@@ -923,18 +927,18 @@ export default async function DashboardPage({
       )}
 
       {isReturningFromStripe && !isVerified && stripeIdentityReturnState === 'processing' && (
-        <div className="rounded-2xl border-2 border-sky-300 bg-sky-50/90 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
+        <div className="rounded-xl border border-slate-800 ss-rail-sky bg-[#0f172a] p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-sm font-extrabold text-sky-950">
-              ⏳ Stripe ID Check Processing
+            <h2 className="text-[15px] font-semibold text-sky-300">
+              Stripe ID Check Processing
             </h2>
-            <p className="mt-0.5 text-xs text-sky-800">
+            <p className="mt-1 text-[14px] text-slate-300 leading-relaxed">
               Stripe is finishing your ID check (usually 15–45 seconds). Click Refresh Status below.
             </p>
           </div>
           <Link
             href="/dashboard?verification=pending"
-            className="shrink-0 rounded-xl bg-sky-900 px-4 py-2 text-xs font-extrabold text-white hover:bg-sky-950 transition-all"
+            className="shrink-0 rounded-lg bg-[#0077D4] px-4 py-2 text-[13px] font-semibold text-white hover:bg-sky-500 transition-colors"
           >
             ↻ Refresh Status
           </Link>
@@ -945,35 +949,35 @@ export default async function DashboardPage({
         const metaItem = Array.isArray(profile?.structured_skills)
           ? profile.structured_skills.find((s: any) => s && s._ss_meta)
           : null
-        const activeCandTier = String(metaItem?.plan || metaItem?.subscription_tier || "free").toLowerCase()
-        const hasActiveTrialOrPlan =
-          activeCandTier === "explorer" ||
-          activeCandTier === "professional" ||
-          activeCandTier === "prestige" ||
-          activeCandTier === "pro" ||
-          activeCandTier === "trial"
+        const activeCandTier = String(metaItem?.plan || metaItem?.subscription_tier || 'free').toLowerCase()
+        const hasActivePass =
+          activeCandTier === 'explorer' ||
+          activeCandTier === 'professional' ||
+          activeCandTier === 'prestige' ||
+          activeCandTier === 'pro' ||
+          activeCandTier === 'trial'
 
         return (
-          <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/80 p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xs">
+          <div className="rounded-xl border border-slate-800 ss-rail-amber bg-[#0f172a] p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
-              <h2 className="text-sm font-extrabold text-slate-900">
-                {hasActiveTrialOrPlan
-                  ? "Final Step: Complete Your 1-Time Photo ID Check"
-                  : "🛡️ Unlock Employer Invitations & Applications ($5 Once)"}
+              <h2 className="text-[15px] font-semibold text-amber-300">
+                {hasActivePass
+                  ? 'Final Step: Complete Your One-Time Photo ID Check'
+                  : 'Unlock Employer Invitations & Applications ($5 Once)'}
               </h2>
-              <p className="mt-0.5 text-xs text-slate-600">
-                {hasActiveTrialOrPlan
-                  ? "Your $5 verification pass is active! Complete your 60-second Stripe ID check to go live in Employer Search and submit uncapped 40%+ Protected Applications at $0/mo for life."
-                  : "Complete your one-time $5 ID check (or $0 via an Employer link) to unlock free-for-life 40%+ Protected Applications and unlimited employer invitations."}
+              <p className="mt-1 text-[14px] text-slate-300 leading-relaxed">
+                {hasActivePass
+                  ? 'Your $5 verification pass is active! Complete your 60-second Stripe ID check to go live in Employer Search and submit unlimited 40%+ Protected Applications at $0/mo for life.'
+                  : 'Complete your one-time $5 ID check (or $0 via an Employer link) to unlock free-for-life 40%+ Protected Applications and unlimited employer invitations.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              {hasActiveTrialOrPlan ? (
+              {hasActivePass ? (
                 <VerifyButton />
               ) : (
                 <Link
                   href="/dashboard/membership"
-                  className="inline-flex items-center justify-center rounded-xl bg-[#0077D4] hover:bg-sky-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition-colors"
+                  className="inline-flex items-center justify-center rounded-lg bg-[#0077D4] hover:bg-sky-500 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors"
                 >
                   Verify &amp; Unlock Free for Life ($5 Once) →
                 </Link>
@@ -983,52 +987,37 @@ export default async function DashboardPage({
         )
       })()}
 
-      {/* 3 PROFESSIONAL WIDGETS */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+      {/* 3 PROFESSIONAL KPI RAIL CARDS */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Card 1: Manage Profile */}
         <Link
           href="/dashboard/profile"
-          className={`group p-4 sm:p-6 rounded-2xl border-2 transition-all flex flex-col justify-between ${
-            a11yColorTiles
-              ? 'bg-slate-100/90 hover:bg-slate-200/70 border-slate-400 hover:border-slate-500 shadow-xs'
-              : 'bg-white hover:bg-slate-50/60 border-slate-300 hover:border-slate-400 shadow-xs'
+          className={`group p-5 rounded-xl border border-slate-800 bg-[#0f172a] hover:border-slate-700 transition-colors flex flex-col justify-between ${
+            hasProfileData ? 'ss-rail-emerald' : 'ss-rail-amber'
           }`}
         >
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <svg
-                className="w-5 h-5 text-slate-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.75"
-                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                />
-              </svg>
-              <span
-                className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${
-                  hasProfileData
-                    ? 'bg-slate-100 text-slate-800 border-slate-300 font-bold'
-                    : 'bg-amber-100 text-amber-900 border-amber-300 font-bold'
-                }`}
-              >
-                {hasProfileData ? 'Ready' : 'Setup'}
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="text-[13px] font-medium text-slate-400">
+                My Profile
+              </span>
+              <span className={hasProfileData ? 'ss-pill-emerald' : 'ss-pill-amber'}>
+                {hasProfileData ? 'Ready' : 'Setup Needed'}
               </span>
             </div>
-            <h3 className="text-lg font-bold text-slate-900">
-              My Profile
-            </h3>
-            <p className="text-xs text-slate-500 mt-1">
+            <div className="text-[28px] sm:text-[32px] font-mono tabular-nums font-semibold tracking-tight text-white">
+              {visibleStructuredSkills.length}
+              <span className="text-[14px] font-sans font-normal text-slate-400 ml-1.5">
+                {visibleStructuredSkills.length === 1 ? 'skill' : 'skills'}
+              </span>
+            </div>
+            <p className="text-[14px] text-slate-400 mt-1.5 leading-relaxed">
               {hasProfileData
                 ? 'Skills, resume & match preferences ready'
                 : 'Upload your PDF resume & set preferences'}
             </p>
           </div>
-          <p className="text-xs font-semibold text-slate-700 group-hover:text-slate-950 mt-5">
+          <p className="text-[13px] font-semibold text-sky-400 group-hover:text-sky-300 mt-4">
             {hasProfileData ? 'Profile & preferences →' : 'Upload resume →'}
           </p>
         </Link>
@@ -1036,64 +1025,36 @@ export default async function DashboardPage({
         {/* Card 2: Professional Invitations */}
         <Link
           href="/dashboard/invitations"
-          className={`group p-4 sm:p-6 rounded-2xl border-2 transition-all flex flex-col justify-between ${
-            a11yColorTiles
-              ? 'bg-blue-100/75 hover:bg-blue-200/60 border-blue-400 hover:border-blue-500 shadow-xs'
-              : 'bg-white hover:bg-slate-50/60 border-slate-300 hover:border-slate-400 shadow-xs'
-          }`}
+          className="group p-5 rounded-xl border border-slate-800 bg-[#0f172a] hover:border-slate-700 ss-rail-sky transition-colors flex flex-col justify-between"
         >
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <svg
-                className={`w-5 h-5 ${
-                  a11yColorTiles ? 'text-blue-800' : 'text-slate-600'
-                }`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.75"
-                  d="M17 13l-5 5m0 0l-5-5m5 5V6"
-                />
-              </svg>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="text-[13px] font-medium text-slate-400">
+                Employer Invitations
+              </span>
               <div className="flex items-center gap-1.5">
                 {unreadPitchMsgsCount > 0 ? (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-bold shadow-xs">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      {unreadPitchMsgsCount} Unread
-                    </span>
-                  ) : pendingRequestsCount > 0 ? (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-bold shadow-xs">
-                      <span className="h-1.5 w-1.5 rounded-full bg-amber-300 animate-pulse" />
-                      {pendingRequestsCount} New
-                    </span>
-                  ) : null}
-                <span
-                  className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${
-                    a11yColorTiles
-                      ? 'text-blue-950 bg-white/90 border-blue-300 font-bold'
-                      : 'text-slate-800 bg-slate-100 border-slate-300 font-bold'
-                  }`}
-                >
-                  {inboundEmployerPitches.length} Total
-                </span>
+                  <span className="ss-pill-emerald font-mono tabular-nums">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    {unreadPitchMsgsCount} Unread
+                  </span>
+                ) : pendingRequestsCount > 0 ? (
+                  <span className="ss-pill-sky font-mono tabular-nums">
+                    <span className="h-1.5 w-1.5 rounded-full bg-sky-400 animate-pulse" />
+                    {pendingRequestsCount} New
+                  </span>
+                ) : (
+                  <span className="ss-pill-slate">Inbox</span>
+                )}
               </div>
             </div>
-            <h3
-              className={`text-lg font-bold ${
-                a11yColorTiles ? 'text-blue-950' : 'text-slate-900'
-              }`}
-            >
-              Employer Invitations
-            </h3>
-            <p
-              className={`text-xs mt-1 ${
-                a11yColorTiles ? 'text-blue-900/80' : 'text-slate-500'
-              }`}
-            >
+            <div className="text-[28px] sm:text-[32px] font-mono tabular-nums font-semibold tracking-tight text-white">
+              {inboundEmployerPitches.length}
+              <span className="text-[14px] font-sans font-normal text-slate-400 ml-1.5">
+                total
+              </span>
+            </div>
+            <p className="text-[14px] text-slate-400 mt-1.5 leading-relaxed">
               {unreadPitchMsgsCount > 0
                 ? 'An employer sent you a message'
                 : pendingRequestsCount > 0
@@ -1101,13 +1062,7 @@ export default async function DashboardPage({
                 : 'Direct invitations from verified employers'}
             </p>
           </div>
-          <p
-            className={`text-xs font-semibold mt-5 ${
-              a11yColorTiles
-                ? 'text-blue-900 group-hover:text-blue-950 font-bold'
-                : 'text-slate-700 group-hover:text-slate-950'
-            }`}
-          >
+          <p className="text-[13px] font-semibold text-sky-400 group-hover:text-sky-300 mt-4">
             View invitations →
           </p>
         </Link>
@@ -1115,70 +1070,35 @@ export default async function DashboardPage({
         {/* Card 3: Outbound Applications */}
         <Link
           href="/dashboard/applications"
-          className={`group p-4 sm:p-6 rounded-2xl border-2 transition-all flex flex-col justify-between ${
-            a11yColorTiles
-              ? 'bg-amber-100/80 hover:bg-amber-200/65 border-amber-400 hover:border-amber-300 shadow-xs'
-              : 'bg-white hover:bg-slate-50/60 border-slate-300 hover:border-slate-400 shadow-xs'
-          }`}
+          className="group p-5 rounded-xl border border-slate-800 bg-[#0f172a] hover:border-slate-700 ss-rail-sky transition-colors flex flex-col justify-between"
         >
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <svg
-                className={`w-5 h-5 ${
-                  a11yColorTiles ? 'text-amber-900' : 'text-slate-600'
-                }`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.75"
-                  d="M7 11l5-5m0 0l5 5m-5-5v12"
-                />
-              </svg>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="text-[13px] font-medium text-slate-400">
+                My Applications
+              </span>
               <div className="flex items-center gap-1.5">
                 {unreadOutboundMsgsCount > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-bold shadow-xs">
+                  <span className="ss-pill-emerald font-mono tabular-nums">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     {unreadOutboundMsgsCount} Unread
                   </span>
+                ) : unlockedOutboundAppsCount > 0 ? (
+                  <span className="ss-pill-emerald font-mono tabular-nums">
+                    {unlockedOutboundAppsCount} Unlocked
+                  </span>
                 ) : (
-                  <>
-                    {unlockedOutboundAppsCount > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-bold border border-emerald-300 shadow-xs">
-                        <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                        {unlockedOutboundAppsCount} Unlocked
-                      </span>
-                    )}
-                    {archivedOutboundAppsCount > 0 && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[11px] font-bold border border-rose-300 shadow-xs">
-                        <span className="h-1.5 w-1.5 rounded-full bg-amber-200 animate-pulse" />
-                        {archivedOutboundAppsCount} Archived
-                      </span>
-                    )}
-                  </>
+                  <span className="ss-pill-slate">Tracker</span>
                 )}
-                <span
-                  className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${
-                    a11yColorTiles
-                      ? 'text-amber-950 bg-white/90 border-amber-300 font-bold'
-                      : 'text-slate-800 bg-slate-100 border-slate-300 font-bold'
-                  }`}
-                >
-                  {applicationCount} Sent
-                </span>
               </div>
             </div>
-            <h3 className="text-lg font-bold text-slate-900">
-              My Applications
-            </h3>
-            <p
-              className={`text-xs mt-1 ${
-                a11yColorTiles ? 'text-amber-950/80' : 'text-slate-500'
-              }`}
-            >
+            <div className="text-[28px] sm:text-[32px] font-mono tabular-nums font-semibold tracking-tight text-white">
+              {applicationCount}
+              <span className="text-[14px] font-sans font-normal text-slate-400 ml-1.5">
+                sent
+              </span>
+            </div>
+            <p className="text-[14px] text-slate-400 mt-1.5 leading-relaxed">
               {unreadOutboundMsgsCount > 0
                 ? 'An employer messaged you about your application'
                 : unlockedOutboundAppsCount > 0 || archivedOutboundAppsCount > 0
@@ -1186,13 +1106,7 @@ export default async function DashboardPage({
                 : 'Track your applications & unlocked employers'}
             </p>
           </div>
-          <p
-            className={`text-xs font-semibold mt-5 ${
-              a11yColorTiles
-                ? 'text-amber-950 group-hover:text-slate-950 font-bold'
-                : 'text-slate-700 group-hover:text-slate-950'
-            }`}
-          >
+          <p className="text-[13px] font-semibold text-sky-400 group-hover:text-sky-300 mt-4">
             Track applications →
           </p>
         </Link>
@@ -1201,6 +1115,7 @@ export default async function DashboardPage({
       {isVerified && (
         <ProfessionalDirectoryControlsCard
           initialDiscoverable={profile?.is_discoverable !== false}
+          initialDirectoryVisibility={candidateDirVisibility}
           initialMaskNameInSearch={
             extractProfessionalBridgeMeta(profile?.structured_skills).mask_name_in_search
           }
@@ -1223,26 +1138,26 @@ export default async function DashboardPage({
       {isFounderAdminViewer && <CalibrationOpsCard />}
 
       {/* RECOMMENDED ROLES SECTION */}
-      <section className="pt-6 border-t-2 border-slate-300">
+      <section className="pt-6 border-t border-slate-800">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div>
-            <h2 className="text-lg font-extrabold text-slate-900">
-              Recommended Roles
+            <h2 className="text-lg font-semibold text-white">
+              Recommended Protected Roles
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-[14px] text-slate-400 mt-0.5">
               Active roles matched to your skills—or test-drive your profile in Practice Mode.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/dashboard/roles?mode=practice"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 hover:bg-amber-100 text-xs font-extrabold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500/[0.12] text-amber-300 hover:bg-amber-500/20 text-[13px] font-semibold transition-colors"
             >
               ⚡ Practice Mode →
             </Link>
             <Link
               href="/dashboard/roles"
-              className="text-xs font-extrabold text-indigo-600 hover:text-indigo-800 transition-colors"
+              className="text-[13px] font-semibold text-sky-400 hover:text-sky-300 transition-colors"
             >
               View all roles →
             </Link>
