@@ -264,10 +264,10 @@ export default function EmployerTalentShieldPage() {
         <div className="rounded-2xl border border-sky-200 dark:border-sky-500/30 bg-sky-50 dark:bg-sky-950/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="text-sm font-bold text-sky-950 dark:text-sky-200">
-              Activate Base Workspace to Issue Direct ATS Role Links
+              Activate Employer Workspace to Issue Direct ATS Role Links
             </p>
             <p className="mt-1 text-xs sm:text-sm text-sky-900 dark:text-sky-300">
-              Activate your $99/mo Base Workspace and publish a live Active Open Role (+$99/30 days) in Membership &amp; Plan Settings to issue direct ATS role links.
+              Activate your $99/mo Employer Workspace and publish a live Active Open Role (+$99/30 days) in Membership &amp; Plan Settings to issue direct ATS role links.
             </p>
           </div>
           <Link

@@ -3,163 +3,277 @@ import { PublicFooter } from '@/components/PublicFooter'
 import { LEGAL_CONFIG } from '@/constants/legal'
 
 export const metadata = {
-  alternates: { canonical: "/privacy" },
+  alternates: { canonical: '/privacy' },
   title: 'Privacy Policy',
   description:
-    'How Special Sauce collects, uses, and protects your data through our Private Resume Vault and Stripe ID protection.',
+    'How Special Sauce collects, uses, and protects your data across Stripe photo ID verification, 3-way directory visibility controls, and direct-hire applicant tracking.',
 }
 
-export default function PrivacyPolicyPage() {
-  const lastUpdated = LEGAL_CONFIG.lastUpdated
+const SUPPORT_EMAIL = 'support@specialsauce.io'
+const LAST_UPDATED = 'December 22, 2026'
 
+export default function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[#020617] font-sans text-slate-200 selection:bg-sky-500/30 selection:text-white flex flex-col justify-between">
       <PublicHeader fixed />
       <main className="flex-1 pt-28 pb-14 sm:pt-32 sm:pb-20 px-4 sm:px-6 md:px-12">
-        <div className="max-w-4xl mx-auto bg-[#0b1220] p-5 sm:p-8 md:p-12 rounded-3xl shadow-2xl border border-slate-800">
+        <div className="max-w-4xl mx-auto bg-[#0b1220] p-6 sm:p-10 md:p-12 rounded-3xl shadow-2xl border border-slate-800">
           {/* Header */}
-          <div className="mb-12 border-b border-slate-800 pb-8">
-            <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight mb-4">
+          <header className="pb-8 border-b border-slate-800">
+            <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400 mb-3">
+              The World&apos;s First Secured Workforce Ecosystem™
+            </p>
+            <h1 className="text-3xl md:text-4xl font-extrabold text-white tracking-tight mb-3">
               Privacy Policy
             </h1>
             <p className="text-sm text-slate-400 font-medium">
-              Last Updated: {lastUpdated}
+              Last Updated: {LAST_UPDATED}
             </p>
-          </div>
+          </header>
 
           {/* Content */}
-          <div className="prose prose-invert prose-headings:font-bold prose-headings:text-white prose-strong:text-white prose-a:text-sky-400 max-w-none space-y-8">
-            <section>
-              <h2 className="text-xl">1. Introduction</h2>
-              <p className="text-slate-300 leading-relaxed mt-2">
-                At specialsauce.io, operated by <strong>{LEGAL_CONFIG.legalEntityName}</strong> (&ldquo;Special Sauce,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;), privacy and trust are the foundation of our secured workforce ecosystem. This Privacy Policy explains how we collect, use, store, and protect your information when you use our platform.
-              </p>
-            </section>
-
-            <section>
-              <h2 className="text-xl">2. Information We Collect &amp; Store</h2>
-              <p className="text-slate-300 leading-relaxed mt-2">
-                We separate your information between our application database and our payment and identity verification partner (Stripe):
-              </p>
-              <ul className="list-disc pl-5 mt-4 space-y-2 text-slate-300">
-                <li>
-                  <strong className="text-white">Account &amp; Authentication Data:</strong> Your full name, email address, login credentials, and 6-digit 2-step verification session logs. Your full name and email address remain hidden from public or Employer search views by default.
-                </li>
-                <li>
-                  <strong className="text-white">Professional &amp; Preference Data:</strong> Uploaded PDF resumes, extracted skills, years of experience, certifications, languages, general location, saved bookmarks, and match preferences (minimum pay, work model, and employment type).
-                </li>
-                <li>
-                  <strong className="text-white">Employer Organization Data:</strong> Verified corporate domain records, company profile details, Federal Tax ID (EIN) and state registration confirmation status, and published role specifications.
-                </li>
-                <li>
-                  <strong className="text-white">Identity &amp; Payment Data (Handled Exclusively by Stripe):</strong> When Professionals and Employer Admins verify their identity via Stripe Identity or complete purchases via Stripe Checkout, government ID images, selfies, and payment details are transmitted directly to Stripe over encrypted connections.{' '}
-                  <span className="font-semibold text-white">
-                    Special Sauce never stores your government ID photos, selfies, credit card numbers, or bank account details on our servers.
-                  </span>{' '}
-                  We only receive a simple verification status confirmation. Identity verification is performed with your consent for fraud and bot prevention in compliance with applicable state and federal privacy laws (including the Texas Capture or Use of Biometric Identifier Act). Stripe retains and deletes verification data in accordance with the Stripe Privacy Policy and statutory retention limits.
-                </li>
-                <li>
-                  <strong className="text-white">Direct Hire &amp; Contractor Connection Boundaries:</strong> Once both sides complete the 2-Stage Privacy Handshake, hiring and contracting occur directly between the verified Employer and the verified Professional off-platform. Special Sauce never collects or stores Social Security numbers, W-4 tax withholding elections, or direct-deposit bank routing numbers on our servers.
-                </li>
-                <li>
-                  <strong className="text-white">In-Platform Messaging, Support Tickets &amp; Security Logs:</strong> Messages sent inside platform chat threads (<code className="text-xs font-mono bg-[#0f172a] text-sky-300 border border-slate-700 px-1.5 py-0.5 rounded">SS-XXXXXXXX</code>), Help Center support requests or bug reports (including optional screenshot attachments), read timestamps, and velocity/security telemetry used to prevent spam, account takeovers, and unauthorized scraping.
-                </li>
-              </ul>
-            </section>
-
-            <section className="bg-[#0f172a] p-6 rounded-2xl border border-emerald-500/30">
-              <h2 className="text-xl text-white mb-3">
-                3. How Your Private Resume Vault Works
-              </h2>
+          <div className="divide-y divide-slate-800/70">
+            <section className="py-8">
+              <h2 className="text-xl font-bold text-white mb-3">1. Introduction</h2>
               <p className="text-slate-300 leading-relaxed">
-                Unlike traditional job boards that expose your resume and contact details publicly, Special Sauce gives you step-by-step control over your privacy:
+                At{' '}
+                <code className="text-xs font-mono bg-[#020617] text-sky-300 px-1.5 py-0.5 rounded border border-slate-800">
+                  specialsauce.io
+                </code>
+                , operated by{' '}
+                <strong className="text-white">{LEGAL_CONFIG.legalEntityName}</strong> (&ldquo;Special
+                Sauce,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;), privacy
+                and verified trust are built into every layer of The World&apos;s First Secured
+                Workforce Ecosystem™. This Privacy Policy explains in plain English what information
+                we collect, how we use and protect it, and how you control who can see your profile.
               </p>
-              <ul className="list-disc pl-5 mt-3 space-y-2 text-slate-300">
-                <li>
-                  <strong>Anonymous Discovery:</strong> While browsing or checking TrueFit Scores™, Employers only see <code className="text-xs font-mono bg-[#020617] text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-500/30">Professional #ID</code> along with your skills, experience, general US Metro location, and summary. Professionals see <code className="text-xs font-mono bg-[#020617] text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-500/30">Protected Role • Verified Employer</code> with upfront pay bands and role requirements.
-                </li>
-                <li>
-                  <strong>The Introduction (Private Chat):</strong> When an Employer unlocks your application or you accept an Employer Invitation, a private chat thread opens under a shared Reference ID (<code className="text-xs font-mono bg-[#020617] text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-500/30">SS-XXXXXXXX</code>). You see the Employer’s verified company name and domain, and the Employer sees only your <strong>First Name and Last Initial</strong>. Your email address and PDF resume stay locked in your private vault.
-                </li>
-                <li>
-                  <strong>The Conversation (One-Click Resume Release):</strong> You decide when to click <strong>&ldquo;Release Resume &amp; Contact Vault&rdquo;</strong> inside the chat thread. Only when you click release does the platform share your Full Name, direct email address, and PDF resume with the Employer.
-                </li>
-              </ul>
             </section>
 
-            <section className="bg-[#0f172a] p-6 rounded-2xl border border-sky-500/30">
-              <h2 className="text-xl text-white mb-3">
-                4. Messaging Safety, Payload Scanning &amp; Zero External AI Training
+            <section className="py-8">
+              <h2 className="text-xl font-bold text-white mb-3">
+                2. Categories of Data We Collect
               </h2>
-              <ul className="list-disc pl-5 mt-3 space-y-2 text-slate-300">
+              <ul className="list-disc pl-5 space-y-3 text-slate-300 leading-relaxed">
                 <li>
-                  <strong>Anti-Phishing &amp; Vault Guardrails:</strong> Platform messages and uploaded PDF files are automatically checked to block executable scripts, prompt-injection commands, requests for Social Security Numbers, bank details, wire transfers, or premature contact/off-platform chat links (such as WhatsApp, Telegram, or external links prior to vault release).
+                  <strong className="text-white">Account &amp; Organization Data:</strong> Your
+                  verified Legal Name, optional Preferred First Name, email address, login and
+                  2-step verification records, corporate work-email domain verification records,
+                  Employer organization profile details, team role and seat permissions, and billing
+                  metadata processed via Stripe.
                 </li>
                 <li>
-                  <strong>Private Email Notifications:</strong> When you receive a new invitation, message, or support update, we send an email alert with your reference number without exposing your personal email address to the other party.
+                  <strong className="text-white">
+                    Identity Verification Data (Stripe Identity):
+                  </strong>{' '}
+                  Government photo ID images and live biometric selfie checks are collected and
+                  processed directly by Stripe Identity over encrypted connections. Special Sauce
+                  receives only your verification status, verified legal name, and Stripe
+                  verification session references.{' '}
+                  <strong className="text-white">
+                    We do not store raw government ID images, Social Security Numbers, or raw
+                    biometric facial geometry templates on Special Sauce servers.
+                  </strong>{' '}
+                  Verification is performed with your consent for fraud and bot prevention in
+                  compliance with applicable state and federal privacy laws (including the Texas
+                  Capture or Use of Biometric Identifier Act), and Stripe retains and deletes
+                  verification data under the Stripe Privacy Policy and statutory retention limits.
                 </li>
                 <li>
-                  <strong>Zero Public AI Model Training:</strong> Uploaded resumes and job descriptions are used solely to organize your profile and calculate your TrueFit Score™. Your private documents are <span className="font-bold underline">never</span> sold or used to train public AI models.
+                  <strong className="text-white">
+                    Professional Profile, Resume &amp; Visibility Data:
+                  </strong>{' '}
+                  Uploaded resumes, parsed skills, work history, certifications, compensation and
+                  work-model preferences, automatic resume matching (TrueFit™) alignment inputs and
+                  scores, and your chosen 3-way Employer Directory Visibility setting (
+                  <strong className="text-emerald-400">Open to Employers</strong>,{' '}
+                  <strong className="text-sky-400">Private Account</strong>, or{' '}
+                  <strong className="text-slate-100">This Application Only</strong>).
+                </li>
+                <li>
+                  <strong className="text-white">
+                    Direct-Hire ATS, Secure Chat, Digital E-Sign Offers, Payroll Exports &amp; Gift
+                    Vouchers:
+                  </strong>{' '}
+                  Role descriptions, applications, Employer interview scorecards inside our
+                  Applicant Tracking System (ATS), Secure Chat messages, digital W-2 and 1099 offer
+                  letters and electronic signature audit trails (signer name, timestamp, IP address,
+                  and document hash/record), Employer Ready-for-Payroll CSV/ZIP export generation
+                  logs, and $5 Career Gift Voucher purchase and redemption records. For guest gift
+                  purchasers, payment card details are processed directly by Stripe while Special
+                  Sauce stores only the purchaser email and voucher ledger status.
+                </li>
+                <li>
+                  <strong className="text-white">Security, Device &amp; Telemetry Data:</strong> IP
+                  addresses, strictly necessary authentication and session cookies, velocity and
+                  fraud-prevention logs, operational health and error logs, and aggregated Knowledge
+                  Base helpfulness and support-concierge telemetry.
                 </li>
               </ul>
             </section>
 
-            <section>
-              <h2 className="text-xl">5. 30-Day Job Expiration</h2>
-              <p className="text-slate-300 leading-relaxed mt-2">
-                To prevent stale ghost jobs, all active job listings on Special Sauce automatically expire <strong>30 days</strong> after publication unless renewed by the Employer.
+            <section className="py-8">
+              <h2 className="text-xl font-bold text-white mb-3">
+                3. How Data Is Shared &amp; Controlled (3-Way Directory Visibility)
+              </h2>
+              <p className="text-slate-300 leading-relaxed mb-4">
+                Professionals decide how verified Employers can discover and view their profile and
+                resume through three visibility modes, changeable anytime in account settings:
+              </p>
+              <ul className="list-disc pl-5 space-y-3 text-slate-300 leading-relaxed">
+                <li>
+                  <strong className="text-emerald-400">Open to Employers:</strong> Verified
+                  Employers with an active paid workspace can view your full profile, resume, and
+                  automatic resume matching (TrueFit™) alignment details in the Talent Directory and
+                  initiate Secure Chat or interview invitations.
+                </li>
+                <li>
+                  <strong className="text-sky-400">Private Account:</strong> Excluded from general
+                  Talent Directory search. Your full profile and resume are shared only with
+                  specific verified Employers when you submit a 40%+ TrueFit™ application or accept
+                  an invitation.
+                </li>
+                <li>
+                  <strong className="text-slate-100">This Application Only:</strong> Created through
+                  an Employer&apos;s{' '}
+                  <code className="text-xs font-mono bg-[#020617] text-sky-300 px-1.5 py-0.5 rounded border border-slate-800">
+                    /careers/[slug]
+                  </code>{' '}
+                  portal or{' '}
+                  <code className="text-xs font-mono bg-[#020617] text-sky-300 px-1.5 py-0.5 rounded border border-slate-800">
+                    /apply/[token]
+                  </code>{' '}
+                  link without entering general Talent Directory search. Your information is visible
+                  strictly to that hiring organization unless you change your visibility setting.
+                </li>
+              </ul>
+              <p className="text-slate-300 leading-relaxed mt-4">
+                <strong className="text-white">Preferred First Name Boundary:</strong> If you add an
+                optional Preferred First Name, it appears in Profile headers and Secure Chat. Your
+                verified Legal Name is used strictly on official Employer ATS dossiers, digital
+                e-sign offer letters, and Ready-for-Payroll export packets.
+              </p>
+              <p className="text-slate-300 leading-relaxed mt-3">
+                <strong className="text-white">Zero Data Brokering:</strong> Special Sauce{' '}
+                <strong className="text-emerald-400">never</strong> sells, rents, or brokers
+                personal data, resumes, or contact details to data brokers, third-party recruiters,
+                or advertising networks.
               </p>
             </section>
 
-            <section>
-              <h2 className="text-xl">6. How We Share Your Information</h2>
-              <p className="text-slate-300 leading-relaxed mt-2">
-                We do not sell, rent, or broker your Personal Information to third-party data brokers or marketing lists. We share your information only:
+            <section className="py-8">
+              <h2 className="text-xl font-bold text-white mb-3">
+                4. AI Processing &amp; Decision-Support Transparency
+              </h2>
+              <p className="text-slate-300 leading-relaxed mb-3">
+                We use AI inference strictly to power structured resume parsing, automatic resume
+                matching (TrueFit™) skill-alignment scoring, and Knowledge Base support-concierge
+                assistance.
               </p>
-              <ul className="list-disc pl-5 mt-4 space-y-2 text-slate-300">
+              <ul className="list-disc pl-5 space-y-2.5 text-slate-300 leading-relaxed">
                 <li>
-                  <strong className="text-white">With Verified Employers (With Your Consent):</strong> Private chat opens when you apply to a role or accept an invitation, and your full resume and contact details (including any Enterprise Employer ATS sync to Workday/Greenhouse or CSV export) are shared strictly after you click &ldquo;Release Resume &amp; Contact Vault.&rdquo;
+                  <strong className="text-white">Zero Public Model Training:</strong> Personal
+                  resumes, private Secure Chat transcripts, and Employer ATS records are{' '}
+                  <strong className="text-white">never</strong> used to train public third-party
+                  foundation models.
                 </li>
                 <li>
-                  <strong className="text-white">With Core Service Providers:</strong> Trusted infrastructure providers who power our cloud hosting, encrypted database storage, payment and identity verification (Stripe), and transactional email delivery.
-                </li>
-                <li>
-                  <strong className="text-white">For Legal &amp; Security Compliance:</strong> When required by law or to enforce our Terms of Service and protect the safety of our users.
+                  <strong className="text-white">Human-Reviewed Decision Support:</strong> TrueFit™
+                  scores are transparent decision-support tools reviewed by human hiring teams
+                  rather than automated final rejection decisions.
                 </li>
               </ul>
             </section>
 
-            <section>
-              <h2 className="text-xl">7. Cookies &amp; Session Security</h2>
-              <p className="text-slate-300 leading-relaxed mt-2">
-                Special Sauce uses strictly necessary authentication and security cookies to keep you signed in, verify 2-step authentication sessions, and protect your account against cross-site request forgery. We do not use third-party advertising cookies or cross-site behavioral tracking pixels.
+            <section className="py-8">
+              <h2 className="text-xl font-bold text-white mb-3">
+                5. Infrastructure Subprocessors, Cookies &amp; Security Safeguards
+              </h2>
+              <p className="text-slate-300 leading-relaxed mb-3">
+                We share data only with vetted infrastructure service providers bound by
+                confidentiality and data-protection obligations:
+              </p>
+              <ul className="list-disc pl-5 space-y-2.5 text-slate-300 leading-relaxed">
+                <li>
+                  <strong className="text-white">Stripe:</strong> Payment processing, Employer
+                  subscriptions, Career Gift Voucher checkout, and Stripe Identity photo ID
+                  verification.
+                </li>
+                <li>
+                  <strong className="text-white">Encrypted Cloud Database &amp; Auth Hosting:</strong>{' '}
+                  Encrypted-at-rest storage and authentication infrastructure protected by row-level
+                  database access rules so accounts can access only authorized records.
+                </li>
+                <li>
+                  <strong className="text-white">AI Inference Providers:</strong> Operating under
+                  zero-training API terms for resume parsing, TrueFit™ scoring, and Knowledge Base
+                  assistance.
+                </li>
+                <li>
+                  <strong className="text-white">Transactional Email Delivery:</strong> Delivering
+                  2-step sign-in codes, Secure Chat and application alerts, gift voucher receipts,
+                  and support ticket updates.
+                </li>
+              </ul>
+              <p className="text-slate-300 leading-relaxed mt-4">
+                Uploaded files and platform messages are screened for executable scripts,
+                prompt-injection payloads, and scam solicitation. We use strictly necessary
+                authentication and security cookies to protect your session and do not deploy
+                third-party advertising cookies or cross-site behavioral tracking pixels. We may
+                also disclose information when required by law or to protect the safety and
+                integrity of our users and Platform.
               </p>
             </section>
 
-            <section>
-              <h2 className="text-xl">8. Your Data Rights, Age Requirement &amp; Account Deletion</h2>
-              <p className="text-slate-300 leading-relaxed mt-2">
-                You may update or delete your profile and stored PDF resume at any time from your dashboard or by contacting us. When you delete your account, your profile and stored resume files are permanently deleted from our active databases. Special Sauce is intended strictly for individuals <strong>18 years of age or older</strong>, and we do not knowingly collect personal information from anyone under 18.
-              </p>
-            </section>
-
-            <section>
-              <h2 className="text-xl">9. Contact Us</h2>
-              <p className="text-slate-300 leading-relaxed mt-2">
-                If you have questions or requests regarding this Privacy Policy or your personal data, please contact us at{' '}
+            <section className="py-8">
+              <h2 className="text-xl font-bold text-white mb-3">
+                6. Data Retention, Age Requirement &amp; Your Privacy Rights
+              </h2>
+              <p className="text-slate-300 leading-relaxed mb-3">
+                Professionals can switch their 3-way Employer Directory Visibility mode, update
+                profile details, or remove uploaded resumes at any time in account settings. You may
+                also request access to, correction of, or deletion of your account and personal data
+                by emailing{' '}
                 <a
-                  href={`mailto:${LEGAL_CONFIG.supportEmail}`}
-                  className="text-sky-400 font-bold hover:text-sky-300 hover:underline"
+                  href={`mailto:${SUPPORT_EMAIL}`}
+                  className="text-sky-400 font-semibold hover:text-sky-300 hover:underline"
                 >
-                  {LEGAL_CONFIG.supportEmail}
+                  {SUPPORT_EMAIL}
                 </a>
                 .
               </p>
-              <div className="mt-4 p-4 rounded-xl bg-[#0f172a] border border-slate-800 text-xs text-slate-300 space-y-1">
+              <p className="text-slate-300 leading-relaxed mb-3">
+                When you delete your account, your active profile and stored resume files are
+                removed from active search and platform databases. Please note that executed digital
+                offer records, On-File Archive compliance records belonging to an Employer&apos;s
+                hiring audit trail, tax and billing ledger entries, and security or anti-fraud logs
+                are retained where required for legal compliance, contract integrity, and fraud
+                prevention.
+              </p>
+              <p className="text-slate-300 leading-relaxed">
+                Special Sauce is intended strictly for individuals{' '}
+                <strong className="text-white">18 years of age or older</strong>, and we do not
+                knowingly collect personal information from anyone under 18.
+              </p>
+            </section>
+
+            <section className="pt-8">
+              <h2 className="text-xl font-bold text-white mb-3">7. Contact Us</h2>
+              <p className="text-slate-300 leading-relaxed">
+                If you have questions or privacy requests regarding this Privacy Policy or your
+                personal data, please contact us at{' '}
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}`}
+                  className="text-sky-400 font-semibold hover:text-sky-300 hover:underline"
+                >
+                  {SUPPORT_EMAIL}
+                </a>
+                .
+              </p>
+              <div className="mt-4 pt-4 border-t border-slate-800/80 text-xs text-slate-400 space-y-1">
                 <p className="font-bold text-white">{LEGAL_CONFIG.legalEntityName}</p>
                 <p>Attn: Privacy &amp; Legal Compliance</p>
                 <p>{LEGAL_CONFIG.legalEntityAddress}</p>
-                <p>Email: {LEGAL_CONFIG.supportEmail}</p>
+                <p>Email: {SUPPORT_EMAIL}</p>
               </div>
             </section>
           </div>

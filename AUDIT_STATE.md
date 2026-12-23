@@ -7,7 +7,7 @@
 - TrueFit v2.2 deterministic cache (`tf_v2_2_`, `cand_v5_`, `emp_v5_`) & whole-word search.
 - Locked Pricing (Tab 8 — Wave 4C Flat-Access + Professional Free-for-Life):
   - Professionals: $5 one-time Stripe ID check (or $0 Employer-Sponsored via `/careers/[slug]` or `/apply/[token]`), $0/mo free for life, uncapped 40%+ TrueFit™ applications, equal directory visibility, unlimited inbound invites, $5 legal-name recheck. Legacy $12/$19 UI tiers retired; Tab 8 DB/checkout compatibility intact.
-  - Employers: Practice Mode ($0/mo, 3-layer work-domain gate, no card), Base Workspace ($99/mo, Unlimited Seats, Careers Portal, Reporting Studio, On-File Archive, $0 Direct W-2 & 1099/C2C fees), Active Open Role (+$99 / 30 days, 25 Sponsored Stripe ID Checks), Bridge Packs: +25/$50, +50/$95, +150/$270 (`[BRIDGE_RESERVE:N]`).
+  - Employers: Practice Mode ($0/mo, 3-layer work-domain gate, no card), Employer Workspace ($99/mo, Unlimited Seats, Careers Portal, Reporting Studio, On-File Archive, $0 Direct W-2 & 1099/C2C fees), Active Open Role (+$99 / 30 days, 25 Sponsored Stripe ID Checks), Bridge Packs: +25/$50, +50/$95, +150/$270 (`[BRIDGE_RESERVE:N]`).
   - $5 Career Gift Vouchers (`/gift`, `SS-GIFT-XXXX-XXXX`): Guest Stripe Checkout ($5 ea, 1/5/10/25 packs, never expire), single-use waiver, WF5 12th telemetry sensor (`workflow_gift_voucher_ledger_integrity`).
 - Tab 5 Support Gating: $0/mo tiers route to 1-Way Feedback Stream; paid monthly tiers unlock 2-Way US human support (`[TKT-XXXXXX]`).
 - True Horizon™ (`horizon` DLC): Gated off until 2027 (`NEXT_PUBLIC_ENABLE_TRUE_HORIZON` unset).
@@ -19,12 +19,12 @@
 - [x] Special Sauce 1.5 Waves 1–3 (`000c82d`, `545cc88`, `6207740`) — Retired vault masking; `/apply/[token]` portal + 3-way privacy; Tab 9b Turbopack guard; ID-check ledger (`25 to 0`) + `+10` grace; 4-role RBAC + inherited 2-way support + Tab-5 `$0/mo` Blocker intake; `12/12` healthy `ops-health`.
 - [x] Knowledge Base Overhaul, Paid ATS Manual Paygate & Daily E2E Sync (`d571f37`, `b674ab1`, `82bf41f`) — Synced `faqs.ts` + `ops-store.ts`, `ats1`..`ats8`, Groq Concierge, `/api/kb/telemetry`, 6/6 `verify_daily_workflows.mjs`.
 - [x] Homepage Redesign, Version Scrub & Plain-English Polish (`1aedba1`, `5a2b94d`, `7fbb3ce`) — 6-slide Option A hero (Slide 1 `h1`: `AI Broke Hiring. We Built Special Sauce to Fix It.`), `Problem Solved.`, `DirectHireScrollStage`, `HiringCostComparator`, `PublicHeader`/`PublicFooter` polish.
-- [x] Secondary Public Pages & Full-Feature Pricing Itemization (`4d3f03a`) — Plain-English & live-workflow parity across `/employer-pricing`, `/professional-pricing`, `/about`, `/how-it-works`, `/security`, `PlatformWorkflowsView`, `SecurityTrustClient`, `SecurityDefenseScrollStage`, `faqs.ts`; full-feature grouped checklists and card-free hairline reference rows.
+- [x] Secondary Public Pages & Pricing Itemization (`4d3f03a`) — Plain-English & live-workflow parity across `/employer-pricing`, `/professional-pricing`, `/about`, `/how-it-works`, `/security`, `PlatformWorkflowsView`, `SecurityTrustClient`, `faqs.ts`; full-feature checklists and hairline rows.
+- [x] Remaining Public Surfaces Polish (`8c40600`) — Paired `TrueFit™` plain-English copy, warm free test-drive CTAs, Option A OG/Twitter cards, deduplicated titles, hairline `/gift` & `/faq` lists, `PublicHeader` scrub.
 
 ## Pending Localhost / Staging QA (`staging`)
-- [ ] Remaining Public Surfaces Plain-English, Metadata & Card-Declutter Polish (`/gift`, `/signup`, `/login`, `opengraph-image`, `twitter-image`, `layout.tsx`, `SeoJsonLd`, `/faq`, `PublicHeader`, `/talent-shield`) — Paired `TrueFit™` plain-English copy, warm free test-drive CTAs, Option A dark-slate/emerald/cobalt OG & Twitter share cards, deduplicated route titles, unboxed hairline-divided `/gift` & `/faq` reference lists, and `PublicHeader` acronym scrub.
+- [ ] Terms of Service & Privacy Policy Wave 4C ATS overhaul (`/terms`, `/privacy`) + Platform-wide `Employer Workspace ($99/mo)` terminology unification — Retired vault masking, legacy tiers, Workday/Greenhouse claims & banned terms; aligned `/terms` & `/privacy` (`December 22, 2026`); unified `$99/mo Employer Workspace` naming across public pages, FAQs, ATS manual, dashboard, Stripe labels & Ops Console.
 
 ## Next Feature Queue & Deferred Modules
-- [ ] Terms of Service & Privacy Policy Wave 4C ATS & retired-program legal overhaul (/terms, /privacy)
 - [ ] Compact tablet-style Secure Chat UI restyle
 - [ ] True Horizon™ (`horizon` — deferred until 2027; `NEXT_PUBLIC_ENABLE_TRUE_HORIZON` stays unset)

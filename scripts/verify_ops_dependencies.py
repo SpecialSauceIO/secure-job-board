@@ -86,15 +86,15 @@ digest_parity_ok = (
         for tok in [
             "\\[TIER:(free|employer_base|starter|growth|enterprise)\\]",
             "Interactive Practice Mode ($0/mo • Work-Domain Entry)",
-            "Base Workspace ($99/mo • Unlimited Seats + $99/Active Role)",
+            "Employer Workspace ($99/mo • Unlimited Seats + $99/Active Role)",
             "Protected Applications Submitted",
         ]
     )
 )
 check(
     digest_parity_ok,
-    "Tab 3: Daily digest routes to support@specialsauce.io with Practice Mode, Base Workspace ($99/mo + $99/Active Role) & Protected Applications parity",
-    "Daily digest routing, Practice Mode, Base Workspace ($99/mo), or Protected Applications drift in daily-digest/route.ts",
+    "Tab 3: Daily digest routes to support@specialsauce.io with Practice Mode, Employer Workspace ($99/mo + $99/Active Role) & Protected Applications parity",
+    "Daily digest routing, Practice Mode, Employer Workspace ($99/mo), or Protected Applications drift in daily-digest/route.ts",
 )
 
 # Tab 4: Queue Owners & KB Integrity
@@ -185,13 +185,13 @@ ops_pricing_ok = all(
     tok in page_txt
     for tok in [
         "Practice Mode ($0)",
-        "Base Workspace ($99/mo)",
+        "Employer Workspace ($99/mo)",
         "+25 Bridge Reserve ($50)",
     ]
 )
 check(
     tab8_ok and ops_pricing_ok,
-    "Tab 8: All Professional ($5/$12/$19), Employer ($0 Practice Mode / $99 Base Workspace / +$99 Active Role) & Reserve Bridge Packs ($50/$95/$270) locked across Checkout, ops-health & Ops Console",
+    "Tab 8: All Professional ($5/$12/$19), Employer ($0 Practice Mode / $99 Employer Workspace / +$99 Active Role) & Reserve Bridge Packs ($50/$95/$270) locked across Checkout, ops-health & Ops Console",
     "Production pricing drift detected in create-checkout-session/route.ts, employer-billing.ts, ops-health/route.ts, or special-sauce-ops/src/app/page.tsx",
 )
 

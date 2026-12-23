@@ -240,7 +240,7 @@ async function main() {
   assert(
     empPricingHtml.includes('$99') &&
       empPricingHtml.includes('Interactive Practice Mode') &&
-      empPricingHtml.includes('Base Workspace') &&
+      empPricingHtml.includes('Employer Workspace') &&
       empPricingHtml.includes('Active Open Role') &&
       empPricingHtml.includes('Employer Pricing FAQ') &&
       empPricingHtml.includes('Applicant ID Check Packs') &&

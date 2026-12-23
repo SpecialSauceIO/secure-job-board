@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/employer-pricing' },
   title: 'Employer Pricing',
   description:
-    'Transparent Applicant Tracking System (ATS) pricing for small and midsize businesses (SMBs): Free Workspace Test-Drive ($0, no card), $99/mo Base Workspace (Unlimited Team Seats at $0/user), +$99 per 30-day Active Open Role (25 Included Applicant ID Checks), and $50/$95/$270 Extra ID Check Packs.',
+    'Transparent Applicant Tracking System (ATS) pricing for small and midsize businesses (SMBs): Free Workspace Test-Drive ($0, no card), $99/mo Employer Workspace (Unlimited Team Seats at $0/user), +$99 per 30-day Active Open Role (25 Included Applicant ID Checks), and $50/$95/$270 Extra ID Check Packs.',
 }
 
 interface TierFeatureGroup {
@@ -115,7 +115,7 @@ const FEATURE_REFERENCE_SECTIONS = [
       {
         label: '3-Step Company & EIN Verification',
         detail:
-          'Your company domain, Federal Employer ID Number (EIN), and Admin Stripe ID are verified inside your $99/mo Base Workspace at no extra activation fee.',
+          'Your company domain, Federal Employer ID Number (EIN), and Admin Stripe ID are verified inside your $99/mo Employer Workspace at no extra activation fee.',
       },
       {
         label: 'Unlimited Team Seats & 4-Tier Permissions',
@@ -223,11 +223,11 @@ const EMPLOYER_FAQS = [
   },
   {
     q: 'Do you charge per recruiter or hiring manager seat?',
-    a: 'Never. Your $99/mo Base Workspace includes Unlimited Team Seats ($0/user) with Admin, Recruiter / HR, Hiring Manager, and Interviewer permissions plus automatic interviewer pay masking.',
+    a: 'Never. Your $99/mo Employer Workspace includes Unlimited Team Seats ($0/user) with Admin, Recruiter / HR, Hiring Manager, and Interviewer permissions plus automatic interviewer pay masking.',
   },
   {
     q: 'What happens when we close or fill an Active Open Role?',
-    a: 'Automatic renewal stops immediately the moment you close a role—dropping you straight back to $99/mo Base Workspace. Any unused paid Extra ID Check Pack credits assigned to that role automatically return to your company balance.',
+    a: 'Automatic renewal stops immediately the moment you close a role—dropping you straight back to $99/mo Employer Workspace. Any unused paid Extra ID Check Pack credits assigned to that role automatically return to your company balance.',
   },
   {
     q: 'How do the 25 included Applicant ID Checks work?',
@@ -285,7 +285,7 @@ export default function EmployerPricingPage() {
               <span className="text-emerald-400">Real Hiring Cycles</span>
             </h1>
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              An all-in-one Applicant Tracking System (ATS) built for small and midsize businesses (SMBs). Test-drive free with your work email (no card), go live at <strong className="text-white">$99/mo Base Workspace</strong> (<strong className="text-emerald-300">Unlimited Team Seats at $0/user</strong>), and pay <strong className="text-white">+$99</strong> only while an open role is actively hiring.
+              An all-in-one Applicant Tracking System (ATS) built for small and midsize businesses (SMBs). Test-drive free with your work email (no card), go live at <strong className="text-white">$99/mo Employer Workspace</strong> (<strong className="text-emerald-300">Unlimited Team Seats at $0/user</strong>), and pay <strong className="text-white">+$99</strong> only while an open role is actively hiring.
             </p>
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
               <Link
@@ -338,7 +338,7 @@ export default function EmployerPricingPage() {
               <TierChecklist groups={TEST_DRIVE_GROUPS} />
             </div>
 
-            {/* Column 2: $99/mo Base Workspace */}
+            {/* Column 2: $99/mo Employer Workspace */}
             <div className="bg-[#0f172a] text-white p-6 sm:p-8 rounded-2xl border-2 border-emerald-500/80 shadow-[0_0_32px_rgba(16,185,129,0.12)] flex flex-col relative overflow-hidden">
               <div className="absolute top-0 right-0 bg-emerald-600 text-white text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-bl-xl">
                 ★ Verification Included
@@ -349,7 +349,7 @@ export default function EmployerPricingPage() {
                     Full-Team Hiring Workspace
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-black text-white mt-1">
-                    Base Workspace
+                    Employer Workspace
                   </h2>
                   <div className="mt-3 flex flex-wrap items-baseline gap-2">
                     <span className="text-4xl font-black text-white">$99</span>
@@ -363,7 +363,7 @@ export default function EmployerPricingPage() {
                   href="/signup/employer?plan=employer_base"
                   className="block w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm rounded-xl text-center transition-colors shadow-md"
                 >
-                  Activate Base Workspace ($99/mo) →
+                  Activate Employer Workspace ($99/mo) →
                 </Link>
               </div>
               <TierChecklist groups={BASE_WORKSPACE_GROUPS} />

@@ -487,7 +487,7 @@ export async function GET(req: NextRequest) {
                 <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${orgTiersTotal.Practice}</td>
               </tr>
               <tr style="border-bottom: 1px solid #1e293b;">
-                <td style="padding: 9px 14px; font-weight: 700;">Employers — Base Workspace ($99/mo • Unlimited Seats + $99/Active Role)</td>
+                <td style="padding: 9px 14px; font-weight: 700;">Employers — Employer Workspace ($99/mo • Unlimited Seats + $99/Active Role)</td>
                 <td style="padding: 9px 14px; text-align: right; color: #34d399; font-weight: 800;">+${orgTiers24h.BaseWorkspace}</td>
                 <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${orgTiersTotal.BaseWorkspace}</td>
               </tr>

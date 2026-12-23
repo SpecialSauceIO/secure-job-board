@@ -224,7 +224,7 @@ export function HiringCostComparator() {
               <p className="mt-1 text-xs sm:text-sm font-semibold text-emerald-300">
                 {openRoles === 0
                   ? 'Flat monthly workspace between hires'
-                  : `Base workspace + ${openRoles} active 30-day ${openRoles === 1 ? 'role' : 'roles'}`}
+                  : `Employer workspace + ${openRoles} active 30-day ${openRoles === 1 ? 'role' : 'roles'}`}
               </p>
             </div>
 
@@ -233,7 +233,7 @@ export function HiringCostComparator() {
                 <span className="text-emerald-400 font-extrabold shrink-0" aria-hidden="true">
                   ✓
                 </span>
-                <span>$99/month Base Workspace — month-to-month, no annual lock-in</span>
+                <span>$99/month Employer Workspace — month-to-month, no annual lock-in</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="text-emerald-400 font-extrabold shrink-0" aria-hidden="true">

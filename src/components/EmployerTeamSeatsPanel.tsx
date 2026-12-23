@@ -122,7 +122,7 @@ export default function EmployerTeamSeatsPanel({
             href="/dashboard/employer/membership"
             className="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-500 transition-colors shadow-sm text-center"
           >
-            Activate Base Workspace ($99/mo) →
+            Activate Employer Workspace ($99/mo) →
           </Link>
         ) : null}
       </div>
@@ -149,7 +149,7 @@ export default function EmployerTeamSeatsPanel({
             </h3>
             <p className="text-xs text-slate-300 leading-relaxed">
               Practice Mode includes 1 admin seat. Activate your{' '}
-              <strong className="text-emerald-300">Base Workspace ($99/mo)</strong> to unlock{' '}
+              <strong className="text-emerald-300">Employer Workspace ($99/mo)</strong> to unlock{' '}
               <strong className="text-white">Unlimited Team Seats at $0/user</strong> with role permissions and per-seat calendar booking links.
             </p>
           </div>
@@ -157,12 +157,12 @@ export default function EmployerTeamSeatsPanel({
             href="/dashboard/employer/membership"
             className="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-500 transition-colors text-center shadow-sm"
           >
-            Activate Base Workspace →
+            Activate Employer Workspace →
           </Link>
         </div>
       )}
 
-      {/* Invite Form (Active on Paid Base Workspace) */}
+      {/* Invite Form (Active on Paid Employer Workspace) */}
       {isPaidWorkspace && (
         <form
           onSubmit={handleInviteSubmit}

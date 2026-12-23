@@ -89,15 +89,15 @@ export function isPracticeModeEmployerOrg(
 
 export const EMPLOYER_BASE_WORKSPACE = {
   id: 'employer_base' as const,
-  name: 'Special Sauce — Employer Base Workspace ($99/mo · Verification Included)',
-  shortLabel: 'Base Workspace ($99/mo)',
+  name: 'Special Sauce — Employer Workspace ($99/mo · Verification Included)',
+  shortLabel: 'Employer Workspace ($99/mo)',
   priceCents: 9900,
   priceFormatted: '$99/mo',
   envVar: 'STRIPE_PRICE_EMPLOYER_BASE_99',
   defaultPriceId: '',
   maxSeats: 999,
   description:
-    '$99/mo Base Workspace Subscription (Company & Admin ID Verification Included): Unlimited Team Seats ($0/user), live /careers/[slug] Company Careers Portal, 24/7 Custom Reporting Studio, private On-File Archive, Ecosystem Search browsing, full hiring & signed offer records, and $0 Direct W-2 & 1099 / C2C commission.',
+    '$99/mo Employer Workspace Subscription (Company & Admin ID Verification Included): Unlimited Team Seats ($0/user), live /careers/[slug] Company Careers Portal, 24/7 Custom Reporting Studio, private On-File Archive, Ecosystem Search browsing, full hiring & signed offer records, and $0 Direct W-2 & 1099 / C2C commission.',
 }
 
 export const ACTIVE_ROLE_CYCLE = {

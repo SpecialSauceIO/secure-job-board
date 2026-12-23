@@ -405,8 +405,8 @@ async function run() {
       const memText = await page.locator('body').innerText()
       assert(!memText.includes('Interactive Practice Mode ($0)'), 'Practice Mode banner should disappear after $99/mo activation')
       assert(!memText.includes('Activate Workspace + First Active Role ($198)'), 'Section 1 must hide $198 launch upsell card when already active')
-      assert.equal(await page.locator('[data-active-workspace-card="true"]').isVisible(), true, 'Section 1 missing active Base Workspace status card')
-      assert(/\$99\/mo Base Workspace Active/i.test(memText), 'Section 1 missing $99/mo Base Workspace Active text')
+      assert.equal(await page.locator('[data-active-workspace-card="true"]').isVisible(), true, 'Section 1 missing active Employer Workspace status card')
+      assert(/\$99\/mo Employer Workspace Active/i.test(memText), 'Section 1 missing $99/mo Employer Workspace Active text')
 
       // Expand Section 2 (Active Open Roles) and verify all 3 active role rows with timers & check meters
       const rolesSection = page.locator('[data-accordion-section="roles"]')

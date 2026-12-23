@@ -1990,7 +1990,7 @@ async function main() {
 
         // 3c. Verify $0 Interactive Practice Mode card on /onboarding (replaces retired $25 pass)
         const starterReadyBtn = page
-          .getByRole('button', { name: 'Activate Base Workspace ($99/mo)', exact: false })
+          .getByRole('button', { name: 'Activate Employer Workspace ($99/mo)', exact: false })
           .first()
         await gotoHydratedPage(page, `${baseUrl}/onboarding`, {
           label: 'Step 3c: Employer /onboarding load',
@@ -2008,9 +2008,9 @@ async function main() {
           )
         }
 
-        // 3d. Click Base Workspace ($99/mo) and Workspace + First Role on /onboarding
+        // 3d. Click Employer Workspace ($99/mo) and Workspace + First Role on /onboarding
         const empTiers = [
-          { label: 'Step 3d: Employer Base Workspace ($99/mo)', btnText: 'Activate Base Workspace ($99/mo)' },
+          { label: 'Step 3d: Employer Workspace ($99/mo)', btnText: 'Activate Employer Workspace ($99/mo)' },
           { label: 'Step 3d: Employer Workspace + First Role', btnText: 'Start Workspace + First Role' },
         ]
 
@@ -2105,7 +2105,7 @@ async function main() {
           .first()
         await gotoHydratedPage(page, `${baseUrl}/dashboard/employer/membership`, {
           label: 'Step 3g: /dashboard/employer/membership load',
-          readyText: 'Base Workspace Active ($99/mo)',
+          readyText: 'Employer Workspace Active ($99/mo)',
           readyButton: extraSlotBtn,
           timeoutMs: 30000,
           readyTimeoutMs: 25000,

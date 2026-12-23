@@ -102,10 +102,10 @@ export default async function DashboardLayout({
     const isPaidEmpWorkspace = isPaidEmployerWorkspaceTier(tInfo.tier)
     isEmployerPracticeMode = !isPaidEmpWorkspace
     const shortTierMap: Record<string, string> = {
-      employer_base: "Base Workspace ($99/mo)",
-      enterprise: "Base Workspace ($99/mo)",
-      growth: "Base Workspace ($99/mo)",
-      starter: "Base Workspace ($99/mo)",
+      employer_base: "Employer Workspace ($99/mo)",
+      enterprise: "Employer Workspace ($99/mo)",
+      growth: "Employer Workspace ($99/mo)",
+      starter: "Employer Workspace ($99/mo)",
       free: "Interactive Practice Mode ($0/mo)",
     }
     const shortLabel = shortTierMap[tInfo.tier] || "Interactive Practice Mode ($0/mo)"

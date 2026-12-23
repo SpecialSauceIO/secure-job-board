@@ -851,7 +851,7 @@ export async function POST(req: Request) {
         ? 'Founding Employer Verification Pass ($25 One-Time · 1 Launch Role)'
         : 'Employer Verification Pass ($25 One-Time)'
       : tierId === 'employer_base'
-      ? 'Employer Base Workspace ($99/mo)'
+      ? 'Employer Workspace ($99/mo)'
       : tierId
       ? `Plan Tier: ${tierId.toUpperCase()}`
       : `Checkout (${session.mode || 'payment'})`

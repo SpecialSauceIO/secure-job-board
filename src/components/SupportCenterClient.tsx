@@ -1307,7 +1307,7 @@ export default function SupportCenterClient({
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
             {userRole === 'employer'
-              ? 'To keep our support channels free of automated spam, please activate your $99/mo Employer Base Workspace on Membership & Plan Settings first (or use the Knowledge Base and 1-Way Feedback Stream in Practice Mode).'
+              ? 'To keep our support channels free of automated spam, please activate your $99/mo Employer Workspace on Membership & Plan Settings first (or use the Knowledge Base and 1-Way Feedback Stream in Practice Mode).'
               : 'To keep our support channels free of automated spam, please complete your $5 One-Time Stripe ID Verification on Membership & Plan Settings first.'}
           </p>
           <div className="pt-2">
@@ -1315,7 +1315,7 @@ export default function SupportCenterClient({
               href={userRole === 'employer' ? '/dashboard/employer/membership' : '/dashboard/membership?select=explorer'}
               className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[#0077D4] hover:bg-sky-600 text-white text-sm font-extrabold shadow-sm transition-colors"
             >
-              {userRole === 'employer' ? 'Activate Employer Base Workspace →' : 'Complete $5 One-Time ID Check →'}
+              {userRole === 'employer' ? 'Activate Employer Workspace →' : 'Complete $5 One-Time ID Check →'}
             </Link>
           </div>
         </div>
@@ -1443,7 +1443,7 @@ export default function SupportCenterClient({
                           </select>
                           {canUploadAttachments === false && (
                             <p className="mt-1.5 text-[11px] font-medium text-slate-600 leading-relaxed">
-                              Verified Professional ($0/mo) accounts include 1-way Bug Reports &amp; Feature Requests directly to our engineering team. 1-on-1 Live Support Tickets are included with active monthly Employer Base Workspaces.
+                              Verified Professional ($0/mo) accounts include 1-way Bug Reports &amp; Feature Requests directly to our engineering team. 1-on-1 Live Support Tickets are included with active monthly Employer Workspaces.
                             </p>
                           )}
                     </div>
@@ -2256,7 +2256,7 @@ export default function SupportCenterClient({
                   Need 1-on-1 Human Support?
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Verified Professional ($0/mo) accounts include self-service FAQs and 1-way bug or feature reporting to our product team. Active monthly Employer Base Workspaces include live 2-way support tickets and file attachments.
+                  Verified Professional ($0/mo) accounts include self-service FAQs and 1-way bug or feature reporting to our product team. Active monthly Employer Workspaces include live 2-way support tickets and file attachments.
                 </p>
                 <Link
                   href={userRole === 'employer' ? '/dashboard/employer/membership' : '/dashboard/membership'}
@@ -2611,7 +2611,7 @@ export default function SupportCenterClient({
                   </h3>
                   <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                     {userRole === 'employer'
-                      ? 'Practice Mode ($0/mo) workspaces include our full Knowledge Base and 1-way product feedback directly to our engineering team. Activate an Employer Base Workspace ($99/mo) for 2-way human support across all team seats.'
+                      ? 'Practice Mode ($0/mo) workspaces include our full Knowledge Base and 1-way product feedback directly to our engineering team. Activate an Employer Workspace ($99/mo) for 2-way human support across all team seats.'
                       : 'Verified Professional ($0/mo) accounts include our full Knowledge Base and 1-way product feedback directly to our engineering team. Live 2-way support threads are included with active paid monthly plans.'}
                   </p>
                 </div>
@@ -2943,14 +2943,14 @@ export default function SupportCenterClient({
                   8-Chapter Employer ATS Operations Manual
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
-                  Activate your Employer Base Workspace ($99/mo) to unlock the complete 8-chapter ATS Operations Manual (4-Role Team Seats Matrix, Active Role Capacity Strip, Careers Portals, Kanban Dossiers, W-2/1099 Offers &amp; Ready-for-Payroll Exports, and Reporting Studio) plus 2-Way U.S. Human Support &amp; Workspace Concierge across all team seats.
+                  Activate your Employer Workspace ($99/mo) to unlock the complete 8-chapter ATS Operations Manual (4-Role Team Seats Matrix, Active Role Capacity Strip, Careers Portals, Kanban Dossiers, W-2/1099 Offers &amp; Ready-for-Payroll Exports, and Reporting Studio) plus 2-Way U.S. Human Support &amp; Workspace Concierge across all team seats.
                 </p>
               </div>
               <Link
                 href="/dashboard/employer/membership"
                 className="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold transition-colors"
               >
-                Activate Base Workspace ($99/mo) →
+                Activate Employer Workspace ($99/mo) →
               </Link>
             </div>
           )}
@@ -3041,7 +3041,7 @@ export default function SupportCenterClient({
                   href="/dashboard/employer/membership"
                   className="inline-block text-sky-400 font-bold hover:underline mt-2"
                 >
-                  Activate an Employer Base Workspace for 2-way human support (or use Send Feedback above) →
+                  Activate an Employer Workspace for 2-way human support (or use Send Feedback above) →
                 </Link>
               )}
             </div>

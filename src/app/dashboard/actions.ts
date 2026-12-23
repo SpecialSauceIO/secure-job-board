@@ -1020,7 +1020,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (explicitTier === 'employer_base') {
     return {
       tier: 'employer_base',
-      label: 'Base Workspace ($99/mo · Unlimited Team Seats)',
+      label: 'Employer Workspace ($99/mo · Unlimited Team Seats)',
       maxActiveJobs: 999,
       monthlyCredits: 0,
       maxSeats: 999,
@@ -1030,7 +1030,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (explicitTier === 'enterprise') {
     return {
       tier: 'enterprise',
-      label: 'Base Workspace ($99/mo · Legacy Enterprise)',
+      label: 'Employer Workspace ($99/mo · Legacy Enterprise)',
       maxActiveJobs: 999,
       monthlyCredits: 120,
       maxSeats: 999,
@@ -1040,7 +1040,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (explicitTier === 'growth') {
     return {
       tier: 'growth',
-      label: 'Base Workspace ($99/mo · Legacy Growth)',
+      label: 'Employer Workspace ($99/mo · Legacy Growth)',
       maxActiveJobs: 999,
       monthlyCredits: 35,
       maxSeats: 999,
@@ -1050,7 +1050,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (explicitTier === 'starter') {
     return {
       tier: 'starter',
-      label: 'Base Workspace ($99/mo · Legacy Starter)',
+      label: 'Employer Workspace ($99/mo · Legacy Starter)',
       maxActiveJobs: 999,
       monthlyCredits: 10,
       maxSeats: 999,
@@ -1076,7 +1076,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (totalCapacity >= 50) {
     return {
       tier: 'enterprise',
-      label: 'Base Workspace ($99/mo · Legacy Enterprise)',
+      label: 'Employer Workspace ($99/mo · Legacy Enterprise)',
       maxActiveJobs: 999,
       monthlyCredits: 120,
       maxSeats: 999,
@@ -1086,7 +1086,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (totalCapacity >= 20) {
     return {
       tier: 'growth',
-      label: 'Base Workspace ($99/mo · Legacy Growth)',
+      label: 'Employer Workspace ($99/mo · Legacy Growth)',
       maxActiveJobs: 999,
       monthlyCredits: 35,
       maxSeats: 999,
@@ -1096,7 +1096,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (credits > 0 || sent > 0) {
     return {
       tier: 'starter',
-      label: 'Base Workspace ($99/mo · Legacy Starter)',
+      label: 'Employer Workspace ($99/mo · Legacy Starter)',
       maxActiveJobs: 999,
       monthlyCredits: 10,
       maxSeats: 999,
@@ -5538,7 +5538,7 @@ export async function createStructuredJob(formData: FormData) {
     if ((existingDraftCount || 0) >= 5) {
       return {
         error:
-          'Practice Mode Draft Limit Reached: Practice Mode supports up to 5 saved role drafts. Activate your $99/mo Base Workspace + $99 Active Open Role in Membership & Billing to publish live Protected Roles.',
+          'Practice Mode Draft Limit Reached: Practice Mode supports up to 5 saved role drafts. Activate your $99/mo Employer Workspace + $99 Active Open Role in Membership & Billing to publish live Protected Roles.',
       }
     }
   } else if (isFoundingLaunchPublish) {
@@ -5551,7 +5551,7 @@ export async function createStructuredJob(formData: FormData) {
     if (ledgerMatch?.record?.launch_role_id) {
       return {
         error:
-          'Your one-time Founding Employer Launch Protected Role has already been used. Activate your $99/mo Base Workspace + $99 Active Open Role in Membership & Billing to publish additional Protected Roles.',
+          'Your one-time Founding Employer Launch Protected Role has already been used. Activate your $99/mo Employer Workspace + $99 Active Open Role in Membership & Billing to publish additional Protected Roles.',
       }
     }
     assignedSponsoredCap = offerCheck.sponsoredBridgeChecksPerRole || 10
@@ -6465,7 +6465,7 @@ export async function sendConnectionRequest(
   if (!isFlatAccessWorkspace) {
     return {
       error:
-        'Active Base Workspace Required: Activate your $99/mo Base Workspace with at least 1 active $99 open role in Membership & Billing for $0 unlimited single-profile 40%+ TrueFit™ Ecosystem Search outreach.',
+        'Active Employer Workspace Required: Activate your $99/mo Employer Workspace with at least 1 active $99 open role in Membership & Billing for $0 unlimited single-profile 40%+ TrueFit™ Ecosystem Search outreach.',
     }
   }
 
@@ -8500,25 +8500,25 @@ export async function activateSandboxEmployerTier(
       maxSeats: 1,
     },
     employer_base: {
-      label: 'Base Workspace ($99/mo · Unlimited Team Seats)',
+      label: 'Employer Workspace ($99/mo · Unlimited Team Seats)',
       maxActiveJobs: 999,
       credits: 0,
       maxSeats: 999,
     },
     starter: {
-      label: 'Base Workspace ($99/mo · Legacy Starter)',
+      label: 'Employer Workspace ($99/mo · Legacy Starter)',
       maxActiveJobs: 999,
       credits: 10,
       maxSeats: 999,
     },
     growth: {
-      label: 'Base Workspace ($99/mo · Legacy Growth)',
+      label: 'Employer Workspace ($99/mo · Legacy Growth)',
       maxActiveJobs: 999,
       credits: 35,
       maxSeats: 999,
     },
     enterprise: {
-      label: 'Base Workspace ($99/mo · Legacy Enterprise)',
+      label: 'Employer Workspace ($99/mo · Legacy Enterprise)',
       maxActiveJobs: 999,
       credits: 120,
       maxSeats: 999,
@@ -9204,7 +9204,7 @@ export async function submitSupportTicket(formData: FormData) {
   if (!isPaidSub && !isOneWayTelemetryCategory) {
     return {
       error:
-        '1-on-1 Live Support Tickets require an active monthly Employer Base Workspace ($99/mo). Verified Professional ($0/mo) and Practice Mode ($0/mo) members may use the Knowledge Base FAQs or submit a 1-Way Bug Report / Feature Request.',
+        '1-on-1 Live Support Tickets require an active monthly Employer Workspace ($99/mo). Verified Professional ($0/mo) and Practice Mode ($0/mo) members may use the Knowledge Base FAQs or submit a 1-Way Bug Report / Feature Request.',
     }
   }
 
@@ -10434,7 +10434,7 @@ export async function submitEmployerAirlockInvitationAction(params: {
   const credits = Number(orgObj?.connection_credits || 0)
   const totalSent = Number(orgObj?.total_requests_sent || 0)
   if (tierInfo.tier === 'free' || credits < 1) {
-    return { error: 'Active Base Workspace Required: Activate Employer Base Workspace ($99/mo · Unlimited Team Seats) to send Protected Role invitations.' }
+    return { error: 'Active Employer Workspace Required: Activate Employer Workspace ($99/mo · Unlimited Team Seats) to send Protected Role invitations.' }
   }
 
   const { data: rawJob } = await db

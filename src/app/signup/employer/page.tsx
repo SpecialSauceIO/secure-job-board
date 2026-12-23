@@ -352,7 +352,7 @@ export default function EmployerSignupPage({
               </div>
 
               <p className="text-[11px] text-center text-slate-400 leading-relaxed">
-                $99/mo Base Workspace + $99 per active 30-day role when you go live. By signing up, you agree to our{' '}
+                $99/mo Employer Workspace + $99 per active 30-day role when you go live. By signing up, you agree to our{' '}
                 <Link href="/terms" className="underline hover:text-slate-200">
                   Terms
                 </Link>{' '}

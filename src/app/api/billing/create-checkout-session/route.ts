@@ -137,7 +137,7 @@ export const EMPLOYER_VERIFICATION_PASS = {
   envVar: '',
   defaultPriceId: '',
   description:
-    'Retired $25 fee: Employers now enter Interactive Practice Mode at $0 with a company work-domain email and verify when activating the $99/mo Base Workspace.',
+    'Retired $25 fee: Employers now enter Interactive Practice Mode at $0 with a company work-domain email and verify when activating the $99/mo Employer Workspace.',
 }
 
 export const EMPLOYER_SAAS_TIERS: Record<
@@ -501,7 +501,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            'The $25 Employer Verification fee has been retired. Explore Interactive Practice Mode free ($0) and activate your $99/mo Base Workspace (verification included) when ready to go live.',
+            'The $25 Employer Verification fee has been retired. Explore Interactive Practice Mode free ($0) and activate your $99/mo Employer Workspace (verification included) when ready to go live.',
         },
         { status: 400 }
       )
@@ -622,7 +622,7 @@ export async function POST(req: Request) {
         return NextResponse.json(
           {
             error:
-              'Active Base Workspace Required: Activate your $99/mo Base Workspace (or choose Combined Workspace + First Active Role) before adding a $99 30-day Active Open Role.',
+              'Active Employer Workspace Required: Activate your $99/mo Employer Workspace (or choose Combined Workspace + First Active Role) before adding a $99 30-day Active Open Role.',
           },
           { status: 400 }
         )
@@ -708,7 +708,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            'Legacy plan or credit pack retired. Select the $99/mo Base Workspace, +$99 Active Open Role, or a Rollover Bridge Pack ($50 / $95 / $270).',
+            'Legacy plan or credit pack retired. Select the $99/mo Employer Workspace, +$99 Active Open Role, or a Rollover Bridge Pack ($50 / $95 / $270).',
         },
         { status: 400 }
       )

@@ -679,7 +679,7 @@ export async function runFreeAccountDiagnosticAction(input: {
     )
     hints.push(
       domainVerified
-        ? 'Your company work-domain is verified. You can activate your $99/mo Base Workspace anytime under Membership & Plan Settings.'
+        ? 'Your company work-domain is verified. You can activate your $99/mo Employer Workspace anytime under Membership & Plan Settings.'
         : 'Your company domain is not yet verified. Confirm you signed in with a corporate work-domain email (free Gmail/Yahoo/Outlook addresses are blocked) or add the DNS TXT record on your root domain (@).'
     )
     if (input.blockerType === 'business_domain_ein') {
@@ -715,7 +715,7 @@ export async function runFreeAccountDiagnosticAction(input: {
       : input.blockerType === 'business_domain_ein'
       ? 'corporate domain dns txt ein verification'
       : input.blockerType === 'plan_upgrade_checkout'
-      ? 'payment card billing practice mode base workspace'
+      ? 'payment card billing practice mode employer workspace'
       : 'pdf resume upload visibility')
 
   const matched = scoreKbArticlesForQuery(

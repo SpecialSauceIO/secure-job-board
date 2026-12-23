@@ -98,7 +98,7 @@ export default function OnboardingPlanStep({
         </h1>
         <p className="mt-2 text-sm text-slate-400 max-w-xl mx-auto">
           {role === 'employer'
-            ? 'Explore at $0 in Interactive Practice Mode, or activate your $99/mo Base Workspace with verification included.'
+            ? 'Explore at $0 in Interactive Practice Mode, or activate your $99/mo Employer Workspace with verification included.'
             : 'Complete your one-time $5 Stripe ID check for $0/mo lifetime access—no monthly subscriptions and equal merit-based visibility.'}
         </p>
         {userEmail && (
@@ -218,7 +218,7 @@ export default function OnboardingPlanStep({
                   </span>
                 )}
               </div>
-              <h3 className="mt-1 text-lg font-extrabold text-white">Base Workspace</h3>
+              <h3 className="mt-1 text-lg font-extrabold text-white">Employer Workspace</h3>
               <div className="mt-2 flex items-baseline gap-1">
                 <span className="text-2xl font-black text-white">$99</span>
                 <span className="text-xs text-slate-400">/ mo</span>
@@ -237,7 +237,7 @@ export default function OnboardingPlanStep({
               onClick={() => startStripeCheckout('employer_base')}
               className="mt-6 w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-3 py-3 text-xs font-bold text-white transition cursor-pointer"
             >
-              {loadingPlan === 'employer_base' ? 'Opening Stripe...' : 'Activate Base Workspace ($99/mo) →'}
+              {loadingPlan === 'employer_base' ? 'Opening Stripe...' : 'Activate Employer Workspace ($99/mo) →'}
             </button>
           </div>
 
@@ -259,7 +259,7 @@ export default function OnboardingPlanStep({
               </div>
               <ul className="mt-4 space-y-2 text-xs text-slate-300">
                 <li className="text-emerald-300 font-semibold">
-                  ✓ Base Workspace + 1 Active Open Role (25 ID Checks)
+                  ✓ Employer Workspace + 1 Active Open Role (25 ID Checks)
                 </li>
                 <li>✓ $0 single-profile 40%+ TrueFit™ outreach</li>
                 <li>✓ Close role anytime to drop back to $99/mo</li>

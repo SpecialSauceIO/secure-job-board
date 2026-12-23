@@ -199,7 +199,7 @@ export default function EmployerBillingPage() {
             type: 'success',
             text:
               res?.message ||
-              'Subscription Confirmed: $99/mo Base Workspace (Verification Included, Unlimited Team Seats) is now active.',
+              'Subscription Confirmed: $99/mo Employer Workspace (Verification Included, Unlimited Team Seats) is now active.',
           })
         }
         loadBillingState()
@@ -488,11 +488,11 @@ export default function EmployerBillingPage() {
                   : 'border-amber-500/40 bg-amber-500/15 text-amber-300'
               }`}
             >
-              {isPaidWorkspace ? '● Base Workspace Active ($99/mo)' : tierLabel}
+              {isPaidWorkspace ? '● Employer Workspace Active ($99/mo)' : tierLabel}
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Flat-access Employer ATS billing: $99/mo Base Workspace (Verification Included · Unlimited Team Seats) + $99 per active 30-day open role.
+            Flat-access Employer ATS billing: $99/mo Employer Workspace (Verification Included · Unlimited Team Seats) + $99 per active 30-day open role.
           </p>
         </div>
 
@@ -576,7 +576,7 @@ export default function EmployerBillingPage() {
         </div>
       )}
 
-      {/* ACCORDION 1: Base Workspace Subscription */}
+      {/* ACCORDION 1: Employer Workspace Subscription */}
       <section
         ref={registerPanelRef('workspace')}
         data-accordion-section="workspace"
@@ -593,12 +593,12 @@ export default function EmployerBillingPage() {
         >
           <div className="min-w-0">
             <div className="text-sm font-extrabold text-white">
-              1. Base Workspace Subscription ($99/mo · Verification Included)
+              1. Employer Workspace Subscription ($99/mo · Verification Included)
             </div>
             <div className="text-xs text-slate-400 truncate mt-0.5">
               {isPaidWorkspace
                 ? 'Active — Company & Admin ID Verified, Unlimited Team Seats ($0/user), Branded Portal, Custom Reporting Studio & On-File Archive.'
-                : 'Currently in $0 Interactive Practice Mode — activate $99/mo Base Workspace (verification included, zero separate activation fee) to go live.'}
+                : 'Currently in $0 Interactive Practice Mode — activate $99/mo Employer Workspace (verification included, zero separate activation fee) to go live.'}
             </div>
           </div>
           <span className="shrink-0 rounded-lg border border-slate-700 bg-[#0f172a] px-2.5 py-1 text-[11px] font-bold text-slate-300">
@@ -615,7 +615,7 @@ export default function EmployerBillingPage() {
               >
                 <div className="space-y-1.5 max-w-2xl">
                   <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                    <span>✓ $99/mo Base Workspace Active</span>
+                    <span>✓ $99/mo Employer Workspace Active</span>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
                     Company &amp; Admin ID Verification included. Unlimited Team Seats ($0/user), live Branded Company Careers Portal, 24/7 Custom Reporting Studio, private On-File Archive, Ecosystem Search browsing, and $0 Direct W-2 &amp; 1099 / C2C Hiring Commission are active.
@@ -646,7 +646,7 @@ export default function EmployerBillingPage() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                        Base Workspace
+                        Employer Workspace
                       </span>
                       <span className="text-xl font-black text-white">$99/mo</span>
                     </div>
@@ -662,7 +662,7 @@ export default function EmployerBillingPage() {
                   >
                     {processingTarget === 'employer_base'
                       ? 'Launching Stripe...'
-                      : 'Activate Base Workspace ($99/mo) →'}
+                      : 'Activate Employer Workspace ($99/mo) →'}
                   </button>
                 </div>
 
@@ -675,7 +675,7 @@ export default function EmployerBillingPage() {
                       <span className="text-xl font-black text-white">$198</span>
                     </div>
                     <p className="text-xs text-slate-300 leading-relaxed">
-                      Activate your $99/mo Base Workspace (verification included) together with your first +$99 30-day Active Open Role (includes 25 pre-gated Sponsored Stripe ID Checks and $0 unlimited single-profile 40%+ TrueFit™ Ecosystem Search outreach). Close the role anytime to drop right back to $99/mo.
+                      Activate your $99/mo Employer Workspace (verification included) together with your first +$99 30-day Active Open Role (includes 25 pre-gated Sponsored Stripe ID Checks and $0 unlimited single-profile 40%+ TrueFit™ Ecosystem Search outreach). Close the role anytime to drop right back to $99/mo.
                     </p>
                   </div>
                   <button
@@ -1068,7 +1068,7 @@ export default function EmployerBillingPage() {
               onClick={() => handleQaSwitch('employer_base')}
               className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-[11px] font-bold text-white cursor-pointer"
             >
-              Set Base Workspace ($99/mo)
+              Set Employer Workspace ($99/mo)
             </button>
           </div>
         </div>

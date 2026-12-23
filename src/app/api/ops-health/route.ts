@@ -420,7 +420,7 @@ export async function GET(req: NextRequest) {
 
   checks.push({
     id: "workflow_employer_onboarding_pass",
-    name: "Workflow 2: Employer $0 Practice Mode -> $99/mo Base Workspace + $99/Active Role -> Live Org Integrity",
+    name: "Workflow 2: Employer $0 Practice Mode -> $99/mo Employer Workspace + $99/Active Role -> Live Org Integrity",
     platform_area: "Employer Domain & Entity Verification",
     category: "Employer_Handshake",
     status: wfEmpStatus,
@@ -429,7 +429,7 @@ export async function GET(req: NextRequest) {
       ? `CONTRACT DRIFT: Base=${EMPLOYER_BASE_WORKSPACE?.priceCents}c (exp 9900c), Role=${ACTIVE_ROLE_CYCLE?.priceCents}c (exp 9900c), Packs=${EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_25?.priceCents}/${EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_50?.priceCents}/${EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_150?.priceCents}`
       : (orphanedEmployers > 0 || empSplitBrain > 0)
         ? `ORG INTEGRITY WARNING: ${orphanedEmployers} orphaned employer(s) without org link, ${empSplitBrain} profile/org verification mismatch(es) across ${empProfiles.length} employers.`
-        : `STEP 1 [PASS] $0 Work-Domain Interactive Practice Mode | STEP 2 [PASS] ${verifiedEmpProfiles.length}/${empProfiles.length} verified employer(s) & ${orgsList.length} org(s) audited (0 orphaned employers, 0 verification mismatches) | STEP 3 [PASS] Base Workspace $99/mo (Verification Included, Unlimited Seats) + $99/Active Role (25 Sponsored Checks) + Reserve Bridge Packs $50/$95/$270 locked`,
+        : `STEP 1 [PASS] $0 Work-Domain Interactive Practice Mode | STEP 2 [PASS] ${verifiedEmpProfiles.length}/${empProfiles.length} verified employer(s) & ${orgsList.length} org(s) audited (0 orphaned employers, 0 verification mismatches) | STEP 3 [PASS] Employer Workspace $99/mo (Verification Included, Unlimited Seats) + $99/Active Role (25 Sponsored Checks) + Reserve Bridge Packs $50/$95/$270 locked`,
     checked_at: nowIso,
   })
 

@@ -716,7 +716,7 @@ export default function EmployerCompanyPortalClient({
             ) : !isPaidWorkspace ? (
               <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-3.5 flex items-center justify-between gap-3">
                 <p className="text-xs text-slate-300">
-                  Practice Mode includes 1 admin seat. Activate your $99/mo Base Workspace to invite unlimited interviewers, hiring managers, and recruiters at $0/user.
+                  Practice Mode includes 1 admin seat. Activate your $99/mo Employer Workspace to invite unlimited interviewers, hiring managers, and recruiters at $0/user.
                 </p>
                 <Link
                   href="/dashboard/employer/membership"
