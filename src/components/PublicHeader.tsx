@@ -47,7 +47,7 @@ export function PublicHeader({
 
   const employerLinks = [
     { href: '/employer-pricing', label: 'Employer Pricing', sub: 'Try free · $99/mo workspace + $99 per open role' },
-    { href: '/workflows', label: 'Employer Workflows', sub: '5-step direct-hire & ATS guide' },
+    { href: '/workflows', label: 'Employer Workflows', sub: '5-step direct-hire workspace guide' },
     { href: '/signup/employer', label: 'Try the Workspace Free ($0)', sub: 'Preview a pre-filled workspace with your work email', cta: true },
   ]
 

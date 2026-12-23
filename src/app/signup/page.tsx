@@ -85,7 +85,7 @@ export default async function SignupSelectionPage({
                     </svg>
                   </div>
                   <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap">
-                    $0 • Practice Mode
+                    $0 • Free Workspace Test-Drive
                   </span>
                 </div>
                 <h2 className="text-xl font-bold text-white mb-2">
@@ -96,7 +96,7 @@ export default async function SignupSelectionPage({
                 </p>
               </div>
               <div className="mt-6 flex items-center text-emerald-400 font-bold text-sm group-hover:translate-x-1 transition-transform">
-                Enter Practice Mode ($0)
+                Try the Workspace Free ($0 • No Card)
                 <svg className="w-4 h-4 ml-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
                 </svg>
@@ -123,7 +123,7 @@ export default async function SignupSelectionPage({
                   I&apos;m a Professional
                 </h2>
                 <p className="text-slate-300 leading-relaxed text-sm">
-                  Verify once for $5 (or redeem a $5 Career Gift code) for $0/mo lifetime access to uncapped 40%+ TrueFit™ Protected Applications.
+                  Verify once for $5 (or redeem a $5 Career Gift code) for $0/mo lifetime access to unlimited applications to verified open roles with automatic resume matching (TrueFit™).
                 </p>
               </div>
               <div className="mt-6 flex items-center text-sky-400 font-bold text-sm group-hover:translate-x-1 transition-transform">

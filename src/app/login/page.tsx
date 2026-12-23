@@ -199,7 +199,7 @@ function LoginContent() {
         type: 'success',
         text:
           res?.message ||
-          'Branded Special Sauce password reset link sent! Check your inbox.',
+          'Special Sauce password reset link sent! Check your inbox.',
       })
       setResetEmail('')
     }
@@ -222,7 +222,7 @@ function LoginContent() {
         type: 'success',
         text:
           res?.message ||
-          `✓ Sent branded recovery link to ${item.maskedEmail}!`,
+          `✓ Sent password reset link to ${item.maskedEmail}!`,
       })
     }
   }
@@ -305,7 +305,7 @@ function LoginContent() {
         text: !shouldClearBridge && isBridgeMode
           ? "✓ Session verified! Returning directly to your Protected Role..."
           : safeInternalNext
-          ? "✓ Session verified! Continuing to Institutional Enrollment..."
+          ? "✓ Session verified! Continuing to your workspace..."
           : "✓ Session verified! Redirecting to your workspace...",
       })
       const dest = shouldClearBridge
@@ -411,7 +411,7 @@ function LoginContent() {
           {mode === 'new_password'
             ? 'Enter and confirm your new Special Sauce password below.'
             : mode === 'reset'
-            ? 'We will send a branded Special Sauce recovery link to your email.'
+            ? 'We will send a Special Sauce password reset link to your email.'
             : mode === "lookup"
             ? "Look up a privacy-masked hint of the email linked to your account."
             : mode === "otp"
@@ -948,7 +948,7 @@ function LoginContent() {
               disabled={isLoading}
               className="w-full flex justify-center items-center rounded-xl bg-[#0077D4] px-4 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-sky-500 transition-all disabled:opacity-50 cursor-pointer"
             >
-              {isLoading ? "Verifying & Sending 6-Digit Code..." : "Sign In Securely (2-Step OTP) →"}
+              {isLoading ? "Verifying & Sending 6-Digit Code..." : "Sign In Securely (6-Digit Code) →"}
             </button>
 
             <div className="relative flex items-center py-1">

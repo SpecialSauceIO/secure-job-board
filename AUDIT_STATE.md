@@ -19,11 +19,12 @@
 - [x] Special Sauce 1.5 Waves 1–3 (`000c82d`, `545cc88`, `6207740`) — Retired vault masking; `/apply/[token]` portal + 3-way privacy; Tab 9b Turbopack guard; ID-check ledger (`25 to 0`) + `+10` grace; 4-role RBAC + inherited 2-way support + Tab-5 `$0/mo` Blocker intake; `12/12` healthy `ops-health`.
 - [x] Knowledge Base Overhaul, Paid ATS Manual Paygate & Daily E2E Sync (`d571f37`, `b674ab1`, `82bf41f`) — Synced `faqs.ts` + `ops-store.ts`, `ats1`..`ats8`, Groq Concierge, `/api/kb/telemetry`, 6/6 `verify_daily_workflows.mjs`.
 - [x] Homepage Redesign, Version Scrub & Plain-English Polish (`1aedba1`, `5a2b94d`, `7fbb3ce`) — 6-slide Option A hero (Slide 1 `h1`: `AI Broke Hiring. We Built Special Sauce to Fix It.`), `Problem Solved.`, `DirectHireScrollStage`, `HiringCostComparator`, `PublicHeader`/`PublicFooter` polish.
+- [x] Secondary Public Pages & Full-Feature Pricing Itemization (`4d3f03a`) — Plain-English & live-workflow parity across `/employer-pricing`, `/professional-pricing`, `/about`, `/how-it-works`, `/security`, `PlatformWorkflowsView`, `SecurityTrustClient`, `SecurityDefenseScrollStage`, `faqs.ts`; full-feature grouped checklists and card-free hairline reference rows.
 
 ## Pending Localhost / Staging QA (`staging`)
-- [ ] Secondary Public Pages Plain-English & Live-Workflow Parity Polish (`/employer-pricing`, `/professional-pricing`, `/about`, `/how-it-works`, `/security`, `PlatformWorkflowsView`, `SecurityTrustClient`, `SecurityDefenseScrollStage`, `faqs.ts`) — Inline acronym & `TrueFit™` plain-English definitions, test-drive CTAs, retired vault-masking/5-unlock/stale `$25`/`v2.2`/`Option C` scrub, end-to-end ATS offer/payroll framing, and Option A spacing alignment.
-- [ ] Pricing Full-Feature Itemization & Card-Free Hierarchy (`/employer-pricing`, `/professional-pricing`) — Moved tight word-conservative grouped checklists inside each tier column and replaced lower mini-card grids and boxed FAQs with clean unboxed hairline-divided reference rows (`divide-y`).
+- [ ] Remaining Public Surfaces Plain-English, Metadata & Card-Declutter Polish (`/gift`, `/signup`, `/login`, `opengraph-image`, `twitter-image`, `layout.tsx`, `SeoJsonLd`, `/faq`, `PublicHeader`, `/talent-shield`) — Paired `TrueFit™` plain-English copy, warm free test-drive CTAs, Option A dark-slate/emerald/cobalt OG & Twitter share cards, deduplicated route titles, unboxed hairline-divided `/gift` & `/faq` reference lists, and `PublicHeader` acronym scrub.
 
 ## Next Feature Queue & Deferred Modules
+- [ ] Terms of Service & Privacy Policy Wave 4C ATS & retired-program legal overhaul (/terms, /privacy)
 - [ ] Compact tablet-style Secure Chat UI restyle
 - [ ] True Horizon™ (`horizon` — deferred until 2027; `NEXT_PUBLIC_ENABLE_TRUE_HORIZON` stays unset)

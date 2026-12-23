@@ -90,7 +90,7 @@ export async function generateMetadata({
   const resolved = await resolveVerifiedOrganizationBySlug(slug)
   if (!resolved) {
     return {
-      title: 'Company Careers Portal | SpecialSauce.io',
+      title: 'Company Careers Portal',
       description: 'Verified employer careers portal.',
     }
   }

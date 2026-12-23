@@ -5,7 +5,7 @@ import { PublicFooter } from '@/components/PublicFooter'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/professional-pricing' },
-  title: 'Professional Pricing & $5 Career Gifts | SpecialSauce.io',
+  title: 'Professional Pricing & $5 Career Gifts',
   description:
     'Verify your identity once for $5 and unlock $0/mo lifetime access to verified Employers, unlimited applications to open roles where you score 40%+ on automatic resume matching (TrueFit™), and equal merit-based visibility—or give the $5 career gift that lasts a lifetime.',
 }

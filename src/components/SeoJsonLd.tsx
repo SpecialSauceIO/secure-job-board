@@ -24,7 +24,7 @@ const seoSchemaGraph = {
       image: { "@id": "https://www.specialsauce.io/#logo" },
       email: "info@specialsauce.io",
       description:
-        "The world's first secured workforce ecosystem—securely connecting ID-verified Professionals and domain-verified Employers based on real skills, upfront pay, and mutual interest.",
+        "The world's first secured workforce ecosystem—connecting Stripe-verified Professionals and Employers with automatic resume matching (TrueFit™), 3-way directory privacy controls, built-in digital offers, and $0-commission direct W-2 and 1099 hiring.",
       address: {
         "@type": "PostalAddress",
         streetAddress: "5900 Balcones Dr #34619",
@@ -64,7 +64,7 @@ const seoSchemaGraph = {
         "@id": "https://www.specialsauce.io/#organization",
       },
       description:
-        "The world's first secured workforce ecosystem where ID-verified Professionals and domain-verified Employers connect on real skills and upfront pay while keeping personal details private until unlocked.",
+        "The world's first secured workforce ecosystem where Stripe-verified Professionals and Employers connect through automatic resume matching (TrueFit™), 3-way directory privacy controls, built-in digital offers, and $0-commission direct W-2 and 1099 hiring.",
     },
   ],
 };

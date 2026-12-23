@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Get Started",
-  description: "Join The World's First Secured Workforce Ecosystem™ as a verified Employer, Professional, or Workforce & Education Partner.",
+  description: "Join The World's First Secured Workforce Ecosystem™ as a Stripe-verified Employer or Professional.",
   alternates: {
     canonical: "/signup",
   },

@@ -5,7 +5,7 @@ import { SUPPORT_FAQS } from '@/constants/faqs'
 import { getMergedPublicSupportFaqs } from '@/lib/ops-bridge'
 export const dynamic = 'force-dynamic'
 export const metadata = {
-  alternates: { canonical: "/faq" }, title: 'Frequently Asked Questions | Special Sauce™' }
+  alternates: { canonical: "/faq" }, title: 'Frequently Asked Questions' }
 export default async function PublicFaqPage() {
   const liveFaqs = await getMergedPublicSupportFaqs(SUPPORT_FAQS)
   return (

@@ -11,7 +11,7 @@ import {
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
-  title: 'Verified Employer Careers Directory | SpecialSauce.io',
+  title: 'Verified Employer Careers Directory',
   description:
     'Explore verified employers hiring directly with upfront compensation and protected applications.',
 }

@@ -111,71 +111,73 @@ export default function PublicFaqClient({ faqs }: { faqs: FAQ[] }) {
           )}
         </div>
       </div>
-      <div className="space-y-3">
-        {filteredFaqs.length === 0 ? (
-          <div className="bg-[#0b1220] rounded-2xl border border-slate-800 p-8 text-center space-y-3">
-            <p className="text-slate-300 text-sm">No questions matched your search. Try clearing the search box or switching categories.</p>
-            {hasActiveFilters && (
-              <button type="button" onClick={resetAllFilters} className="inline-flex items-center px-4 py-2 rounded-xl bg-[#0077D4] hover:bg-sky-500 text-white text-xs font-extrabold transition-colors cursor-pointer">Clear Search &amp; Filters</button>
-            )}
-          </div>
-        ) : filteredFaqs.map((item) => {
-          const isOpen = openId === item.id
-          const badgeLabel = item.target === 'candidate' ? 'Professionals' : item.target === 'employer' ? 'Employers' : 'All Members'
-          const targetBadgeClass = badgeLabel === 'Employers' ? 'text-emerald-300 bg-emerald-500/15 border-emerald-400/35' : 'text-slate-300 bg-[#020617] border-slate-800'
-          return (
-            <div key={item.id} ref={registerPanelRef(item.id)} data-open={isOpen ? 'true' : 'false'} className="scroll-mt-36 bg-[#0f172a] rounded-2xl border border-slate-800 shadow-sm overflow-hidden transition-all">
-              <button type="button" ref={registerHeaderRef(item.id)} aria-expanded={isOpen} onClick={() => toggleFaqId(item.id)} className="w-full px-5 py-4 text-left flex items-start justify-between gap-4 hover:bg-slate-800/50 transition-colors cursor-pointer">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider text-sky-300 bg-sky-500/15 border border-sky-400/35 px-2 py-0.5 rounded-md">{item.category}</span>
-                    <span className={`inline-block text-[11px] font-bold border px-2 py-0.5 rounded-md ${targetBadgeClass}`}>{badgeLabel}</span>
+      {filteredFaqs.length === 0 ? (
+        <div className="bg-[#0b1220] rounded-2xl border border-slate-800 p-8 text-center space-y-3">
+          <p className="text-slate-300 text-sm">No questions matched your search. Try clearing the search box or switching categories.</p>
+          {hasActiveFilters && (
+            <button type="button" onClick={resetAllFilters} className="inline-flex items-center px-4 py-2 rounded-xl bg-[#0077D4] hover:bg-sky-500 text-white text-xs font-extrabold transition-colors cursor-pointer">Clear Search &amp; Filters</button>
+          )}
+        </div>
+      ) : (
+        <div className="divide-y divide-slate-800/70 border-y border-slate-800/70">
+          {filteredFaqs.map((item) => {
+            const isOpen = openId === item.id
+            const badgeLabel = item.target === 'candidate' ? 'Professionals' : item.target === 'employer' ? 'Employers' : 'All Members'
+            const targetBadgeClass = badgeLabel === 'Employers' ? 'text-emerald-300 bg-emerald-500/15 border-emerald-400/35' : 'text-slate-300 bg-[#020617] border-slate-800'
+            return (
+              <div key={item.id} ref={registerPanelRef(item.id)} data-open={isOpen ? 'true' : 'false'} className="scroll-mt-36 transition-colors">
+                <button type="button" ref={registerHeaderRef(item.id)} aria-expanded={isOpen} onClick={() => toggleFaqId(item.id)} className="w-full py-5 px-2 text-left flex items-start justify-between gap-4 hover:bg-slate-900/40 transition-colors cursor-pointer">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider text-sky-300 bg-sky-500/15 border border-sky-400/35 px-2 py-0.5 rounded-md">{item.category}</span>
+                      <span className={`inline-block text-[11px] font-bold border px-2 py-0.5 rounded-md ${targetBadgeClass}`}>{badgeLabel}</span>
+                    </div>
+                    <h2 className="text-base font-extrabold text-white">{item.question}</h2>
                   </div>
-                  <h2 className="text-base font-extrabold text-white">{item.question}</h2>
-                </div>
-                <span className="mt-1 text-slate-400 font-bold text-lg select-none">{isOpen ? '−' : '+'}</span>
-              </button>
-              {isOpen && (
-                <div className="px-5 pb-5 pt-3 text-sm text-slate-200 leading-relaxed whitespace-pre-line border-t border-slate-800 space-y-3">
-                  <div>{item.answer}</div>
-                  <div className="pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="text-slate-400 font-semibold">Was this article helpful?</span>
-                    {helpfulVoteMap[item.id] ? (
-                      <span className="text-emerald-300 font-bold">
-                        ✓ Thanks for your feedback ({helpfulVoteMap[item.id] === 'yes' ? 'Helpful' : 'Noted'})
-                      </span>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handlePublicFaqVote(item, 'yes')}
-                          className="px-2.5 py-1 rounded-lg border border-slate-700 bg-[#020617] hover:border-emerald-500/50 hover:text-emerald-300 text-slate-300 font-bold transition-colors cursor-pointer"
-                        >
-                          Yes
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handlePublicFaqVote(item, 'no')}
-                          className="px-2.5 py-1 rounded-lg border border-slate-700 bg-[#020617] hover:border-rose-500/50 hover:text-rose-300 text-slate-300 font-bold transition-colors cursor-pointer"
-                        >
-                          No
-                        </button>
-                      </div>
-                    )}
+                  <span className="mt-1 text-slate-400 font-bold text-lg select-none">{isOpen ? '−' : '+'}</span>
+                </button>
+                {isOpen && (
+                  <div className="px-2 pb-5 pt-1 text-sm text-slate-200 leading-relaxed whitespace-pre-line space-y-3">
+                    <div>{item.answer}</div>
+                    <div className="pt-2.5 border-t border-slate-800/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-400 font-semibold">Was this article helpful?</span>
+                      {helpfulVoteMap[item.id] ? (
+                        <span className="text-emerald-300 font-bold">
+                          ✓ Thanks for your feedback ({helpfulVoteMap[item.id] === 'yes' ? 'Helpful' : 'Noted'})
+                        </span>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handlePublicFaqVote(item, 'yes')}
+                            className="px-2.5 py-1 rounded-lg border border-slate-700 bg-[#020617] hover:border-emerald-500/50 hover:text-emerald-300 text-slate-300 font-bold transition-colors cursor-pointer"
+                          >
+                            Yes
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handlePublicFaqVote(item, 'no')}
+                            className="px-2.5 py-1 rounded-lg border border-slate-700 bg-[#020617] hover:border-rose-500/50 hover:text-rose-300 text-slate-300 font-bold transition-colors cursor-pointer"
+                          >
+                            No
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-          )
-        })}
-      </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
       <div className="mt-10 bg-[#0b1220] text-white rounded-3xl border border-slate-800 p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-5 shadow-xl">
         <div className="text-center lg:text-left">
           <h3 className="text-xl font-black text-white tracking-tight">Ready to Get Verified?</h3>
-          <p className="text-xs sm:text-sm text-slate-300 mt-1">Employers explore free in $0 Interactive Practice Mode; Professionals verify once for $5 ($0/mo free for life).</p>
+          <p className="text-xs sm:text-sm text-slate-300 mt-1">Employers start with a free $0 workspace test-drive (no card required); Professionals verify once for $5 ($0/mo free for life).</p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
-          <Link href="/signup/employer" className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold transition-colors shadow-md">Try Practice Mode ($0) →</Link>
+          <Link href="/signup/employer" className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold transition-colors shadow-md">Try the Workspace Free ($0 • No Card) →</Link>
           <Link href="/signup/professional" className="px-5 py-3 rounded-xl bg-[#0077D4] hover:bg-[#0284C7] text-white text-xs sm:text-sm font-extrabold transition-colors shadow-md">Verify Once ($5) →</Link>
           <Link href="/employer-pricing" className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-slate-200 hover:text-white text-xs sm:text-sm font-extrabold border border-slate-700 transition-colors">Employer Pricing →</Link>
           <Link href="/professional-pricing" className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-slate-200 hover:text-white text-xs sm:text-sm font-extrabold border border-slate-700 transition-colors">Professional Pricing →</Link>

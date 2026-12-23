@@ -263,7 +263,7 @@ export default function EmployerSignupPage({
             <p className="mt-1.5 text-sm text-slate-400">
               {step === 'otp'
                 ? `Enter the 6-digit code sent to ${maskedEmail || email || 'your work email'}.`
-                : 'Start in $0 Interactive Practice Mode with your company email—no credit card required.'}
+                : 'Start with a free $0 workspace test-drive using your company email—no credit card required.'}
             </p>
           </div>
 
@@ -347,12 +347,12 @@ export default function EmployerSignupPage({
                     ? 'Sending 6-Digit Code...'
                     : checkingDomain
                       ? 'Checking Work Domain...'
-                      : 'Enter Interactive Practice Mode ($0) →'}
+                      : 'Try the Workspace Free ($0 • No Card) →'}
                 </button>
               </div>
 
               <p className="text-[11px] text-center text-slate-400 leading-relaxed">
-                $99/mo Base Workspace when you go live. By signing up, you agree to our{' '}
+                $99/mo Base Workspace + $99 per active 30-day role when you go live. By signing up, you agree to our{' '}
                 <Link href="/terms" className="underline hover:text-slate-200">
                   Terms
                 </Link>{' '}
@@ -449,7 +449,7 @@ export default function EmployerSignupPage({
               href="/signup/professional"
               className="font-semibold text-sky-400 hover:text-sky-300 underline"
             >
-              Create a Professional Vault ($5)
+              Join as a Professional ($5 once)
             </Link>
           </p>
         </div>

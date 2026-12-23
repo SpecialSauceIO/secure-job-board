@@ -21,7 +21,7 @@ export async function generateMetadata({
   const portal = await resolvePublicApplyPortalContext(token)
   if (!portal.active || !portal.role) {
     return {
-      title: 'Position Closed | SpecialSauce.io',
+      title: 'Position Closed',
       description: 'This position is no longer accepting applications.',
     }
   }

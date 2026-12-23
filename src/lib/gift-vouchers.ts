@@ -57,7 +57,7 @@ export function buildGiftShareMessage(code: string, buyerName?: string | null): 
   const cleanCode = normalizeGiftVoucherCode(code)
   const url = buildGiftSignupUrl(cleanCode)
   const fromNote = buyerName ? ` from ${buyerName.trim()}` : ''
-  return `Here is a $5 SpecialSauce.io Career Gift${fromNote} that lasts a lifetime! It covers your one-time Verified Professional ID check so you get $0/mo lifetime access to verified Employers and Protected Roles—and it never expires.\n\nGift Code: ${cleanCode}\nRedeem here: ${url}`
+  return `Here is a $5 SpecialSauce.io Career Gift${fromNote} that lasts a lifetime! It covers your one-time Verified Professional ID check so you get $0/mo lifetime access to verified Employers and verified open roles—and it never expires.\n\nGift Code: ${cleanCode}\nRedeem here: ${url}`
 }
 
 export async function mintGiftVouchersIdempotent(params: {

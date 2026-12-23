@@ -154,8 +154,8 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
               {step === 'otp'
                 ? `Enter the 6-digit code sent to ${maskedEmail || email || 'your email'}.`
                 : isBridgeMode
-                  ? 'Check your 40%+ TrueFit™ match—if you qualify, the employer covers your ID check at $0.'
-                  : 'Verify once for $5 ($0/mo free for life) to unlock uncapped 40%+ TrueFit™ Protected Applications and unlimited employer invitations.'}
+                  ? 'Check your 40%+ match via automatic resume matching (TrueFit™)—if you qualify, the employer covers your ID check at $0.'
+                  : 'Verify once for $5 ($0/mo free for life) to unlock unlimited applications to verified open roles with automatic resume matching (TrueFit™) and unlimited employer invitations.'}
             </p>
           </div>
           {errorMsg && <div className="mb-6 p-4 bg-rose-950/50 border border-rose-500/40 text-rose-200 text-sm font-bold rounded-xl text-center">{errorMsg}</div>}
@@ -246,7 +246,7 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
           <p className="text-xs text-slate-400">Already have an account? <Link href={effectiveBridgeNext ? `/login?next=${encodeURIComponent(effectiveBridgeNext)}` : `/login?plan=${selectedPlan}`} className="font-bold text-sky-400 hover:text-sky-300">Sign in</Link></p>
           {!isBridgeMode && (
             <>
-              <p className="text-xs text-slate-400">Hiring for your company? <Link href="/signup/employer" className="font-semibold text-emerald-400 hover:text-emerald-300 underline">Start Employer Practice Mode ($0)</Link></p>
+              <p className="text-xs text-slate-400">Hiring for your company? <Link href="/signup/employer" className="font-semibold text-emerald-400 hover:text-emerald-300 underline">Try the Employer Workspace Free ($0)</Link></p>
               <p className="text-xs text-slate-400">Want to cover someone else&apos;s $5 ID check? <Link href="/gift" className="font-semibold text-amber-300 hover:text-amber-200 underline">Send a $5 Career Gift Voucher</Link></p>
             </>
           )}

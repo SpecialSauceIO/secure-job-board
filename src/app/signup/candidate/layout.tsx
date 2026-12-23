@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Professional Sign Up",
-  description: "Create your verified professional profile on SpecialSauce.io. Complete a one-time ID check, explore job matches for free, and keep your personal details private until you choose to unlock them.",
+  description: "Create your verified professional profile on SpecialSauce.io. Complete a one-time $5 Stripe ID check for $0/mo free-for-life access, 3-way directory privacy controls, and $0-commission direct hiring.",
   alternates: {
     canonical: "/signup/professional",
   },

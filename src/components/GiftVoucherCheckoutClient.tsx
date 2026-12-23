@@ -171,7 +171,7 @@ export default function GiftVoucherCheckoutClient({
       </div>
 
       {/* Order Summary & Submit */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0f172a] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="border-t border-slate-800/80 pt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="text-sm font-bold text-slate-300">
             {quantity} × $5.00 Career Gift{quantity > 1 ? 's' : ''}

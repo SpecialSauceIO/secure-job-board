@@ -5,7 +5,7 @@ import { PublicFooter } from '@/components/PublicFooter'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/employer-pricing' },
-  title: 'Employer Pricing | SpecialSauce.io',
+  title: 'Employer Pricing',
   description:
     'Transparent Applicant Tracking System (ATS) pricing for small and midsize businesses (SMBs): Free Workspace Test-Drive ($0, no card), $99/mo Base Workspace (Unlimited Team Seats at $0/user), +$99 per 30-day Active Open Role (25 Included Applicant ID Checks), and $50/$95/$270 Extra ID Check Packs.',
 }

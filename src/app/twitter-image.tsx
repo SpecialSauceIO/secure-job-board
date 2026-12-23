@@ -27,7 +27,7 @@ export default async function Image() {
           justifyContent: 'space-between',
           backgroundColor: '#020617',
           backgroundImage:
-            'radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.22), transparent 45%), radial-gradient(circle at 80% 80%, rgba(249, 115, 22, 0.18), transparent 45%)',
+            'radial-gradient(circle at 20% 20%, rgba(0, 119, 212, 0.24), transparent 45%), radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.20), transparent 45%)',
           padding: '56px 72px',
           fontFamily: 'sans-serif',
         }}
@@ -41,8 +41,8 @@ export default async function Image() {
             padding: '10px 24px',
             borderRadius: '9999px',
             backgroundColor: 'rgba(15, 23, 42, 0.9)',
-            border: '1px solid rgba(59, 130, 246, 0.35)',
-            color: '#93c5fd',
+            border: '1px solid rgba(56, 189, 248, 0.35)',
+            color: '#38bdf8',
             fontSize: 20,
             fontWeight: 600,
             letterSpacing: '0.06em',
@@ -50,9 +50,9 @@ export default async function Image() {
           }}
         >
           <span>Identity-Protected</span>
-          <span style={{ color: '#f97316' }}>•</span>
+          <span style={{ color: '#10b981' }}>•</span>
           <span>Stripe ID-Verified</span>
-          <span style={{ color: '#f97316' }}>•</span>
+          <span style={{ color: '#10b981' }}>•</span>
           <span>Zero Resume Black Holes</span>
         </div>
 
@@ -98,22 +98,22 @@ export default async function Image() {
           >
             <div
               style={{
-                fontSize: 42,
+                fontSize: 40,
                 fontWeight: 800,
                 color: '#f8fafc',
                 letterSpacing: '-0.02em',
               }}
             >
-              Hire for Verified Talent, Not Background.
+              AI Broke Hiring. We Built Special Sauce to Fix It.
             </div>
             <div
               style={{
-                fontSize: 24,
+                fontSize: 23,
                 color: '#94a3b8',
-                maxWidth: '920px',
+                maxWidth: '960px',
               }}
             >
-              The Introduction (Anonymous Chat) • The Conversation (Professional-Controlled Vault Release)
+              Stripe-Verified Employers &amp; Professionals • Direct W-2 &amp; 1099 Hiring • $0 Commissions
             </div>
           </div>
         </div>
@@ -133,7 +133,7 @@ export default async function Image() {
           }}
         >
           <span style={{ color: '#38bdf8' }}>www.specialsauce.io</span>
-          <span style={{ color: '#f97316' }}>Securely Connecting Professionals & Employers</span>
+          <span style={{ color: '#10b981' }}>Securely Connecting Professionals &amp; Employers</span>
         </div>
       </div>
     ),

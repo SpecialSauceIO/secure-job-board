@@ -63,11 +63,11 @@ export default function GiftVoucherSuccessClient({
           )}
         </div>
 
-        <div className="space-y-3">
+        <div className="divide-y divide-slate-800/70 border-y border-slate-800/70">
           {vouchers.map((v, idx) => (
             <div
               key={v.code}
-              className="rounded-2xl border border-slate-800 bg-[#0f172a] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              className="py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
             >
               <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
