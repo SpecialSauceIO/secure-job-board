@@ -25,6 +25,8 @@ import {
   sanitizePreferredName,
 } from '@/lib/preferred-name'
 import LegalNameRecheckModal from '@/components/LegalNameRecheckModal'
+import ChatEmailPrefSelectorCard from '@/components/ChatEmailPrefSelectorCard'
+import { extractChatEmailPrefFromStructuredSkills } from '@/lib/chat-preferences'
 import ProfessionalDirectoryControlsCard from '@/components/ProfessionalDirectoryControlsCard'
 import ProfessionalProfileAccordion, {
   type ProfilePanelKey,
@@ -282,6 +284,7 @@ export default async function ProfilePage() {
   const currentLanguages = normalizeLanguageList(prefMetaObj?.languages, true)
   const currentWorkAuthStatus = normalizeWorkAuthStatus(prefMetaObj?.work_auth_status)
   const currentPreferredName = extractPreferredNameFromStructuredSkills(rawSkillsArray)
+  const currentChatEmailPref = extractChatEmailPrefFromStructuredSkills(rawSkillsArray)
   const ssMetaObj = rawSkillsArray.find(
     (s: any) => s && typeof s === 'object' && s._ss_meta === true
   )
@@ -509,7 +512,7 @@ export default async function ProfilePage() {
                   Verified Legal Name
                 </label>
                 {isProfileVerified ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[13px] font-semibold uppercase tracking-wider">
                     🔒 Locked to Verified Government ID (ATS, Offers &amp; Payroll)
                   </span>
                 ) : (
@@ -575,7 +578,9 @@ export default async function ProfilePage() {
               />
             </div>
 
-            <p className="text-[11px] text-slate-400 leading-relaxed pt-2 border-t border-slate-800">
+            <ChatEmailPrefSelectorCard initialPref={currentChatEmailPref} />
+
+            <p className="text-[13px] text-slate-400 leading-relaxed pt-2 border-t border-slate-800">
               One-time $5 identity verification unlocks free-for-life application access under your verified legal name. Updating your legal name later (such as after marriage or a legal name change) requires a new $5 government ID check with your updated ID.
             </p>
           </div>
@@ -791,7 +796,7 @@ export default async function ProfilePage() {
         {!isProfileVerified && (
           <div className="p-6 sm:p-7 rounded-2xl bg-amber-950/35 border border-amber-500/40 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div className="space-y-1.5">
-              <span className="inline-block px-2.5 py-0.5 rounded-md bg-amber-900/60 text-amber-200 text-[11px] font-extrabold uppercase tracking-wider">
+              <span className="inline-block px-2.5 py-0.5 rounded-md bg-amber-900/60 text-amber-200 text-[13px] font-semibold uppercase tracking-wider">
                 Step 1 Required • $5 One-Time ID Check Pending
               </span>
               <h2 className="text-lg font-extrabold text-white">

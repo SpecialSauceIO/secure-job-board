@@ -225,6 +225,45 @@ export default function EmployerPipelineBoardClient({
     [items, activeDossierId]
   )
 
+  const openSecureChatForApplication = (
+    dossier: { id: string; fullName: string; jobTitle: string },
+    mode: 'applicant' | 'huddle' = 'applicant'
+  ) => {
+    if (typeof window === 'undefined') return
+    window.dispatchEvent(
+      new CustomEvent('ss:open-secure-chat', {
+        detail: {
+          applicationId: dossier.id,
+          mode,
+          applicantName: dossier.fullName,
+          roleTitle: dossier.jobTitle,
+        },
+      })
+    )
+  }
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    window.dispatchEvent(
+      new CustomEvent('ss:right-drawer-state', {
+        detail: { open: Boolean(activeDossier) },
+      })
+    )
+    if (!activeDossier) return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      const activeEl = document.activeElement as HTMLElement | null
+      if (activeEl?.closest?.('[data-ss-chat-dock="true"]')) return
+      setEditingHandoffId(null)
+      setActiveDossierId(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [activeDossier])
+
   useEffect(() => {
     if (!activeDossier) return
     setNoteDisposition(activeDossier.onFileDisposition || 'keep_on_file')
@@ -561,8 +600,21 @@ export default function EmployerPipelineBoardClient({
 
       {/* Slide-Over Professional Dossier Drawer (Pinned Applicant Header + Scrollable Lower Body) */}
       {activeDossier && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex justify-end">
-          <div className="w-full max-w-xl bg-[#0b1220] border-l border-slate-800 h-full max-h-screen flex flex-col overflow-hidden shadow-lg">
+        <div
+          onClick={(e) => {
+            if (e.target !== e.currentTarget) return
+            const targetEl = e.target as HTMLElement | null
+            if (targetEl?.closest?.('[data-ss-chat-dock="true"]')) return
+            setEditingHandoffId(null)
+            setActiveDossierId(null)
+          }}
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex justify-end"
+        >
+          <div
+            data-ss-right-drawer="open"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl bg-[#0b1220] border-l border-slate-800 h-full max-h-screen flex flex-col overflow-hidden shadow-lg"
+          >
             {/* PINNED TOP APPLICANT HEADER — Always visible while scrolling */}
             <div
               ref={dossierStickyHeaderRef}
@@ -589,18 +641,36 @@ export default function EmployerPipelineBoardClient({
                     {activeDossier.jobTitle} · {activeDossier.location}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  aria-label="Close Dossier"
-                  data-dossier-close-btn="true"
-                  onClick={() => {
-                    setEditingHandoffId(null)
-                    setActiveDossierId(null)
-                  }}
-                  className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer transition"
-                >
-                  ✕
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    data-dossier-open-huddle-btn="true"
+                    onClick={() => openSecureChatForApplication(activeDossier, 'huddle')}
+                    className="rounded-xl bg-sky-500/12 hover:bg-sky-500/20 px-3 py-1.5 text-[13px] font-semibold text-sky-300 cursor-pointer transition"
+                  >
+                    Team Huddle
+                  </button>
+                  <button
+                    type="button"
+                    data-dossier-open-chat-btn="true"
+                    onClick={() => openSecureChatForApplication(activeDossier, 'applicant')}
+                    className="rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 px-3 py-1.5 text-[13px] font-semibold text-emerald-300 cursor-pointer transition"
+                  >
+                    Secure Chat
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Close Dossier"
+                    data-dossier-close-btn="true"
+                    onClick={() => {
+                      setEditingHandoffId(null)
+                      setActiveDossierId(null)
+                    }}
+                    className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer transition"
+                  >
+                    ✕
+                  </button>
+                </div>
               </div>
               {activeDossier.email && viewerPerms.canViewCompensationAndOffers && (
                 <p className="text-[13px] text-slate-400 truncate">
@@ -1088,12 +1158,13 @@ export default function EmployerPipelineBoardClient({
             )}
 
             <div className="pt-3 flex items-center justify-between border-t border-slate-800">
-              <Link
-                href="/dashboard/employer/applications"
-                className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300"
+              <button
+                type="button"
+                onClick={() => openSecureChatForApplication(activeDossier, 'applicant')}
+                className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer"
               >
-                Open Full Messaging Thread →
-              </Link>
+                Open in Secure Chat →
+              </button>
               <button
                 type="button"
                 onClick={() => {

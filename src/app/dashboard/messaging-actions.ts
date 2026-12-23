@@ -16,6 +16,27 @@ import {
   extractPreferredNameFromStructuredSkills,
   formatChatCandidateDisplayName,
 } from '@/lib/preferred-name'
+import {
+  canUserAccessApplication,
+  getEmployerRoleMeta,
+  resolveEffectiveEmployerRole,
+  sanitizeSeatDisplayName,
+  type EmployerAtsRole,
+} from '@/lib/employer-rbac'
+import {
+  DEFAULT_CHAT_EMAIL_PREF,
+  extractChatEmailPrefFromStructuredSkills,
+  normalizeChatEmailPref,
+  type ChatEmailNotificationPref,
+} from '@/lib/chat-preferences'
+import {
+  buildDmThreadKey,
+  mutateEmployerTeamChatVault,
+  parseDmParticipantIds,
+  readEmployerTeamChatVault,
+  type InternalTeamMessage,
+  type InternalTeamThreadKind,
+} from '@/lib/employer-team-chat-vault'
 
 const MAX_SILENT_UNLOCKS = 5
 
@@ -421,6 +442,7 @@ export async function sendApplicationMessage(
   applicationId: string,
   messageText: string
 ): Promise<{
+  ok?: boolean
   success?: boolean
   error?: string
   messages?: ThreadMessage[]
@@ -470,7 +492,7 @@ export async function sendApplicationMessage(
         title,
         employer_id,
         organization_id,
-        organizations:organization_id (name, domain)
+        organizations:organization_id (name, domain, description)
       ),
       profiles (*)
     `
@@ -479,7 +501,7 @@ export async function sendApplicationMessage(
     .single()
 
   if (fetchErr || !appRow) {
-    return { error: 'Application thread not found.' }
+    return { ok: false, error: 'Application thread not found.' }
   }
 
   const isCandidate = appRow.candidate_id === user.id
@@ -489,19 +511,39 @@ export async function sendApplicationMessage(
     : jobObj?.organizations
 
   let isEmployerMember = false
+  let employerMemberRole: string | null = null
   if (!isCandidate && jobObj?.organization_id) {
     const { data: member } = await supabase
       .from('organization_members')
-      .select('id')
+      .select('id, role')
       .eq('organization_id', jobObj.organization_id)
       .eq('user_id', user.id)
       .limit(1)
       .maybeSingle()
     isEmployerMember = Boolean(member?.id)
+    employerMemberRole = (member as any)?.role || null
   }
 
   if (!isCandidate && !isEmployerMember) {
-    return { error: 'Forbidden: You do not have permission to message this thread.' }
+    return {
+      ok: false,
+      error: 'Forbidden: You do not have permission to message this thread.',
+    }
+  }
+
+  if (!isCandidate && isEmployerMember) {
+    const effectiveEmployerRole = resolveEffectiveEmployerRole({
+      memberRole: employerMemberRole,
+      userEmail: user.email,
+      orgDescription: orgObj?.description,
+    })
+    if (effectiveEmployerRole === 'interviewer') {
+      return {
+        ok: false,
+        error:
+          'Interviewer seats have read-only access to Secure Chat. Ask an Owner, Admin, or Recruiter to send messages.',
+      }
+    }
   }
 
   const senderRole: 'employer' | 'candidate' = isCandidate ? 'candidate' : 'employer'
@@ -695,41 +737,133 @@ export async function sendApplicationMessage(
 
   const refId = formatReferenceId(applicationId)
   const roleTitle = jobObj?.title || 'Open Role'
-  const isEmployerInitiatedPitch = appRow.initiated_by === 'employer'
+  const adminDb = getAdminSupabaseClient() || supabase
+  const nowMs = Date.now()
+  const emailNotifiedByUser: Record<string, string> = {
+    ...(existingMatchData.email_notified_by_user || {}),
+  }
+  const notifiedUserIds: string[] = []
+  const batchPayloads: BatchChatEmailItem[] = []
 
   if (senderRole === 'employer') {
-    await sendThreadEmailNotification({
-      to: resolvedCandidateEmail,
-      subject: `New secure message from ${senderDisplayName} regarding ${roleTitle}`,
-      referenceId: refId,
-      heading: `New Secure Message from ${senderDisplayName}`,
-      bodyLines: [
-        `${senderDisplayName} sent you a secure message regarding "${roleTitle}":`,
-        `"${trimmed}"`,
-        isVaultReleased
-          ? 'Your contact card and resume are unlocked for this employer.'
-          : '🔒 Privacy Lock Active: Your raw email and PDF resume are still vaulted. You can reply in the thread and release your full resume whenever you are ready.',
-      ],
-      ctaUrl: isEmployerInitiatedPitch
-        ? '/dashboard/invitations'
-        : '/dashboard/applications',
-      ctaLabel: 'View & Reply in Secure Thread →',
-    })
-  } else {
-    await sendThreadEmailNotification({
-      to: resolvedEmployerEmail,
-      subject: `New reply from ${senderDisplayName} for ${roleTitle}`,
-      referenceId: refId,
-      heading: `Professional Reply for ${roleTitle}`,
-      bodyLines: [
-        `${senderDisplayName} replied in your encrypted thread (${refId}):`,
-        `"${trimmed}"`,
-      ],
-      ctaUrl: isEmployerInitiatedPitch
-        ? '/dashboard/employer/invitations'
-        : '/dashboard/employer/applications',
-      ctaLabel: 'Open Secure Thread →',
-    })
+    const candPref = extractChatEmailPrefFromStructuredSkills(
+      profileObj?.structured_skills
+    )
+    const candLastRead = existingMatchData.candidate_last_read_at || null
+    const candLastNotified =
+      emailNotifiedByUser[String(appRow.candidate_id)] || null
+
+    if (
+      resolvedCandidateEmail &&
+      shouldNotifyRecipientFirstUnread({
+        pref: candPref,
+        isGeneral: false,
+        lastReadAt: candLastRead,
+        lastNotifiedAt: candLastNotified,
+        nowMs,
+      })
+    ) {
+      batchPayloads.push({
+        to: resolvedCandidateEmail,
+        subject: `[${refId}] New secure message from ${senderDisplayName} regarding ${roleTitle}`,
+        badgeLabel: `Secure Chat · ${refId}`,
+        heading: `New Secure Message from ${senderDisplayName}`,
+        bodyLines: [
+          `${senderDisplayName} sent you a new message regarding "${roleTitle}":`,
+          `"${trimmed.slice(0, 260)}"`,
+          'You will not receive another email for this thread until you open and read it in Special Sauce.',
+        ],
+        ctaUrl: `/dashboard?chat=${encodeURIComponent(applicationId)}`,
+        ctaLabel: 'Open Secure Chat →',
+      })
+      notifiedUserIds.push(String(appRow.candidate_id))
+    }
+  } else if (jobObj?.organization_id) {
+    // Notify eligible Employer owner/admin/recruiter seats using First-Unread cooldown + batch send
+    const { data: orgMembers } = await adminDb
+      .from('organization_members')
+      .select('user_id, role')
+      .eq('organization_id', jobObj.organization_id)
+
+    const memberIds = Array.from(
+      new Set(
+        (orgMembers || [])
+          .map((m: any) => String(m.user_id || ''))
+          .filter((uid) => uid && uid !== user.id)
+      )
+    )
+
+    if (memberIds.length > 0) {
+      const { data: memberProfiles } = await adminDb
+        .from('profiles')
+        .select('id, structured_skills')
+        .in('id', memberIds)
+      const profById = new Map<string, any>()
+      for (const p of memberProfiles || []) profById.set(p.id, p)
+
+      const empLastRead = existingMatchData.employer_last_read_at || null
+
+      for (const m of orgMembers || []) {
+        const uid = String(m.user_id || '')
+        if (!uid || uid === user.id) continue
+        const recipientEmail = await resolveAuthUserEmail(uid)
+        if (!recipientEmail) continue
+        const effRole = resolveEffectiveEmployerRole({
+          memberRole: m.role,
+          userEmail: recipientEmail,
+          orgDescription: orgObj?.description,
+        })
+        if (effRole === 'interviewer') continue
+
+        const recPref = extractChatEmailPrefFromStructuredSkills(
+          profById.get(uid)?.structured_skills
+        )
+        const recLastNotified = emailNotifiedByUser[uid] || null
+
+        if (
+          shouldNotifyRecipientFirstUnread({
+            pref: recPref,
+            isGeneral: false,
+            lastReadAt: empLastRead,
+            lastNotifiedAt: recLastNotified,
+            nowMs,
+          })
+        ) {
+          batchPayloads.push({
+            to: recipientEmail,
+            subject: `[${refId}] New reply from ${senderDisplayName} for ${roleTitle}`,
+            badgeLabel: `Applicant Chat · ${refId}`,
+            heading: `New Reply from ${senderDisplayName}`,
+            bodyLines: [
+              `${senderDisplayName} replied regarding "${roleTitle}":`,
+              `"${trimmed.slice(0, 260)}"`,
+              'No further alerts will be sent for this thread until you view it in Secure Chat.',
+            ],
+            ctaUrl: `/dashboard/employer/pipeline?chat=${encodeURIComponent(
+              applicationId
+            )}`,
+            ctaLabel: 'Reply in Secure Chat →',
+          })
+          notifiedUserIds.push(uid)
+        }
+      }
+    }
+  }
+
+  if (batchPayloads.length > 0) {
+    await sendResendBatchEmails(batchPayloads)
+    for (const uid of notifiedUserIds) {
+      emailNotifiedByUser[uid] = nowIso
+    }
+    await adminDb
+      .from('applications')
+      .update({
+        match_data: {
+          ...updatedMatchData,
+          email_notified_by_user: emailNotifiedByUser,
+        },
+      })
+      .eq('id', applicationId)
   }
 
   revalidatePath('/dashboard')
@@ -741,6 +875,7 @@ export async function sendApplicationMessage(
   revalidatePath('/dashboard/employer/pitches')
 
   return {
+    ok: true,
     success: true,
     messages: updatedMessages,
     employerMessagedAt,
@@ -1420,4 +1555,1192 @@ export async function recordDirectHirePlacement(
   revalidatePath('/dashboard/employer/pitches')
 
   return { success: true, directHirePlaced: placed, roleSeatSummary }
+}
+
+export interface SecureChatThreadSummary {
+  applicationId: string
+  referenceId: string
+  jobId: string
+  roleTitle: string
+  counterpartyChatName: string
+  candidatePreferredName: string | null
+  candidateFullName: string | null
+  candidateEmail: string | null
+  employerName: string
+  employerEmail: string | null
+  stageLabel: string
+  channelType: 'application' | 'invitation'
+  lastMessagePreview: string
+  lastMessageAt: string
+  unreadCount: number
+  isUnread: boolean
+  messages: ThreadMessage[]
+  vaultReleased: boolean
+}
+
+function countUnreadMessagesForRole(
+  app: any,
+  viewerRole: 'employer' | 'candidate'
+): number {
+  const matchData = app?.match_data || {}
+  const messages: ThreadMessage[] = Array.isArray(matchData.messages)
+    ? matchData.messages
+    : []
+  if (messages.length === 0) return 0
+
+  const readKey =
+    viewerRole === 'candidate'
+      ? 'candidate_last_read_at'
+      : 'employer_last_read_at'
+  const lastReadMs = matchData[readKey]
+    ? new Date(matchData[readKey]).getTime()
+    : 0
+
+  return messages.filter((m) => {
+    if (!m || m.sender_role === viewerRole || m.sender_role === 'system') {
+      return false
+    }
+    const createdMs = new Date(m.created_at || 0).getTime()
+    return !lastReadMs || createdMs > lastReadMs
+  }).length
+}
+
+function resolveChatStageLabel(app: any): string {
+  const md = app?.match_data || {}
+  const rawStage = String(
+    md.ats_stage || md._ss_meta?.ats_stage || app?.status || 'active'
+  )
+    .trim()
+    .toLowerCase()
+
+  const stageMap: Record<string, string> = {
+    new: 'New',
+    applied: 'Applied',
+    screening: 'Screening',
+    shortlisted: 'Shortlisted',
+    interviewing: 'Interviewing',
+    interview: 'Interviewing',
+    offer: 'Offer',
+    hired: 'Hired',
+    accepted: 'Accepted',
+    pending: 'Active',
+  }
+  return stageMap[rawStage] || 'Active'
+}
+
+export async function getSecureChatThreads(): Promise<{
+  viewerRole: 'employer' | 'candidate' | null
+  canSendMessages: boolean
+  totalUnreadCount: number
+  threads: SecureChatThreadSummary[]
+  error?: string
+}> {
+  noStore()
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return {
+      viewerRole: null,
+      canSendMessages: false,
+      totalUnreadCount: 0,
+      threads: [],
+      error: 'Not authenticated',
+    }
+  }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role, full_name, identity_verified, is_verified, structured_skills')
+    .eq('id', user.id)
+    .single()
+
+  if (!profile) {
+    return {
+      viewerRole: null,
+      canSendMessages: false,
+      totalUnreadCount: 0,
+      threads: [],
+    }
+  }
+
+  const adminDb = getAdminSupabaseClient() || supabase
+
+  if (profile.role === 'employer') {
+    const { data: members } = await supabase
+      .from('organization_members')
+      .select('organization_id, role, organizations:organization_id (id, name, domain, description)')
+      .eq('user_id', user.id)
+
+    const memberList = members || []
+    if (memberList.length === 0) {
+      return {
+        viewerRole: 'employer',
+        canSendMessages: false,
+        totalUnreadCount: 0,
+        threads: [],
+      }
+    }
+
+    const primaryMember: any = memberList[0]
+    const primaryOrg: any = Array.isArray(primaryMember?.organizations)
+      ? primaryMember.organizations[0]
+      : primaryMember?.organizations
+
+    const effectiveRole = resolveEffectiveEmployerRole({
+      memberRole: primaryMember?.role,
+      userEmail: user.email,
+      orgDescription: primaryOrg?.description,
+    })
+    const canSendMessages = effectiveRole !== 'interviewer'
+
+    const orgIds = Array.from(
+      new Set(memberList.map((m: any) => m.organization_id).filter(Boolean))
+    )
+
+    const { data: jobs } = await adminDb
+      .from('jobs')
+      .select(
+        'id, title, organization_id, structured_requirements, organizations:organization_id (name, domain)'
+      )
+      .in('organization_id', orgIds)
+
+    const jobList = jobs || []
+    if (jobList.length === 0) {
+      return {
+        viewerRole: 'employer',
+        canSendMessages,
+        totalUnreadCount: 0,
+        threads: [],
+      }
+    }
+
+    const jobMap = new Map<string, any>()
+    for (const j of jobList) {
+      jobMap.set(j.id, j)
+    }
+
+    const { data: apps } = await adminDb
+      .from('applications')
+      .select(
+        'id, job_id, candidate_id, status, is_revealed, initiated_by, match_data, created_at, profiles (full_name, structured_skills)'
+      )
+      .in('job_id', Array.from(jobMap.keys()))
+
+    const threads: SecureChatThreadSummary[] = []
+    for (const app of apps || []) {
+      const normStatus = String(app.status || '').toLowerCase()
+      if (normStatus === 'rejected' || normStatus === 'declined') continue
+
+      const isInvitation = app.initiated_by === 'employer'
+      const isUnlocked = isInvitation
+        ? Boolean(
+            app.is_revealed === true ||
+              ['accepted', 'shortlisted', 'interviewing', 'offer', 'hired'].includes(
+                normStatus
+              )
+          )
+        : true
+
+      if (!isUnlocked) continue
+
+      const jobObj = jobMap.get(app.job_id)
+      if (!jobObj) continue
+
+      if (
+        !canUserAccessApplication({
+          role: effectiveRole,
+          userEmail: user.email,
+          jobStructuredRequirements: jobObj.structured_requirements,
+          appMatchData: app.match_data,
+        })
+      ) {
+        continue
+      }
+
+      const orgObj: any = Array.isArray(jobObj.organizations)
+        ? jobObj.organizations[0]
+        : jobObj.organizations
+      const profObj: any = Array.isArray((app as any).profiles)
+        ? (app as any).profiles[0]
+        : (app as any).profiles
+      const md = app.match_data || {}
+      const messages: ThreadMessage[] = Array.isArray(md.messages)
+        ? md.messages
+        : []
+      const lastMsg = messages.length > 0 ? messages[messages.length - 1] : null
+      const unreadCount = countUnreadMessagesForRole(app, 'employer')
+
+      const legalName =
+        md.candidate_full_name || profObj?.full_name || 'Verified Professional'
+      const preferredName =
+        extractPreferredNameFromStructuredSkills(profObj?.structured_skills) ||
+        null
+      const counterpartyChatName = formatChatCandidateDisplayName({
+        legalName,
+        preferredName,
+        vaultReleased: true,
+      })
+
+      const employerName =
+        orgObj?.name || md.employer_org_name || 'Hiring Team'
+      const employerEmail =
+        md.employer_contact_email ||
+        (orgObj?.domain ? `hiring@${orgObj.domain}` : null)
+
+      threads.push({
+        applicationId: app.id,
+        referenceId: formatReferenceId(app.id),
+        jobId: app.job_id,
+        roleTitle: jobObj.title || 'Protected Role',
+        counterpartyChatName,
+        candidatePreferredName: preferredName,
+        candidateFullName: legalName,
+        candidateEmail: md.candidate_contact_email || null,
+        employerName,
+        employerEmail,
+        stageLabel: resolveChatStageLabel(app),
+        channelType: isInvitation ? 'invitation' : 'application',
+        lastMessagePreview: lastMsg?.text
+          ? String(lastMsg.text).slice(0, 120)
+          : isInvitation
+          ? 'Invitation accepted — start the conversation.'
+          : 'Application unlocked — start the conversation.',
+        lastMessageAt:
+          md.last_message_at ||
+          lastMsg?.created_at ||
+          app.created_at ||
+          new Date(0).toISOString(),
+        unreadCount,
+        isUnread: unreadCount > 0,
+        messages,
+        vaultReleased: true,
+      })
+    }
+
+    threads.sort(
+      (a, b) =>
+        new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()
+    )
+
+    const totalUnreadCount = threads.reduce((acc, t) => acc + t.unreadCount, 0)
+
+    return {
+      viewerRole: 'employer',
+      canSendMessages,
+      totalUnreadCount,
+      threads,
+    }
+  }
+
+  // Professional ('candidate') viewer
+  const candGate = checkCandidateActivePlanAndVerification(profile)
+  const { data: candApps } = await adminDb
+    .from('applications')
+    .select(
+      'id, job_id, candidate_id, status, is_revealed, initiated_by, match_data, created_at, jobs (id, title, organization_id, organizations:organization_id (name, domain))'
+    )
+    .eq('candidate_id', user.id)
+
+  const selfPreferredName =
+    extractPreferredNameFromStructuredSkills(profile.structured_skills) || null
+  const selfLegalName = profile.full_name || 'Verified Professional'
+
+  const threads: SecureChatThreadSummary[] = []
+  for (const app of candApps || []) {
+    const normStatus = String(app.status || '').toLowerCase()
+    if (normStatus === 'rejected' || normStatus === 'declined') continue
+
+    const isInvitation = app.initiated_by === 'employer'
+    const isUnlocked = isInvitation
+      ? Boolean(
+          app.is_revealed === true ||
+            ['accepted', 'shortlisted', 'interviewing', 'offer', 'hired'].includes(
+              normStatus
+            )
+        )
+      : true
+
+    if (!isUnlocked) continue
+
+    const jobObj: any = Array.isArray((app as any).jobs)
+      ? (app as any).jobs[0]
+      : (app as any).jobs
+    const orgObj: any = Array.isArray(jobObj?.organizations)
+      ? jobObj.organizations[0]
+      : jobObj?.organizations
+    const md = app.match_data || {}
+    const messages: ThreadMessage[] = Array.isArray(md.messages)
+      ? md.messages
+      : []
+    const lastMsg = messages.length > 0 ? messages[messages.length - 1] : null
+    const unreadCount = countUnreadMessagesForRole(app, 'candidate')
+
+    const employerName =
+      orgObj?.name || md.employer_org_name || 'Verified Employer'
+    const employerEmail =
+      md.employer_contact_email ||
+      (orgObj?.domain ? `hiring@${orgObj.domain}` : null)
+
+    threads.push({
+      applicationId: app.id,
+      referenceId: formatReferenceId(app.id),
+      jobId: app.job_id,
+      roleTitle: jobObj?.title || 'Protected Role',
+      counterpartyChatName: employerName,
+      candidatePreferredName: selfPreferredName,
+      candidateFullName: selfLegalName,
+      candidateEmail: md.candidate_contact_email || user.email || null,
+      employerName,
+      employerEmail,
+      stageLabel: resolveChatStageLabel(app),
+      channelType: isInvitation ? 'invitation' : 'application',
+      lastMessagePreview: lastMsg?.text
+        ? String(lastMsg.text).slice(0, 120)
+        : isInvitation
+        ? 'Invitation accepted — send a note to the hiring team.'
+        : 'Application active — send a note to the hiring team.',
+      lastMessageAt:
+        md.last_message_at ||
+        lastMsg?.created_at ||
+        app.created_at ||
+        new Date(0).toISOString(),
+      unreadCount,
+      isUnread: unreadCount > 0,
+      messages,
+      vaultReleased: true,
+    })
+  }
+
+  threads.sort(
+    (a, b) =>
+      new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()
+  )
+
+  const totalUnreadCount = threads.reduce((acc, t) => acc + t.unreadCount, 0)
+
+  return {
+    viewerRole: 'candidate',
+    canSendMessages: candGate.allowed,
+    totalUnreadCount,
+    threads,
+  }
+}
+
+// ============================================================================
+// PER-USER CHAT EMAIL PREFERENCES + FIRST-UNREAD COOLDOWN + RESEND BATCH API
+// ============================================================================
+
+const ACTIVE_VIEWER_SKIP_MS = 2 * 60 * 1000 // 2 minutes
+const RESEND_BATCH_CHUNK_SIZE = 100
+
+interface BatchChatEmailItem {
+  to: string
+  subject: string
+  badgeLabel: string
+  heading: string
+  bodyLines: string[]
+  ctaUrl: string
+  ctaLabel: string
+}
+
+function shouldNotifyRecipientFirstUnread(params: {
+  pref: ChatEmailNotificationPref
+  isGeneral: boolean
+  lastReadAt?: string | null
+  lastNotifiedAt?: string | null
+  nowMs: number
+}): boolean {
+  if (params.pref === 'off') return false
+  if (params.isGeneral && params.pref !== 'all_unread') return false
+
+  const lastReadMs = params.lastReadAt
+    ? new Date(params.lastReadAt).getTime()
+    : 0
+  const lastNotifiedMs = params.lastNotifiedAt
+    ? new Date(params.lastNotifiedAt).getTime()
+    : 0
+
+  // Active-Viewer Skip: user read this thread within the last 2 minutes
+  if (lastReadMs > 0 && params.nowMs - lastReadMs < ACTIVE_VIEWER_SKIP_MS) {
+    return false
+  }
+
+  // First-Unread Gate: notify only if never notified OR user has read since last notification
+  if (!lastNotifiedMs) return true
+  return lastReadMs > lastNotifiedMs
+}
+
+function escapeHtmlSafe(raw: string): string {
+  return String(raw || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+async function sendResendBatchEmails(items: BatchChatEmailItem[]): Promise<void> {
+  const resendKey = cleanEnvKey(process.env.RESEND_API_KEY)
+  if (!resendKey || items.length === 0) return
+
+  const fallbackInbox = cleanEnvKey(process.env.RESEND_TEST_TO_EMAIL)
+  const fromAddress =
+    cleanEnvKey(process.env.RESEND_FROM_EMAIL) ||
+    'Special Sauce <support@specialsauce.io>'
+  const prodBaseUrl = 'https://www.specialsauce.io'
+
+  const payloads = items
+    .map((item) => {
+      const rawRecipient = (item.to || '').trim()
+      if (!rawRecipient) return null
+      const isFakeTestAddress =
+        rawRecipient.endsWith('@test.com') ||
+        rawRecipient.endsWith('@example.com') ||
+        rawRecipient.endsWith('.demo@specialsauce.io') ||
+        rawRecipient.endsWith('@specialsauce.test')
+      const targetEmail =
+        isFakeTestAddress && fallbackInbox ? fallbackInbox : rawRecipient
+      if (!targetEmail) return null
+
+      const fullUrl = item.ctaUrl.startsWith('http')
+        ? item.ctaUrl
+        : `${prodBaseUrl}${item.ctaUrl.startsWith('/') ? '' : '/'}${item.ctaUrl}`
+
+      const html = `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 580px; margin: 0 auto; padding: 28px; border: 1px solid #1e293b; border-radius: 12px; background-color: #0f172a; color: #f1f5f9;">
+          <div style="margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #1e293b;">
+            <span style="display: inline-block; padding: 4px 10px; background-color: #0b1220; border: 1px solid #1e293b; color: #38bdf8; border-radius: 999px; font-size: 12px; font-weight: 700;">
+              ${escapeHtmlSafe(item.badgeLabel)}
+            </span>
+          </div>
+          <h2 style="color: #f8fafc; font-size: 19px; font-weight: 700; margin: 0 0 12px 0;">
+            ${escapeHtmlSafe(item.heading)}
+          </h2>
+          ${item.bodyLines
+            .map(
+              (line) =>
+                `<p style="color: #cbd5e1; font-size: 14px; line-height: 1.6; margin: 0 0 10px 0;">${escapeHtmlSafe(line)}</p>`
+            )
+            .join('')}
+          <div style="margin-top: 22px; padding-top: 18px; border-top: 1px solid #1e293b;">
+            <a href="${fullUrl}" style="display: inline-block; padding: 11px 18px; background-color: #10b981; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 700; border-radius: 10px;">
+              ${escapeHtmlSafe(item.ctaLabel)}
+            </a>
+          </div>
+        </div>
+      `
+
+      return {
+        from: fromAddress,
+        to: [targetEmail],
+        reply_to: 'support@specialsauce.io',
+        subject: item.subject,
+        html,
+      }
+    })
+    .filter(Boolean)
+
+  for (let i = 0; i < payloads.length; i += RESEND_BATCH_CHUNK_SIZE) {
+    const chunk = payloads.slice(i, i + RESEND_BATCH_CHUNK_SIZE)
+    try {
+      await fetch('https://api.resend.com/emails/batch', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(chunk),
+      })
+    } catch (err) {
+      console.warn('Resend batch chat email warning:', err)
+    }
+  }
+}
+
+export async function getChatEmailNotificationPreference(): Promise<{
+  ok: boolean
+  pref: ChatEmailNotificationPref
+  error?: string
+}> {
+  noStore()
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) {
+    return {
+      ok: false,
+      pref: DEFAULT_CHAT_EMAIL_PREF,
+      error: 'Not authenticated',
+    }
+  }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('structured_skills')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  return {
+    ok: true,
+    pref: extractChatEmailPrefFromStructuredSkills(profile?.structured_skills),
+  }
+}
+
+export async function updateChatEmailNotificationPreference(
+  rawPref: ChatEmailNotificationPref
+): Promise<{
+  ok: boolean
+  pref: ChatEmailNotificationPref
+  error?: string
+}> {
+  noStore()
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) {
+    return {
+      ok: false,
+      pref: DEFAULT_CHAT_EMAIL_PREF,
+      error: 'Not authenticated',
+    }
+  }
+
+  const pref = normalizeChatEmailPref(rawPref)
+  const adminDb = getAdminSupabaseClient() || supabase
+
+  const { data: profile } = await adminDb
+    .from('profiles')
+    .select('structured_skills')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  const existingSkills = Array.isArray(profile?.structured_skills)
+    ? profile.structured_skills
+    : []
+  const existingPrefObj =
+    existingSkills.find(
+      (item: any) => item && typeof item === 'object' && item._ss_pref_meta === true
+    ) || {}
+  const otherItems = existingSkills.filter(
+    (item: any) => !(item && typeof item === 'object' && item._ss_pref_meta === true)
+  )
+
+  const nextSkills = [
+    ...otherItems,
+    {
+      ...existingPrefObj,
+      _ss_pref_meta: true,
+      chat_email_pref: pref,
+    },
+  ]
+
+  const { error } = await adminDb
+    .from('profiles')
+    .update({ structured_skills: nextSkills })
+    .eq('id', user.id)
+
+  if (error) {
+    return { ok: false, pref, error: error.message }
+  }
+
+  revalidatePath('/dashboard/profile')
+  return { ok: true, pref }
+}
+
+// ============================================================================
+// STRICTLY EMPLOYER-ISOLATED HIRING TEAM CHAT (#general, Team Huddles, 1-on-1 DMs)
+// ============================================================================
+
+export interface EmployerTeammateContact {
+  userId: string
+  email: string
+  displayName: string
+  atsRole: EmployerAtsRole
+  roleLabel: string
+}
+
+export interface InternalTeamThreadSummary {
+  threadKey: string
+  kind: InternalTeamThreadKind
+  title: string
+  subtitle: string
+  applicationId?: string | null
+  applicantName?: string | null
+  roleTitle?: string | null
+  participantUserIds?: string[]
+  lastMessagePreview: string
+  lastMessageAt: string
+  unreadCount: number
+  isUnread: boolean
+  messages: InternalTeamMessage[]
+}
+
+async function resolveAuthenticatedEmployerContext() {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return null
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role, full_name')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  if (profile?.role !== 'employer') return null
+
+  const { data: member } = await supabase
+    .from('organization_members')
+    .select(
+      'organization_id, role, organizations:organization_id (id, name, description)'
+    )
+    .eq('user_id', user.id)
+    .limit(1)
+    .maybeSingle()
+
+  if (!member?.organization_id) return null
+
+  const orgObj: any = Array.isArray((member as any).organizations)
+    ? (member as any).organizations[0]
+    : (member as any).organizations
+
+  const effectiveRole = resolveEffectiveEmployerRole({
+    memberRole: (member as any).role,
+    userEmail: user.email,
+    orgDescription: orgObj?.description,
+  })
+
+  const displayName =
+    sanitizeSeatDisplayName(profile?.full_name) ||
+    sanitizeSeatDisplayName(user.user_metadata?.full_name) ||
+    user.email?.split('@')[0] ||
+    'Teammate'
+
+  return {
+    user,
+    organizationId: String(member.organization_id),
+    organizationName: String(orgObj?.name || 'Hiring Workspace'),
+    orgDescription: String(orgObj?.description || ''),
+    effectiveRole,
+    roleLabel: getEmployerRoleMeta(effectiveRole).shortLabel,
+    displayName,
+  }
+}
+
+async function fetchOrganizationTeammates(
+  organizationId: string,
+  orgDescription: string
+): Promise<EmployerTeammateContact[]> {
+  const adminDb = getAdminSupabaseClient()
+  if (!adminDb || !organizationId) return []
+
+  const { data: members } = await adminDb
+    .from('organization_members')
+    .select('user_id, role')
+    .eq('organization_id', organizationId)
+
+  const memberList = members || []
+  const userIds = Array.from(
+    new Set(memberList.map((m: any) => String(m.user_id || '')).filter(Boolean))
+  )
+  if (userIds.length === 0) return []
+
+  const { data: profiles } = await adminDb
+    .from('profiles')
+    .select('id, full_name')
+    .in('id', userIds)
+  const profMap = new Map<string, string>()
+  for (const p of profiles || []) {
+    if (p?.id && p?.full_name) profMap.set(p.id, String(p.full_name))
+  }
+
+  const contacts: EmployerTeammateContact[] = []
+  for (const m of memberList) {
+    const uid = String(m.user_id || '')
+    if (!uid) continue
+    const email = (await resolveAuthUserEmail(uid)) || ''
+    const atsRole = resolveEffectiveEmployerRole({
+      memberRole: m.role,
+      userEmail: email,
+      orgDescription,
+    })
+    const cleanName =
+      sanitizeSeatDisplayName(profMap.get(uid)) ||
+      (email ? email.split('@')[0] : 'Teammate')
+    contacts.push({
+      userId: uid,
+      email,
+      displayName: cleanName,
+      atsRole,
+      roleLabel: getEmployerRoleMeta(atsRole).shortLabel,
+    })
+  }
+
+  return contacts.sort((a, b) => a.displayName.localeCompare(b.displayName))
+}
+
+function countInternalUnread(
+  messages: InternalTeamMessage[],
+  userId: string,
+  lastReadAtMap: Record<string, string>
+): number {
+  const lastReadMs = lastReadAtMap?.[userId]
+    ? new Date(lastReadAtMap[userId]).getTime()
+    : 0
+  return (messages || []).filter((m) => {
+    if (!m || m.sender_user_id === userId) return false
+    const createdMs = new Date(m.created_at || 0).getTime()
+    return !lastReadMs || createdMs > lastReadMs
+  }).length
+}
+
+export async function getEmployerInternalTeamChatData(): Promise<{
+  ok: boolean
+  organizationId?: string
+  organizationName?: string
+  currentUserId?: string
+  teammates: EmployerTeammateContact[]
+  threads: InternalTeamThreadSummary[]
+  totalInternalUnreadCount: number
+  error?: string
+}> {
+  noStore()
+  const ctx = await resolveAuthenticatedEmployerContext()
+  if (!ctx) {
+    return {
+      ok: false,
+      teammates: [],
+      threads: [],
+      totalInternalUnreadCount: 0,
+      error: 'Forbidden: Employer workspace membership required.',
+    }
+  }
+
+  const [vault, teammates] = await Promise.all([
+    readEmployerTeamChatVault(ctx.organizationId),
+    fetchOrganizationTeammates(ctx.organizationId, ctx.orgDescription),
+  ])
+
+  const teammateMap = new Map<string, EmployerTeammateContact>()
+  for (const t of teammates) teammateMap.set(t.userId, t)
+
+  const threads: InternalTeamThreadSummary[] = []
+  for (const rec of Object.values(vault.threads || {})) {
+    if (rec.kind === 'dm') {
+      const participants =
+        rec.participant_user_ids || parseDmParticipantIds(rec.thread_key) || []
+      if (!participants.includes(ctx.user.id)) continue
+      const peerId = participants.find((id) => id !== ctx.user.id) || ctx.user.id
+      const peer = teammateMap.get(peerId)
+      const unreadCount = countInternalUnread(
+        rec.messages,
+        ctx.user.id,
+        rec.last_read_at
+      )
+      const lastMsg =
+        rec.messages.length > 0 ? rec.messages[rec.messages.length - 1] : null
+      threads.push({
+        threadKey: rec.thread_key,
+        kind: 'dm',
+        title: peer ? peer.displayName : rec.title || 'Teammate DM',
+        subtitle: peer ? `${peer.roleLabel} · 1-on-1 DM` : '1-on-1 Teammate DM',
+        participantUserIds: participants,
+        lastMessagePreview: lastMsg
+          ? `${lastMsg.sender_name}: ${lastMsg.text}`.slice(0, 120)
+          : 'Private 1-on-1 teammate conversation',
+        lastMessageAt: rec.last_message_at,
+        unreadCount,
+        isUnread: unreadCount > 0,
+        messages: rec.messages,
+      })
+      continue
+    }
+
+    const unreadCount = countInternalUnread(
+      rec.messages,
+      ctx.user.id,
+      rec.last_read_at
+    )
+    const lastMsg =
+      rec.messages.length > 0 ? rec.messages[rec.messages.length - 1] : null
+    threads.push({
+      threadKey: rec.thread_key,
+      kind: rec.kind,
+      title: rec.title,
+      subtitle:
+        rec.subtitle ||
+        (rec.kind === 'general'
+          ? 'Workspace-wide hiring team room'
+          : rec.role_title || 'Internal Team Huddle'),
+      applicationId: rec.application_id || null,
+      applicantName: rec.applicant_name || null,
+      roleTitle: rec.role_title || null,
+      lastMessagePreview: lastMsg
+        ? `${lastMsg.sender_name}: ${lastMsg.text}`.slice(0, 120)
+        : rec.kind === 'general'
+        ? 'Announcements & quick workspace syncs'
+        : 'Private internal applicant debrief',
+      lastMessageAt: rec.last_message_at,
+      unreadCount,
+      isUnread: unreadCount > 0,
+      messages: rec.messages,
+    })
+  }
+
+  // Keep #general pinned at top, then sort remaining threads by latest activity
+  threads.sort((a, b) => {
+    if (a.threadKey === 'general') return -1
+    if (b.threadKey === 'general') return 1
+    return (
+      new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime()
+    )
+  })
+
+  const totalInternalUnreadCount = threads.reduce(
+    (sum, t) => sum + t.unreadCount,
+    0
+  )
+
+  return {
+    ok: true,
+    organizationId: ctx.organizationId,
+    organizationName: ctx.organizationName,
+    currentUserId: ctx.user.id,
+    teammates: teammates.filter((t) => t.userId !== ctx.user.id),
+    threads,
+    totalInternalUnreadCount,
+  }
+}
+
+export async function markInternalTeamChatThreadRead(
+  threadKey: string
+): Promise<{ ok: boolean; error?: string }> {
+  noStore()
+  const ctx = await resolveAuthenticatedEmployerContext()
+  if (!ctx) return { ok: false, error: 'Forbidden' }
+
+  const cleanKey = String(threadKey || '').trim()
+  if (!cleanKey) return { ok: false, error: 'Missing threadKey' }
+
+  if (cleanKey.startsWith('dm:')) {
+    const participants = parseDmParticipantIds(cleanKey)
+    if (!participants || !participants.includes(ctx.user.id)) {
+      return { ok: false, error: 'Forbidden: Not a participant in this DM.' }
+    }
+  }
+
+  const nowIso = new Date().toISOString()
+  await mutateEmployerTeamChatVault(ctx.organizationId, (vault) => {
+    const existing = vault.threads[cleanKey]
+    if (!existing) return vault
+    return {
+      ...vault,
+      threads: {
+        ...vault.threads,
+        [cleanKey]: {
+          ...existing,
+          last_read_at: {
+            ...(existing.last_read_at || {}),
+            [ctx.user.id]: nowIso,
+          },
+        },
+      },
+    }
+  })
+
+  return { ok: true }
+}
+
+export async function sendInternalTeamChatMessage(params: {
+  threadKey: string
+  text: string
+  applicationId?: string | null
+  applicantName?: string | null
+  roleTitle?: string | null
+  dmTargetUserId?: string | null
+}): Promise<{
+  ok: boolean
+  messages?: InternalTeamMessage[]
+  threadKey?: string
+  error?: string
+}> {
+  noStore()
+  const ctx = await resolveAuthenticatedEmployerContext()
+  if (!ctx) {
+    return {
+      ok: false,
+      error: 'Forbidden: Employer workspace membership required.',
+    }
+  }
+
+  const trimmed = String(params.text || '').trim()
+  if (!trimmed) return { ok: false, error: 'Please enter a message.' }
+  if (trimmed.length > 2000) {
+    return { ok: false, error: 'Message is too long (max 2,000 characters).' }
+  }
+
+  const adminDb = getAdminSupabaseClient()
+  const teammates = await fetchOrganizationTeammates(
+    ctx.organizationId,
+    ctx.orgDescription
+  )
+  const teammateById = new Map<string, EmployerTeammateContact>()
+  for (const t of teammates) teammateById.set(t.userId, t)
+
+  let resolvedKey = String(params.threadKey || '').trim()
+  let kind: InternalTeamThreadKind = 'general'
+  let title = '#general'
+  let subtitle = 'Workspace-wide hiring team room'
+  let participantUserIds: string[] | undefined
+  let appId: string | null = params.applicationId || null
+  let applicantName: string | null = params.applicantName || null
+  let roleTitle: string | null = params.roleTitle || null
+
+  if (resolvedKey === 'general') {
+    kind = 'general'
+  } else if (resolvedKey.startsWith('huddle:')) {
+    kind = 'huddle'
+    appId = appId || resolvedKey.slice('huddle:'.length)
+    // Verify the application belongs to this Employer's organization
+    if (adminDb && appId) {
+      const { data: appCheck } = await adminDb
+        .from('applications')
+        .select('id, jobs!inner(organization_id, title), profiles(full_name)')
+        .eq('id', appId)
+        .maybeSingle()
+      const jobRow: any = Array.isArray((appCheck as any)?.jobs)
+        ? (appCheck as any).jobs[0]
+        : (appCheck as any)?.jobs
+      const profRow: any = Array.isArray((appCheck as any)?.profiles)
+        ? (appCheck as any).profiles[0]
+        : (appCheck as any)?.profiles
+      if (!appCheck || String(jobRow?.organization_id || '') !== ctx.organizationId) {
+        return {
+          ok: false,
+          error: 'Forbidden: Application does not belong to your workspace.',
+        }
+      }
+      applicantName =
+        applicantName || String(profRow?.full_name || 'Verified Professional')
+      roleTitle = roleTitle || String(jobRow?.title || 'Protected Role')
+    }
+    title = `${applicantName || 'Applicant'} · Huddle`
+    subtitle = roleTitle || 'Internal Team Huddle'
+  } else if (resolvedKey.startsWith('dm:') || params.dmTargetUserId) {
+    kind = 'dm'
+    let participants = parseDmParticipantIds(resolvedKey)
+    if (!participants && params.dmTargetUserId) {
+      resolvedKey = buildDmThreadKey(ctx.user.id, params.dmTargetUserId)
+      participants = parseDmParticipantIds(resolvedKey)
+    }
+    if (!participants || !participants.includes(ctx.user.id)) {
+      return { ok: false, error: 'Forbidden: Invalid 1-on-1 DM participants.' }
+    }
+    const otherId = participants.find((id) => id !== ctx.user.id)
+    if (!otherId || !teammateById.has(otherId)) {
+      return {
+        ok: false,
+        error: 'Teammate must belong to your active Employer workspace.',
+      }
+    }
+    participantUserIds = participants
+    const otherPeer = teammateById.get(otherId)!
+    title = otherPeer.displayName
+    subtitle = `${otherPeer.roleLabel} · 1-on-1 DM`
+  } else {
+    return { ok: false, error: 'Unsupported team thread type.' }
+  }
+
+  const nowIso = new Date().toISOString()
+  const nowMs = Date.now()
+  const newMsg: InternalTeamMessage = {
+    id: `tm-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    sender_user_id: ctx.user.id,
+    sender_name: ctx.displayName,
+    sender_role_label: ctx.roleLabel,
+    text: trimmed,
+    created_at: nowIso,
+  }
+
+  const updatedVault = await mutateEmployerTeamChatVault(
+    ctx.organizationId,
+    (vault) => {
+      const prev = vault.threads[resolvedKey]
+      const prevMsgs = prev?.messages || []
+      return {
+        ...vault,
+        threads: {
+          ...vault.threads,
+          [resolvedKey]: {
+            thread_key: resolvedKey,
+            kind,
+            title: prev?.title || title,
+            subtitle: prev?.subtitle || subtitle,
+            application_id: appId || prev?.application_id || null,
+            applicant_name: applicantName || prev?.applicant_name || null,
+            role_title: roleTitle || prev?.role_title || null,
+            participant_user_ids:
+              participantUserIds || prev?.participant_user_ids,
+            messages: [...prevMsgs, newMsg],
+            last_message_at: nowIso,
+            last_read_at: {
+              ...(prev?.last_read_at || {}),
+              [ctx.user.id]: nowIso,
+            },
+            last_email_notified_at: {
+              ...(prev?.last_email_notified_at || {}),
+            },
+          },
+        },
+      }
+    }
+  )
+
+  const threadRecord = updatedVault.threads[resolvedKey]
+
+  // First-Unread Cooldown + Resend Batch API notification for eligible teammates
+  if (adminDb && threadRecord) {
+    let candidateRecipientIds: string[] = []
+    if (kind === 'dm') {
+      candidateRecipientIds = (participantUserIds || []).filter(
+        (uid) => uid !== ctx.user.id
+      )
+    } else if (kind === 'general') {
+      candidateRecipientIds = teammates
+        .map((t) => t.userId)
+        .filter((uid) => uid !== ctx.user.id)
+    } else {
+      // Huddle: teammates active in huddle + owner/admin/recruiter seats + assigned handoff teammates
+      const activeSet = new Set<string>()
+      for (const m of threadRecord.messages) {
+        if (m.sender_user_id && m.sender_user_id !== ctx.user.id) {
+          activeSet.add(m.sender_user_id)
+        }
+      }
+      for (const t of teammates) {
+        if (
+          t.userId !== ctx.user.id &&
+          (t.atsRole === 'admin' || t.atsRole === 'recruiter')
+        ) {
+          activeSet.add(t.userId)
+        }
+      }
+      if (appId) {
+        const { data: appRow } = await adminDb
+          .from('applications')
+          .select('match_data')
+          .eq('id', appId)
+          .maybeSingle()
+        const handoffs: any[] = Array.isArray(
+          appRow?.match_data?._ss_meta?.interview_handoffs
+        )
+          ? appRow.match_data._ss_meta.interview_handoffs
+          : []
+        const handoffEmails = new Set(
+          handoffs
+            .map((h) => String(h?.assigneeEmail || '').trim().toLowerCase())
+            .filter(Boolean)
+        )
+        for (const t of teammates) {
+          if (
+            t.userId !== ctx.user.id &&
+            t.email &&
+            handoffEmails.has(t.email.toLowerCase())
+          ) {
+            activeSet.add(t.userId)
+          }
+        }
+      }
+      candidateRecipientIds = Array.from(activeSet)
+    }
+
+    if (candidateRecipientIds.length > 0) {
+      const { data: recProfiles } = await adminDb
+        .from('profiles')
+        .select('id, structured_skills')
+        .in('id', candidateRecipientIds)
+      const recPrefMap = new Map<string, ChatEmailNotificationPref>()
+      for (const p of recProfiles || []) {
+        recPrefMap.set(
+          p.id,
+          extractChatEmailPrefFromStructuredSkills(p.structured_skills)
+        )
+      }
+
+      const batchItems: BatchChatEmailItem[] = []
+      const notifiedIds: string[] = []
+      const roomLabel =
+        kind === 'general'
+          ? '#general'
+          : kind === 'dm'
+          ? `1-on-1 DM from ${ctx.displayName}`
+          : `Team Huddle (${applicantName || 'Pipeline Applicant'})`
+
+      for (const uid of candidateRecipientIds) {
+        const peer = teammateById.get(uid)
+        if (!peer?.email) continue
+        const pref = recPrefMap.get(uid) || DEFAULT_CHAT_EMAIL_PREF
+        const lastReadAt = threadRecord.last_read_at?.[uid] || null
+        const lastNotifiedAt =
+          threadRecord.last_email_notified_at?.[uid] || null
+
+        if (
+          shouldNotifyRecipientFirstUnread({
+            pref,
+            isGeneral: kind === 'general',
+            lastReadAt,
+            lastNotifiedAt,
+            nowMs,
+          })
+        ) {
+          batchItems.push({
+            to: peer.email,
+            subject: `[${ctx.organizationName}] New internal message in ${roomLabel}`,
+            badgeLabel: 'Hiring Team · Internal Only',
+            heading: `${ctx.displayName} posted in ${roomLabel}`,
+            bodyLines: [
+              `You have an unread internal Hiring Team message in ${ctx.organizationName}.`,
+              'Open Secure Chat in your Employer workspace to view and reply. No further alerts will be sent for this thread until you read it.',
+            ],
+            ctaUrl: `/dashboard/employer/pipeline?teamChat=${encodeURIComponent(
+              resolvedKey
+            )}`,
+            ctaLabel: 'Open Hiring Team Chat →',
+          })
+          notifiedIds.push(uid)
+        }
+      }
+
+      if (batchItems.length > 0) {
+        await sendResendBatchEmails(batchItems)
+        await mutateEmployerTeamChatVault(ctx.organizationId, (v) => {
+          const cur = v.threads[resolvedKey]
+          if (!cur) return v
+          const nextNotified = { ...(cur.last_email_notified_at || {}) }
+          for (const uid of notifiedIds) nextNotified[uid] = nowIso
+          return {
+            ...v,
+            threads: {
+              ...v.threads,
+              [resolvedKey]: {
+                ...cur,
+                last_email_notified_at: nextNotified,
+              },
+            },
+          }
+        })
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    threadKey: resolvedKey,
+    messages: threadRecord?.messages || [newMsg],
+  }
 }

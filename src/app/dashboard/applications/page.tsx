@@ -265,7 +265,7 @@ export default function CandidateApplicationsPage() {
 
           {/* Timeframe Filter & Clear Filters */}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-[13px] font-semibold uppercase tracking-wider text-slate-400">
               Timeframe:
             </span>
             <select
@@ -432,7 +432,7 @@ export default function CandidateApplicationsPage() {
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-extrabold uppercase tracking-wider ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[13px] font-semibold uppercase tracking-wider ${
                             isUnlocked
                               ? 'bg-emerald-600 text-white'
                               : 'bg-slate-900 dark:bg-slate-800 border border-slate-700 text-white'
@@ -543,7 +543,7 @@ export default function CandidateApplicationsPage() {
                   {normStatus === 'rejected' && (
                     <div className="px-4 py-3 rounded-xl bg-rose-50/90 dark:bg-rose-950/35 border border-rose-300 dark:border-rose-500/40 text-xs text-rose-900 dark:text-rose-200 flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="font-extrabold uppercase tracking-wider text-[11px] text-rose-700 dark:text-rose-300 mr-2">
+                        <span className="font-semibold uppercase tracking-wider text-[13px] text-rose-700 dark:text-rose-300 mr-2">
                           📋 Employer Feedback:
                         </span>
                         <span className="font-bold">
@@ -556,25 +556,44 @@ export default function CandidateApplicationsPage() {
 
                   {/* CHAT THREAD */}
                   {isUnlocked && normStatus !== 'rejected' && (
-                    <SecureMessageThread
-                      applicationId={app.id}
-                      referenceId={app.reference_id}
-                      viewerRole="candidate"
-                      initialMessages={threadMessages}
-                      initialVaultReleased={true}
-                      employerName={
-                        app.unlocked_employer_name ||
-                        job.organizations?.name ||
-                        'Verified Employer'
-                      }
-                      employerDomain={
-                        app.unlocked_employer_domain ||
-                        job.organizations?.domain ||
-                        null
-                      }
-                      employerEmail={app.unlocked_employer_email || null}
-                      candidateEmail={app.unlocked_candidate_email || null}
-                    />
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (typeof window !== 'undefined') {
+                              window.dispatchEvent(
+                                new CustomEvent('ss:open-secure-chat', {
+                                  detail: { applicationId: app.id },
+                                })
+                              )
+                            }
+                          }}
+                          className="rounded-xl bg-sky-500/12 hover:bg-sky-500/20 px-3 py-1.5 text-[13px] font-semibold text-sky-300 transition cursor-pointer"
+                        >
+                          Open in Secure Chat →
+                        </button>
+                      </div>
+                      <SecureMessageThread
+                        applicationId={app.id}
+                        referenceId={app.reference_id}
+                        viewerRole="candidate"
+                        initialMessages={threadMessages}
+                        initialVaultReleased={true}
+                        employerName={
+                          app.unlocked_employer_name ||
+                          job.organizations?.name ||
+                          'Verified Employer'
+                        }
+                        employerDomain={
+                          app.unlocked_employer_domain ||
+                          job.organizations?.domain ||
+                          null
+                        }
+                        employerEmail={app.unlocked_employer_email || null}
+                        candidateEmail={app.unlocked_candidate_email || null}
+                      />
+                    </div>
                   )}
 
                   {/* TrueFit Score™ Summary */}

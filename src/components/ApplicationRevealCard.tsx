@@ -579,18 +579,37 @@ export function ApplicationRevealCard({
 
         {/* SECURE MESSAGE THREAD */}
         {status !== 'rejected' && app?.id && (
-          <SecureMessageThread
-            applicationId={String(app.id)}
-            referenceId={referenceId}
-            viewerRole="employer"
-            initialMessages={threadMessages}
-            initialVaultReleased={true}
-            candidateDisplayName={stageAwareDisplayName}
-            candidateFullName={stageAwareDisplayName}
-            candidateEmail={unlockedEmail}
-            employerEmail={app?.unlocked_employer_email || null}
-            initialResumeUrl={unlockedResumeUrl}
-          />
+          <div className="space-y-2">
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(
+                      new CustomEvent('ss:open-secure-chat', {
+                        detail: { applicationId: String(app.id) },
+                      })
+                    )
+                  }
+                }}
+                className="rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 px-3 py-1.5 text-[13px] font-semibold text-emerald-300 transition cursor-pointer"
+              >
+                Open in Secure Chat →
+              </button>
+            </div>
+            <SecureMessageThread
+              applicationId={String(app.id)}
+              referenceId={referenceId}
+              viewerRole="employer"
+              initialMessages={threadMessages}
+              initialVaultReleased={true}
+              candidateDisplayName={stageAwareDisplayName}
+              candidateFullName={stageAwareDisplayName}
+              candidateEmail={unlockedEmail}
+              employerEmail={app?.unlocked_employer_email || null}
+              initialResumeUrl={unlockedResumeUrl}
+            />
+          </div>
         )}
 
         {/* TrueFit Score™ Summary */}

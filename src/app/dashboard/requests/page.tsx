@@ -436,7 +436,7 @@ export default function CandidateRequestsInboxPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <span className="text-[13px] font-semibold uppercase tracking-wider text-slate-400">
               Timeframe:
             </span>
             <select
@@ -602,7 +602,7 @@ export default function CandidateRequestsInboxPage() {
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[13px] font-semibold uppercase tracking-wider ${
                             isAccepted
                               ? 'bg-emerald-600 text-white'
                               : 'bg-slate-900 dark:bg-slate-800 border border-slate-700 text-white'
@@ -624,7 +624,7 @@ export default function CandidateRequestsInboxPage() {
                         </span>
 
                         {req.inbound_shield_verified && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-[11px] font-extrabold">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-[13px] font-semibold">
                             🛡️ Inbound Shield Verified
                           </span>
                         )}
@@ -809,25 +809,44 @@ export default function CandidateRequestsInboxPage() {
 
                   {/* Chat Thread */}
                   {isAccepted && (
-                    <SecureMessageThread
-                      applicationId={req.id}
-                      referenceId={req.reference_id}
-                      viewerRole="candidate"
-                      initialMessages={threadMessages}
-                      initialVaultReleased={true}
-                      employerName={
-                        req.unlocked_employer_name ||
-                        job.organizations?.name ||
-                        'Verified Employer'
-                      }
-                      employerDomain={
-                        req.unlocked_employer_domain ||
-                        job.organizations?.domain ||
-                        null
-                      }
-                      employerEmail={req.unlocked_employer_email || null}
-                      candidateEmail={req.unlocked_candidate_email || null}
-                    />
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (typeof window !== 'undefined') {
+                              window.dispatchEvent(
+                                new CustomEvent('ss:open-secure-chat', {
+                                  detail: { applicationId: req.id },
+                                })
+                              )
+                            }
+                          }}
+                          className="rounded-xl bg-sky-500/12 hover:bg-sky-500/20 px-3 py-1.5 text-[13px] font-semibold text-sky-300 transition cursor-pointer"
+                        >
+                          Open in Secure Chat →
+                        </button>
+                      </div>
+                      <SecureMessageThread
+                        applicationId={req.id}
+                        referenceId={req.reference_id}
+                        viewerRole="candidate"
+                        initialMessages={threadMessages}
+                        initialVaultReleased={true}
+                        employerName={
+                          req.unlocked_employer_name ||
+                          job.organizations?.name ||
+                          'Verified Employer'
+                        }
+                        employerDomain={
+                          req.unlocked_employer_domain ||
+                          job.organizations?.domain ||
+                          null
+                        }
+                        employerEmail={req.unlocked_employer_email || null}
+                        candidateEmail={req.unlocked_candidate_email || null}
+                      />
+                    </div>
                   )}
 
                   {/* Action Footer */}
@@ -842,7 +861,7 @@ export default function CandidateRequestsInboxPage() {
                       {declineUndoMap[req.id] ? (
                         <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div className="flex items-center gap-2.5 text-amber-950 dark:text-amber-200 font-bold">
-                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-400 text-slate-950 font-black text-[11px] tabular-nums">
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-400 text-slate-950 font-bold text-[13px] tabular-nums">
                               {declineUndoMap[req.id].seconds}s
                             </span>
                             <span>

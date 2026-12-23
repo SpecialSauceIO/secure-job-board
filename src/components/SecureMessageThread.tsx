@@ -4,7 +4,6 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { createClient } from '@/utils/supabase/client'
 import {
   sendApplicationMessage,
-  releaseCandidateVaultToEmployer,
   getVaultReleasedResumeUrl,
   getApplicationThreadState,
   recordDirectHirePlacement,
@@ -12,49 +11,12 @@ import {
 } from '@/app/dashboard/messaging-actions'
 import type { RoleSeatSummary } from '@/constants/availability'
 
-// Synthesize a clean, pleasant 2-note harmonic chime using the browser's native Web Audio API
-function playIncomingMessageChime() {
-  if (typeof window === 'undefined') return
-  try {
-    const AudioCtx =
-      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-    if (!AudioCtx) return
-    const ctx = new AudioCtx()
-
-    // Note 1: A5 (880 Hz)
-    const osc1 = ctx.createOscillator()
-    const gain1 = ctx.createGain()
-    osc1.type = 'sine'
-    osc1.frequency.setValueAtTime(880, ctx.currentTime)
-    gain1.gain.setValueAtTime(0.08, ctx.currentTime)
-    gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18)
-    osc1.connect(gain1)
-    gain1.connect(ctx.destination)
-    osc1.start(ctx.currentTime)
-    osc1.stop(ctx.currentTime + 0.18)
-
-    // Note 2: E6 (1318.5 Hz)
-    const osc2 = ctx.createOscillator()
-    const gain2 = ctx.createGain()
-    osc2.type = 'sine'
-    osc2.frequency.setValueAtTime(1318.5, ctx.currentTime + 0.11)
-    gain2.gain.setValueAtTime(0.09, ctx.currentTime + 0.11)
-    gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.42)
-    osc2.connect(gain2)
-    gain2.connect(ctx.destination)
-    osc2.start(ctx.currentTime + 0.11)
-    osc2.stop(ctx.currentTime + 0.42)
-  } catch {
-    // Ignore if browser autoplay policy blocks audio prior to first click
-  }
-}
-
 export default function SecureMessageThread({
   applicationId,
   referenceId,
   viewerRole: viewerRoleProp,
   initialMessages = [],
-  initialVaultReleased = false,
+  initialVaultReleased = true,
   employerName = 'Verified Employer',
   candidateDisplayName = 'Verified Professional',
   candidatePreferredName: initialCandidatePreferredName,
@@ -62,6 +24,9 @@ export default function SecureMessageThread({
   candidateEmail: initialCandidateEmail,
   employerEmail: initialEmployerEmail,
   initialResumeUrl,
+  compactDockMode = false,
+  canSend = true,
+  onThreadReadOrUpdated,
 }: {
   applicationId: string
   referenceId: string
@@ -69,22 +34,30 @@ export default function SecureMessageThread({
   initialMessages?: ThreadMessage[]
   initialVaultReleased?: boolean
   employerName?: string
-  employerDomain?: string | null;
+  employerDomain?: string | null
   candidateDisplayName?: string
   candidatePreferredName?: string | null
   candidateFullName?: string | null
   candidateEmail?: string | null
   employerEmail?: string | null
   initialResumeUrl?: string | null
+  compactDockMode?: boolean
+  canSend?: boolean
+  onThreadReadOrUpdated?: () => void
 }) {
-  const viewerRole = viewerRoleProp === 'employer' ? 'employer' : (('cand' + 'idate') as 'candidate' | 'employer')
+  const viewerRole: 'candidate' | 'employer' =
+    viewerRoleProp === 'employer' ? 'employer' : 'candidate'
+  const isEmployer = viewerRole === 'employer'
+
   const [messages, setMessages] = useState<ThreadMessage[]>(
     Array.isArray(initialMessages) ? initialMessages : []
   )
-  const [vaultReleased, setVaultReleased] = useState<boolean>(true)
-  const [candidatePreferredName, setCandidatePreferredName] = useState<string | null>(
-    initialCandidatePreferredName || null
+  const [vaultReleased, setVaultReleased] = useState<boolean>(
+    Boolean(initialVaultReleased ?? true)
   )
+  const [candidatePreferredName, setCandidatePreferredName] = useState<
+    string | null
+  >(initialCandidatePreferredName || null)
   const [candidateFullName, setCandidateFullName] = useState<string | null>(
     initialCandidateFullName || null
   )
@@ -96,8 +69,6 @@ export default function SecureMessageThread({
   )
   const [draft, setDraft] = useState('')
   const [isSending, setIsSending] = useState(false)
-  const [isReleasing, setIsReleasing] = useState(false)
-  const [soundEnabled, setSoundEnabled] = useState(true)
   const [justReceivedAlert, setJustReceivedAlert] = useState(false)
   const [liveResumeUrl, setLiveResumeUrl] = useState<string | null>(
     initialResumeUrl || null
@@ -105,21 +76,48 @@ export default function SecureMessageThread({
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [directHirePlaced, setDirectHirePlaced] = useState<boolean>(false)
-  const [roleSeatSummary, setRoleSeatSummary] = useState<RoleSeatSummary | null>(null)
+  const [roleSeatSummary, setRoleSeatSummary] =
+    useState<RoleSeatSummary | null>(null)
   const [isUpdatingPlacement, setIsUpdatingPlacement] = useState<boolean>(false)
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const prevMsgCountRef = useRef<number>(messages.length)
   const hasHydratedRef = useRef<boolean>(false)
   const syncInFlightRef = useRef<boolean>(false)
-  const soundEnabledRef = useRef<boolean>(soundEnabled)
   const channelRef = useRef<any>(null)
+  const onThreadReadOrUpdatedRef = useRef(onThreadReadOrUpdated)
 
   useEffect(() => {
-    soundEnabledRef.current = soundEnabled
-  }, [soundEnabled])
+    onThreadReadOrUpdatedRef.current = onThreadReadOrUpdated
+  }, [onThreadReadOrUpdated])
 
-  // Keep state in sync if parent re-fetches applications list
+  // Reset local state cleanly when switching active thread inside SecureChatDock
+  useEffect(() => {
+    const nextMsgs = Array.isArray(initialMessages) ? initialMessages : []
+    setMessages(nextMsgs)
+    setVaultReleased(Boolean(initialVaultReleased ?? true))
+    setCandidatePreferredName(initialCandidatePreferredName || null)
+    setCandidateFullName(initialCandidateFullName || null)
+    setCandidateEmail(initialCandidateEmail || null)
+    setEmployerEmail(initialEmployerEmail || null)
+    setLiveResumeUrl(initialResumeUrl || null)
+    setDraft('')
+    setErrorMsg(null)
+    setSuccessMsg(null)
+    setJustReceivedAlert(false)
+    prevMsgCountRef.current = nextMsgs.length
+    hasHydratedRef.current = false
+  }, [
+    applicationId,
+    initialCandidateEmail,
+    initialCandidateFullName,
+    initialCandidatePreferredName,
+    initialEmployerEmail,
+    initialResumeUrl,
+    initialVaultReleased,
+  ])
+
+  // Keep messages in sync if parent re-fetches a longer list for the same thread
   useEffect(() => {
     if (
       Array.isArray(initialMessages) &&
@@ -129,31 +127,25 @@ export default function SecureMessageThread({
     }
   }, [initialMessages, messages.length])
 
+  // Auto-scroll when a new message arrives (100% silent — visual pulse only)
   useEffect(() => {
-    if (initialVaultReleased && !vaultReleased) {
-      setVaultReleased(true)
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop =
+        scrollContainerRef.current.scrollHeight
     }
-  }, [initialVaultReleased, vaultReleased])
 
-  // Auto-scroll & chime when a new message from the OTHER party arrives
-  useEffect(() => {
     if (messages.length > prevMsgCountRef.current) {
-      if (scrollContainerRef.current) {
-        scrollContainerRef.current.scrollTop =
-          scrollContainerRef.current.scrollHeight
-      }
-
       const newestMsg = messages[messages.length - 1]
       if (
         hasHydratedRef.current &&
         newestMsg &&
         newestMsg.sender_role !== viewerRole
       ) {
-        if (soundEnabledRef.current) {
-          playIncomingMessageChime()
-        }
         setJustReceivedAlert(true)
-        setTimeout(() => setJustReceivedAlert(false), 4000)
+        const timer = setTimeout(() => setJustReceivedAlert(false), 3500)
+        prevMsgCountRef.current = messages.length
+        hasHydratedRef.current = true
+        return () => clearTimeout(timer)
       }
     }
     prevMsgCountRef.current = messages.length
@@ -179,11 +171,18 @@ export default function SecureMessageThread({
         })
         setVaultReleased(true)
         if (res.candidateFullName) setCandidateFullName(res.candidateFullName)
-        if (res.candidatePreferredName !== undefined) setCandidatePreferredName(res.candidatePreferredName || null)
+        if (res.candidatePreferredName !== undefined) {
+          setCandidatePreferredName(res.candidatePreferredName || null)
+        }
         if (res.candidateEmail) setCandidateEmail(res.candidateEmail)
         if (res.employerEmail) setEmployerEmail(res.employerEmail)
-        if (typeof res.directHirePlaced === 'boolean') setDirectHirePlaced(res.directHirePlaced)
-        if (res.roleSeatSummary !== undefined) setRoleSeatSummary(res.roleSeatSummary || null)
+        if (typeof res.directHirePlaced === 'boolean') {
+          setDirectHirePlaced(res.directHirePlaced)
+        }
+        if (res.roleSeatSummary !== undefined) {
+          setRoleSeatSummary(res.roleSeatSummary || null)
+        }
+        onThreadReadOrUpdatedRef.current?.()
       }
     } catch {
       // Ignore transient network hiccups during polling
@@ -192,7 +191,7 @@ export default function SecureMessageThread({
     }
   }, [applicationId, viewerRole])
 
-  // Subscribe to Instant WebSocket Broadcast + Postgres Changes + 2.5s Uncached Poll
+  // Subscribe to Realtime WebSocket Broadcast + Postgres Changes + 8s visibility-gated poll
   useEffect(() => {
     if (!applicationId) return
 
@@ -221,7 +220,12 @@ export default function SecureMessageThread({
     channelRef.current = channel
 
     const intervalId = setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
+      if (
+        typeof document !== 'undefined' &&
+        document.visibilityState !== 'visible'
+      ) {
+        return
+      }
       syncLatestThreadState()
     }, 8000)
 
@@ -248,43 +252,37 @@ export default function SecureMessageThread({
 
   const hasEmployerMessaged = messages.some((m) => m.sender_role === 'employer')
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!draft.trim() || isSending) return
+  const submitMessage = async () => {
+    if (!canSend || !draft.trim() || isSending) return
 
     setIsSending(true)
     setErrorMsg(null)
     setSuccessMsg(null)
 
     const res = await sendApplicationMessage(applicationId, draft)
-    if (res.error) {
-      setErrorMsg(res.error)
+    if (res.error || res.ok === false) {
+      setErrorMsg(res.error || 'Unable to send message.')
     } else if (res.messages) {
       setMessages(res.messages)
       setDraft('')
       await broadcastInstantPing()
+      onThreadReadOrUpdatedRef.current?.()
     }
     setIsSending(false)
   }
 
-  const handleReleaseVault = async () => {
-    if (isReleasing || vaultReleased) return
-    setIsReleasing(true)
-    setErrorMsg(null)
-    setSuccessMsg(null)
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await submitMessage()
+  }
 
-    const res = await releaseCandidateVaultToEmployer(applicationId)
-    if (res.error) {
-      setErrorMsg(res.error)
-    } else {
-      setVaultReleased(true)
-      setSuccessMsg(
-        `Full Identity Vault (Resume PDF & Direct Email) released to ${employerName}!`
-      )
-      await syncLatestThreadState()
-      await broadcastInstantPing()
+  const handleComposerKeyDown = async (
+    e: React.KeyboardEvent<HTMLTextAreaElement>
+  ) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      await submitMessage()
     }
-    setIsReleasing(false)
   }
 
   const handleOpenResume = async () => {
@@ -315,8 +313,8 @@ export default function SecureMessageThread({
       }
       setSuccessMsg(
         nextPlaced
-          ? 'Direct Hire placement recorded! Active role seat usage stepped down automatically.'
-          : 'Direct Hire placement status reversed and role seat count updated.'
+          ? 'Direct Hire placement recorded. Active role seat usage updated.'
+          : 'Direct Hire placement reversed and role seat count recalculated.'
       )
       await syncLatestThreadState()
       await broadcastInstantPing()
@@ -328,194 +326,190 @@ export default function SecureMessageThread({
 
   return (
     <div
-      className={`rounded-2xl border bg-white overflow-hidden transition-all ${
-        justReceivedAlert
-          ? 'border-[#0077D4] ring-4 ring-sky-500/15 shadow-md'
-          : 'border-slate-300 shadow-xs'
-      }`}
+      className={
+        compactDockMode
+          ? 'flex flex-col h-full min-h-0 bg-[#0f172a] text-slate-100'
+          : `ss-panel overflow-hidden transition-colors ${
+              justReceivedAlert
+                ? isEmployer
+                  ? 'border-emerald-500/60'
+                  : 'border-sky-500/60'
+                : 'border-slate-800'
+            }`
+      }
     >
-      {/* Top Vault Status Header */}
-      <div
-        className={`px-4 py-3 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-          vaultReleased
-            ? 'bg-emerald-50/80 border-emerald-300'
-            : 'bg-sky-50/70 border-sky-300'
-        }`}
-      >
-        <div className="flex items-start sm:items-center gap-2.5">
-          <span
-            className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${
-              vaultReleased
-                ? 'bg-emerald-600 text-white'
-                : 'bg-[#0077D4] text-white'
-            }`}
-          >
-            {vaultReleased ? '🔓' : '🛡️'}
+      {/* Top Status Header */}
+      {compactDockMode ? (
+        <div className="shrink-0 px-4 py-2 bg-[#0b1220] border-b border-slate-800 flex items-center justify-between gap-2">
+          <span className={isEmployer ? 'ss-pill-emerald' : 'ss-pill-sky'}>
+            {isEmployer
+              ? 'External · Visible to Professional'
+              : 'Verified Employer Thread'}
           </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-extrabold text-slate-900">
-                Verified Conversation Active · Full Identity, Direct Contact &amp; Resume Shared
-              </span>
-              <span className="px-2 py-0.5 rounded bg-white/80 border border-slate-300 text-[10px] font-mono font-bold text-slate-600">
-                {referenceId}
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100/80 text-emerald-800 text-[10px] font-extrabold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                Live Sync
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !soundEnabled
-                  setSoundEnabled(next)
-                  if (next) playIncomingMessageChime()
-                }}
-                title={
-                  soundEnabled
-                    ? 'Audio chime enabled for incoming messages (Click to mute)'
-                    : 'Audio chime muted (Click to enable & test chime)'
-                }
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold transition-colors cursor-pointer ${
-                  soundEnabled
-                    ? 'bg-white border-sky-300 text-[#0077D4] hover:bg-sky-50'
-                    : 'bg-slate-100 border-slate-300 text-slate-500 hover:bg-slate-200'
-                }`}
-              >
-                {soundEnabled ? '🔔 Chime On' : '🔕 Muted'}
-              </button>
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-400">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Live Sync
+          </span>
+        </div>
+      ) : (
+        <>
+          <div className="px-4 py-3.5 bg-[#0b1220] border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[14px] font-semibold text-slate-100">
+                  Secure Chat Active · Direct Contact &amp; Resume Shared
+                </span>
+                <span className="ss-pill-slate font-mono tabular-nums">
+                  {referenceId}
+                </span>
+                <span className="ss-pill-emerald">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                  Live Sync
+                </span>
+              </div>
+              <p className="text-[13px] text-slate-400">
+                {isEmployer
+                  ? `Chatting with ${chatDisplayName}. Verified identity, direct contact details, and resume are ready.`
+                  : `Your verified identity, direct contact details, and resume are shared privately with ${employerName}.`}
+              </p>
             </div>
-            <p className="text-[11px] text-slate-600 mt-0.5">
-              {viewerRole === 'employer'
-                ? 'Full verified identity, direct contact details, and resume are available immediately for this conversation.'
-                : `Your verified identity, direct contact details, and resume are shared privately with ${employerName} for this role.`}
-            </p>
-          </div>
-        </div>
 
-        {/* Resume Action */}
-        <div className="shrink-0">
-          {viewerRole === 'employer' && (
-            <button
-              type="button"
-              onClick={handleOpenResume}
-              className="w-full sm:w-auto justify-center px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
-            >
-              📄 View Verified PDF Resume
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Unlocked Contact Card (Only visible AFTER Professional clicks Release Vault) */}
-      {vaultReleased && (
-        <div className="px-4 py-2.5 bg-emerald-50/40 border-b border-emerald-300 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-4">
-            {candidatePreferredName && (
-              <span>
-                <strong className="text-slate-600">Chat Name (Preferred):</strong>{' '}
-                <span className="font-extrabold text-[#0077D4]">
-                  {candidatePreferredName}
-                </span>
-              </span>
-            )}
-            {candidateFullName && (
-              <span>
-                <strong className="text-slate-600">Verified Legal Name:</strong>{' '}
-                <span className="font-extrabold text-slate-900">
-                  {candidateFullName}
-                </span>
-              </span>
-            )}
-            {candidateEmail && (
-              <span>
-                <strong className="text-slate-600">Professional Email:</strong>{' '}
-                <a
-                  href={`mailto:${candidateEmail}`}
-                  className="font-bold text-[#0077D4] hover:underline"
-                >
-                  {candidateEmail}
-                </a>
-              </span>
-            )}
-            {employerEmail && (
-              <span>
-                <strong className="text-slate-600">Hiring Team Email:</strong>{' '}
-                <a
-                  href={`mailto:${employerEmail}`}
-                  className="font-bold text-[#0077D4] hover:underline"
-                >
-                  {employerEmail}
-                </a>
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Role Seat Capacity & Direct Hire Placement Controls */}
-      {vaultReleased && (viewerRole === 'employer' || directHirePlaced) && (
-        <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-300 text-[11px] font-extrabold text-slate-800">
-              🪑{' '}
-              {roleSeatSummary
-                ? `${roleSeatSummary.filledCount} of ${roleSeatSummary.openingsCount} ${
-                    roleSeatSummary.openingsCount === 1 ? 'Seat' : 'Seats'
-                  } Filled (${roleSeatSummary.remainingOpenings} Open)`
-                : 'Role Seat Tracking Active'}
-            </span>
-            {directHirePlaced && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-[11px] font-extrabold text-emerald-900">
-                ✓ Direct Hire Placement Recorded
-              </span>
-            )}
-            {viewerRole === 'employer' && !directHirePlaced && (
-              <span className="text-[11px] text-slate-600">
-                Interview and hire directly through your own team and HR workflow. Mark this seat filled to step down active slot usage automatically.
-              </span>
-            )}
-          </div>
-          {viewerRole === 'employer' && (
-            <div className="flex items-center gap-2 shrink-0">
-              {directHirePlaced ? (
+            {isEmployer && (
+              <div className="shrink-0">
                 <button
                   type="button"
-                  disabled={isUpdatingPlacement}
-                  onClick={() => handleDirectHirePlacementToggle(false)}
-                  className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-bold text-slate-700 disabled:opacity-50 cursor-pointer"
+                  onClick={handleOpenResume}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[13px] font-semibold transition-colors cursor-pointer"
                 >
-                  {isUpdatingPlacement ? 'Updating...' : 'Undo Placement'}
+                  View Verified PDF Resume ↗
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={
-                    isUpdatingPlacement ||
-                    Boolean(roleSeatSummary && roleSeatSummary.remainingOpenings <= 0)
-                  }
-                  onClick={() => handleDirectHirePlacementToggle(true)}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-xs disabled:opacity-50 cursor-pointer"
-                >
-                  {isUpdatingPlacement ? 'Saving...' : '✓ Mark Direct Hire Placed'}
-                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Unlocked Contact Strip */}
+          {vaultReleased && (
+            <div className="px-4 py-2.5 bg-[#0f172a] border-b border-slate-800 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px]">
+              {candidatePreferredName && (
+                <span className="text-slate-400">
+                  Chat Name:{' '}
+                  <strong className="font-semibold text-sky-300">
+                    {candidatePreferredName}
+                  </strong>
+                </span>
+              )}
+              {candidateFullName && (
+                <span className="text-slate-400">
+                  Verified Legal Name:{' '}
+                  <strong className="font-semibold text-slate-100">
+                    {candidateFullName}
+                  </strong>
+                </span>
+              )}
+              {candidateEmail && (
+                <span className="text-slate-400">
+                  Professional Email:{' '}
+                  <a
+                    href={`mailto:${candidateEmail}`}
+                    className={`font-semibold hover:underline ${
+                      isEmployer
+                        ? 'text-emerald-400 hover:text-emerald-300'
+                        : 'text-sky-400 hover:text-sky-300'
+                    }`}
+                  >
+                    {candidateEmail}
+                  </a>
+                </span>
+              )}
+              {employerEmail && (
+                <span className="text-slate-400">
+                  Hiring Team Email:{' '}
+                  <a
+                    href={`mailto:${employerEmail}`}
+                    className={`font-semibold hover:underline ${
+                      isEmployer
+                        ? 'text-emerald-400 hover:text-emerald-300'
+                        : 'text-sky-400 hover:text-sky-300'
+                    }`}
+                  >
+                    {employerEmail}
+                  </a>
+                </span>
               )}
             </div>
           )}
-        </div>
+
+          {/* Role Seat Capacity & Direct Hire Placement Controls */}
+          {vaultReleased && (isEmployer || directHirePlaced) && (
+            <div className="px-4 py-2.5 bg-[#0b1220] border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[13px]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="ss-pill-slate font-mono tabular-nums">
+                  {roleSeatSummary
+                    ? `${roleSeatSummary.filledCount}/${roleSeatSummary.openingsCount} ${
+                        roleSeatSummary.openingsCount === 1 ? 'Seat' : 'Seats'
+                      } Filled (${roleSeatSummary.remainingOpenings} Open)`
+                    : 'Role Seat Tracking Active'}
+                </span>
+                {directHirePlaced && (
+                  <span className="ss-pill-emerald">
+                    ✓ Direct Hire Placement Recorded
+                  </span>
+                )}
+                {isEmployer && !directHirePlaced && (
+                  <span className="text-[13px] text-slate-400">
+                    Hire directly through your own HR workflow. Mark placed to step down open seat count automatically.
+                  </span>
+                )}
+              </div>
+              {isEmployer && canSend && (
+                <div className="flex items-center gap-2 shrink-0">
+                  {directHirePlaced ? (
+                    <button
+                      type="button"
+                      disabled={isUpdatingPlacement}
+                      onClick={() => handleDirectHirePlacementToggle(false)}
+                      className="px-3 py-1.5 rounded-xl border border-slate-800 bg-[#0f172a] hover:bg-slate-800 text-[13px] font-semibold text-slate-300 disabled:opacity-50 cursor-pointer"
+                    >
+                      {isUpdatingPlacement ? 'Updating...' : 'Undo Placement'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={
+                        isUpdatingPlacement ||
+                        Boolean(
+                          roleSeatSummary &&
+                            roleSeatSummary.remainingOpenings <= 0
+                        )
+                      }
+                      onClick={() => handleDirectHirePlacementToggle(true)}
+                      className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[13px] font-semibold disabled:opacity-50 cursor-pointer transition-colors"
+                    >
+                      {isUpdatingPlacement
+                        ? 'Saving...'
+                        : '✓ Mark Direct Hire Placed'}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </>
       )}
 
       {/* Message History Feed */}
       <div
         ref={scrollContainerRef}
-        className="p-4 max-h-64 overflow-y-auto space-y-3 bg-slate-50/60"
+        className={`p-4 overflow-y-auto space-y-3 bg-[#020617]/60 ${
+          compactDockMode ? 'flex-1 min-h-0' : 'max-h-72'
+        }`}
       >
         {messages.length === 0 ? (
-          <div className="text-center py-6 px-4">
-            <p className="text-xs font-bold text-slate-600">
-              {viewerRole === 'employer'
-                ? `Start the conversation with ${chatDisplayName} to introduce your role and schedule an interview.`
-                : `No messages from ${employerName} yet. You can send the first note below or wait for their outreach before releasing your resume vault.`}
+          <div className="text-center py-8 px-4">
+            <p className="text-[14px] font-medium text-slate-400">
+              {isEmployer
+                ? `Start the conversation with ${chatDisplayName} to introduce the role or coordinate an interview.`
+                : `No messages from ${employerName} yet. Send a quick note below to introduce yourself.`}
             </p>
           </div>
         ) : (
@@ -524,7 +518,7 @@ export default function SecureMessageThread({
               return (
                 <div
                   key={m.id}
-                  className="text-center py-1.5 px-3 rounded-lg bg-emerald-50 border border-emerald-300 text-[11px] font-bold text-emerald-800"
+                  className="text-center py-2 px-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[13px] font-medium text-emerald-300"
                 >
                   {m.text}
                 </div>
@@ -532,6 +526,9 @@ export default function SecureMessageThread({
             }
 
             const isMe = m.sender_role === viewerRole
+            const outgoingBubbleCls = isEmployer
+              ? 'bg-emerald-500/12 border border-emerald-500/30 text-slate-100 rounded-br-sm'
+              : 'bg-sky-500/12 border border-sky-500/30 text-slate-100 rounded-br-sm'
 
             return (
               <div
@@ -540,11 +537,15 @@ export default function SecureMessageThread({
                   isMe ? 'items-end' : 'items-start'
                 }`}
               >
-                <div className="flex items-center gap-1.5 mb-1 px-1">
-                  <span className="text-[10px] font-extrabold text-slate-600">
-                    {isMe ? 'You' : m.sender_name}
+                <div className="flex items-center gap-2 mb-1 px-1">
+                  <span className="text-[13px] font-semibold text-slate-300">
+                    {isMe
+                      ? 'You'
+                      : m.sender_role === 'candidate'
+                      ? chatDisplayName || m.sender_name
+                      : m.sender_name}
                   </span>
-                  <span className="text-[10px] text-slate-400">
+                  <span className="text-[13px] font-mono tabular-nums text-slate-500">
                     {new Date(m.created_at).toLocaleTimeString([], {
                       hour: '2-digit',
                       minute: '2-digit',
@@ -552,10 +553,10 @@ export default function SecureMessageThread({
                   </span>
                 </div>
                 <div
-                  className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
+                  className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap break-words ${
                     isMe
-                      ? 'bg-slate-900 text-white rounded-br-xs'
-                      : 'bg-white border border-slate-300 text-slate-800 rounded-bl-xs shadow-2xs'
+                      ? outgoingBubbleCls
+                      : 'bg-[#0b1220] border border-slate-800 text-slate-200 rounded-bl-sm'
                   }`}
                 >
                   {m.text}
@@ -568,40 +569,54 @@ export default function SecureMessageThread({
 
       {/* Feedback Alerts */}
       {errorMsg && (
-        <div className="px-4 py-2 bg-rose-50 border-t border-rose-300 text-xs font-bold text-rose-700">
+        <div className="shrink-0 px-4 py-2.5 bg-rose-500/12 border-t border-rose-500/30 text-[13px] font-medium text-rose-300">
           {errorMsg}
         </div>
       )}
       {successMsg && (
-        <div className="px-4 py-2 bg-emerald-50 border-t border-emerald-300 text-xs font-bold text-emerald-800">
+        <div className="shrink-0 px-4 py-2.5 bg-emerald-500/12 border-t border-emerald-500/30 text-[13px] font-medium text-emerald-300">
           {successMsg}
         </div>
       )}
 
-      {/* Message Composer */}
-      <form
-        onSubmit={handleSend}
-        className="p-3 bg-white border-t border-slate-300 flex items-center gap-2"
-      >
-        <input
-          type="text"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={
-            viewerRole === 'employer' && !hasEmployerMessaged
-              ? `Write an introductory message to ${chatDisplayName} to request interview & resume release...`
-              : 'Write a secure message...'
-          }
-          className="flex-1 min-w-0 rounded-xl border-2 border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-900 focus:bg-white focus:border-[#0077D4] focus:outline-none"
-        />
-        <button
-          type="submit"
-          disabled={isSending || !draft.trim()}
-          className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-[#0077D4] text-white text-xs font-extrabold transition-colors disabled:opacity-40 cursor-pointer shrink-0"
+      {/* Composer or Read-Only Interviewer Seat Notice */}
+      {!canSend ? (
+        <div
+          data-chat-readonly-banner="true"
+          className="shrink-0 px-4 py-3 bg-[#0b1220] border-t border-slate-800 text-[13px] font-medium text-slate-400"
         >
-          {isSending ? 'Sending...' : 'Send →'}
-        </button>
-      </form>
+          Read-only Interviewer seat — Owner, Admin, and Recruiter teammates can send messages.
+        </div>
+      ) : (
+        <form
+          onSubmit={handleSend}
+          className="shrink-0 p-3 bg-[#0b1220] border-t border-slate-800 flex items-end gap-2"
+        >
+          <textarea
+            rows={1}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={handleComposerKeyDown}
+            placeholder={
+              isEmployer
+                ? `Message ${String(chatDisplayName || 'Professional').split(/\s+/)[0]}...`
+                : `Message ${employerName}...`
+            }
+            className="flex-1 min-w-0 max-h-28 resize-none rounded-xl border border-slate-800 bg-[#020617] px-3.5 py-2.5 text-[15px] leading-snug text-slate-100 placeholder:text-slate-500 focus:border-sky-500/70 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={isSending || !draft.trim()}
+            className={`px-4 py-2.5 rounded-xl text-white text-[13px] font-semibold transition-colors disabled:opacity-40 cursor-pointer shrink-0 ${
+              isEmployer
+                ? 'bg-emerald-600 hover:bg-emerald-500'
+                : 'bg-[#0077D4] hover:bg-sky-500'
+            }`}
+          >
+            {isSending ? 'Sending...' : 'Send →'}
+          </button>
+        </form>
+      )}
     </div>
   )
 }

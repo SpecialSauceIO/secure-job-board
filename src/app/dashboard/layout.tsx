@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { Manrope, JetBrains_Mono } from 'next/font/google'
 import DashboardNav from '@/components/DashboardNav'
+import SecureChatDock from '@/components/SecureChatDock'
 
 const manrope = Manrope({
   subsets: ['latin'],
@@ -180,7 +181,12 @@ export default async function DashboardLayout({
       )}
 
       {/* Main Page Content */}
-      <main className="flex-1 px-4 pt-6 pb-10 sm:px-6 sm:pt-7 md:px-8 md:pt-8">{children}</main>
+      <main className="flex-1 px-4 pt-6 pb-20 sm:px-6 sm:pt-7 md:px-8 md:pt-8">{children}</main>
+
+      {/* Drawer-Aware Floating Secure Chat Dock */}
+      {(role === 'employer' || role === 'candidate') && (
+        <SecureChatDock role={role} />
+      )}
 
       {/* Subtle Dashboard Footer */}
       <footer className="border-t border-slate-800 bg-[#0b1220] py-5 px-6 sm:px-8 mt-auto w-full [overflow-anchor:none]">
