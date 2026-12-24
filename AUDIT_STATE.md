@@ -22,9 +22,10 @@
 - [x] Internal UI Polish Waves 1–5 (`83d93c6`..`f591533`) — `.ss-internal-ui` B2 Accent-Rail Ledger, `SecureChatDock` (AES-256-GCM), shared templates, RBAC/recusal vault, 25 Pro Workspace files, Light Slate normalization, pre-ATS route purge (Tab 7b).
 - [x] ATS Completeness Batch 1 (`d54cf1a`) — Resizable Triple-Pane Layout (`SecureChatDock` + Side-by-Side PDF Resume Drawer + Dossier Drawer, 6px x 27px pull tabs, `localStorage` widths, 2-Stage Privacy Handshake signed PDFs), `contract_to_hire` E-Sign Offer Mode (Locked PDF + SHA-256, Payroll ZIP/CSV), Central Time (`America/Chicago` 23:59:59) offer expiration with Extend Deadline & Withdraw Unsigned Offer, and Single-Applicant On-File Archive polite status email toggle (`anti_ghosting_notified_at`).
 - [x] ATS Completeness Batch 2 (`9ea2fc2`) — Calendly-free RFC 5545 `.ics` direct calendar invites with 2-Stage Privacy Handshake PII redaction & Resend `.ics` attachments, 1-to-3 proposed slots + 1-click `ProfessionalInterviewSlotCard` confirmation on `/dashboard` & `/dashboard/applications`, shared `JobPosting` JSON-LD on open public non-confidential `/apply/[token]` & `/careers/[slug]` with `src` over `utm_source` over `ref` attribution, and non-PII `r_...` per-seat `?ref=` referral links (Role Share Kit, Team Seats, `Referred by [Name]` badges, Reporting Studio `Referrer` grouping + `Team Referral Funnel Breakdown` CSV).
+- [x] Post-Deployment Operational Closeout (`320f770` / `5b6043c`) — `AUDIT_STATE.md` compaction, cross-repo KB & Paid Employer ATS Manual (`ats1`..`ats8`) Batch 1 & 2 sync (`faqs.ts` + `ops-store.ts`), 12/12 `/api/ops-health` & 6/6 `verify_daily_workflows.mjs` verified.
 
 ## Pending Localhost / Staging QA (`staging`)
-- [ ] Post-Deployment Operational Closeout (`staging` unstaged) — `AUDIT_STATE.md` compaction, cross-repo KB & Paid Employer ATS Manual (`ats1`..`ats8`) Batch 1 & 2 sync (`faqs.ts` + `ops-store.ts`), 12/12 `/api/ops-health` & 6/6 `verify_daily_workflows.mjs` verified.
+- [ ] Homepage Hero Slide 1 & Social Card Headline Update (`staging` unstaged) — Updated headline to `"AI Abuse Broke Hiring. We Built Special Sauce to Fix It."` in `src/app/page.tsx`, `src/app/opengraph-image.tsx`, and `src/app/twitter-image.tsx`.
 
 ## Deferred Modules
 - [ ] True Horizon™ (`horizon` — deferred until 2027; `NEXT_PUBLIC_ENABLE_TRUE_HORIZON` stays unset)

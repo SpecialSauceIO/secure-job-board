@@ -104,7 +104,7 @@ export default async function Image() {
                 letterSpacing: '-0.02em',
               }}
             >
-              AI Broke Hiring. We Built Special Sauce to Fix It.
+              AI Abuse Broke Hiring. We Built Special Sauce to Fix It.
             </div>
             <div
               style={{

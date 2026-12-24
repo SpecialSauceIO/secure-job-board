@@ -31,7 +31,7 @@ const HERO_SLIDES: readonly HeroSlide[] = [
     accent: 'emerald',
     label: 'View Post-AI ATS slide',
     eyebrow: "The World's First Secured Workforce Ecosystem™",
-    headline: 'AI Broke Hiring. We Built Special Sauce to Fix It.',
+    headline: 'AI Abuse Broke Hiring. We Built Special Sauce to Fix It.',
     bullets: [
       'Bots, fake resumes, and mass-apply spam stop at the door.',
       'Only qualified, ID-verified humans reach your inbox.',
