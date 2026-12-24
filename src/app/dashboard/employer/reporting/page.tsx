@@ -242,6 +242,10 @@ export default async function EmployerReportingPage() {
       matchScore: score,
       disposition: resolveOnFileDisposition(app),
       interviewerNames: Array.from(interviewerSet),
+      referrerDisplayName:
+        typeof ssMeta.referrer_display_name === 'string' && ssMeta.referrer_display_name.trim()
+          ? ssMeta.referrer_display_name.trim()
+          : null,
       scorecardAvg,
       offerSentAtIso: offerSentAtIso ? String(offerSentAtIso) : null,
       hiredAtIso: hiredAtIso ? String(hiredAtIso) : null,

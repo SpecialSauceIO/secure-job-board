@@ -49,6 +49,7 @@ import {
   sanitizeSeatDisplayName,
 } from '@/lib/employer-rbac'
 import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
+import type { DirectInterviewRecord } from '@/lib/interview-calendar'
 
 async function getAuthenticatedEmployerOrg() {
   const supabase = await createClient()
@@ -450,6 +451,9 @@ export interface UnifiedPipelineCardItem {
   interviewNoteUpdatedAt: string | null
   aiInterviewBrief: AiInterviewBrief | null
   bookingInvites: BookingInviteEvent[]
+  directInterview?: DirectInterviewRecord | null
+  referrerDisplayName?: string | null
+  referrerSeatCode?: string | null
   scorecards: StructuredScorecard[]
   formalOffer: FormalOfferRecord | null
   assignedInterviewers?: string[]
@@ -832,6 +836,18 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
       bookingInvites: Array.isArray(ssMeta.booking_invites)
         ? (ssMeta.booking_invites as BookingInviteEvent[])
         : [],
+      directInterview:
+        ssMeta.direct_interview && typeof ssMeta.direct_interview === 'object'
+          ? (ssMeta.direct_interview as DirectInterviewRecord)
+          : null,
+      referrerDisplayName:
+        typeof ssMeta.referrer_display_name === 'string' && ssMeta.referrer_display_name.trim()
+          ? ssMeta.referrer_display_name.trim()
+          : null,
+      referrerSeatCode:
+        typeof ssMeta.referrer_seat_code === 'string' && ssMeta.referrer_seat_code.trim()
+          ? ssMeta.referrer_seat_code.trim()
+          : null,
       scorecards: visibleScorecards,
       formalOffer:
         perms.canViewCompensationAndOffers &&

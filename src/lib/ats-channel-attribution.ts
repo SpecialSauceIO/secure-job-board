@@ -74,6 +74,110 @@ export function normalizeChannelTag(raw?: string | null): string {
   return cleaned
 }
 
+function firstQueryParamValue(raw?: string | string[] | null): string {
+  if (Array.isArray(raw)) return String(raw[0] || '').trim()
+  return String(raw || '').trim()
+}
+
+/**
+ * Resolves channel attribution with strict precedence:
+ * 1. Explicit `?src=` (primary)
+ * 2. Automatic `?utm_source=` fallback when `?src=` is absent or empty
+ * 3. `'referral'` when a valid `?ref=` seat referral code is present
+ * 4. Optional fallback (defaults to `'direct'`)
+ */
+export function resolveChannelSourceFromParams(params: {
+  src?: string | string[] | null
+  utm_source?: string | string[] | null
+  ref?: string | string[] | null
+  fallback?: string
+}): string {
+  const rawSrc = firstQueryParamValue(params.src)
+  if (rawSrc) {
+    const normSrc = normalizeChannelTag(rawSrc)
+    if (normSrc !== 'direct') return normSrc
+  }
+  const rawUtm = firstQueryParamValue(params.utm_source)
+  if (rawUtm) {
+    const normUtm = normalizeChannelTag(rawUtm)
+    if (normUtm !== 'direct') return normUtm
+  }
+  const cleanRef = sanitizeReferralSeatCode(firstQueryParamValue(params.ref))
+  if (cleanRef) return 'referral'
+  return params.fallback ? normalizeChannelTag(params.fallback) : 'direct'
+}
+
+/**
+ * Deterministic, URL-safe, non-PII per-seat referral code derivation (`r_<10-char>`).
+ * Uses dual 32-bit FNV-1a mixing so it works identically in both Server and Client Components
+ * without exposing raw email addresses in URLs.
+ */
+export function deriveSeatReferralCode(params: {
+  organizationId: string
+  email?: string | null
+  userId?: string | null
+}): string {
+  const orgPart = String(params.organizationId || '').trim().toLowerCase()
+  const identityPart =
+    String(params.email || '').trim().toLowerCase() ||
+    String(params.userId || '').trim().toLowerCase()
+  if (!orgPart || !identityPart) return ''
+
+  const seed = `ss-seat-ref-v1|${orgPart}|${identityPart}`
+  let h1 = 0x811c9dc5
+  let h2 = 0x9e3779b9
+  for (let i = 0; i < seed.length; i++) {
+    const ch = seed.charCodeAt(i)
+    h1 ^= ch
+    h1 = Math.imul(h1, 0x01000193) >>> 0
+    h2 ^= ch + ((i * 31) & 0xff)
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0
+  }
+  const part1 = (h1 >>> 0).toString(36).padStart(7, '0').slice(-5)
+  const part2 = (h2 >>> 0).toString(36).padStart(7, '0').slice(-5)
+  return `r_${part1}${part2}`.toLowerCase()
+}
+
+export function sanitizeReferralSeatCode(raw?: string | string[] | null): string | null {
+  const val = firstQueryParamValue(raw).toLowerCase()
+  if (!val) return null
+  if (!/^r_[a-z0-9]{6,16}$/.test(val)) return null
+  return val
+}
+
+export function appendAttributionParamsToUrl(
+  baseUrl: string,
+  params: { src?: string | null; ref?: string | null }
+): string {
+  const tag = normalizeChannelTag(params.src)
+  const cleanRef = sanitizeReferralSeatCode(params.ref)
+  if (!baseUrl) return ''
+  try {
+    const u = new URL(baseUrl)
+    if (tag && tag !== 'direct') {
+      u.searchParams.set('src', tag)
+    } else if (cleanRef) {
+      u.searchParams.set('src', 'referral')
+    } else {
+      u.searchParams.delete('src')
+    }
+    if (cleanRef) {
+      u.searchParams.set('ref', cleanRef)
+    } else {
+      u.searchParams.delete('ref')
+    }
+    return u.toString()
+  } catch {
+    const cleanBase = baseUrl.split('?')[0]
+    const qs = new URLSearchParams()
+    if (tag && tag !== 'direct') qs.set('src', tag)
+    else if (cleanRef) qs.set('src', 'referral')
+    if (cleanRef) qs.set('ref', cleanRef)
+    const str = qs.toString()
+    return str ? `${cleanBase}?${str}` : cleanBase
+  }
+}
+
 export function formatChannelTagLabel(raw?: string | null): string {
   const norm = normalizeChannelTag(raw)
   if (CANONICAL_CHANNEL_LABELS[norm]) return CANONICAL_CHANNEL_LABELS[norm]
@@ -183,6 +287,7 @@ export type CustomCardGroupBy =
   | 'disposition'
   | 'interviewer'
   | 'intake_mode'
+  | 'referrer'
 
 export type CustomCardChartStyle =
   | 'horizontal_bar'
@@ -209,6 +314,7 @@ export const CUSTOM_CARD_GROUP_BY: Array<{ id: CustomCardGroupBy; label: string 
   { id: 'disposition', label: 'Disposition Tag' },
   { id: 'interviewer', label: 'Interviewer' },
   { id: 'intake_mode', label: 'Intake Mode' },
+  { id: 'referrer', label: 'Referrer' },
 ]
 
 export const CUSTOM_CARD_CHART_STYLES: Array<{ id: CustomCardChartStyle; label: string }> = [

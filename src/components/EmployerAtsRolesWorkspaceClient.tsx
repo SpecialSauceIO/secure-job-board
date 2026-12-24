@@ -17,7 +17,9 @@ import {
 } from '@/lib/employer-rbac'
 import {
   SHARE_KIT_CHANNEL_PILLS,
+  appendAttributionParamsToUrl,
   appendSrcTagToUrl,
+  deriveSeatReferralCode,
   formatChannelTagLabel,
   normalizeChannelTag,
 } from '@/lib/ats-channel-attribution'
@@ -56,6 +58,8 @@ export interface AtsRoleListItem {
 
 export default function EmployerAtsRolesWorkspaceClient({
   companyName,
+  organizationId = '',
+  currentUserEmail = '',
   portalSlug,
   roles,
   activeSlotsUsed,
@@ -68,6 +72,8 @@ export default function EmployerAtsRolesWorkspaceClient({
   toggleOrRenewJobStatus,
 }: {
   companyName: string
+  organizationId?: string
+  currentUserEmail?: string
   portalSlug: string
   roles: AtsRoleListItem[]
   activeSlotsUsed: number
@@ -103,6 +109,14 @@ export default function EmployerAtsRolesWorkspaceClient({
   const [shareKitLoading, setShareKitLoading] = useState(false)
   const [copiedSnippet, setCopiedSnippet] = useState(false)
   const [copiedKitUrl, setCopiedKitUrl] = useState(false)
+  const [copiedMyReferral, setCopiedMyReferral] = useState(false)
+  const mySeatReferralCode = useMemo(
+    () =>
+      organizationId && currentUserEmail
+        ? deriveSeatReferralCode({ organizationId, email: currentUserEmail })
+        : '',
+    [organizationId, currentUserEmail]
+  )
   const [actionError, setActionError] = useState<string | null>(null)
   const [assignModalRole, setAssignModalRole] = useState<AtsRoleListItem | null>(null)
   const [assignAmount, setAssignAmount] = useState<string>('10')
@@ -284,6 +298,14 @@ export default function EmployerAtsRolesWorkspaceClient({
     if (!shareKitUrl) return ''
     return appendSrcTagToUrl(shareKitUrl, activeShareTag)
   }, [shareKitUrl, activeShareTag])
+
+  const myReferralShareUrl = useMemo(() => {
+    if (!shareKitUrl || !mySeatReferralCode) return ''
+    return appendAttributionParamsToUrl(shareKitUrl, {
+      src: 'referral',
+      ref: mySeatReferralCode,
+    })
+  }, [shareKitUrl, mySeatReferralCode])
 
   const externalSnippet = useMemo(() => {
     if (!shareKitRole || !taggedShareKitUrl) return ''
@@ -1240,6 +1262,46 @@ export default function EmployerAtsRolesWorkspaceClient({
                     </button>
                   </div>
                 </div>
+
+                {/* One-Click Personal Team Seat Referral Link */}
+                {myReferralShareUrl && (
+                  <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-sky p-3.5 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-[13px] font-semibold text-slate-100">
+                          My Personal Team Referral Link
+                        </p>
+                        <p className="text-[13px] text-slate-400">
+                          Credits applicants automatically to your seat in Pipeline &amp; Reporting Studio.
+                        </p>
+                      </div>
+                      <span className="ss-pill-sky font-mono">
+                        Code: {mySeatReferralCode}
+                      </span>
+                    </div>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        readOnly
+                        data-share-my-referral-url="true"
+                        value={myReferralShareUrl}
+                        className="flex-1 rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 font-mono text-[13px] text-emerald-300"
+                      />
+                      <button
+                        type="button"
+                        data-copy-my-referral-btn="true"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(myReferralShareUrl).catch(() => {})
+                          setCopiedMyReferral(true)
+                          setTimeout(() => setCopiedMyReferral(false), 2500)
+                        }}
+                        className="rounded-xl bg-[#0077D4] hover:bg-sky-500 px-4 py-2 text-[13px] font-semibold text-white cursor-pointer shrink-0"
+                      >
+                        {copiedMyReferral ? '✓ Copied' : 'Copy My Referral Link'}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* Ready-to-Paste 2-Sentence External Job-Post Snippet */}
                 <div className="space-y-1.5">

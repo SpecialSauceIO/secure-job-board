@@ -2,7 +2,14 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getOpsServiceClient } from '@/lib/ops-bridge'
-import { normalizeChannelTag } from '@/lib/ats-channel-attribution'
+import {
+  resolveChannelSourceFromParams,
+  sanitizeReferralSeatCode,
+} from '@/lib/ats-channel-attribution'
+import {
+  buildPublicJobPostingJsonLd,
+  serializeJsonLdSafe,
+} from '@/lib/job-posting-jsonld'
 import {
   extractRoleAtsMeta,
   parseCompanyPortalConfig,
@@ -108,12 +115,18 @@ export default async function PublicCompanyCareersPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams?: Promise<{ role?: string; src?: string }>
+  searchParams?: Promise<{ role?: string; src?: string; utm_source?: string; ref?: string }>
 }) {
   const { slug } = await params
   const sp = searchParams ? await searchParams : {}
   const highlightedRoleId = sp?.role ? String(sp.role) : null
-  const forwardedSrc = sp?.src ? normalizeChannelTag(String(sp.src)) : 'company_website'
+  const forwardedRef = sanitizeReferralSeatCode(sp?.ref)
+  const forwardedSrc = resolveChannelSourceFromParams({
+    src: sp?.src,
+    utm_source: sp?.utm_source,
+    ref: forwardedRef,
+    fallback: 'company_website',
+  })
 
   const resolved = await resolveVerifiedOrganizationBySlug(slug)
   if (!resolved) {
@@ -211,71 +224,43 @@ export default async function PublicCompanyCareersPage({
         pay,
         createdAtIso: String(job.created_at || new Date().toISOString()),
         validThroughIso,
+        applyToken: token || null,
         applyHref: token
-          ? `/apply/${encodeURIComponent(token)}?src=${encodeURIComponent(forwardedSrc)}`
+          ? `/apply/${encodeURIComponent(token)}?src=${encodeURIComponent(forwardedSrc)}${
+              forwardedRef ? `&ref=${encodeURIComponent(forwardedRef)}` : ''
+            }`
           : '/login',
       }
     })
   )
 
   // Google for Jobs schema.org/JobPosting JSON-LD
-  const jobPostingJsonLd = enrichedRoles.map((role) => {
-    const isRemote = role.workModel.toLowerCase() === 'remote'
-    const empTypeSchema = role.employmentType.toLowerCase().includes('part-time')
-      ? 'PART_TIME'
-      : role.employmentType.toLowerCase().includes('contract')
-      ? 'CONTRACTOR'
-      : 'FULL_TIME'
-
-    return {
-      '@context': 'https://schema.org/',
-      '@type': 'JobPosting',
-      title: role.title,
-      description: role.description || `${role.title} at ${companyName}`,
-      datePosted: role.createdAtIso,
-      validThrough: role.validThroughIso,
-      employmentType: empTypeSchema,
-      hiringOrganization: {
-        '@type': 'Organization',
-        name: companyName,
-        ...(portalCfg.websiteUrl ? { sameAs: portalCfg.websiteUrl } : {}),
-        ...(org.logo_url ? { logo: org.logo_url } : {}),
-      },
-      ...(isRemote
-        ? {
-            jobLocationType: 'TELECOMMUTE',
-            applicantLocationRequirements: {
-              '@type': 'Country',
-              name: 'USA',
-            },
-          }
-        : {
-            jobLocation: {
-              '@type': 'Place',
-              address: {
-                '@type': 'PostalAddress',
-                addressLocality: role.location || 'United States',
-                addressCountry: 'US',
-              },
-            },
-          }),
-      ...(role.pay.minValue || role.pay.maxValue
-        ? {
-            baseSalary: {
-              '@type': 'MonetaryAmount',
-              currency: 'USD',
-              value: {
-                '@type': 'QuantitativeValue',
-                ...(role.pay.minValue ? { minValue: role.pay.minValue } : {}),
-                ...(role.pay.maxValue ? { maxValue: role.pay.maxValue } : {}),
-                unitText: role.pay.unitText,
-              },
-            },
-          }
-        : {}),
-      directApply: true,
-    }
-  })
+  const jobPostingJsonLd = enrichedRoles
+    .map((role) =>
+      buildPublicJobPostingJsonLd({
+        isActive: true,
+        isPracticeDraft: false,
+        isConfidential: false,
+        isExpired: false,
+        title: role.title,
+        description: role.description,
+        datePostedIso: role.createdAtIso,
+        validThroughIso: role.validThroughIso,
+        employmentType: role.employmentType,
+        workModel: role.workModel,
+        location: role.location,
+        companyName,
+        companyWebsiteUrl: portalCfg.websiteUrl,
+        companyLogoUrl: org.logo_url || null,
+        salaryMin: role.pay.minValue,
+        salaryMax: role.pay.maxValue,
+        payType: role.pay.unitText === 'HOUR' ? 'hourly' : 'annual',
+        canonicalApplyUrl: role.applyToken
+          ? `https://www.specialsauce.io/apply/${encodeURIComponent(role.applyToken)}`
+          : null,
+      })
+    )
+    .filter((item): item is Record<string, any> => item !== null)
 
   return (
     <div className="min-h-screen bg-[#020617] text-slate-100 flex flex-col">
@@ -284,7 +269,7 @@ export default async function PublicCompanyCareersPage({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(
+            __html: serializeJsonLdSafe(
               jobPostingJsonLd.length === 1 ? jobPostingJsonLd[0] : jobPostingJsonLd
             ),
           }}

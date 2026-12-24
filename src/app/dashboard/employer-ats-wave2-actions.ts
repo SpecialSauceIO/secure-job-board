@@ -12,6 +12,7 @@ import {
   FormalOfferMode,
   FormalOfferRecord,
   StructuredScorecard,
+  extractRoleAtsMeta,
   formatCentralTimestamp,
   getFormalOfferModeLabel,
   isFormalOfferExpired,
@@ -22,6 +23,16 @@ import {
   sanitizeHttpsUrlBasic,
   upsertPortalConfigInOrgDescription,
 } from '@/lib/employer-ats'
+import {
+  DirectInterviewRecord,
+  InterviewMeetingFormat,
+  InterviewScheduleSlot,
+  buildInterviewIcsPayload,
+  buildInterviewSlot,
+  getMeetingFormatLabel,
+  sanitizeInterviewDuration,
+  sanitizeInterviewTimezone,
+} from '@/lib/interview-calendar'
 
 import {
   EmployerAtsRole,
@@ -91,6 +102,11 @@ async function dispatchWave2Email(params: {
   subject: string
   html: string
   text: string
+  attachments?: Array<{
+    filename: string
+    content: string
+    content_type?: string
+  }>
 }) {
   const recipient = String(params.to || '').trim().toLowerCase()
   const resendKey = String(process.env.RESEND_API_KEY || '').trim()
@@ -98,20 +114,24 @@ async function dispatchWave2Email(params: {
     return { sent: false, skipped: true }
   }
   try {
+    const payload: Record<string, any> = {
+      from: 'SpecialSauce.io <no-reply@specialsauce.io>',
+      reply_to: 'support@specialsauce.io',
+      to: [recipient],
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
+    }
+    if (Array.isArray(params.attachments) && params.attachments.length > 0) {
+      payload.attachments = params.attachments
+    }
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${resendKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        from: 'SpecialSauce.io <no-reply@specialsauce.io>',
-        reply_to: 'support@specialsauce.io',
-        to: [recipient],
-        subject: params.subject,
-        html: params.html,
-        text: params.text,
-      }),
+      body: JSON.stringify(payload),
     })
     return { sent: res.ok, skipped: false }
   } catch {
@@ -460,6 +480,873 @@ export async function sendInterviewBookingInviteAction(params: {
   revalidatePath('/dashboard/employer/company')
 
   return { ok: true, event, nextStage }
+}
+
+// ============================================================================
+// 2B. DIRECT CALENDAR INVITE (.ICS) — CONFIRMED TIME (CALENDLY-FREE)
+// ============================================================================
+
+function validateDirectMeetingLocation(
+  format: InterviewMeetingFormat,
+  rawLocation: string
+): { ok: true; location: string } | { ok: false; error: string } {
+  const trimmed = String(rawLocation || '').replace(/[<>]/g, '').trim().slice(0, 400)
+  if (!trimmed) {
+    return {
+      ok: false,
+      error:
+        format === 'video'
+          ? 'Please provide an https:// video meeting link (Zoom, Google Meet, or Microsoft Teams).'
+          : format === 'phone'
+          ? 'Please enter phone call instructions or dial-in details.'
+          : 'Please enter the on-site interview address or location.',
+    }
+  }
+  if (format === 'video') {
+    const safeUrl = sanitizeHttpsUrlBasic(trimmed)
+    if (!safeUrl) {
+      return {
+        ok: false,
+        error: 'Video meeting link must be a valid https:// URL.',
+      }
+    }
+    return { ok: true, location: safeUrl }
+  }
+  return { ok: true, location: trimmed }
+}
+
+export async function sendDirectCalendarInviteAction(params: {
+  applicationId: string
+  dateYmd: string
+  startTimeHm: string
+  timezone?: string
+  durationMinutes?: number
+  meetingFormat: InterviewMeetingFormat
+  meetingLocation: string
+  prepNote?: string
+  interviewerName?: string
+}): Promise<{
+  ok: boolean
+  interview?: DirectInterviewRecord
+  nextStage?: string
+  error?: string
+}> {
+  const cleanAppId = String(params.applicationId || '').trim()
+  if (!cleanAppId) return { ok: false, error: 'Missing application ID.' }
+
+  const format: InterviewMeetingFormat =
+    params.meetingFormat === 'phone' || params.meetingFormat === 'onsite'
+      ? params.meetingFormat
+      : 'video'
+  const locCheck = validateDirectMeetingLocation(format, params.meetingLocation)
+  if (!locCheck.ok) return { ok: false, error: locCheck.error }
+
+  const timezone = sanitizeInterviewTimezone(params.timezone)
+  const durationMinutes = sanitizeInterviewDuration(params.durationMinutes)
+  const interviewId = `int_${crypto.randomBytes(6).toString('hex')}`
+  const slot = buildInterviewSlot({
+    id: `slot_${crypto.randomBytes(4).toString('hex')}`,
+    dateYmd: String(params.dateYmd || '').trim(),
+    startTimeHm: String(params.startTimeHm || '').trim(),
+    timeZone: timezone,
+    durationMinutes,
+  })
+  if (!slot) {
+    return { ok: false, error: 'Please select a valid interview date and start time.' }
+  }
+
+  const ctx = await getAuthenticatedEmployerContext()
+  if ('error' in ctx) return { ok: false, error: ctx.error }
+
+  const { adminDb, user, organizationId, org, employerDisplayName, seatAccess } = ctx
+  if (!seatAccess.capabilities.canMoveStagesAndAssign) {
+    return {
+      ok: false,
+      error: 'Forbidden: Your seat does not have permission to schedule interviews or advance pipeline stages.',
+    }
+  }
+
+  const { data: appRow } = await adminDb
+    .from('applications')
+    .select(
+      `
+      id,
+      candidate_id,
+      status,
+      is_revealed,
+      match_data,
+      jobs!inner (
+        id,
+        title,
+        employer_id,
+        organization_id,
+        structured_requirements
+      ),
+      profiles:candidate_id (
+        full_name
+      )
+    `
+    )
+    .eq('id', cleanAppId)
+    .eq('jobs.organization_id', organizationId)
+    .maybeSingle()
+
+  if (!appRow) return { ok: false, error: 'Application not found for your organization.' }
+  const jobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
+  if (
+    !canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
+      userEmail: user.email,
+      jobId: jobObj?.id,
+      applicationId: appRow.id,
+      jobEmployerId: jobObj?.employer_id,
+      jobStructuredRequirements: jobObj?.structured_requirements,
+      appMatchData: appRow.match_data,
+    })
+  ) {
+    return { ok: false, error: 'Forbidden: You do not have access to this dossier.' }
+  }
+
+  const profObj: any = Array.isArray(appRow.profiles) ? appRow.profiles[0] : appRow.profiles
+  const md = appRow.match_data && typeof appRow.match_data === 'object' ? appRow.match_data : {}
+  const ssMeta = md._ss_meta && typeof md._ss_meta === 'object' ? md._ss_meta : {}
+  const isStage2Revealed = Boolean(
+    appRow.is_revealed === true ||
+      md.direct_bridge_release === true ||
+      md.candidate_vault_released === true
+  )
+  const roleAtsMeta = extractRoleAtsMeta(jobObj?.structured_requirements)
+  const isConfidentialRole = roleAtsMeta.visibility_mode === 'confidential'
+  const refId =
+    md.reference_id || `SS-${String(appRow.id || '').replace(/-/g, '').slice(0, 6).toUpperCase()}`
+
+  const roleTitle = String(jobObj?.title || 'Open Role').replace(/[<>]/g, '').trim()
+  const companyName = String(org?.name || 'Hiring Team').replace(/[<>]/g, '').trim()
+  const stageSafeCompany =
+    isConfidentialRole && !isStage2Revealed ? 'Verified Employer' : companyName
+  const interviewer = String(params.interviewerName || employerDisplayName)
+    .replace(/[<>]/g, '')
+    .trim()
+    .slice(0, 80)
+  const prepNote = String(params.prepNote || '')
+    .replace(/[<>]/g, '')
+    .trim()
+    .slice(0, 600)
+  const proDisplayName = isStage2Revealed
+    ? String(profObj?.full_name || `Verified Professional ${refId}`).replace(/[<>]/g, '').trim()
+    : `Verified Professional ${refId}`
+
+  const nowIso = new Date().toISOString()
+  const record: DirectInterviewRecord = {
+    id: interviewId,
+    mode: 'direct_ics',
+    status: 'confirmed',
+    timezone,
+    durationMinutes,
+    meetingFormat: format,
+    meetingLocation: locCheck.location,
+    prepNote: prepNote || null,
+    interviewerName: interviewer,
+    employerOrgName: stageSafeCompany,
+    roleTitle,
+    sentByUserId: user.id,
+    sentByEmail: user.email || null,
+    createdAtIso: nowIso,
+    updatedAtIso: nowIso,
+    confirmedSlot: slot,
+    confirmedAtIso: nowIso,
+    confirmedByUserId: user.id,
+    icsUid: `ss-interview-${interviewId}@specialsauce.io`,
+  }
+
+  // Generate stage-safe RFC 5545 .ics attachments for each party
+  const proIcs = buildInterviewIcsPayload({
+    interviewId,
+    roleTitle,
+    employerOrgName: companyName,
+    interviewerName: interviewer,
+    professionalDisplayName: proDisplayName,
+    referenceId: refId,
+    isStage2Revealed,
+    isConfidentialRole,
+    recipientSide: 'professional',
+    startIsoUtc: slot.startIsoUtc,
+    endIsoUtc: slot.endIsoUtc,
+    timezone,
+    durationMinutes,
+    meetingFormat: format,
+    meetingLocation: locCheck.location,
+    prepNote: prepNote || null,
+    dtStampIsoUtc: nowIso,
+  })
+  const empIcs = buildInterviewIcsPayload({
+    interviewId,
+    roleTitle,
+    employerOrgName: companyName,
+    interviewerName: interviewer,
+    professionalDisplayName: proDisplayName,
+    referenceId: refId,
+    isStage2Revealed,
+    isConfidentialRole,
+    recipientSide: 'employer',
+    startIsoUtc: slot.startIsoUtc,
+    endIsoUtc: slot.endIsoUtc,
+    timezone,
+    durationMinutes,
+    meetingFormat: format,
+    meetingLocation: locCheck.location,
+    prepNote: prepNote || null,
+    dtStampIsoUtc: nowIso,
+  })
+
+  let recipientEmail = ''
+  if (appRow.candidate_id && adminDb.auth?.admin?.getUserById) {
+    try {
+      const { data } = await adminDb.auth.admin.getUserById(String(appRow.candidate_id))
+      recipientEmail = String(data?.user?.email || '').trim().toLowerCase()
+    } catch {}
+  }
+
+  const formatLabel = getMeetingFormatLabel(format)
+  const emailPromises: Promise<any>[] = []
+
+  if (recipientEmail) {
+    emailPromises.push(
+      dispatchWave2Email({
+        to: recipientEmail,
+        subject: `Confirmed Interview: ${roleTitle} — ${stageSafeCompany}`,
+        html: [
+          `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;border:1px solid #1e293b;">`,
+          `<p style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:#34d399;font-weight:700;margin:0 0 8px;">Calendar Invite Attached (.ics) · ${stageSafeCompany}</p>`,
+          `<h1 style="font-size:20px;margin:0 0 12px;color:#ffffff;">Interview Confirmed: ${roleTitle}</h1>`,
+          `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 10px;"><strong>When:</strong> ${slot.displayLabel}</p>`,
+          `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 10px;"><strong>Format:</strong> ${formatLabel} — ${locCheck.location}</p>`,
+          prepNote
+            ? `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 12px;"><strong>Prep Note:</strong> ${prepNote}</p>`
+            : '',
+          `<p style="font-size:13px;color:#94a3b8;margin-top:16px;">Open the attached <strong>interview-invite.ics</strong> file to add this interview directly to Google Calendar, Outlook, or Apple Calendar. Track your application at <a href="https://www.specialsauce.io/dashboard/applications" style="color:#38bdf8;">https://www.specialsauce.io/dashboard/applications</a>.</p>`,
+          `</div>`,
+        ].join(''),
+        text: `Interview Confirmed: ${roleTitle} — ${stageSafeCompany}\n\nWhen: ${slot.displayLabel}\nFormat: ${formatLabel}\nDetails: ${locCheck.location}${prepNote ? `\nPrep Note: ${prepNote}` : ''}\n\nAn interview-invite.ics calendar file is attached.\nTrack your application: https://www.specialsauce.io/dashboard/applications`,
+        attachments: [
+          {
+            filename: 'interview-invite.ics',
+            content: Buffer.from(proIcs, 'utf8').toString('base64'),
+            content_type: 'text/calendar; charset=utf-8; method=REQUEST',
+          },
+        ],
+      })
+    )
+  }
+
+  if (user.email) {
+    emailPromises.push(
+      dispatchWave2Email({
+        to: user.email,
+        subject: `Calendar Copy: Interview with ${proDisplayName} (${roleTitle})`,
+        html: [
+          `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;border:1px solid #1e293b;">`,
+          `<p style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:#38bdf8;font-weight:700;margin:0 0 8px;">Employer Calendar Copy (.ics)</p>`,
+          `<h1 style="font-size:20px;margin:0 0 12px;color:#ffffff;">${roleTitle} — ${proDisplayName}</h1>`,
+          `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 10px;"><strong>When:</strong> ${slot.displayLabel}</p>`,
+          `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 10px;"><strong>Format:</strong> ${formatLabel} — ${locCheck.location}</p>`,
+          prepNote
+            ? `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 12px;"><strong>Prep Note:</strong> ${prepNote}</p>`
+            : '',
+          `<p style="font-size:13px;color:#94a3b8;margin-top:16px;">Open the attached <strong>interview-invite.ics</strong> file to add this interview to your calendar.</p>`,
+          `</div>`,
+        ].join(''),
+        text: `Employer Calendar Copy: ${roleTitle} with ${proDisplayName}\n\nWhen: ${slot.displayLabel}\nFormat: ${formatLabel}\nDetails: ${locCheck.location}${prepNote ? `\nPrep Note: ${prepNote}` : ''}\n\nAn interview-invite.ics calendar file is attached.`,
+        attachments: [
+          {
+            filename: 'interview-invite.ics',
+            content: Buffer.from(empIcs, 'utf8').toString('base64'),
+            content_type: 'text/calendar; charset=utf-8; method=REQUEST',
+          },
+        ],
+      })
+    )
+  }
+
+  await Promise.all(emailPromises)
+
+  const currentStage = resolveAtsStageForApplication(appRow)
+  const shouldAdvanceToInterviewing =
+    currentStage !== 'interviewing' && currentStage !== 'offer' && currentStage !== 'hired'
+  const nextStage = shouldAdvanceToInterviewing ? 'interviewing' : currentStage
+
+  const prevHistory: DirectInterviewRecord[] = Array.isArray(ssMeta.direct_interview_history)
+    ? ssMeta.direct_interview_history
+    : []
+  const prevNoteObj =
+    ssMeta.interview_notes && typeof ssMeta.interview_notes === 'object'
+      ? ssMeta.interview_notes
+      : null
+  const existingNoteText =
+    typeof prevNoteObj?.note === 'string'
+      ? prevNoteObj.note
+      : typeof ssMeta.interview_notes === 'string'
+      ? ssMeta.interview_notes
+      : ''
+  const logLine = `[${formatCentralTimestamp(nowIso)}] Direct calendar invite (.ics) sent by ${interviewer} for ${slot.displayLabel}.`
+  const combinedNote = existingNoteText
+    ? `${existingNoteText}\n${logLine}`.slice(0, 1500)
+    : logLine
+
+  const nextMatchData = {
+    ...md,
+    _ss_meta: {
+      ...ssMeta,
+      ats_stage: nextStage,
+      ats_stage_updated_at: nowIso,
+      ats_stage_updated_by: user.id,
+      interviewer_name: ssMeta.interviewer_name || interviewer,
+      direct_interview: record,
+      direct_interview_history: [record, ...prevHistory].slice(0, 10),
+      interview_notes: {
+        author: interviewer,
+        note: combinedNote,
+        updated_at: nowIso,
+      },
+    },
+  }
+
+  const { error } = await adminDb
+    .from('applications')
+    .update({
+      status: 'accepted',
+      match_data: nextMatchData,
+    })
+    .eq('id', cleanAppId)
+
+  if (error) {
+    return { ok: false, error: error.message || 'Could not save direct calendar invite.' }
+  }
+
+  revalidatePath('/dashboard')
+  revalidatePath('/dashboard/applications')
+  revalidatePath('/dashboard/employer/pipeline')
+  revalidatePath('/dashboard/employer/search')
+
+  return { ok: true, interview: record, nextStage }
+}
+
+// ============================================================================
+// 2C. PROPOSE INTERVIEW SLOTS (1 TO 3 OPTIONS) + PROFESSIONAL 1-CLICK CONFIRM
+// ============================================================================
+
+export async function proposeInterviewSlotsAction(params: {
+  applicationId: string
+  slots: Array<{ dateYmd: string; startTimeHm: string }>
+  timezone?: string
+  durationMinutes?: number
+  meetingFormat: InterviewMeetingFormat
+  meetingLocation: string
+  prepNote?: string
+  interviewerName?: string
+}): Promise<{
+  ok: boolean
+  interview?: DirectInterviewRecord
+  error?: string
+}> {
+  const cleanAppId = String(params.applicationId || '').trim()
+  if (!cleanAppId) return { ok: false, error: 'Missing application ID.' }
+
+  const rawSlots = Array.isArray(params.slots) ? params.slots : []
+  if (rawSlots.length < 1 || rawSlots.length > 3) {
+    return { ok: false, error: 'Please propose between 1 and 3 interview time options.' }
+  }
+
+  const format: InterviewMeetingFormat =
+    params.meetingFormat === 'phone' || params.meetingFormat === 'onsite'
+      ? params.meetingFormat
+      : 'video'
+  const locCheck = validateDirectMeetingLocation(format, params.meetingLocation)
+  if (!locCheck.ok) return { ok: false, error: locCheck.error }
+
+  const timezone = sanitizeInterviewTimezone(params.timezone)
+  const durationMinutes = sanitizeInterviewDuration(params.durationMinutes)
+
+  const seenKeys = new Set<string>()
+  const builtSlots: InterviewScheduleSlot[] = []
+  for (let i = 0; i < rawSlots.length; i++) {
+    const d = String(rawSlots[i]?.dateYmd || '').trim()
+    const t = String(rawSlots[i]?.startTimeHm || '').trim()
+    const key = `${d}_${t}`
+    if (seenKeys.has(key)) {
+      return { ok: false, error: 'Each proposed slot must have a distinct date or start time.' }
+    }
+    seenKeys.add(key)
+    const built = buildInterviewSlot({
+      id: `slot_${i + 1}_${crypto.randomBytes(4).toString('hex')}`,
+      dateYmd: d,
+      startTimeHm: t,
+      timeZone: timezone,
+      durationMinutes,
+    })
+    if (!built) {
+      return { ok: false, error: `Proposed option #${i + 1} has an invalid date or time.` }
+    }
+    builtSlots.push(built)
+  }
+
+  const ctx = await getAuthenticatedEmployerContext()
+  if ('error' in ctx) return { ok: false, error: ctx.error }
+
+  const { adminDb, user, organizationId, org, employerDisplayName, seatAccess } = ctx
+  if (!seatAccess.capabilities.canMoveStagesAndAssign) {
+    return {
+      ok: false,
+      error: 'Forbidden: Your seat does not have permission to propose interview times.',
+    }
+  }
+
+  const { data: appRow } = await adminDb
+    .from('applications')
+    .select(
+      `
+      id,
+      candidate_id,
+      status,
+      is_revealed,
+      match_data,
+      jobs!inner (
+        id,
+        title,
+        employer_id,
+        organization_id,
+        structured_requirements
+      )
+    `
+    )
+    .eq('id', cleanAppId)
+    .eq('jobs.organization_id', organizationId)
+    .maybeSingle()
+
+  if (!appRow) return { ok: false, error: 'Application not found for your organization.' }
+  const jobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
+  if (
+    !canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
+      userEmail: user.email,
+      jobId: jobObj?.id,
+      applicationId: appRow.id,
+      jobEmployerId: jobObj?.employer_id,
+      jobStructuredRequirements: jobObj?.structured_requirements,
+      appMatchData: appRow.match_data,
+    })
+  ) {
+    return { ok: false, error: 'Forbidden: You do not have access to this dossier.' }
+  }
+
+  const md = appRow.match_data && typeof appRow.match_data === 'object' ? appRow.match_data : {}
+  const ssMeta = md._ss_meta && typeof md._ss_meta === 'object' ? md._ss_meta : {}
+  const isStage2Revealed = Boolean(
+    appRow.is_revealed === true ||
+      md.direct_bridge_release === true ||
+      md.candidate_vault_released === true
+  )
+  const roleAtsMeta = extractRoleAtsMeta(jobObj?.structured_requirements)
+  const isConfidentialRole = roleAtsMeta.visibility_mode === 'confidential'
+
+  const roleTitle = String(jobObj?.title || 'Open Role').replace(/[<>]/g, '').trim()
+  const companyName = String(org?.name || 'Hiring Team').replace(/[<>]/g, '').trim()
+  const stageSafeCompany =
+    isConfidentialRole && !isStage2Revealed ? 'Verified Employer' : companyName
+  const interviewer = String(params.interviewerName || employerDisplayName)
+    .replace(/[<>]/g, '')
+    .trim()
+    .slice(0, 80)
+  const prepNote = String(params.prepNote || '')
+    .replace(/[<>]/g, '')
+    .trim()
+    .slice(0, 600)
+
+  const nowIso = new Date().toISOString()
+  const interviewId = `int_${crypto.randomBytes(6).toString('hex')}`
+  const record: DirectInterviewRecord = {
+    id: interviewId,
+    mode: 'proposed_slots',
+    status: 'proposed',
+    timezone,
+    durationMinutes,
+    meetingFormat: format,
+    meetingLocation: locCheck.location,
+    prepNote: prepNote || null,
+    interviewerName: interviewer,
+    employerOrgName: stageSafeCompany,
+    roleTitle,
+    sentByUserId: user.id,
+    sentByEmail: user.email || null,
+    createdAtIso: nowIso,
+    updatedAtIso: nowIso,
+    proposedSlots: builtSlots,
+    confirmedSlot: null,
+    confirmedAtIso: null,
+    confirmedByUserId: null,
+    icsUid: `ss-interview-${interviewId}@specialsauce.io`,
+  }
+
+  let recipientEmail = ''
+  if (appRow.candidate_id && adminDb.auth?.admin?.getUserById) {
+    try {
+      const { data } = await adminDb.auth.admin.getUserById(String(appRow.candidate_id))
+      recipientEmail = String(data?.user?.email || '').trim().toLowerCase()
+    } catch {}
+  }
+
+  if (recipientEmail) {
+    const formatLabel = getMeetingFormatLabel(format)
+    const slotListHtml = builtSlots
+      .map(
+        (s, idx) =>
+          `<li style="margin:6px 0;color:#e2e8f0;"><strong>Option ${idx + 1}:</strong> ${s.displayLabel}</li>`
+      )
+      .join('')
+    const slotListText = builtSlots
+      .map((s, idx) => `- Option ${idx + 1}: ${s.displayLabel}`)
+      .join('\n')
+
+    await dispatchWave2Email({
+      to: recipientEmail,
+      subject: `Choose Your Interview Time: ${roleTitle} — ${stageSafeCompany}`,
+      html: [
+        `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;border:1px solid #1e293b;">`,
+        `<p style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:#38bdf8;font-weight:700;margin:0 0 8px;">1-Click Interview Slot Selection · ${stageSafeCompany}</p>`,
+        `<h1 style="font-size:20px;margin:0 0 12px;color:#ffffff;">Pick Your Preferred Interview Time</h1>`,
+        `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 12px;">The hiring team for <strong>${roleTitle}</strong> (${formatLabel}) proposed the following options:</p>`,
+        `<ul style="padding-left:18px;margin:0 0 16px;font-size:14px;">${slotListHtml}</ul>`,
+        prepNote
+          ? `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 14px;"><strong>Prep Note:</strong> ${prepNote}</p>`
+          : '',
+        `<a href="https://www.specialsauce.io/dashboard/applications" style="display:inline-block;padding:12px 20px;background:#10b981;color:#ffffff;font-weight:700;text-decoration:none;border-radius:10px;font-size:14px;">Confirm a Time Slot in 1 Click →</a>`,
+        `<p style="font-size:12px;color:#94a3b8;margin-top:16px;">Once you confirm a slot inside your SpecialSauce dashboard, a calendar invite (.ics) will be emailed automatically to both sides.</p>`,
+        `</div>`,
+      ].join(''),
+      text: `Pick Your Preferred Interview Time for ${roleTitle} — ${stageSafeCompany}\n\nFormat: ${formatLabel}\nOptions:\n${slotListText}${prepNote ? `\n\nPrep Note: ${prepNote}` : ''}\n\nConfirm a slot in 1 click at: https://www.specialsauce.io/dashboard/applications`,
+    })
+  }
+
+  const prevNoteObj =
+    ssMeta.interview_notes && typeof ssMeta.interview_notes === 'object'
+      ? ssMeta.interview_notes
+      : null
+  const existingNoteText =
+    typeof prevNoteObj?.note === 'string'
+      ? prevNoteObj.note
+      : typeof ssMeta.interview_notes === 'string'
+      ? ssMeta.interview_notes
+      : ''
+  const logLine = `[${formatCentralTimestamp(nowIso)}] ${builtSlots.length} interview time option${builtSlots.length === 1 ? '' : 's'} proposed by ${interviewer}.`
+  const combinedNote = existingNoteText
+    ? `${existingNoteText}\n${logLine}`.slice(0, 1500)
+    : logLine
+
+  const nextMatchData = {
+    ...md,
+    _ss_meta: {
+      ...ssMeta,
+      interviewer_name: ssMeta.interviewer_name || interviewer,
+      direct_interview: record,
+      interview_notes: {
+        author: interviewer,
+        note: combinedNote,
+        updated_at: nowIso,
+      },
+    },
+  }
+
+  const { error } = await adminDb
+    .from('applications')
+    .update({ match_data: nextMatchData })
+    .eq('id', cleanAppId)
+
+  if (error) {
+    return { ok: false, error: error.message || 'Could not save proposed interview slots.' }
+  }
+
+  revalidatePath('/dashboard')
+  revalidatePath('/dashboard/applications')
+  revalidatePath('/dashboard/employer/pipeline')
+
+  return { ok: true, interview: record }
+}
+
+export async function confirmProposedInterviewSlotAction(params: {
+  applicationId: string
+  slotId: string
+}): Promise<{
+  ok: boolean
+  interview?: DirectInterviewRecord
+  error?: string
+}> {
+  const cleanAppId = String(params.applicationId || '').trim()
+  const cleanSlotId = String(params.slotId || '').trim()
+  if (!cleanAppId || !cleanSlotId) {
+    return { ok: false, error: 'Missing application or time slot selection.' }
+  }
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'Please sign in to confirm your interview time.' }
+
+  const adminDb = getOpsServiceClient() || supabase
+  const { data: appRow } = await adminDb
+    .from('applications')
+    .select(
+      `
+      id,
+      candidate_id,
+      status,
+      is_revealed,
+      match_data,
+      jobs!inner (
+        id,
+        title,
+        organization_id,
+        structured_requirements,
+        organizations:organization_id (
+          name
+        )
+      ),
+      profiles:candidate_id (
+        full_name
+      )
+    `
+    )
+    .eq('id', cleanAppId)
+    .eq('candidate_id', user.id)
+    .maybeSingle()
+
+  if (!appRow) {
+    return { ok: false, error: 'Application not found for your account.' }
+  }
+
+  const md = appRow.match_data && typeof appRow.match_data === 'object' ? appRow.match_data : {}
+  const ssMeta = md._ss_meta && typeof md._ss_meta === 'object' ? md._ss_meta : {}
+  const existing = ssMeta.direct_interview as DirectInterviewRecord | undefined
+
+  if (!existing || existing.mode !== 'proposed_slots') {
+    return { ok: false, error: 'No proposed interview slots are pending for this application.' }
+  }
+  if (existing.status === 'confirmed' && existing.confirmedSlot) {
+    return {
+      ok: false,
+      error: `An interview time (${existing.confirmedSlot.displayLabel}) has already been confirmed.`,
+    }
+  }
+
+  const chosenSlot = (existing.proposedSlots || []).find((s) => s.id === cleanSlotId)
+  if (!chosenSlot) {
+    return { ok: false, error: 'Selected interview time slot was not found.' }
+  }
+
+  const jobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
+  const orgObj: any = Array.isArray(jobObj?.organizations)
+    ? jobObj.organizations[0]
+    : jobObj?.organizations
+  const profObj: any = Array.isArray(appRow.profiles) ? appRow.profiles[0] : appRow.profiles
+
+  const isStage2Revealed = Boolean(
+    appRow.is_revealed === true ||
+      md.direct_bridge_release === true ||
+      md.candidate_vault_released === true
+  )
+  const roleAtsMeta = extractRoleAtsMeta(jobObj?.structured_requirements)
+  const isConfidentialRole = roleAtsMeta.visibility_mode === 'confidential'
+  const refId =
+    md.reference_id || `SS-${String(appRow.id || '').replace(/-/g, '').slice(0, 6).toUpperCase()}`
+
+  const roleTitle = String(existing.roleTitle || jobObj?.title || 'Open Role')
+  const companyName = String(orgObj?.name || existing.employerOrgName || 'Hiring Team')
+  const stageSafeCompany =
+    isConfidentialRole && !isStage2Revealed ? 'Verified Employer' : companyName
+  const proDisplayName = isStage2Revealed
+    ? String(profObj?.full_name || `Verified Professional ${refId}`).replace(/[<>]/g, '').trim()
+    : `Verified Professional ${refId}`
+
+  const nowIso = new Date().toISOString()
+  const confirmedRecord: DirectInterviewRecord = {
+    ...existing,
+    status: 'confirmed',
+    confirmedSlot: chosenSlot,
+    confirmedAtIso: nowIso,
+    confirmedByUserId: user.id,
+    updatedAtIso: nowIso,
+  }
+
+  const proIcs = buildInterviewIcsPayload({
+    interviewId: confirmedRecord.id,
+    roleTitle,
+    employerOrgName: companyName,
+    interviewerName: confirmedRecord.interviewerName,
+    professionalDisplayName: proDisplayName,
+    referenceId: refId,
+    isStage2Revealed,
+    isConfidentialRole,
+    recipientSide: 'professional',
+    startIsoUtc: chosenSlot.startIsoUtc,
+    endIsoUtc: chosenSlot.endIsoUtc,
+    timezone: confirmedRecord.timezone,
+    durationMinutes: confirmedRecord.durationMinutes,
+    meetingFormat: confirmedRecord.meetingFormat,
+    meetingLocation: confirmedRecord.meetingLocation,
+    prepNote: confirmedRecord.prepNote,
+    dtStampIsoUtc: nowIso,
+  })
+  const empIcs = buildInterviewIcsPayload({
+    interviewId: confirmedRecord.id,
+    roleTitle,
+    employerOrgName: companyName,
+    interviewerName: confirmedRecord.interviewerName,
+    professionalDisplayName: proDisplayName,
+    referenceId: refId,
+    isStage2Revealed,
+    isConfidentialRole,
+    recipientSide: 'employer',
+    startIsoUtc: chosenSlot.startIsoUtc,
+    endIsoUtc: chosenSlot.endIsoUtc,
+    timezone: confirmedRecord.timezone,
+    durationMinutes: confirmedRecord.durationMinutes,
+    meetingFormat: confirmedRecord.meetingFormat,
+    meetingLocation: confirmedRecord.meetingLocation,
+    prepNote: confirmedRecord.prepNote,
+    dtStampIsoUtc: nowIso,
+  })
+
+  const currentStage = resolveAtsStageForApplication(appRow)
+  const shouldAdvanceToInterviewing =
+    currentStage !== 'interviewing' && currentStage !== 'offer' && currentStage !== 'hired'
+  const nextStage = shouldAdvanceToInterviewing ? 'interviewing' : currentStage
+
+  const prevHistory: DirectInterviewRecord[] = Array.isArray(ssMeta.direct_interview_history)
+    ? ssMeta.direct_interview_history
+    : []
+  const prevNoteObj =
+    ssMeta.interview_notes && typeof ssMeta.interview_notes === 'object'
+      ? ssMeta.interview_notes
+      : null
+  const existingNoteText =
+    typeof prevNoteObj?.note === 'string'
+      ? prevNoteObj.note
+      : typeof ssMeta.interview_notes === 'string'
+      ? ssMeta.interview_notes
+      : ''
+  const logLine = `[${formatCentralTimestamp(nowIso)}] Interview time confirmed by ${proDisplayName}: ${chosenSlot.displayLabel}.`
+  const combinedNote = existingNoteText
+    ? `${existingNoteText}\n${logLine}`.slice(0, 1500)
+    : logLine
+
+  const nextMatchData = {
+    ...md,
+    _ss_meta: {
+      ...ssMeta,
+      ats_stage: nextStage,
+      ats_stage_updated_at: nowIso,
+      ats_stage_updated_by: user.id,
+      direct_interview: confirmedRecord,
+      direct_interview_history: [confirmedRecord, ...prevHistory].slice(0, 10),
+      interview_notes: {
+        author: confirmedRecord.interviewerName,
+        note: combinedNote,
+        updated_at: nowIso,
+      },
+    },
+  }
+
+  const { error: updErr } = await adminDb
+    .from('applications')
+    .update({
+      status: 'accepted',
+      match_data: nextMatchData,
+    })
+    .eq('id', cleanAppId)
+    .eq('candidate_id', user.id)
+
+  if (updErr) {
+    return { ok: false, error: updErr.message || 'Could not confirm interview slot.' }
+  }
+
+  // Resolve Employer recipient email
+  let employerEmail = String(confirmedRecord.sentByEmail || '').trim().toLowerCase()
+  if (!employerEmail && confirmedRecord.sentByUserId && adminDb.auth?.admin?.getUserById) {
+    try {
+      const { data } = await adminDb.auth.admin.getUserById(String(confirmedRecord.sentByUserId))
+      employerEmail = String(data?.user?.email || '').trim().toLowerCase()
+    } catch {}
+  }
+
+  const formatLabel = getMeetingFormatLabel(confirmedRecord.meetingFormat)
+  const emailPromises: Promise<any>[] = []
+
+  if (user.email) {
+    emailPromises.push(
+      dispatchWave2Email({
+        to: user.email,
+        subject: `Interview Confirmed: ${roleTitle} — ${stageSafeCompany}`,
+        html: [
+          `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;border:1px solid #1e293b;">`,
+          `<p style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:#34d399;font-weight:700;margin:0 0 8px;">Calendar Invite Attached (.ics) · ${stageSafeCompany}</p>`,
+          `<h1 style="font-size:20px;margin:0 0 12px;color:#ffffff;">Your Interview Time Is Confirmed</h1>`,
+          `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 10px;"><strong>Role:</strong> ${roleTitle}</p>`,
+          `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 10px;"><strong>When:</strong> ${chosenSlot.displayLabel}</p>`,
+          `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 10px;"><strong>Format:</strong> ${formatLabel} — ${confirmedRecord.meetingLocation}</p>`,
+          confirmedRecord.prepNote
+            ? `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 12px;"><strong>Prep Note:</strong> ${confirmedRecord.prepNote}</p>`
+            : '',
+          `<p style="font-size:13px;color:#94a3b8;margin-top:16px;">Open the attached <strong>interview-invite.ics</strong> file to add this event to your calendar.</p>`,
+          `</div>`,
+        ].join(''),
+        text: `Your Interview Time Is Confirmed\n\nRole: ${roleTitle} (${stageSafeCompany})\nWhen: ${chosenSlot.displayLabel}\nFormat: ${formatLabel}\nDetails: ${confirmedRecord.meetingLocation}${confirmedRecord.prepNote ? `\nPrep Note: ${confirmedRecord.prepNote}` : ''}\n\nAn interview-invite.ics calendar file is attached.`,
+        attachments: [
+          {
+            filename: 'interview-invite.ics',
+            content: Buffer.from(proIcs, 'utf8').toString('base64'),
+            content_type: 'text/calendar; charset=utf-8; method=REQUEST',
+          },
+        ],
+      })
+    )
+  }
+
+  if (employerEmail) {
+    emailPromises.push(
+      dispatchWave2Email({
+        to: employerEmail,
+        subject: `Slot Confirmed: ${proDisplayName} — ${roleTitle}`,
+        html: [
+          `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;border:1px solid #1e293b;">`,
+          `<p style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:#34d399;font-weight:700;margin:0 0 8px;">Interview Confirmed (.ics Attached)</p>`,
+          `<h1 style="font-size:20px;margin:0 0 12px;color:#ffffff;">${proDisplayName} Confirmed an Interview Time</h1>`,
+          `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 10px;"><strong>Role:</strong> ${roleTitle}</p>`,
+          `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 10px;"><strong>Confirmed Slot:</strong> ${chosenSlot.displayLabel}</p>`,
+          `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 10px;"><strong>Format:</strong> ${formatLabel} — ${confirmedRecord.meetingLocation}</p>`,
+          `<p style="font-size:13px;color:#94a3b8;margin-top:16px;">Open the attached <strong>interview-invite.ics</strong> file to add this interview to your calendar, or open the dossier in <a href="https://www.specialsauce.io/dashboard/employer/pipeline" style="color:#38bdf8;">Hiring Pipeline</a>.</p>`,
+          `</div>`,
+        ].join(''),
+        text: `${proDisplayName} confirmed an interview time for ${roleTitle}.\n\nWhen: ${chosenSlot.displayLabel}\nFormat: ${formatLabel}\nDetails: ${confirmedRecord.meetingLocation}\n\nAn interview-invite.ics calendar file is attached.`,
+        attachments: [
+          {
+            filename: 'interview-invite.ics',
+            content: Buffer.from(empIcs, 'utf8').toString('base64'),
+            content_type: 'text/calendar; charset=utf-8; method=REQUEST',
+          },
+        ],
+      })
+    )
+  }
+
+  await Promise.all(emailPromises)
+
+  revalidatePath('/dashboard')
+  revalidatePath('/dashboard/applications')
+  revalidatePath('/dashboard/employer/pipeline')
+
+  return { ok: true, interview: confirmedRecord }
 }
 
 // ============================================================================

@@ -32,6 +32,7 @@ import {
   type PipelineScopeCapability,
   type SeatPermissionOverrides,
 } from '@/lib/employer-rbac'
+import { deriveSeatReferralCode } from '@/lib/ats-channel-attribution'
 
 export interface SeatMemberItem {
   id: string
@@ -168,6 +169,8 @@ const CAPABILITY_GROUPS: CapabilityGroupMeta[] = [
 ]
 
 export default function EmployerTeamSeatsPanel({
+  organizationId = '',
+  portalSlug = '',
   orgName,
   tier,
   maxSeats,
@@ -176,6 +179,8 @@ export default function EmployerTeamSeatsPanel({
   canManageTeam = true,
   embedded = false,
 }: {
+  organizationId?: string
+  portalSlug?: string
   orgName: string
   tier: 'free' | 'employer_base' | 'starter' | 'growth' | 'enterprise'
   tierLabel: string
@@ -236,6 +241,23 @@ export default function EmployerTeamSeatsPanel({
   const [recusalReason, setRecusalReason] = useState<string>('')
   const [savingRecusal, setSavingRecusal] = useState(false)
   const [liftingRecusalId, setLiftingRecusalId] = useState<string | null>(null)
+  const [copiedRefSeatEmail, setCopiedRefSeatEmail] = useState<string | null>(null)
+
+  const effectiveOrgId = organizationId || vault.organization_id || ''
+
+  const handleCopySeatReferral = async (seatEmail: string, seatCode: string) => {
+    if (!seatCode) return
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : 'https://www.specialsauce.io'
+    const textToCopy = portalSlug
+      ? `${origin}/careers/${encodeURIComponent(portalSlug)}?src=referral&ref=${encodeURIComponent(seatCode)}`
+      : `?src=referral&ref=${encodeURIComponent(seatCode)}`
+    await navigator.clipboard.writeText(textToCopy).catch(() => {})
+    setCopiedRefSeatEmail(seatEmail)
+    setTimeout(() => {
+      setCopiedRefSeatEmail((cur) => (cur === seatEmail ? null : cur))
+    }, 2500)
+  }
 
   useEffect(() => {
     setSeats(initialSeats)
@@ -816,6 +838,13 @@ export default function EmployerTeamSeatsPanel({
               const seatOverrides = draftSeatOverrides[emailKey] ?? access?.overrides ?? {}
               const baseCaps = getBaseCapabilitiesForRoleId(currentBaseId)
               const seatRecusalCount = access?.activeRecusals.length || 0
+              const seatRefCode = effectiveOrgId
+                ? deriveSeatReferralCode({
+                    organizationId: effectiveOrgId,
+                    email: emailKey,
+                    userId: seat.id,
+                  })
+                : ''
 
               return (
                 <div
@@ -863,6 +892,14 @@ export default function EmployerTeamSeatsPanel({
                               {seatRecusalCount === 1 ? 'Recusal' : 'Recusals'}
                             </span>
                           )}
+                          {seatRefCode && (
+                            <span
+                              data-seat-ref-code={seatRefCode}
+                              className="ss-pill-slate font-mono tabular-nums"
+                            >
+                              Ref: {seatRefCode}
+                            </span>
+                          )}
                         </div>
                         <p className="text-[13px] text-slate-400 truncate mt-0.5">
                           {seat.email}
@@ -874,6 +911,20 @@ export default function EmployerTeamSeatsPanel({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {seatRefCode && (
+                        <button
+                          type="button"
+                          data-copy-seat-ref={emailKey}
+                          onClick={() => void handleCopySeatReferral(emailKey, seatRefCode)}
+                          className={`h-9 px-3 rounded-lg border text-[13px] font-semibold transition cursor-pointer ${
+                            copiedRefSeatEmail === emailKey
+                              ? 'border-emerald-500/50 bg-emerald-500/[0.12] text-emerald-300'
+                              : 'border-slate-800 bg-[#0b1220] text-slate-200 hover:border-slate-700'
+                          }`}
+                        >
+                          {copiedRefSeatEmail === emailKey ? '✓ Copied Ref' : 'Copy Referral Link'}
+                        </button>
+                      )}
                       {canManageTeam && (
                         <select
                           aria-label={`Base role for ${seat.email}`}

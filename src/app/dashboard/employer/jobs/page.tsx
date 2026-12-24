@@ -836,6 +836,8 @@ export default async function JobManagementPage() {
     <div className="max-w-6xl mx-auto pt-2 pb-6 space-y-6">
       <EmployerAtsRolesWorkspaceClient
         companyName={String(orgObj?.name || orgObj?.domain || 'Your Company')}
+        organizationId={String(member?.organization_id || orgObj?.id || '')}
+        currentUserEmail={String(user.email || '')}
         portalSlug={portalCfg.slug}
         roles={atsRoles}
         activeSlotsUsed={activeJobsCount}

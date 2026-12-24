@@ -8,6 +8,14 @@ import {
   appendBridgeRedirectParams,
 } from '@/lib/inbound-shield'
 import { extractProfessionalDirectoryVisibility } from '@/lib/ecosystem-scope'
+import {
+  resolveChannelSourceFromParams,
+  sanitizeReferralSeatCode,
+} from '@/lib/ats-channel-attribution'
+import {
+  buildPublicJobPostingJsonLd,
+  serializeJsonLdSafe,
+} from '@/lib/job-posting-jsonld'
 import ApplyPortalClient, { type ApplyPortalViewerState } from '@/components/ApplyPortalClient'
 
 export const dynamic = 'force-dynamic'
@@ -42,9 +50,38 @@ export default async function PublicApplyPortalPage({
   const sp = await searchParams
   const identityComplete = sp?.identity === 'complete'
   const previewGate = sp?.preview_gate === '1'
-  const rawSrc = typeof sp?.src === 'string' ? sp.src : null
+  const resolvedRef = sanitizeReferralSeatCode(sp?.ref)
+  const resolvedSrc = resolveChannelSourceFromParams({
+    src: sp?.src,
+    utm_source: sp?.utm_source,
+    ref: resolvedRef,
+  })
 
   const portal = await resolvePublicApplyPortalContext(token)
+
+  const jobPostingJsonLd =
+    portal.active && portal.role
+      ? buildPublicJobPostingJsonLd({
+          isActive: true,
+          isPracticeDraft: Boolean(portal.role.isPracticeDraft),
+          isConfidential: Boolean(portal.isConfidential || portal.role.isConfidential),
+          isExpired: Boolean(portal.role.isExpired),
+          title: portal.role.title,
+          description: portal.role.description,
+          datePostedIso: portal.role.createdAtIso,
+          validThroughIso: portal.role.validThroughIso,
+          employmentType: portal.role.employmentType,
+          workModel: portal.role.workModel,
+          location: portal.role.location,
+          companyName: portal.companyName,
+          companyWebsiteUrl: portal.companyWebsiteUrl,
+          companyLogoUrl: portal.companyLogoUrl,
+          salaryMin: portal.role.salaryMin,
+          salaryMax: portal.role.salaryMax,
+          payType: portal.role.payType,
+          canonicalApplyUrl: `https://www.specialsauce.io/apply/${encodeURIComponent(portal.token)}`,
+        })
+      : null
 
   const initialViewer: ApplyPortalViewerState = {
     authenticated: false,
@@ -154,11 +191,22 @@ export default async function PublicApplyPortalPage({
   }
 
   return (
-    <ApplyPortalClient
-      portal={portal}
-      initialViewer={initialViewer}
-      initialIdentityComplete={identityComplete}
-      initialSrc={rawSrc}
-    />
+    <>
+      {jobPostingJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: serializeJsonLdSafe(jobPostingJsonLd),
+          }}
+        />
+      )}
+      <ApplyPortalClient
+        portal={portal}
+        initialViewer={initialViewer}
+        initialIdentityComplete={identityComplete}
+        initialSrc={resolvedSrc}
+        initialRef={resolvedRef}
+      />
+    </>
   )
 }

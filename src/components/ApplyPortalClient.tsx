@@ -12,7 +12,11 @@ import {
   persistBridgeReturnCookie,
 } from '@/app/signup/actions'
 import { recordFrontDoorChannelEventAction } from '@/app/dashboard/employer-ats-wave3-actions'
-import { normalizeChannelTag } from '@/lib/ats-channel-attribution'
+import {
+  normalizeChannelTag,
+  resolveChannelSourceFromParams,
+  sanitizeReferralSeatCode,
+} from '@/lib/ats-channel-attribution'
 import { BRIDGE_RETURN_STORAGE_KEY } from '@/lib/trusted-origin'
 import type { PublicApplyPortalData } from '@/lib/apply-portal'
 import type { ProfessionalDirectoryVisibility } from '@/lib/ecosystem-scope'
@@ -93,23 +97,34 @@ export default function ApplyPortalClient({
   initialViewer,
   initialIdentityComplete,
   initialSrc,
+  initialRef,
 }: {
   portal: PublicApplyPortalData
   initialViewer: ApplyPortalViewerState
   initialIdentityComplete?: boolean
   initialSrc?: string | null
+  initialRef?: string | null
 }) {
   const initialPortalRef = useRef(portal)
   const effectivePortal = portal.active && portal.role ? portal : initialPortalRef.current
   const token = effectivePortal.token
   const role = effectivePortal.role
   const companyName = effectivePortal.companyName
-  const returnPath = `/apply/${encodeURIComponent(token)}`
 
   const [viewer, setViewer] = useState<ApplyPortalViewerState>(initialViewer)
   const [channelSource, setChannelSource] = useState<string>(
-    normalizeChannelTag(initialSrc || 'direct')
+    normalizeChannelTag(initialSrc || (initialRef ? 'referral' : 'direct'))
   )
+  const [referralSeatCode, setReferralSeatCode] = useState<string | null>(
+    sanitizeReferralSeatCode(initialRef)
+  )
+  const returnPath = (() => {
+    const qs = new URLSearchParams()
+    if (channelSource && channelSource !== 'direct') qs.set('src', channelSource)
+    if (referralSeatCode) qs.set('ref', referralSeatCode)
+    const suffix = qs.toString()
+    return `/apply/${encodeURIComponent(token)}${suffix ? `?${suffix}` : ''}`
+  })()
   const intakeLoggedRef = useRef(false)
   const autoRedeemAttemptedRef = useRef(false)
 
@@ -192,25 +207,55 @@ export default function ApplyPortalClient({
     ticketId?: string
   } | null>(null)
 
-  // Record front-door channel click once
+  // Record front-door channel click once & preserve ?src= / ?utm_source= / ?ref= across redirects
   useEffect(() => {
     if (typeof window === 'undefined' || !token || !portal.active) return
     const storageKey = `ss_src_${token}`
+    const refStorageKey = `ss_ref_${token}`
     const params = new URLSearchParams(window.location.search)
     const rawSrc = params.get('src')
+    const rawUtm = params.get('utm_source')
+    const rawRef = sanitizeReferralSeatCode(params.get('ref'))
+
+    let resolvedRef = referralSeatCode
+    if (rawRef) {
+      resolvedRef = rawRef
+      try {
+        window.sessionStorage.setItem(refStorageKey, rawRef)
+      } catch {}
+    } else if (!resolvedRef) {
+      try {
+        const savedRef = sanitizeReferralSeatCode(window.sessionStorage.getItem(refStorageKey))
+        if (savedRef) resolvedRef = savedRef
+      } catch {}
+    }
+    if (resolvedRef !== referralSeatCode) {
+      setReferralSeatCode(resolvedRef)
+    }
+
     let resolved = channelSource
-    if (rawSrc) {
-      resolved = normalizeChannelTag(rawSrc)
+    if (rawSrc || rawUtm || rawRef) {
+      resolved = resolveChannelSourceFromParams({
+        src: rawSrc,
+        utm_source: rawUtm,
+        ref: resolvedRef,
+      })
       try {
         window.sessionStorage.setItem(storageKey, resolved)
       } catch {}
     } else {
       try {
         const saved = window.sessionStorage.getItem(storageKey)
-        if (saved) resolved = normalizeChannelTag(saved)
+        if (saved) {
+          resolved = normalizeChannelTag(saved)
+        } else if (resolvedRef && resolved === 'direct') {
+          resolved = 'referral'
+        }
       } catch {}
     }
-    setChannelSource(resolved)
+    if (resolved !== channelSource) {
+      setChannelSource(resolved)
+    }
 
     if (!intakeLoggedRef.current && token.startsWith('ss_inv_')) {
       intakeLoggedRef.current = true
@@ -220,7 +265,7 @@ export default function ApplyPortalClient({
         outcome: 'intake_click',
       }).catch(() => {})
     }
-  }, [token, portal.active, channelSource])
+  }, [token, portal.active, channelSource, referralSeatCode])
 
   // Auto-finalize when returning from Stripe Identity (?identity=complete)
   const finalizeAfterIdentityReturn = useCallback(async () => {
@@ -260,6 +305,7 @@ export default function ApplyPortalClient({
           allowDirectoryDiscoverable: false,
           maskNameInSearch: false,
           channelSource,
+          referrerSeatCode: referralSeatCode || undefined,
         })
         if ('belowThreshold' in redeemRes && redeemRes.belowThreshold) {
           setBelowThresholdClosed(true)
@@ -441,7 +487,9 @@ export default function ApplyPortalClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           bridgeToken: token,
-          returnTo: `${returnPath}?identity=complete`,
+          returnTo: returnPath.includes('?')
+            ? `${returnPath}&identity=complete`
+            : `${returnPath}?identity=complete`,
           gateConfirmed: true,
         }),
       })
@@ -470,6 +518,7 @@ export default function ApplyPortalClient({
         allowDirectoryDiscoverable: viewer.directoryVisibility === 'open_to_employers',
         maskNameInSearch: false,
         channelSource,
+        referrerSeatCode: referralSeatCode || undefined,
       })
       if ('belowThreshold' in res && res.belowThreshold) {
         setBelowThresholdClosed(true)

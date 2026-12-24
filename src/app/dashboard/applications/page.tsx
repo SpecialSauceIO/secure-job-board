@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { getCandidateApplications } from '@/app/dashboard/actions'
 import SecureMessageThread from '@/components/SecureMessageThread'
 import ProfessionalFormalOfferCard from '@/components/ProfessionalFormalOfferCard'
+import ProfessionalInterviewSlotCard from '@/components/ProfessionalInterviewSlotCard'
 import { normalizeIndustryVertical } from '@/constants/industries'
 import { normalizeJobEducationReq } from '@/constants/education'
 import {
@@ -261,6 +262,56 @@ export default function CandidateApplicationsPage() {
                 }}
               />
             ))}
+        </section>
+      )}
+
+      {/* Batch 2: Pending Proposed Interview Slots & Confirmed Direct Calendar Invites */}
+      {applications.some((app) => Boolean(app?.match_data?._ss_meta?.direct_interview)) && (
+        <section className="space-y-4">
+          {applications
+            .filter((app) => Boolean(app?.match_data?._ss_meta?.direct_interview))
+            .map((app) => {
+              const jobObj = app.jobs || {}
+              const isRevealed = Boolean(
+                app.is_revealed ||
+                  app.normalized_status === 'unlocked' ||
+                  app.normalized_status === 'shortlisted'
+              )
+              const safeCompany = isRevealed
+                ? app.unlocked_employer_name ||
+                  jobObj.organizations?.name ||
+                  app.match_data?._ss_meta?.direct_interview?.employerOrgName ||
+                  'Verified Employer'
+                : app.match_data?._ss_meta?.direct_interview?.employerOrgName ||
+                  'Verified Employer'
+              return (
+                <ProfessionalInterviewSlotCard
+                  key={`interview-${app.id}`}
+                  applicationId={String(app.id)}
+                  initialInterview={app.match_data._ss_meta.direct_interview}
+                  roleTitle={jobObj.title || app.match_data?._ss_meta?.direct_interview?.roleTitle}
+                  companyName={safeCompany}
+                  onInterviewUpdated={(nextInterview) => {
+                    setApplications((prev) =>
+                      prev.map((a) =>
+                        a.id === app.id
+                          ? {
+                              ...a,
+                              match_data: {
+                                ...(a.match_data || {}),
+                                _ss_meta: {
+                                  ...(a.match_data?._ss_meta || {}),
+                                  direct_interview: nextInterview,
+                                },
+                              },
+                            }
+                          : a
+                      )
+                    )
+                  }}
+                />
+              )
+            })}
         </section>
       )}
 

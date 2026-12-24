@@ -235,6 +235,7 @@ export default async function EmployerCompanyPortalPage({
   return (
     <div className="max-w-5xl mx-auto py-3">
       <EmployerCompanyPortalClient
+        organizationId={String(org?.id || member?.organization_id || '')}
         orgName={String(org?.name || org?.domain || 'Your Company')}
         domain={String(org?.domain || '')}
         logoUrl={org?.logo_url ? String(org.logo_url) : null}

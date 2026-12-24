@@ -20,11 +20,19 @@ import {
   deleteStructuredScorecardAction,
   extendFormalOfferDeadlineAction,
   generateAiInterviewBriefAction,
+  proposeInterviewSlotsAction,
   saveStructuredScorecardAction,
+  sendDirectCalendarInviteAction,
   sendFormalOfferAction,
   sendInterviewBookingInviteAction,
   withdrawFormalOfferAction,
 } from '@/app/dashboard/employer-ats-wave2-actions'
+import {
+  INTERVIEW_DURATION_OPTIONS,
+  INTERVIEW_TIMEZONE_OPTIONS,
+  getMeetingFormatLabel,
+  type InterviewMeetingFormat,
+} from '@/lib/interview-calendar'
 import {
   deleteScorecardTemplateAction,
   getEmployerWorkspaceTemplatesAction,
@@ -100,12 +108,26 @@ export default function EmployerDossierWave2Accordion({
     }, 2000)
   }
 
-  // Section 2: Booking Invite
+  // Section 2: Interview Scheduling (Mode A: External Booking Link | Mode B: Direct .ics | Mode C: Propose 1-3 Slots)
   const defaultSeatUrl =
     teamBookingLinks.find((t) => t.email.toLowerCase() === currentUserEmail.toLowerCase())
       ?.bookingUrl ||
     teamBookingLinks[0]?.bookingUrl ||
     ''
+  const defaultInterviewDateYmd = (() => {
+    const d = new Date()
+    d.setDate(d.getDate() + 2)
+    return getTodayCentralYmd(d)
+  })()
+  const [calendarMode, setCalendarMode] = useState<'booking_link' | 'direct_ics' | 'propose_slots'>(
+    dossier.directInterview?.mode === 'proposed_slots'
+      ? 'propose_slots'
+      : dossier.directInterview?.mode === 'direct_ics'
+      ? 'direct_ics'
+      : defaultSeatUrl
+      ? 'booking_link'
+      : 'direct_ics'
+  )
   const [bookingUrl, setBookingUrl] = useState(defaultSeatUrl)
   const [bookingInterviewer, setBookingInterviewer] = useState(
     dossier.interviewerName || currentUserEmail.split('@')[0] || 'Hiring Manager'
@@ -115,6 +137,45 @@ export default function EmployerDossierWave2Accordion({
   const [bookingMessage, setBookingMessage] = useState('')
   const [sendingInvite, setSendingInvite] = useState(false)
   const [bookingFeedback, setBookingFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+
+  // Direct .ics & Proposed Slots shared fields
+  const [directDateYmd, setDirectDateYmd] = useState(
+    dossier.directInterview?.confirmedSlot?.dateYmd || defaultInterviewDateYmd
+  )
+  const [directStartTime, setDirectStartTime] = useState(
+    dossier.directInterview?.confirmedSlot?.startTimeHm || '10:00'
+  )
+  const [directTimezone, setDirectTimezone] = useState(
+    dossier.directInterview?.timezone || 'America/Chicago'
+  )
+  const [directDuration, setDirectDuration] = useState<number>(
+    dossier.directInterview?.durationMinutes || 30
+  )
+  const [directFormat, setDirectFormat] = useState<InterviewMeetingFormat>(
+    dossier.directInterview?.meetingFormat || 'video'
+  )
+  const [directLocation, setDirectLocation] = useState(
+    dossier.directInterview?.meetingLocation || ''
+  )
+  const [directPrepNote, setDirectPrepNote] = useState(
+    dossier.directInterview?.prepNote || ''
+  )
+  const [proposedSlotsDraft, setProposedSlotsDraft] = useState<
+    Array<{ dateYmd: string; startTimeHm: string }>
+  >(() => {
+    if (dossier.directInterview?.proposedSlots && dossier.directInterview.proposedSlots.length > 0) {
+      return dossier.directInterview.proposedSlots.slice(0, 3).map((s) => ({
+        dateYmd: s.dateYmd,
+        startTimeHm: s.startTimeHm,
+      }))
+    }
+    const d2 = new Date()
+    d2.setDate(d2.getDate() + 3)
+    return [
+      { dateYmd: defaultInterviewDateYmd, startTimeHm: '10:00' },
+      { dateYmd: getTodayCentralYmd(d2), startTimeHm: '14:00' },
+    ]
+  })
 
   // Section 3: Structured Scorecard + Shared Org Templates
   const [scSignal, setScSignal] = useState<'advance' | 'pass'>('advance')
@@ -331,6 +392,70 @@ export default function EmployerDossierWave2Accordion({
       }
     } catch {
       setBookingFeedback({ type: 'err', text: 'Network error sending booking invite.' })
+    } finally {
+      setSendingInvite(false)
+    }
+  }
+
+  const handleSendDirectIcs = async () => {
+    setSendingInvite(true)
+    setBookingFeedback(null)
+    try {
+      const res = await sendDirectCalendarInviteAction({
+        applicationId: dossier.id,
+        dateYmd: directDateYmd,
+        startTimeHm: directStartTime,
+        timezone: directTimezone,
+        durationMinutes: directDuration,
+        meetingFormat: directFormat,
+        meetingLocation: directLocation,
+        prepNote: directPrepNote,
+        interviewerName: bookingInterviewer,
+      })
+      if (!res.ok || !res.interview) {
+        setBookingFeedback({ type: 'err', text: res.error || 'Could not send calendar invite.' })
+      } else {
+        onDossierUpdated({
+          directInterview: res.interview,
+          ...(res.nextStage ? { atsStage: res.nextStage as any } : {}),
+        })
+        setBookingFeedback({
+          type: 'ok',
+          text: `Direct calendar invite (.ics) emailed to both sides for ${res.interview.confirmedSlot?.displayLabel || directDateYmd}. Stage set to Interviewing.`,
+        })
+      }
+    } catch {
+      setBookingFeedback({ type: 'err', text: 'Network error sending direct calendar invite.' })
+    } finally {
+      setSendingInvite(false)
+    }
+  }
+
+  const handleProposeSlots = async () => {
+    setSendingInvite(true)
+    setBookingFeedback(null)
+    try {
+      const res = await proposeInterviewSlotsAction({
+        applicationId: dossier.id,
+        slots: proposedSlotsDraft,
+        timezone: directTimezone,
+        durationMinutes: directDuration,
+        meetingFormat: directFormat,
+        meetingLocation: directLocation,
+        prepNote: directPrepNote,
+        interviewerName: bookingInterviewer,
+      })
+      if (!res.ok || !res.interview) {
+        setBookingFeedback({ type: 'err', text: res.error || 'Could not send proposed interview slots.' })
+      } else {
+        onDossierUpdated({ directInterview: res.interview })
+        setBookingFeedback({
+          type: 'ok',
+          text: `Sent ${res.interview.proposedSlots?.length || proposedSlotsDraft.length} proposed time options. Once the Professional confirms in 1 click, both sides receive the .ics calendar invite.`,
+        })
+      }
+    } catch {
+      setBookingFeedback({ type: 'err', text: 'Network error sending proposed interview slots.' })
     } finally {
       setSendingInvite(false)
     }
@@ -848,7 +973,7 @@ export default function EmployerDossierWave2Accordion({
         )}
       </div>
 
-      {/* 2. 1-CLICK CALENDAR BOOKING INVITE (Hidden for Interviewers) */}
+      {/* 2. INTERVIEW SCHEDULING & DIRECT CALENDAR INVITES (Hidden for Interviewers) */}
       {viewerPerms.canScheduleInterviews && (
       <div
         ref={registerPanelRef('booking')}
@@ -859,94 +984,408 @@ export default function EmployerDossierWave2Accordion({
         {renderHeader(
           'booking',
           '2',
-          '1-Click Interview Booking Invite',
-          dossier.bookingInvites?.length
-            ? `${dossier.bookingInvites.length} invite${dossier.bookingInvites.length === 1 ? '' : 's'} sent`
-            : bookingUrl
-            ? 'Booking link ready · Auto-advances to Interviewing'
-            : 'Add your calendar link to send in 1 click'
+          'Interview Scheduling & Calendar Invites',
+          dossier.directInterview?.status === 'confirmed' && dossier.directInterview.confirmedSlot
+            ? `Confirmed: ${dossier.directInterview.confirmedSlot.displayLabel}`
+            : dossier.directInterview?.status === 'proposed'
+            ? `${dossier.directInterview.proposedSlots?.length || 0} proposed slots awaiting Professional confirmation`
+            : dossier.bookingInvites?.length
+            ? `${dossier.bookingInvites.length} booking invite${dossier.bookingInvites.length === 1 ? '' : 's'} sent`
+            : 'Send a direct .ics invite, propose 1–3 slots, or share a booking link'
         )}
         {openKey === 'booking' && (
           <div className="px-4 pb-4 pt-3 border-t border-slate-800 space-y-3.5">
-            {teamBookingLinks.length > 0 && (
-              <div>
-                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
-                  Team Seat Calendar Link
-                </label>
-                <select
-                  value={bookingUrl}
-                  onChange={(e) => setBookingUrl(e.target.value)}
-                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
-                >
-                  {teamBookingLinks.map((t) => (
-                    <option key={t.email} value={t.bookingUrl}>
-                      {t.email} ({t.bookingUrl})
-                    </option>
-                  ))}
-                </select>
+            {/* Active Direct Interview Status Banner */}
+            {dossier.directInterview && (
+              <div
+                data-direct-interview-status={dossier.directInterview.status}
+                className={`rounded-xl border border-slate-800 bg-[#0b1220] p-3.5 space-y-2 ${
+                  dossier.directInterview.status === 'confirmed' ? 'ss-rail-emerald' : 'ss-rail-sky'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className={
+                      dossier.directInterview.status === 'confirmed'
+                        ? 'ss-pill-emerald'
+                        : 'ss-pill-sky'
+                    }
+                  >
+                    {dossier.directInterview.status === 'confirmed'
+                      ? '✓ Interview Confirmed (.ics Sent)'
+                      : '⏳ Proposed Slots Pending Confirmation'}
+                  </span>
+                  <span className="text-[13px] text-slate-400">
+                    {getMeetingFormatLabel(dossier.directInterview.meetingFormat)} ·{' '}
+                    {dossier.directInterview.durationMinutes} min
+                  </span>
+                </div>
+                {dossier.directInterview.status === 'confirmed' &&
+                dossier.directInterview.confirmedSlot ? (
+                  <p className="text-[14px] font-semibold text-white">
+                    {dossier.directInterview.confirmedSlot.displayLabel}
+                  </p>
+                ) : (
+                  <ul className="space-y-1 text-[13px] text-slate-200">
+                    {(dossier.directInterview.proposedSlots || []).map((slot, idx) => (
+                      <li key={slot.id} className="font-mono tabular-nums">
+                        Option {idx + 1}: {slot.displayLabel}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="text-[13px] text-slate-400 break-all">
+                  Details: <span className="text-slate-200">{dossier.directInterview.meetingLocation}</span>
+                </p>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
-                  Booking URL (HTTPS) *
-                </label>
-                <input
-                  type="url"
-                  name="booking_invite_url"
-                  value={bookingUrl}
-                  onChange={(e) => setBookingUrl(e.target.value)}
-                  placeholder="https://calendly.com/your-name"
-                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
-                  Interviewer Name
-                </label>
-                <input
-                  type="text"
-                  value={bookingInterviewer}
-                  onChange={(e) => setBookingInterviewer(e.target.value)}
-                  className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-              <label className="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={saveBookingToSeat}
-                  onChange={(e) => setSaveBookingToSeat(e.target.checked)}
-                />
-                Save link to my seat profile
-              </label>
-              <Link
-                href="/dashboard/employer/company?section=seats"
-                className="text-sky-400 hover:text-sky-300 font-semibold"
-              >
-                Manage Seat Links →
-              </Link>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowInvitePreview((p) => !p)}
-              className="text-[13px] font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
+            {/* 3-Mode Calendar Selector */}
+            <div
+              data-ss-segmented="true"
+              className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 rounded-xl border border-slate-800 bg-[#0b1220] p-1"
             >
-              {showInvitePreview ? '▾ Hide Email Preview' : '▸ Preview / Customize Invite Message'}
-            </button>
+              {(
+                [
+                  { id: 'direct_ics', label: 'Direct Invite (.ics)' },
+                  { id: 'propose_slots', label: 'Propose 1–3 Slots' },
+                  { id: 'booking_link', label: 'External Booking Link' },
+                ] as const
+              ).map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  data-calendar-mode-tab={mode.id}
+                  onClick={() => {
+                    setCalendarMode(mode.id)
+                    setBookingFeedback(null)
+                  }}
+                  className={`rounded-lg px-3 py-2 text-[13px] font-semibold transition cursor-pointer ${
+                    calendarMode === mode.id
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+                  }`}
+                >
+                  {mode.label}
+                </button>
+              ))}
+            </div>
 
-            {showInvitePreview && (
-              <textarea
-                rows={2}
-                value={bookingMessage}
-                onChange={(e) => setBookingMessage(e.target.value)}
-                placeholder={`${bookingInterviewer} at ${orgName} would like to schedule an interview for ${dossier.jobTitle}.`}
-                className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
-              />
+            {calendarMode === 'booking_link' ? (
+              <>
+                {teamBookingLinks.length > 0 && (
+                  <div>
+                    <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                      Team Seat Calendar Link
+                    </label>
+                    <select
+                      value={bookingUrl}
+                      onChange={(e) => setBookingUrl(e.target.value)}
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
+                    >
+                      {teamBookingLinks.map((t) => (
+                        <option key={t.email} value={t.bookingUrl}>
+                          {t.email} ({t.bookingUrl})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                      Booking URL (HTTPS) *
+                    </label>
+                    <input
+                      type="url"
+                      name="booking_invite_url"
+                      value={bookingUrl}
+                      onChange={(e) => setBookingUrl(e.target.value)}
+                      placeholder="https://calendly.com/your-name"
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                      Interviewer Name
+                    </label>
+                    <input
+                      type="text"
+                      value={bookingInterviewer}
+                      onChange={(e) => setBookingInterviewer(e.target.value)}
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                  <label className="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={saveBookingToSeat}
+                      onChange={(e) => setSaveBookingToSeat(e.target.checked)}
+                    />
+                    Save link to my seat profile
+                  </label>
+                  <Link
+                    href="/dashboard/employer/company?section=seats"
+                    className="text-sky-400 hover:text-sky-300 font-semibold"
+                  >
+                    Manage Seat Links →
+                  </Link>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowInvitePreview((p) => !p)}
+                  className="text-[13px] font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
+                >
+                  {showInvitePreview ? '▾ Hide Email Preview' : '▸ Preview / Customize Invite Message'}
+                </button>
+
+                {showInvitePreview && (
+                  <textarea
+                    rows={2}
+                    value={bookingMessage}
+                    onChange={(e) => setBookingMessage(e.target.value)}
+                    placeholder={`${bookingInterviewer} at ${orgName} would like to schedule an interview for ${dossier.jobTitle}.`}
+                    className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  />
+                )}
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    data-send-booking-invite="true"
+                    disabled={sendingInvite}
+                    onClick={handleSendBookingInvite}
+                    className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
+                  >
+                    {sendingInvite ? 'Sending Invite...' : '1-Click Send Interview Invite'}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="space-y-3.5">
+                {calendarMode === 'direct_ics' ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                        Interview Date *
+                      </label>
+                      <input
+                        type="date"
+                        value={directDateYmd}
+                        onChange={(e) => setDirectDateYmd(e.target.value)}
+                        className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[14px] text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                        Start Time *
+                      </label>
+                      <input
+                        type="time"
+                        value={directStartTime}
+                        onChange={(e) => setDirectStartTime(e.target.value)}
+                        className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[14px] text-white focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-[13px] font-semibold text-slate-300">
+                        Proposed Time Options ({proposedSlotsDraft.length} of 3)
+                      </label>
+                      {proposedSlotsDraft.length < 3 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setProposedSlotsDraft((prev) => [
+                              ...prev,
+                              { dateYmd: defaultInterviewDateYmd, startTimeHm: '15:00' },
+                            ])
+                          }
+                          className="rounded-lg border border-slate-700 bg-[#0b1220] hover:bg-slate-800 px-3 py-1 text-[13px] font-semibold text-sky-300 cursor-pointer"
+                        >
+                          + Add Option
+                        </button>
+                      )}
+                    </div>
+                    {proposedSlotsDraft.map((slot, idx) => (
+                      <div
+                        key={`slot-opt-${idx}`}
+                        className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-xl border border-slate-800 bg-[#0b1220] p-2.5"
+                      >
+                        <span className="sm:col-span-2 text-[13px] font-semibold text-slate-300">
+                          Option {idx + 1}
+                        </span>
+                        <input
+                          type="date"
+                          value={slot.dateYmd}
+                          onChange={(e) =>
+                            setProposedSlotsDraft((prev) =>
+                              prev.map((s, i) =>
+                                i === idx ? { ...s, dateYmd: e.target.value } : s
+                              )
+                            )
+                          }
+                          className="sm:col-span-5 rounded-lg border border-slate-800 bg-[#0f172a] px-3 py-1.5 text-[14px] text-white focus:border-emerald-500 focus:outline-none"
+                        />
+                        <input
+                          type="time"
+                          value={slot.startTimeHm}
+                          onChange={(e) =>
+                            setProposedSlotsDraft((prev) =>
+                              prev.map((s, i) =>
+                                i === idx ? { ...s, startTimeHm: e.target.value } : s
+                              )
+                            )
+                          }
+                          className="sm:col-span-4 rounded-lg border border-slate-800 bg-[#0f172a] px-3 py-1.5 text-[14px] text-white focus:border-emerald-500 focus:outline-none"
+                        />
+                        <div className="sm:col-span-1 flex justify-end">
+                          {proposedSlotsDraft.length > 1 && (
+                            <button
+                              type="button"
+                              aria-label={`Remove option ${idx + 1}`}
+                              onClick={() =>
+                                setProposedSlotsDraft((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              className="rounded-md px-2 py-1 text-[13px] font-semibold text-slate-400 hover:text-rose-300 cursor-pointer"
+                            >
+                              ×
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                      Timezone
+                    </label>
+                    <select
+                      value={directTimezone}
+                      onChange={(e) => setDirectTimezone(e.target.value)}
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3 py-2 text-[14px] text-white focus:border-emerald-500 focus:outline-none"
+                    >
+                      {INTERVIEW_TIMEZONE_OPTIONS.map((tz) => (
+                        <option key={tz.id} value={tz.id}>
+                          {tz.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                      Duration
+                    </label>
+                    <select
+                      value={directDuration}
+                      onChange={(e) => setDirectDuration(Number(e.target.value))}
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3 py-2 text-[14px] text-white focus:border-emerald-500 focus:outline-none"
+                    >
+                      {INTERVIEW_DURATION_OPTIONS.map((mins) => (
+                        <option key={mins} value={mins}>
+                          {mins} minutes
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                      Meeting Format
+                    </label>
+                    <select
+                      value={directFormat}
+                      onChange={(e) => setDirectFormat(e.target.value as InterviewMeetingFormat)}
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3 py-2 text-[14px] text-white focus:border-emerald-500 focus:outline-none"
+                    >
+                      <option value="video">Video Link (HTTPS)</option>
+                      <option value="phone">Phone Call</option>
+                      <option value="onsite">On-Site Location</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                      {directFormat === 'video'
+                        ? 'Video Meeting Link (HTTPS) *'
+                        : directFormat === 'phone'
+                        ? 'Phone Call Instructions *'
+                        : 'On-Site Interview Address *'}
+                    </label>
+                    <input
+                      type={directFormat === 'video' ? 'url' : 'text'}
+                      value={directLocation}
+                      onChange={(e) => setDirectLocation(e.target.value)}
+                      placeholder={
+                        directFormat === 'video'
+                          ? 'https://meet.google.com/abc-defg-hij'
+                          : directFormat === 'phone'
+                          ? 'We will call your phone or dial (555) 123-4567'
+                          : '1200 Main St, Suite 400, Austin, TX'
+                      }
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[14px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                      Interviewer Name
+                    </label>
+                    <input
+                      type="text"
+                      value={bookingInterviewer}
+                      onChange={(e) => setBookingInterviewer(e.target.value)}
+                      className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[14px] text-white focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                    Prep Note (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={directPrepNote}
+                    onChange={(e) => setDirectPrepNote(e.target.value)}
+                    placeholder="Share agenda topics, who will join, or parking/check-in details..."
+                    className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[14px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[13px] text-slate-400">
+                    {calendarMode === 'direct_ics'
+                      ? 'Sends RFC 5545 .ics calendar invites to both sides and advances to Interviewing.'
+                      : 'Professional picks 1 slot in their dashboard; both sides receive .ics invites automatically.'}
+                  </span>
+                  <button
+                    type="button"
+                    data-send-direct-calendar={calendarMode}
+                    disabled={sendingInvite}
+                    onClick={calendarMode === 'direct_ics' ? handleSendDirectIcs : handleProposeSlots}
+                    className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer shrink-0"
+                  >
+                    {sendingInvite
+                      ? 'Sending...'
+                      : calendarMode === 'direct_ics'
+                      ? 'Send Direct Calendar Invite (.ics)'
+                      : dossier.directInterview?.status === 'proposed'
+                      ? 'Update & Resend Proposed Slots'
+                      : 'Send Proposed Time Options'}
+                  </button>
+                </div>
+              </div>
             )}
 
             {bookingFeedback && (
@@ -959,23 +1398,11 @@ export default function EmployerDossierWave2Accordion({
               </p>
             )}
 
-            <div className="flex justify-end">
-              <button
-                type="button"
-                data-send-booking-invite="true"
-                disabled={sendingInvite}
-                onClick={handleSendBookingInvite}
-                className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-sm font-semibold text-white transition cursor-pointer"
-              >
-                {sendingInvite ? 'Sending Invite...' : '1-Click Send Interview Invite'}
-              </button>
-            </div>
-
             {dossier.bookingInvites?.length > 0 && (
               <div className="pt-2.5 border-t border-slate-800 divide-y divide-slate-800/80">
                 {dossier.bookingInvites.slice(0, 3).map((ev) => (
                   <p key={ev.id} className="py-1.5 text-[13px] text-slate-400">
-                    ✓ Sent by <strong className="text-slate-200">{ev.sent_by}</strong> on{' '}
+                    ✓ Booking link sent by <strong className="text-slate-200">{ev.sent_by}</strong> on{' '}
                     <span className="font-mono tabular-nums text-slate-300">
                       {formatCentralTimestamp(ev.sent_at)}
                     </span>

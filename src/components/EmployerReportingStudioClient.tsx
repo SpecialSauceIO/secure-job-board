@@ -41,6 +41,7 @@ export interface ReportingPipelineRecord {
   matchScore: number
   disposition: OnFileDisposition
   interviewerNames: string[]
+  referrerDisplayName?: string | null
   scorecardAvg: number | null
   offerSentAtIso: string | null
   hiredAtIso: string | null
@@ -380,6 +381,55 @@ export default function EmployerReportingStudioClient({
     const sponsoredChecksAvoided =
       effectiveBlockedCount + archiveFastTrackCount + verifiedFastPassCount + ecosystemSearchCount
 
+    // 6. Referrer Funnel Aggregation (Team Seat ?ref= attribution)
+    const referrerMap = new Map<
+      string,
+      {
+        referrer: string
+        applications: number
+        interviews: number
+        offers: number
+        hires: number
+      }
+    >()
+    for (const r of filteredRecords) {
+      const refName =
+        typeof r.referrerDisplayName === 'string' && r.referrerDisplayName.trim()
+          ? r.referrerDisplayName.trim()
+          : 'Direct / Non-Referral'
+      const key = refName.toLowerCase()
+      const cur = referrerMap.get(key) || {
+        referrer: refName,
+        applications: 0,
+        interviews: 0,
+        offers: 0,
+        hires: 0,
+      }
+      cur.applications += 1
+      if (
+        r.interviewingAtIso ||
+        r.stage === 'interviewing' ||
+        r.stage === 'offer' ||
+        r.stage === 'hired'
+      ) {
+        cur.interviews += 1
+      }
+      if (r.offerSentAtIso || r.stage === 'offer' || r.stage === 'hired') {
+        cur.offers += 1
+      }
+      if (r.stage === 'hired') {
+        cur.hires += 1
+      }
+      referrerMap.set(key, cur)
+    }
+    const referrerFunnelRows = Array.from(referrerMap.values()).sort((a, b) => {
+      if (a.referrer === 'Direct / Non-Referral' && b.referrer !== 'Direct / Non-Referral') return 1
+      if (b.referrer === 'Direct / Non-Referral' && a.referrer !== 'Direct / Non-Referral') return -1
+      if (b.hires !== a.hires) return b.hires - a.hires
+      if (b.applications !== a.applications) return b.applications - a.applications
+      return a.referrer.localeCompare(b.referrer)
+    })
+
     return {
       channelSignalRows,
       totalTrafficClicks,
@@ -400,6 +450,7 @@ export default function EmployerReportingStudioClient({
       verifiedFastPassCount,
       ecosystemSearchCount,
       sponsoredChecksAvoided,
+      referrerFunnelRows,
     }
   }, [filteredRecords, filteredEvents, activeFilterCount, legacyNoiseCount])
 
@@ -448,6 +499,15 @@ export default function EmployerReportingStudioClient({
         }
         case 'intake_mode':
           return [{ key: r.intakeMode, label: formatIntakeModeLabel(r.intakeMode) }]
+        case 'referrer': {
+          const refName =
+            typeof r.referrerDisplayName === 'string' && r.referrerDisplayName.trim()
+              ? r.referrerDisplayName.trim()
+              : ''
+          return refName
+            ? [{ key: refName.toLowerCase(), label: refName }]
+            : [{ key: '__direct_non_referral__', label: 'Direct / Non-Referral' }]
+        }
       }
     }
 
@@ -569,6 +629,37 @@ export default function EmployerReportingStudioClient({
         : ''
 
     return { rows, headlineTotal, suffix }
+  }
+
+  const handleExportReferrerCsv = () => {
+    const csvCell = (val: string | number) => {
+      const s = String(val ?? '')
+      if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`
+      return s
+    }
+    const header = ['Referrer', 'Applications', 'Interviews', 'Offers', 'Hires', 'Hire Rate (%)']
+    const lines = [
+      header.join(','),
+      ...studioMetrics.referrerFunnelRows.map((row) => {
+        const hireRate =
+          row.applications > 0 ? Math.round((row.hires / row.applications) * 100) : 0
+        return [
+          csvCell(row.referrer),
+          row.applications,
+          row.interviews,
+          row.offers,
+          row.hires,
+          `${hireRate}%`,
+        ].join(',')
+      }),
+    ]
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `specialsauce-referrer-funnel-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   return (
@@ -1207,6 +1298,82 @@ export default function EmployerReportingStudioClient({
             </div>
           </div>
         )}
+
+        {/* Team Seat Referral Funnel Breakdown + CSV Export */}
+        <div
+          data-insight-card="referrer_funnel"
+          className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-sky p-5 lg:col-span-2 space-y-4"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[15px] font-bold text-white">
+                Team Referral Funnel Breakdown
+              </h2>
+              <p className="text-[13px] text-slate-400 mt-0.5">
+                Track applications, interviews, offers, and hires attributed to each team seat&apos;s personal referral link (?ref=).
+              </p>
+            </div>
+            <button
+              type="button"
+              data-export-referrer-csv="true"
+              onClick={handleExportReferrerCsv}
+              className="rounded-xl border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-3.5 py-2 text-[13px] font-semibold text-slate-200 hover:text-white transition cursor-pointer shrink-0"
+            >
+              Export Referrer CSV ↓
+            </button>
+          </div>
+
+          {studioMetrics.referrerFunnelRows.length === 0 ? (
+            <p className="text-[13px] text-slate-500 py-5 text-center rounded-xl border border-dashed border-slate-800 bg-[#0b1220]">
+              No applications in the current filter slice yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-slate-800 bg-[#0b1220]">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-800 text-[13px] font-semibold text-slate-400">
+                    <th className="px-4 py-3">Referrer</th>
+                    <th className="px-4 py-3 text-right">Applications</th>
+                    <th className="px-4 py-3 text-right">Interviews</th>
+                    <th className="px-4 py-3 text-right">Offers</th>
+                    <th className="px-4 py-3 text-right">Hires</th>
+                    <th className="px-4 py-3 text-right">Hire Rate</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800 text-[14px]">
+                  {studioMetrics.referrerFunnelRows.map((row) => {
+                    const hireRate =
+                      row.applications > 0
+                        ? Math.round((row.hires / row.applications) * 100)
+                        : 0
+                    return (
+                      <tr key={row.referrer} data-referrer-row={row.referrer}>
+                        <td className="px-4 py-3 font-semibold text-slate-100">
+                          {row.referrer}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-200">
+                          {row.applications}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono tabular-nums text-sky-300">
+                          {row.interviews}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono tabular-nums text-amber-300">
+                          {row.offers}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono tabular-nums text-emerald-300">
+                          {row.hires}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-300">
+                          {hireRate}%
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Pinned Custom Report Cards */}

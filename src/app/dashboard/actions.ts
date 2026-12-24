@@ -6,6 +6,7 @@ import { computeMultiVariablePillarBaseline as computeSharedTrueFitBaseline, nor
 import {
   normalizeChannelTag,
 } from '@/lib/ats-channel-attribution'
+import { resolveOrgSeatReferralCode } from '@/lib/seat-referral-resolver'
 import { appendJobChannelAttributionEvent } from '@/app/dashboard/employer-ats-wave3-actions'
 import { isServerBlockedEmployerDomain } from '@/lib/server/employer-domain-gate'
 import { sanitizePreferredName } from '@/lib/preferred-name'
@@ -12209,6 +12210,7 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
   allowDirectoryDiscoverable?: boolean
   maskNameInSearch?: boolean
   channelSource?: string
+  referrerSeatCode?: string
 }) {
   const rawToken = String(params.rawToken || '').trim()
   const target = await resolveActiveEmployerTalentShieldTarget(rawToken)
@@ -12481,6 +12483,32 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
 
   const nowIso = new Date().toISOString()
 
+  // Resolve optional ?ref=[seatCode] strictly against target organization's team roster
+  const resolvedReferrer = params.referrerSeatCode
+    ? await resolveOrgSeatReferralCode({
+        adminDb: db,
+        organizationId: target.organizationId,
+        orgDescription: orgObj?.description,
+        rawRefCode: params.referrerSeatCode,
+      }).catch(() => null)
+    : null
+
+  const normalizedIncomingChannel = normalizeChannelTag(params.channelSource)
+  const effectiveChannelSource =
+    normalizedIncomingChannel !== 'direct'
+      ? normalizedIncomingChannel
+      : resolvedReferrer
+      ? 'referral'
+      : 'direct'
+
+  const referrerMetaFields = resolvedReferrer
+    ? {
+        referrer_seat_code: resolvedReferrer.seatCode,
+        referrer_user_id: resolvedReferrer.userId,
+        referrer_display_name: resolvedReferrer.displayName,
+      }
+    : {}
+
   // Helper to stamp unified 30-day cycle + directory preferences + push outbound dossier & webhook + passport email
   const finalizeBridgeDelivery = async (args: {
     applicationId: string
@@ -12689,8 +12717,9 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       ...(cleanPitch ? { employer_pitch: cleanPitch } : {}),
       _ss_meta: {
         ats_stage: 'verified_shortlist',
-        channel_source: normalizeChannelTag(params.channelSource),
+        channel_source: effectiveChannelSource,
         intake_mode: identityFastPassOnly ? 'verified_fast_pass' : 'sponsored_id_check',
+        ...referrerMetaFields,
       },
     }
 
@@ -12798,8 +12827,9 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
     frozen_resume_snapshot: buildFrozenResumeSnapshot(memberProfile, visibleSkills),
     _ss_meta: {
       ats_stage: 'verified_shortlist',
-      channel_source: normalizeChannelTag(params.channelSource),
+      channel_source: effectiveChannelSource,
       intake_mode: identityFastPassOnly ? 'verified_fast_pass' : 'sponsored_id_check',
+      ...referrerMetaFields,
     },
   }
 
@@ -12842,7 +12872,7 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
 
   await appendJobChannelAttributionEvent({
     jobId: target.jobId,
-    channelSource: params.channelSource,
+    channelSource: effectiveChannelSource,
     outcome: 'verified_shortlist',
     intakeMode: identityFastPassOnly ? 'verified_fast_pass' : 'sponsored_id_check',
   }).catch(() => {})

@@ -33,6 +33,7 @@ import EmployerOrganizationForm from '@/components/EmployerOrganizationForm'
 type CompanyAccordionKey = 'portal' | 'seats' | 'verification' | 'support'
 
 export default function EmployerCompanyPortalClient({
+  organizationId = '',
   orgName,
   domain,
   logoUrl: initialLogoUrl,
@@ -55,6 +56,7 @@ export default function EmployerCompanyPortalClient({
   cleanOrgForVerificationForm,
   initialSection,
 }: {
+  organizationId?: string
   orgName: string
   domain: string
   logoUrl: string | null
@@ -1012,6 +1014,8 @@ export default function EmployerCompanyPortalClient({
                 </p>
               </div>
               <EmployerTeamSeatsPanel
+                organizationId={organizationId || initialRbacVault?.organization_id || ''}
+                portalSlug={initialConfig.slug}
                 orgName={orgName}
                 tier={tier}
                 tierLabel={tierLabel}

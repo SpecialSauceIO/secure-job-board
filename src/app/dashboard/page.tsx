@@ -27,6 +27,7 @@ import EmployerOverviewClient, {
   OverviewRecentActivityItem,
 } from '@/components/EmployerOverviewClient'
 import ProfessionalDirectoryControlsCard from '@/components/ProfessionalDirectoryControlsCard'
+import ProfessionalInterviewSlotCard from '@/components/ProfessionalInterviewSlotCard'
 import {
   ATS_PIPELINE_STAGES,
   isE2eTestArtifactTitle,
@@ -986,6 +987,25 @@ export default async function DashboardPage({
           </div>
         )
       })()}
+
+      {/* Pending Proposed Interview Slots (1-Click Confirmation) */}
+      {candidateRecords.some(
+        (app: any) => app?.match_data?._ss_meta?.direct_interview?.status === 'proposed'
+      ) && (
+        <section className="space-y-4">
+          {candidateRecords
+            .filter(
+              (app: any) => app?.match_data?._ss_meta?.direct_interview?.status === 'proposed'
+            )
+            .map((app: any) => (
+              <ProfessionalInterviewSlotCard
+                key={`dash-interview-${app.id}`}
+                applicationId={String(app.id)}
+                initialInterview={app.match_data._ss_meta.direct_interview}
+              />
+            ))}
+        </section>
+      )}
 
       {/* 3 PROFESSIONAL KPI RAIL CARDS */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">

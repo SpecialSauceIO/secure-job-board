@@ -29,6 +29,10 @@ export interface PublicApplyRoleSummary {
   certificationsReq: string | null
   employerNote: string | null
   isConfidential: boolean
+  isPracticeDraft?: boolean
+  isExpired?: boolean
+  createdAtIso?: string
+  validThroughIso?: string
   bridgeGateMode: 'credit_shield' | 'advisory_score_verify' | 'identity_fast_pass'
   hasPostVerifyRedirect: boolean
   postVerifyRedirectHost: string | null
@@ -41,6 +45,7 @@ export interface PublicApplyPortalData {
   organizationId: string
   companyName: string
   companyDomain: string | null
+  companyWebsiteUrl?: string | null
   companyLogoUrl: string | null
   companySummary: string | null
   isConfidential: boolean
@@ -209,12 +214,21 @@ export async function resolvePublicApplyPortalContext(
     ? 'Confidential Employer — Verified Organization'
     : realCompanyName
   const companyDomain = isConfidential ? null : (org.domain ? String(org.domain).trim() : null)
+  const companyWebsiteUrl = isConfidential ? null : portalCfg.websiteUrl
   const companyLogoUrl = isConfidential
     ? null
     : ((org as any).logo_url || null)
   const companySummary = isConfidential
     ? null
     : (portalCfg.overview || stripInternalOrgTags(org.description))
+
+  const baseDateIso = String(meta.renewed_at || jobRow.created_at || new Date().toISOString())
+  const validThroughMs = new Date(baseDateIso).getTime() + 30 * 24 * 60 * 60 * 1000
+  const validThroughIso = Number.isFinite(validThroughMs)
+    ? new Date(validThroughMs).toISOString()
+    : undefined
+  const isPracticeDraft = meta.practice_draft === true
+  const isExpired = Number.isFinite(validThroughMs) ? validThroughMs <= Date.now() : false
 
   const visibleSkills = reqs
     .filter((r: any) => r && typeof r === 'object' && !r._ss_job_meta && !r._ss_meta && (r.skill || r.name))
@@ -258,6 +272,7 @@ export async function resolvePublicApplyPortalContext(
     organizationId: String(org.id),
     companyName,
     companyDomain,
+    companyWebsiteUrl,
     companyLogoUrl,
     companySummary,
     isConfidential,
@@ -281,6 +296,10 @@ export async function resolvePublicApplyPortalContext(
         : null,
       employerNote: resolved.employerPitch ? String(resolved.employerPitch).trim() : null,
       isConfidential,
+      isPracticeDraft,
+      isExpired,
+      createdAtIso: String(jobRow.created_at || new Date().toISOString()),
+      validThroughIso,
       bridgeGateMode: roleBridgeMeta.bridge_gate_mode || 'credit_shield',
       hasPostVerifyRedirect: Boolean(roleBridgeMeta.post_verify_redirect_url),
       postVerifyRedirectHost,

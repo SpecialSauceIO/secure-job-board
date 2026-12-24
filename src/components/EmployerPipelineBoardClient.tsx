@@ -944,6 +944,14 @@ export default function EmployerPipelineBoardClient({
                         ? 'Accepted Invitation'
                         : 'Verified Inbound'}
                     </span>
+                    {item.referrerDisplayName && (
+                      <span
+                        data-pipeline-referred-by={item.referrerDisplayName}
+                        className="ss-pill-emerald"
+                      >
+                        Referred by {item.referrerDisplayName}
+                      </span>
+                    )}
                     {(item.interviewHandoffs?.length || 0) > 0 && (
                       <span
                         data-pipeline-handoff-count={item.interviewHandoffs?.length || 0}
@@ -1195,6 +1203,14 @@ export default function EmployerPipelineBoardClient({
                     <span className="ss-pill-sky font-mono whitespace-nowrap shrink-0">
                       {activeDossier.matchScore}% TrueFit™
                     </span>
+                    {activeDossier.referrerDisplayName && (
+                      <span
+                        data-dossier-referred-by={activeDossier.referrerDisplayName}
+                        className="ss-pill-emerald whitespace-nowrap shrink-0"
+                      >
+                        Referred by {activeDossier.referrerDisplayName}
+                      </span>
+                    )}
                   </div>
                   <h2
                     data-dossier-applicant-name="true"
