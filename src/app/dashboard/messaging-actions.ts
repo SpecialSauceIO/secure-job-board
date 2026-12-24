@@ -118,7 +118,7 @@ function checkCandidateActivePlanAndVerification(profileObj: any): {
     return {
       allowed: false,
       error:
-        'Verification Pass Required: Please complete your one-time $5 Stripe ID check ($0/mo free for life) on Membership & Plan Settings to message employers or unlock invitations.',
+        'ID Verification Required: Please complete your one-time $5 Stripe ID check ($0/mo free for life) on Membership & Plan Settings to message employers or unlock invitations.',
     }
   }
 

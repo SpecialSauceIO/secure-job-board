@@ -179,12 +179,13 @@ export default function TermsOfServicePage() {
                   workflows and generate Ready-for-Payroll CSV/ZIP export packets.
                 </li>
                 <li>
-                  <strong className="text-white">Employer &amp; Professional Responsibility ($0 Hiring Commissions):</strong>{' '}
+                  <strong className="text-white">Direct In-House Hiring &amp; Software-Only Platform:</strong>{' '}
                   Employers and Professionals are solely responsible for the legality, worker
                   classification (W-2 vs. 1099), compensation, tax withholding, I-9 and
                   work-authorization compliance, background checks, and performance of their
-                  employment or contractor agreements. Special Sauce charges{' '}
-                  <strong className="text-emerald-400">$0 hiring commissions or placement fees</strong>.
+                  employment or contractor agreements. Special Sauce operates strictly as a{' '}
+                  <strong className="text-emerald-400">flat-rate direct-hire ATS software platform</strong>{' '}
+                  with no staffing or agency relationship.
                 </li>
                 <li>
                   <strong className="text-white">TrueFit Score™ Application Floor:</strong>{' '}
@@ -271,7 +272,7 @@ export default function TermsOfServicePage() {
                   Employer Workspace subscription, which includes unlimited team seats, a company
                   careers portal, Talent Directory search, Secure Chat, built-in digital e-sign
                   offers, Ready-for-Payroll export packets, Reporting Studio, On-File Archive, and
-                  $0 Direct W-2 or 1099 hiring commissions. Employer Workspace subscriptions renew
+                  direct in-house W-2, Contract-to-Hire, and 1099 hiring. Employer Workspace subscriptions renew
                   automatically each month until canceled in your billing settings, with
                   cancellation taking effect at the end of the current billing cycle.
                 </li>
@@ -359,8 +360,7 @@ export default function TermsOfServicePage() {
                     The World&apos;s First Secured Workforce Ecosystem™
                   </strong>
                   , <strong className="text-white">TrueFit™</strong>,{' '}
-                  <strong className="text-white">TrueFit Score™</strong>,{' '}
-                  <strong className="text-white">Verified Hiring Bridge™</strong>, and all related
+                  <strong className="text-white">TrueFit Score™</strong>, and all related
                   product or service names, feature designations, taglines, logos, and trade dress
                   displayed on the Platform are the proprietary trademarks and service marks of{' '}
                   <strong className="text-white">{LEGAL_CONFIG.legalEntityName}</strong> (or its

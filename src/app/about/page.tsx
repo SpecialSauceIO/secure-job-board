@@ -73,7 +73,7 @@ export default function AboutPage() {
                     <li className="flex items-start gap-2"><span className="text-rose-400 font-extrabold">✕</span><span>Bot-flooded inboxes burying qualified people</span></li>
                     <li className="flex items-start gap-2"><span className="text-rose-400 font-extrabold">✕</span><span>Ghost roles and resume-scraping listings</span></li>
                     <li className="flex items-start gap-2"><span className="text-rose-400 font-extrabold">✕</span><span>Black-hole keyword filters and hidden pay</span></li>
-                    <li className="flex items-start gap-2"><span className="text-rose-400 font-extrabold">✕</span><span>Agency commissions and idle-month gouging</span></li>
+                    <li className="flex items-start gap-2"><span className="text-rose-400 font-extrabold">✕</span><span>Agency middlemen, per-seat pricing, and idle-month gouging</span></li>
                   </ul>
                 </div>
                 <div className="rounded-xl bg-emerald-950/30 border border-emerald-500/35 p-5 space-y-3">
@@ -84,7 +84,7 @@ export default function AboutPage() {
                     <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Stripe Identity verification on both sides</span></li>
                     <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>You control your visibility—your contact details and resume are never exposed publicly</span></li>
                     <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Upfront pay ranges and automatic resume matching (TrueFit™)</span></li>
-                    <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>$0 hiring commission—send e-sign offers and export payroll-ready new-hire packets directly</span></li>
+                    <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Bring your entire hiring process in-house—send e-sign offers and export payroll-ready new-hire packets directly</span></li>
                   </ul>
                 </div>
               </div>

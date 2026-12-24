@@ -113,7 +113,7 @@ export default async function Image() {
                 maxWidth: '960px',
               }}
             >
-              Stripe-Verified Employers &amp; Professionals • Direct W-2 &amp; 1099 Hiring • $0 Commissions
+              Stripe-Verified Employers &amp; Professionals • Direct In-House W-2 &amp; 1099 Hiring
             </div>
           </div>
         </div>

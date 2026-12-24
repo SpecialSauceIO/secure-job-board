@@ -67,7 +67,7 @@ export default function EmployerBillingPage() {
   const [orgData, setOrgData] = useState<any>(null)
   const [viewerAtsRole, setViewerAtsRole] = useState<EmployerAtsRole>('admin')
   const [activeTier, setActiveTier] = useState<string>('free')
-  const [tierLabel, setTierLabel] = useState<string>('Interactive Practice Mode ($0/mo)')
+  const [tierLabel, setTierLabel] = useState<string>('Free Workspace Test-Drive ($0/mo)')
   const [activeRoles, setActiveRoles] = useState<ActiveRoleBillingRow[]>([])
   const [unallocatedReserve, setUnallocatedReserve] = useState<number>(0)
   const [paidRoleCredits, setPaidRoleCredits] = useState<number>(0)
@@ -555,7 +555,7 @@ export default function EmployerBillingPage() {
             <span className="text-[15px] font-sans font-medium text-slate-400">/mo</span>
           </div>
           <div className="text-[13px] text-emerald-300 font-medium mt-3">
-            {isPaidWorkspace ? 'Unlimited Team Seats ($0)' : 'Interactive Practice Mode'}
+            {isPaidWorkspace ? 'Unlimited Team Seats ($0)' : 'Free Workspace Test-Drive'}
           </div>
         </div>
 
@@ -601,7 +601,7 @@ export default function EmployerBillingPage() {
             <span className="text-[15px] font-sans font-medium text-slate-400">/mo</span>
           </div>
           <div className="text-[13px] text-slate-400 mt-3">
-            $0 Direct W-2 &amp; 1099 Commission
+            Direct W-2, Contract-to-Hire &amp; 1099 In-House Offers
           </div>
         </div>
       </div>
@@ -638,7 +638,7 @@ export default function EmployerBillingPage() {
             <div className="text-[13px] text-slate-400 truncate mt-0.5">
               {isPaidWorkspace
                 ? 'Active — Company & Admin ID Verified, Unlimited Team Seats ($0/user), Branded Portal, Custom Reporting Studio & On-File Archive.'
-                : 'Currently in $0 Interactive Practice Mode — activate $99/mo Employer Workspace (verification included, zero separate activation fee) to go live.'}
+                : 'Currently in your $0/mo free workspace test-drive — activate $99/mo Employer Workspace (verification included, zero separate activation fee) to go live.'}
             </div>
           </div>
           <span className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] px-3 py-1.5 text-[13px] font-semibold text-slate-300">
@@ -665,7 +665,7 @@ export default function EmployerBillingPage() {
                     <span>✓ $99/mo Employer Workspace Active</span>
                   </div>
                   <p className="text-[13px] text-slate-300 leading-relaxed">
-                    Company &amp; Admin ID Verification included. Unlimited Team Seats ($0/user), live Branded Company Careers Portal, 24/7 Custom Reporting Studio, private On-File Archive, Ecosystem Search browsing, and $0 Direct W-2 &amp; 1099 / C2C Hiring Commission are active.
+                    Company &amp; Admin ID Verification included. Unlimited Team Seats ($0/user), live Branded Company Careers Portal, 24/7 Custom Reporting Studio, private On-File Archive, Ecosystem Search browsing, and Direct W-2, Contract-to-Hire &amp; 1099 In-House Offers are active.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -1134,7 +1134,7 @@ export default function EmployerBillingPage() {
               onClick={() => handleQaSwitch('free')}
               className="rounded-xl border border-slate-800 bg-[#0f172a] hover:border-amber-400 px-3.5 py-2 text-[13px] font-semibold text-slate-200 cursor-pointer"
             >
-              Set Practice Mode ($0/mo)
+              Set Free Test-Drive ($0/mo)
             </button>
             <button
               type="button"

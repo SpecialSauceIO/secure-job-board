@@ -228,7 +228,7 @@ export default function EmployerTalentShieldPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b1220] border border-slate-800 hover:border-emerald-500/50 hover:text-emerald-300 px-3.5 py-2 font-medium text-slate-200 transition-colors"
             >
               <span>
-                Plan: <strong className="text-slate-100">{tierLabel || 'Practice Mode'}</strong>
+                Plan: <strong className="text-slate-100">{tierLabel || 'Free Workspace Test-Drive'}</strong>
               </span>
               <span aria-hidden="true" className="text-slate-500">
                 →

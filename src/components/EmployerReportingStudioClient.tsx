@@ -1252,7 +1252,7 @@ export default function EmployerReportingStudioClient({
                 On-File Archive Reuse &amp; Cost Avoidance
               </h2>
               <p className="text-[13px] text-slate-400">
-                Zero-fee fast-tracks, already-verified Fast Pass applicants, and ecosystem connections avoiding duplicate ID checks.
+                Direct archive fast-tracks, already-verified Fast Pass applicants, and ecosystem connections avoiding duplicate ID checks.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full xl:w-auto shrink-0">

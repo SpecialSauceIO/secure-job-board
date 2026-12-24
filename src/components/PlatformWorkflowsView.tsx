@@ -69,7 +69,7 @@ const VAULT_STAGES = [
     proVaultTone: "open" as const,
     empIdentity: "E-Sign W-2 & 1099 Offers Built In",
     empPay: "Ready for Gusto, ADP & QuickBooks",
-    empAction: "$0 Recruiter or Placement Commission",
+    empAction: "Bring Your Entire Hiring Process In-House",
   },
 ]
 

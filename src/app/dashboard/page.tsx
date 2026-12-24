@@ -1165,7 +1165,7 @@ export default async function DashboardPage({
               Recommended Protected Roles
             </h2>
             <p className="text-[14px] text-slate-400 mt-0.5">
-              Active roles matched to your skills—or test-drive your profile in Practice Mode.
+              Active roles matched to your skills—or test-drive your profile with Sample Roles Preview.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -1173,7 +1173,7 @@ export default async function DashboardPage({
               href="/dashboard/roles?mode=practice"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500/[0.12] text-amber-300 hover:bg-amber-500/20 text-[13px] font-semibold transition-colors"
             >
-              ⚡ Practice Mode →
+              ⚡ Sample Roles Preview →
             </Link>
             <Link
               href="/dashboard/roles"

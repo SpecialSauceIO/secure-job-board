@@ -440,7 +440,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                     : 'text-slate-400 hover:text-slate-100'
                 }`}
               >
-                Practice Mode / Drafts ({draftCount})
+                Saved Drafts ({draftCount})
               </button>
               <button
                 type="button"
@@ -471,7 +471,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                 {statusTab === 'active'
                   ? 'No active roles yet.'
                   : statusTab === 'drafts'
-                  ? 'No Practice Mode drafts saved.'
+                  ? 'No role drafts saved yet.'
                   : 'No closed roles.'}
               </p>
               {statusTab === 'active' && (

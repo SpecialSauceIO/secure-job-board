@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: "%s | SpecialSauce.io",
     default: "SpecialSauce.io | The World's First Secured Workforce Ecosystem",
   },
-  description: "SpecialSauce.io is the world's first secured workforce ecosystem—connecting Stripe-verified Professionals and Employers with automatic resume matching (TrueFit™), 3-way directory privacy controls, built-in digital offers, and $0-commission direct W-2 and 1099 hiring.",
+  description: "SpecialSauce.io is the world's first secured workforce ecosystem—connecting Stripe-verified Professionals and Employers with automatic resume matching (TrueFit™), 3-way directory privacy controls, built-in digital offers, and direct in-house W-2, Contract-to-Hire, and 1099 hiring.",
   applicationName: "SpecialSauce.io",
   keywords: ["SpecialSauce.io", "Special Sauce", "secured workforce ecosystem", "verified workforce ecosystem", "verified professionals", "verified employers", "automatic resume matching", "TrueFit", "direct W-2 and 1099 hiring", "Special Sauce hiring"],
   alternates: {
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "SpecialSauce.io | The World's First Secured Workforce Ecosystem",
-    description: "Stripe-verified Employers and Professionals connected through automatic resume matching (TrueFit™), 3-way directory privacy controls, built-in digital offers, and $0-commission direct W-2 and 1099 hiring.",
+    description: "Stripe-verified Employers and Professionals connected through automatic resume matching (TrueFit™), 3-way directory privacy controls, built-in digital offers, and direct in-house W-2, Contract-to-Hire, and 1099 hiring.",
     url: "https://www.specialsauce.io",
     siteName: "SpecialSauce.io",
     locale: "en_US",
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "SpecialSauce.io | The World's First Secured Workforce Ecosystem",
-    description: "Stripe-verified Employers and Professionals • Automatic resume matching (TrueFit™) • Direct W-2 & 1099 hiring with $0 commissions.",
+    description: "Stripe-verified Employers and Professionals • Automatic resume matching (TrueFit™) • Direct in-house W-2, Contract-to-Hire & 1099 hiring.",
   },
 };
 

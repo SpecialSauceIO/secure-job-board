@@ -26,7 +26,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            'STRIPE_SECRET_KEY is not configured in .env.local yet. Use the Practice Mode controls on this page to switch plans locally.',
+            'STRIPE_SECRET_KEY is not configured in .env.local yet. Use the local test-drive controls on this page to switch plans locally.',
         },
         { status: 400 }
       )
@@ -126,7 +126,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            'No active Stripe billing profile found for your account yet. Subscribe to a plan first or use the Practice Mode controls below.',
+            'No active Stripe billing profile found for your account yet. Subscribe to a plan first or use the local test-drive controls below.',
         },
         { status: 400 }
       )

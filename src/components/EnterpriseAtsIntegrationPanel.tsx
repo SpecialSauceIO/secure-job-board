@@ -138,10 +138,10 @@ export default function EnterpriseAtsIntegrationPanel() {
           <div className="space-y-2.5 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold">
               <span className="ss-pill-amber">
-                🔒 Enterprise Membership Feature ($999/mo)
+                🔒 Employer Workspace Integration
               </span>
               <span className="ss-pill-slate">
-                Current Plan: {tierLabel || 'Starter / Growth'}
+                Current Plan: {tierLabel || 'Free Workspace Test-Drive ($0/mo)'}
               </span>
             </div>
 
@@ -150,7 +150,7 @@ export default function EnterpriseAtsIntegrationPanel() {
             </h3>
 
             <p className="text-[14px] text-slate-400 leading-relaxed">
-              Upgrade to <strong className="text-slate-100">Enterprise ($999/mo — 15 Active Protected Roles Included)</strong> to automatically sync released PDF resumes and TrueFit Score™ summaries to <strong className="text-slate-100">Greenhouse</strong> and <strong className="text-slate-100">Workday</strong>, export professional lists via CSV, and unlock <strong className="text-emerald-300">120 monthly invitation credits and unlimited team seats</strong>.
+              Activate your <strong className="text-slate-100">Employer Workspace ($99/mo)</strong> to sync released PDF resumes and TrueFit Score™ summaries to <strong className="text-slate-100">Greenhouse</strong> and <strong className="text-slate-100">Workday</strong>, export professional lists via CSV, and collaborate across <strong className="text-emerald-300">unlimited team seats ($0/user)</strong>.
             </p>
           </div>
 

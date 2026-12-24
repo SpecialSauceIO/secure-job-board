@@ -246,7 +246,7 @@ export async function checkAndRecordStripeIdentityCircuitBreaker(params: {
     return {
       allowed: false,
       reason:
-        "1-Time Stripe Identity Verification unlocks automatically as soon as you complete your $5 One-Time ID Verification Pass ($0/mo free for life) on Membership & Plan Settings.",
+        "1-Time Stripe Identity Verification unlocks automatically as soon as you complete your $5 one-time Stripe ID check ($0/mo free for life) on Membership & Plan Settings.",
     }
   }
 

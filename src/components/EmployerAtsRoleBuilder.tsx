@@ -1781,7 +1781,7 @@ export default function EmployerAtsRoleBuilder({
                 ? 'Save Draft Updates'
                 : 'Save Role Updates'
               : isPracticeMode
-              ? 'Save Practice Mode Draft'
+              ? 'Save Role Draft'
               : 'Publish Role & Generate Apply Link'}
           </button>
         </div>

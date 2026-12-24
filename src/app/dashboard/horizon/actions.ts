@@ -70,10 +70,10 @@ export async function runTrueHorizonScanAction(): Promise<{
     Boolean(user.email?.toLowerCase().trim().endsWith('@specialsauce.io') && !user.email?.toLowerCase().includes('.demo@'))
 
   const tierLabel = subTier.includes('prestige')
-    ? 'Prestige ($19/mo)'
+    ? 'Verified Professional ($0/mo Free for Life)'
     : isPaidSubscriber
     ? 'Professional ($12/mo)'
-    : 'Explorer ($0/mo Forever)'
+    : 'Verified Professional ($0/mo Free for Life)'
 
   return {
     data: analysis,

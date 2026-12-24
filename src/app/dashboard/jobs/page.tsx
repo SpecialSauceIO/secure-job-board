@@ -509,7 +509,7 @@ export default function CandidateJobsPage() {
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              <span>⚡ Practice Mode (Sample Roles)</span>
+              <span>⚡ Sample Roles Preview</span>
               <span className="px-2 py-0.5 rounded-full bg-[#0f172a] text-[13px] font-mono tabular-nums font-semibold text-amber-300">
                 {sandboxRolesCount}
               </span>
@@ -519,7 +519,7 @@ export default function CandidateJobsPage() {
           <p className="min-w-0 text-[14px] text-slate-300 leading-relaxed">
             {viewMode === 'live'
               ? 'Showing 100% verified, active Protected Roles from Founding Partner employers.'
-              : 'Practice Mode: Check your TrueFit Score™ on sample roles across all 28 industries before applying to live Protected Roles.'}
+              : 'Sample Roles Preview: Check your TrueFit Score™ on sample roles across all 28 industries before applying to live Protected Roles.'}
           </p>
         </div>
 
@@ -538,14 +538,14 @@ export default function CandidateJobsPage() {
               onClick={() => switchViewMode('sandbox')}
               className="shrink-0 w-full sm:w-auto px-4 py-2 rounded-lg bg-amber-500/[0.12] hover:bg-amber-500/20 text-amber-300 text-[13px] font-semibold text-center transition-colors cursor-pointer whitespace-normal sm:whitespace-nowrap"
             >
-              ⚡ Try Practice Mode ({sandboxRolesCount} Sample Roles) →
+              ⚡ Try Sample Roles Preview ({sandboxRolesCount} Sample Roles) →
             </button>
           </div>
         ) : (
           <div className="rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-amber p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
               <div className="text-[13px] font-semibold text-amber-300">
-                ⚡ Practice Mode — Interactive TrueFit™ Preview
+                ⚡ Sample Roles Preview — Interactive TrueFit™ Preview
               </div>
               <p className="text-[14px] text-slate-300 leading-relaxed">
                 Run live TrueFit Score™ checks on our {sandboxRolesCount} sample roles across all 28 industries to see how your skills and experience match up before applying to live Protected Roles.
@@ -873,8 +873,8 @@ export default function CandidateJobsPage() {
             </h3>
             <p className="text-[15px] text-slate-400 leading-relaxed">
               {(activeAdvancedCount > 0 || workModel !== 'all' || query.trim() !== '' || onlySavedJobs)
-                ? `No open roles match this exact filter right now. Switch to Practice Mode to check your TrueFit Score™ on our ${sandboxRolesCount} sample roles, or reset filters below.`
-                : `Verified employers are actively setting up their accounts and posting Protected Roles in this industry. While new roles go live, try checking your TrueFit Score™ on our ${sandboxRolesCount} sample roles in Practice Mode.`}
+                ? `No open roles match this exact filter right now. Switch to Sample Roles Preview to check your TrueFit Score™ on our ${sandboxRolesCount} sample roles, or reset filters below.`
+                : `Verified employers are actively setting up their accounts and posting Protected Roles in this industry. While new roles go live, try checking your TrueFit Score™ on our ${sandboxRolesCount} sample roles in Sample Roles Preview.`}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -883,7 +883,7 @@ export default function CandidateJobsPage() {
               onClick={() => switchViewMode('sandbox')}
               className="px-5 py-2.5 rounded-lg bg-amber-500/[0.12] hover:bg-amber-500/20 text-amber-300 text-[13px] font-semibold transition-colors cursor-pointer"
             >
-              ⚡ Try Practice Mode ({sandboxRolesCount} Sample Roles) →
+              ⚡ Try Sample Roles Preview ({sandboxRolesCount} Sample Roles) →
             </button>
             {(activeAdvancedCount > 0 || workModel !== 'all' || query.trim() !== '' || onlySavedJobs) && (
               <button

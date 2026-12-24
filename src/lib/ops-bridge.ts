@@ -2449,7 +2449,7 @@ export async function recordFoundingOfferRedemption(input: {
       success: false,
       duplicateReason: existing.matchedBy,
       error:
-        "This company domain, federal EIN, or administrator account has already claimed the one-time Founding Employer Launch Offer. You can continue with the $25 Employer Verification Pass or select a monthly plan.",
+        "This company domain, federal EIN, or administrator account has already claimed the one-time Founding Employer Launch Offer. You can continue in your $0/mo free workspace test-drive or activate the $99/mo Employer Workspace.",
     }
   }
 
@@ -2457,7 +2457,7 @@ export async function recordFoundingOfferRedemption(input: {
     return {
       success: false,
       error:
-        "All Founding Employer Launch Offer spots have been claimed. Complete the $25 one-time Employer Verification Pass (100% credited toward Month 1) to continue.",
+        "All Founding Employer Launch Offer spots have been claimed. Continue in your $0/mo free workspace test-drive or activate the $99/mo Employer Workspace (verification included).",
     }
   }
 

@@ -1384,7 +1384,7 @@ export default function SupportCenterClient({
           </h2>
           <p className="text-[15px] text-slate-300 leading-relaxed">
             {userRole === 'employer'
-              ? 'To keep our support channels free of automated spam, please activate your $99/mo Employer Workspace on Membership & Plan Settings first (or use the Knowledge Base and 1-Way Feedback Stream in Practice Mode).'
+              ? 'To keep our support channels free of automated spam, please activate your $99/mo Employer Workspace on Membership & Plan Settings first (or use the Knowledge Base and 1-Way Feedback Stream in your free workspace test-drive).'
               : 'To keep our support channels free of automated spam, please complete your $5 One-Time Stripe ID Verification on Membership & Plan Settings first.'}
           </p>
           <div className="pt-2">
@@ -2575,7 +2575,7 @@ export default function SupportCenterClient({
                   </h3>
                   <p className="text-[14px] text-slate-300 leading-relaxed">
                     {userRole === 'employer'
-                      ? 'Practice Mode ($0/mo) workspaces include our full Knowledge Base and 1-way product feedback directly to our engineering team. Activate an Employer Workspace ($99/mo) for 2-way human support across all team seats.'
+                      ? 'Free test-drive ($0/mo) workspaces include our full Knowledge Base and 1-way product feedback directly to our engineering team. Activate an Employer Workspace ($99/mo) for 2-way human support across all team seats.'
                       : 'Verified Professional ($0/mo) accounts include our full Knowledge Base and 1-way product feedback directly to our engineering team. Live 2-way support threads are included with active paid monthly plans.'}
                   </p>
                 </div>
@@ -2901,7 +2901,7 @@ export default function SupportCenterClient({
             >
               <div className="space-y-1.5">
                 <span className="ss-pill-amber">
-                  Locked in Practice Mode ($0/mo)
+                  Locked in Free Test-Drive ($0/mo)
                 </span>
                 <h3 className="text-base sm:text-lg font-semibold text-white">
                   8-Chapter Employer ATS Operations Manual

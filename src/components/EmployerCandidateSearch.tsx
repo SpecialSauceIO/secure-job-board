@@ -795,7 +795,7 @@ export default function EmployerCandidateSearch({
                   : 'text-slate-400 hover:text-slate-100'
               }`}
             >
-              <span>⚡ Practice Mode (Sample Profiles)</span>
+              <span>⚡ Sample Profiles Preview</span>
               <span className="px-2 py-0.5 rounded-full bg-[#0f172a] text-[13px] font-mono font-semibold text-amber-300">
                 {sandboxCandidatesCount}
               </span>
@@ -805,7 +805,7 @@ export default function EmployerCandidateSearch({
           <p className="min-w-0 text-[13px] text-slate-400 font-medium leading-relaxed">
             {viewMode === 'live'
               ? 'Showing 100% real, ID-verified professional profiles.'
-              : 'Practice Mode: Run live TrueFit Score™ checks on sample profiles without spending Invitation Credits.'}
+              : 'Sample Profiles Preview: Run live TrueFit Score™ checks on sample profiles before sending an invitation.'}
           </p>
         </div>
       </div>
@@ -1234,7 +1234,7 @@ export default function EmployerCandidateSearch({
               {onlyShortlisted
                 ? 'Click "Shortlist" on any anonymous professional card to assemble a comparison pool before sending an invitation.'
                 : viewMode === 'live'
-                ? `No verified profiles match this exact filter right now. Switch to Practice Mode to try TrueFit Score™ checks on our ${sandboxCandidatesCount} sample profiles, or reset filters below.`
+                ? `No verified profiles match this exact filter right now. Switch to Sample Profiles Preview to try TrueFit Score™ checks on our ${sandboxCandidatesCount} sample profiles, or reset filters below.`
                 : 'Try resetting your active filters to broaden your search.'}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -1244,7 +1244,7 @@ export default function EmployerCandidateSearch({
                   onClick={() => switchViewMode('sandbox')}
                   className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[13px] font-semibold transition-colors cursor-pointer"
                 >
-                  ⚡ Try Practice Mode ({sandboxCandidatesCount} Sample Profiles) →
+                  ⚡ Try Sample Profiles Preview ({sandboxCandidatesCount} Sample Profiles) →
                 </button>
               )}
               <button

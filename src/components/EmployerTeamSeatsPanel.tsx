@@ -661,7 +661,7 @@ export default function EmployerTeamSeatsPanel({
               <span className="ss-pill-emerald font-mono tabular-nums">
                 {isPaidWorkspace
                   ? `${seatsUsed} Active ${seatsUsed === 1 ? 'Seat' : 'Seats'} · Unlimited ($0/user)`
-                  : `${seatsUsed} / 1 Admin Seat (Practice Mode)`}
+                  : `${seatsUsed} / 1 Admin Seat (Free Test-Drive)`}
               </span>
             </div>
             <p className="text-[15px] text-slate-400 mt-1.5 leading-relaxed">
@@ -688,7 +688,7 @@ export default function EmployerTeamSeatsPanel({
             {seatsUsed}
           </p>
           <p className="text-[13px] text-slate-500">
-            {isPaidWorkspace ? 'Unlimited ($0/user)' : 'Practice Mode (1 seat)'}
+            {isPaidWorkspace ? 'Unlimited ($0/user)' : 'Free Test-Drive (1 seat)'}
           </p>
         </div>
 

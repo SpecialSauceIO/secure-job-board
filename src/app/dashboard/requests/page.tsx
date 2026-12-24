@@ -648,7 +648,7 @@ export default function CandidateRequestsInboxPage() {
 
                         {req.inbound_shield_verified && (
                           <span className="ss-pill-emerald">
-                            Inbound Shield Verified
+                            Direct Link Verified
                           </span>
                         )}
                       </div>

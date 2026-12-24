@@ -132,12 +132,12 @@ export const CANDIDATE_SAAS_TIERS: Record<
 // Legacy export preserved for read-only backward compatibility; $25 Employer fee is retired in Wave 4C
 export const EMPLOYER_VERIFICATION_PASS = {
   id: 'employer_practice_mode',
-  name: 'Special Sauce - Interactive Practice Mode ($0 · Work-Domain Entry)',
+  name: 'Special Sauce - Free Workspace Test-Drive ($0 · Work-Domain Entry)',
   priceCents: 0,
   envVar: '',
   defaultPriceId: '',
   description:
-    'Retired $25 fee: Employers now enter Interactive Practice Mode at $0 with a company work-domain email and verify when activating the $99/mo Employer Workspace.',
+    'Employers enter the Free Workspace Test-Drive at $0 with a company work-domain email and verify when activating the $99/mo Employer Workspace.',
 }
 
 export const EMPLOYER_SAAS_TIERS: Record<
@@ -501,7 +501,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            'The $25 Employer Verification fee has been retired. Explore Interactive Practice Mode free ($0) and activate your $99/mo Employer Workspace (verification included) when ready to go live.',
+            'Explore the Free Workspace Test-Drive at $0 and activate your $99/mo Employer Workspace (verification included) when ready to go live.',
         },
         { status: 400 }
       )

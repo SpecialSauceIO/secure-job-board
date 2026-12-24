@@ -78,7 +78,7 @@ const STANDARD_PILLARS = [
     bullets: [
       "30-Day Role Auto-Expiry: Roles close automatically after 30 days unless actively renewed.",
       "Verified-Employer Anti-Scraping Controls: Automated rate limits and domain verification block bulk data harvesting.",
-      "Built-In Hiring & Payroll Handoff: Interview, send e-sign offers, and export payroll-ready packets at $0 hiring commission.",
+      "Built-In Hiring & Payroll Handoff: Interview, send e-sign offers, and export payroll-ready packets all in-house.",
     ],
   },
   {
@@ -115,7 +115,6 @@ const TECHNICAL_PILLARS = [
     bullets: [
       "Professional Verification: Processed inside Stripe Identity (SOC 2 Type II & ISO 27001 certified); Special Sauce receives an HMAC-SHA256 signed webhook and persists only a boolean identity_verified flag.",
       "Employer 3-Pillar Verification: Enforces corporate domain DNS MX/TXT verification, 90-day RDAP domain registration age checks, IRS EIN attestation, and admin Stripe Identity verification.",
-      "Institutional Workforce & Education Partner Isolation (FERPA & WIOA Privacy By Design): Sponsoring workforce or education partners using funded voucher blocks can audit aggregate claim/outcome metrics—while private resume files, 1-on-1 messages, individual job application transcripts, salary preferences, and perimeter Stripe Identity documents remain strictly isolated and inaccessible to sponsors.",
     ],
   },
   {

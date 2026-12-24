@@ -751,7 +751,7 @@ export async function resolveCandidateTierInfo(candidateUserId?: string): Promis
       ? Math.max(0, Math.ceil((sponsoredUntilMs - Date.now()) / (1000 * 60 * 60 * 24)))
       : undefined
     const sponsoredOrgName = isInstitutionalSeat
-      ? String(meta.sponsored_org_name || 'Institutional Partner')
+      ? String(meta.sponsored_org_name || 'Sponsored Access')
       : undefined
 
     return {
@@ -1037,7 +1037,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (explicitTier === 'enterprise') {
     return {
       tier: 'enterprise',
-      label: 'Employer Workspace ($99/mo · Legacy Enterprise)',
+      label: 'Employer Workspace ($99/mo)',
       maxActiveJobs: 999,
       monthlyCredits: 120,
       maxSeats: 999,
@@ -1047,7 +1047,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (explicitTier === 'growth') {
     return {
       tier: 'growth',
-      label: 'Employer Workspace ($99/mo · Legacy Growth)',
+      label: 'Employer Workspace ($99/mo)',
       maxActiveJobs: 999,
       monthlyCredits: 35,
       maxSeats: 999,
@@ -1057,7 +1057,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (explicitTier === 'starter') {
     return {
       tier: 'starter',
-      label: 'Employer Workspace ($99/mo · Legacy Starter)',
+      label: 'Employer Workspace ($99/mo)',
       maxActiveJobs: 999,
       monthlyCredits: 10,
       maxSeats: 999,
@@ -1068,7 +1068,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (explicitTier === 'free') {
     return {
       tier: 'free',
-      label: 'Interactive Practice Mode ($0/mo)',
+      label: 'Free Workspace Test-Drive ($0/mo)',
       maxActiveJobs: 0,
       monthlyCredits: 0,
       maxSeats: 1,
@@ -1083,7 +1083,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (totalCapacity >= 50) {
     return {
       tier: 'enterprise',
-      label: 'Employer Workspace ($99/mo · Legacy Enterprise)',
+      label: 'Employer Workspace ($99/mo)',
       maxActiveJobs: 999,
       monthlyCredits: 120,
       maxSeats: 999,
@@ -1093,7 +1093,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (totalCapacity >= 20) {
     return {
       tier: 'growth',
-      label: 'Employer Workspace ($99/mo · Legacy Growth)',
+      label: 'Employer Workspace ($99/mo)',
       maxActiveJobs: 999,
       monthlyCredits: 35,
       maxSeats: 999,
@@ -1103,7 +1103,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
   if (credits > 0 || sent > 0) {
     return {
       tier: 'starter',
-      label: 'Employer Workspace ($99/mo · Legacy Starter)',
+      label: 'Employer Workspace ($99/mo)',
       maxActiveJobs: 999,
       monthlyCredits: 10,
       maxSeats: 999,
@@ -1113,7 +1113,7 @@ export async function resolveEmployerTierInfo(org: any): Promise<{
 
   return {
     tier: 'free',
-    label: 'Interactive Practice Mode ($0/mo)',
+    label: 'Free Workspace Test-Drive ($0/mo)',
     maxActiveJobs: 0,
     monthlyCredits: 0,
     maxSeats: 1,
@@ -2678,7 +2678,7 @@ export async function applyBlind(formData: FormData) {
   if (jobMeta.is_sandbox_benchmark) {
     return {
       error:
-        '⚡ Practice Mode Sample Role (0 Applications Used): This is a sample role for testing your TrueFit Score™. Your anonymous profile is live in Employer Search and you will be notified as verified employers post live roles in your industry!',
+        '⚡ Sample Role Preview (0 Applications Used): This is a sample role for testing your TrueFit Score™. Your anonymous profile is live in Employer Search and you will be notified as verified employers post live roles in your industry!',
     }
   }
   if (jobMeta.is_expired) {
@@ -5592,7 +5592,7 @@ export async function createStructuredJob(formData: FormData) {
     if ((existingDraftCount || 0) >= 5) {
       return {
         error:
-          'Practice Mode Draft Limit Reached: Practice Mode supports up to 5 saved role drafts. Activate your $99/mo Employer Workspace + $99 Active Open Role in Membership & Billing to publish live Protected Roles.',
+          'Draft Limit Reached: Your free workspace test-drive supports up to 5 saved role drafts. Activate your $99/mo Employer Workspace + $99 Active Open Role in Membership & Billing to publish live Protected Roles.',
       }
     }
   } else if (isFoundingLaunchPublish) {
@@ -5996,7 +5996,7 @@ export async function updateStructuredJob(formData: FormData) {
     if (overflowSlotsNeeded > 0) {
       if (tierInfo.rolePasses.totalPasses < overflowSlotsNeeded) {
         return {
-          error: `Active Protected Role Limit Reached: Increasing this role to ${nextSeatSummary.openingsCount} openings requires ${overflowSlotsNeeded} Extra Protected Role Slot${overflowSlotsNeeded === 1 ? '' : 's'} ($199 flat add-on) beyond your ${tierInfo.label} allowance (${Math.min(totalCurrent, tierInfo.maxActiveJobs)}/${tierInfo.maxActiveJobs} included active slots in use). Reduce openings, close another role, upgrade your plan, or add an Extra Protected Role Slot in Membership & Plan Settings.`,
+          error: `Active Open Role Limit Reached: Increasing this role to ${nextSeatSummary.openingsCount} openings requires ${overflowSlotsNeeded} additional Active Open Role${overflowSlotsNeeded === 1 ? '' : 's'} (+$99 / 30 days) beyond your ${tierInfo.label} allowance. Reduce openings, close another role, or add an Active Open Role in Membership & Billing.`,
         }
       }
       let updatedOrgDesc = String(orgObj?.description || '')
@@ -6553,7 +6553,7 @@ export async function sendConnectionRequest(
   if (targetPrefMeta?.is_sandbox_benchmark) {
     return {
       error:
-        '⚡ Practice Mode Sample Profile (0 Credits Used): This is a sample professional profile for testing TrueFit Score™ checks. No invitation credit was deducted!',
+        '⚡ Sample Profile Preview (0 Credits Used): This is a sample professional profile for testing TrueFit Score™ checks.',
     }
   }
 
@@ -8554,8 +8554,8 @@ export async function activateSandboxEmployerTier(
       rolloverCredits: 0,
       grantedFoundingLaunch: verifyRes.grantedFoundingLaunch,
       message: verifyRes.grantedFoundingLaunch
-        ? '✓ Founding Employer Pass ($25 — 100% Credited Toward Month 1) activated! Includes 1 open Protected Role + up to 10 free applicant ID checks.'
-        : '✓ Employer Verification Pass ($25 — 100% Credited Toward Month 1) activated in Practice Mode.',
+        ? '✓ Founding Employer Offer activated! Includes 1 active Protected Role + up to 10 sponsored applicant ID checks.'
+        : '✓ Free Workspace Test-Drive ($0/mo) activated.',
     }
   }
 
@@ -8579,19 +8579,19 @@ export async function activateSandboxEmployerTier(
       maxSeats: 999,
     },
     starter: {
-      label: 'Employer Workspace ($99/mo · Legacy Starter)',
+      label: 'Employer Workspace ($99/mo)',
       maxActiveJobs: 999,
       credits: 10,
       maxSeats: 999,
     },
     growth: {
-      label: 'Employer Workspace ($99/mo · Legacy Growth)',
+      label: 'Employer Workspace ($99/mo)',
       maxActiveJobs: 999,
       credits: 35,
       maxSeats: 999,
     },
     enterprise: {
-      label: 'Employer Workspace ($99/mo · Legacy Enterprise)',
+      label: 'Employer Workspace ($99/mo)',
       maxActiveJobs: 999,
       credits: 120,
       maxSeats: 999,
@@ -8680,7 +8680,7 @@ export async function activateSandboxEmployerTier(
       heading: `${chosen.label} Activated!`,
       bodyLines: [
         `Your organization (${orgObj?.name || 'Verified Employer'}) is now active on ${chosen.label}.`,
-        `Includes up to ${chosen.maxActiveJobs} concurrent Active Protected Roles ($199 Extra Protected Role Slot add-on for overflow) and ${chosen.credits} monthly Accepted-Only Invitation Credits.`,
+        `Includes Unlimited Team Seats ($0/user), Careers Portal, Reporting Studio, and On-File Archive. Open active roles anytime for +$99 per 30-day cycle.`,
       ],
       ctaUrl: '/dashboard/employer/membership',
       ctaLabel: 'View Membership & Plan Settings →',
@@ -8705,8 +8705,8 @@ export async function activateSandboxEmployerTier(
     rolloverCredits: preservedRollover,
     message:
       targetTier === 'free'
-        ? 'Organization reset to No Active Plan (Unsubscribed — Practice Mode).'
-        : `✓ Activated ${chosen.label}! Includes up to ${chosen.maxActiveJobs} concurrent Active Protected Roles + ${chosen.credits} monthly Accepted-Only Invitation Credits.`,
+        ? 'Organization reset to Free Workspace Test-Drive ($0/mo).'
+        : `✓ Activated ${chosen.label}!`,
   }
 }
 
@@ -8776,7 +8776,7 @@ export async function prepareFoundingEmployerCheckoutAction(input: {
   if (rdapCheck.timedOut) {
     return {
       error:
-        'Automated corporate domain verification is temporarily slow. You can continue immediately with the standard $25 Employer Verification Pass (100% credited toward Month 1) below.',
+        'Automated corporate domain verification is temporarily slow. You can continue immediately in your $0/mo free workspace test-drive or activate the $99/mo Employer Workspace below.',
       fallbackToStandard: true,
     }
   }
@@ -8797,14 +8797,14 @@ export async function prepareFoundingEmployerCheckoutAction(input: {
   if (!offerStatus) {
     return {
       error:
-        'Founding Employer Offer availability check timed out. Complete the standard $25 Employer Verification Pass (100% credited toward Month 1) below.',
+        'Founding Employer Offer availability check timed out. Continue in your $0/mo free workspace test-drive or activate the $99/mo Employer Workspace below.',
       fallbackToStandard: true,
     }
   }
   if (!offerStatus.enabled || offerStatus.remainingSlots <= 0) {
     return {
       error:
-        'All Founding Employer Launch Offer spots are currently claimed. Complete the $25 Employer Verification Pass (100% credited toward Month 1) for Practice Mode or choose a monthly plan below.',
+        'All Founding Employer Launch Offer spots are currently claimed. Continue in your $0/mo free workspace test-drive or activate the $99/mo Employer Workspace below.',
       fallbackToStandard: true,
     }
   }
@@ -8849,7 +8849,7 @@ export async function prepareFoundingEmployerCheckoutAction(input: {
   if (ledgerDup && !isSameOrgResuming) {
     return {
       error:
-        'This corporate domain, federal EIN, or administrator account has already claimed the one-time Founding Employer Launch Offer. You can still verify with the $25 Employer Verification Pass (Practice Mode, 100% credited toward Month 1) or select a monthly plan below.',
+        'This corporate domain, federal EIN, or administrator account has already claimed the one-time Founding Employer Launch Offer. Continue in your $0/mo free workspace test-drive or activate the $99/mo Employer Workspace below.',
       fallbackToStandard: true,
     }
   }
@@ -8886,7 +8886,7 @@ export async function prepareFoundingEmployerCheckoutAction(input: {
   if (otherEinClaim) {
     return {
       error:
-        'This Federal EIN is already registered to an organization on SpecialSauce.io and is not eligible for a second Founding Employer Launch Offer. Continue with the standard $25 Verification Pass or a monthly plan below.',
+        'This Federal EIN is already registered to an organization on SpecialSauce.io and is not eligible for a second Founding Employer Launch Offer. Continue in your $0/mo free workspace test-drive or activate the $99/mo Employer Workspace below.',
       fallbackToStandard: true,
     }
   }
@@ -9025,7 +9025,7 @@ export async function purchaseEmployerCreditTopUp(
   if (tierInfo.tier === 'free') {
     return {
       error:
-        'Active Membership Required: Top-Up Invitation Credit packs are available to organizations on an active Starter ($299/mo), Growth ($599/mo), or Enterprise ($999/mo) plan.',
+        'Active Employer Workspace Required: Activate your $99/mo Employer Workspace in Membership & Billing to purchase Extra ID Check Packs.',
     }
   }
 
@@ -9222,11 +9222,11 @@ export async function submitSupportTicket(formData: FormData) {
 
         accountTierLabel = isPaidOrg
           ? `Employer • ${tInfo.tier.toUpperCase()} (${seatRoleMeta.label})`
-          : `Employer • FREE Practice Mode (${seatRoleMeta.label})`
+          : `Employer • Free Test-Drive (${seatRoleMeta.label})`
         orgContext = `${orgNameForOps} (Org ID: ${orgIdForOps}${org.domain ? ` | ${org.domain}` : ''}) | Seat Role: ${seatRoleMeta.label} | ${tInfo.label}`
       }
     }
-    if (!accountTierLabel) accountTierLabel = 'Employer • FREE Practice Mode'
+    if (!accountTierLabel) accountTierLabel = 'Employer • Free Test-Drive'
   } else {
     const cInfo = await resolveCandidateTierInfo(user.id)
     accountTierLabel = `Professional • ${String(cInfo.tier).toUpperCase()}`
@@ -9277,7 +9277,7 @@ export async function submitSupportTicket(formData: FormData) {
   if (!isPaidSub && !isOneWayTelemetryCategory) {
     return {
       error:
-        '1-on-1 Live Support Tickets require an active monthly Employer Workspace ($99/mo). Verified Professional ($0/mo) and Practice Mode ($0/mo) members may use the Knowledge Base FAQs or submit a 1-Way Bug Report / Feature Request.',
+        '1-on-1 Live Support Tickets require an active monthly Employer Workspace ($99/mo). Verified Professional ($0/mo) and Free Workspace Test-Drive ($0/mo) accounts may use the Knowledge Base FAQs or submit a 1-Way Bug Report / Feature Request.',
     }
   }
 
@@ -9313,9 +9313,9 @@ export async function submitSupportTicket(formData: FormData) {
       replyTo: userEmailForFb,
       subject: `1-Way Feedback [${fbRefId}]: ${subject}`,
       referenceId: fbRefId,
-      heading: `1-Way Explorer Feedback: ${category} (${platformArea})`,
+      heading: `1-Way Feedback: ${category} (${platformArea})`,
       bodyLines: [
-        `Feedback ID: ${fbRefId} (1-Way Explorer Stream — No 2-Way Thread)`,
+        `Feedback ID: ${fbRefId} (1-Way Feedback Stream — No 2-Way Thread)`,
         `User ID: ${user.id}`,
         `Role & Tier: ${accountTierLabel}`,
         `Name: ${userFullNameForFb} (${userEmailForFb})`,
@@ -9496,7 +9496,7 @@ export async function purchaseEmployerRolePass(
   const legacyPassDef = PROTECTED_ROLE_PASSES[normalizedKey as ProtectedRolePassId]
   const isExtraSlot = normalizedKey === 'extra_role_slot' || Boolean(legacyPassDef)
   if (!isExtraSlot) {
-    return { error: 'Invalid Extra Protected Role Slot selection.' }
+    return { error: 'Invalid Active Open Role selection.' }
   }
 
   const { data: member } = await sbAdmin
@@ -9532,7 +9532,7 @@ export async function purchaseEmployerRolePass(
     if (!fallbackCheck.verified) {
       return {
         error:
-          'Security Block: Extra Protected Role Slot activation requires a verified Stripe Checkout payment session.',
+          'Security Block: Active Open Role activation requires a verified Stripe Checkout payment session.',
       }
     }
   }
@@ -9541,7 +9541,7 @@ export async function purchaseEmployerRolePass(
   if (tierInfo.tier === 'free') {
     return {
       error:
-        'Active Ecosystem Membership Required: Activate Starter ($299/mo — 2 Active Roles), Growth ($599/mo — 5 Active Roles), or Enterprise ($999/mo — 15 Active Roles) before adding an Extra Protected Role Slot.',
+        'Active Employer Workspace Required: Activate your $99/mo Employer Workspace in Membership & Billing before adding an Active Open Role (+$99 / 30 days).',
     }
   }
 
@@ -9935,7 +9935,7 @@ export async function submitQuickFeedback(formData: FormData) {
     if (!isUserVerified) {
       return {
         error:
-          'Complete your one-time ID verification ($5 Explorer Pass) in Plans & Billing before submitting dashboard feedback.',
+          'Complete your one-time $5 Stripe ID check ($0/mo free for life) in Membership & Billing before submitting dashboard feedback.',
       }
     }
   }
@@ -10281,7 +10281,7 @@ export async function getProfessionalShieldLinksAction() {
     .maybeSingle()
 
   if (!profile?.role || profile.role === 'employer') {
-    return { error: 'Inbound Shield is reserved for verified Professional accounts.', links: [], isVerified: false, isDiscoverable: true }
+    return { error: 'Direct Verification Links are reserved for verified Professional accounts.', links: [], isVerified: false, isDiscoverable: true }
   }
 
   const isVerified = Boolean(
@@ -10314,7 +10314,7 @@ export async function createProfessionalShieldLinkAction(params: {
     .maybeSingle()
 
   if (!profile?.role || profile.role === 'employer') {
-    return { error: 'Inbound Shield is reserved for verified Professional accounts.' }
+    return { error: 'Direct Verification Links are reserved for verified Professional accounts.' }
   }
 
   const isVerified = Boolean(
@@ -10324,7 +10324,7 @@ export async function createProfessionalShieldLinkAction(params: {
       String(profile?.is_verified) === 'true'
   )
   if (!isVerified) {
-    return { error: 'Complete your one-time $5 Explorer ID check first to generate Inbound Shield verification links.' }
+    return { error: 'Complete your one-time $5 Stripe ID check ($0/mo free for life) first to generate Direct Verification Links.' }
   }
 
   const minted = await mintShieldLinkForProfessional({
@@ -10520,7 +10520,7 @@ export async function submitEmployerAirlockInvitationAction(params: {
 
   const job = enrichJobRecord(rawJob)
   if (job.is_expired || !rawJob.is_active || job.job_meta?.practice_draft === true) {
-    return { error: 'Please select an active published Protected Role (not an expired role or Practice Mode draft).' }
+    return { error: 'Please select an active published Protected Role (not an expired role or saved role draft).' }
   }
 
   const { data: targetMember } = await db
@@ -10664,11 +10664,11 @@ export async function submitEmployerAirlockInvitationAction(params: {
   const refId = formatReferenceId(insertedPitch.id)
   await sendPlatformNotification({
     to: knownMemberEmail,
-    subject: `Inbound Shield Verified Invitation: ${job.title} (${matchScore}% TrueFit)`,
+    subject: `Direct Link Verified Invitation: ${job.title} (${matchScore}% TrueFit)`,
     referenceId: refId,
-    heading: `Inbound Shield Verified Invitation (${matchScore}% TrueFit)`,
+    heading: `Direct Link Verified Invitation (${matchScore}% TrueFit)`,
     bodyLines: [
-      `An external recruiter completed Employer verification through your one-time Inbound Shield link and submitted a Protected Role invitation for "${job.title}".`,
+      `An external recruiter completed Employer verification through your one-time Direct Verification Link and submitted a Protected Role invitation for "${job.title}".`,
       target.privateMemo ? `Your Private Link Note: ${target.privateMemo}` : `One-Time Link Status: Redeemed & Burned`,
       `Transaction Reference ID: ${refId}`,
       `Your personal contact details and resume remain private until you choose to accept and unlock Stage 2.`,
@@ -10849,8 +10849,8 @@ export async function createEmployerTalentShieldLinkAction(params: {
     if (!(tierInfo.isFoundingLaunch && mode === 'inbound_dm_gate')) {
       return {
         error: tierInfo.isFoundingLaunch
-          ? 'Your $0 Founding Launch Offer supports Inbound Verified Hiring Bridge links on your active Launch Role (0 credits). Upgrade to Starter, Growth, or Enterprise for Outbound Sourcing invitation links.'
-          : 'Active Base Membership Required: Activate Starter ($299/mo), Growth ($599/mo), or Enterprise ($999/mo) in Membership & Plan Settings to issue Verified Hiring Bridge Protected Role links.',
+          ? 'Your Founding Launch Offer supports direct apply links on your active role. Activate your $99/mo Employer Workspace in Membership & Billing for full workspace access.'
+          : 'Active Employer Workspace Required: Activate your $99/mo Employer Workspace in Membership & Billing to issue Protected Role Apply Links.',
       }
     }
   }
@@ -10873,7 +10873,7 @@ export async function createEmployerTalentShieldLinkAction(params: {
 
   const job = enrichJobRecord(rawJob)
   if (job.is_expired || !rawJob.is_active || job.job_meta?.practice_draft === true) {
-    return { error: 'Please select an active published Protected Role (not an expired role or Practice Mode draft).' }
+    return { error: 'Please select an active published Protected Role (not an expired role or saved role draft).' }
   }
 
   const cleanPitch = String(params.employerPitch || '').trim().slice(0, 600)

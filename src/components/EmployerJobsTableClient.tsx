@@ -162,7 +162,7 @@ export default function EmployerJobsTableClient({
       })
       const data = await res.json()
       if (!res.ok || data?.error) {
-        setPassNotice({ type: 'error', text: data?.error || 'Could not start Extra Protected Role Slot checkout.' })
+        setPassNotice({ type: 'error', text: data?.error || 'Could not start Active Open Role checkout.' })
         setBuyingPassId(null)
         return
       }
@@ -351,7 +351,7 @@ export default function EmployerJobsTableClient({
               onClick={handleBuyExtraSlotFromJobs}
               className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[13px] transition-colors cursor-pointer disabled:opacity-50"
             >
-              {buyingPassId ? 'Opening Checkout...' : '+ Add Extra Role Slot ($199)'}
+              {buyingPassId ? 'Opening Checkout...' : '+ Add Active Open Role ($99 / 30d)'}
             </button>
           </div>
         </div>
@@ -1122,7 +1122,7 @@ export default function EmployerJobsTableClient({
                                 title="Activate a $99 Active Open Role cycle in Membership & Plan Settings to reopen this role."
                                 className="px-3 py-1.5 text-[13px] font-semibold text-emerald-300 bg-emerald-500/12 rounded-xl hover:bg-emerald-500/20 transition-colors cursor-pointer disabled:opacity-50"
                               >
-                                {buyingPassId ? 'Opening...' : '+ Add Extra Slot ($199) to Reopen'}
+                                {buyingPassId ? 'Opening...' : '+ Add Active Open Role ($99) to Reopen'}
                               </button>
                             ) : (
                               <>
@@ -1279,7 +1279,7 @@ export default function EmployerJobsTableClient({
                 Your 1 free Founding Employer Launch Protected Role slot is <strong>one-time and non-reusable</strong>.
               </p>
               <p className="text-slate-300">
-                Closing this role stops new inbound applications and permanently ends your free launch slot. You will not be able to reopen this role or publish another live role until you activate Starter ($299/mo), Growth ($599/mo), or Enterprise ($999/mo).
+                Closing this role stops new inbound applications and permanently ends your free launch slot. You will not be able to reopen this role or publish another live role until you activate your $99/mo Employer Workspace + $99 Active Open Role.
               </p>
             </div>
 
@@ -1388,7 +1388,7 @@ export default function EmployerJobsTableClient({
                     onClick={handleBuyExtraSlotFromJobs}
                     className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[13px] font-semibold cursor-pointer disabled:opacity-50"
                   >
-                    {buyingPassId ? 'Opening Checkout...' : '+ Add Extra Role Slot ($199) →'}
+                    {buyingPassId ? 'Opening Checkout...' : '+ Add Active Open Role ($99 / 30d) →'}
                   </button>
                 </div>
               )}
@@ -1424,7 +1424,7 @@ export default function EmployerJobsTableClient({
                     disabled
                     className="px-4 py-2 rounded-xl bg-slate-800 text-[13px] font-semibold text-slate-500 cursor-not-allowed"
                   >
-                    Add Extra Role Slot ($199) Above
+                    Add Active Open Role ($99 / 30d) Above
                   </button>
                 )}
               </div>

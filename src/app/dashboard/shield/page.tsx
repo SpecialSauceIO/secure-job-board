@@ -121,7 +121,7 @@ export default function InboundShieldPage() {
       <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <span className="ss-pill-emerald">
-            Personal Inbound Shield · One-Time Verification Links
+            Direct Verification Links · One-Time Verification Links
           </span>
           <Link
             href="/dashboard/support?tab=security"
@@ -132,7 +132,7 @@ export default function InboundShieldPage() {
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">
-          Inbound Shield
+          Direct Verification Links
         </h1>
         <p className="mt-2 text-[15px] text-slate-300 max-w-3xl leading-relaxed">
           Gate cold recruiter messages on LinkedIn, email, or text without revealing your profile or employment status. Each one-time link contains zero personal or account identifiers, works for a single verified invitation, and cannot be connected back to you or matched against any other link you share.
@@ -171,7 +171,7 @@ export default function InboundShieldPage() {
               Employer Directory Visibility:{' '}
               {isDiscoverable ? 'Open to Employers' : 'Private Account'}
             </strong>{' '}
-            — Your one-time Inbound Shield links work even when your profile is hidden from Employer Search.
+            — Your one-time Direct Verification Links work even when your profile is hidden from Employer Search.
           </span>
           <Link
             href="/dashboard/preferences"
@@ -189,7 +189,7 @@ export default function InboundShieldPage() {
               One-Time $5 Verification Required
             </h2>
             <p className="mt-1 text-[14px] text-slate-300 leading-relaxed">
-              Complete your one-time $5 ID verification ($0/mo free for life) to generate Inbound Shield links.
+              Complete your one-time $5 ID verification ($0/mo free for life) to generate Direct Verification Links.
             </p>
           </div>
           <Link
@@ -272,7 +272,7 @@ export default function InboundShieldPage() {
                 Ready to Share · Copy Now
               </span>
               <h3 className="mt-2 text-base font-semibold text-white">
-                Your One-Time Inbound Shield Link{freshLinkMemo ? ` (${freshLinkMemo})` : ''}
+                Your One-Time Direct Verification Link{freshLinkMemo ? ` (${freshLinkMemo})` : ''}
               </h3>
               <p className="mt-1 text-[14px] text-slate-300 leading-relaxed">
                 For your security, SpecialSauce never stores raw link URLs after creation—copy this link or reply message before leaving the page.
@@ -307,7 +307,7 @@ export default function InboundShieldPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-white">
-              Your Inbound Shield Links
+              Your Direct Verification Links
             </h2>
             <p className="text-[14px] text-slate-400">
               Track which external recruiter conversations verified and delivered a Protected Role.
@@ -338,12 +338,12 @@ export default function InboundShieldPage() {
 
         {loading ? (
           <p className="text-[14px] text-slate-400 py-6 text-center">
-            Loading your Inbound Shield ledger...
+            Loading your Direct Verification Links ledger...
           </p>
         ) : filteredLinks.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-800 bg-[#0b1220] p-8 text-center">
             <p className="text-[15px] font-medium text-slate-200">
-              No Inbound Shield links in this view yet.
+              No Direct Verification Links in this view yet.
             </p>
             <p className="mt-1 text-[13px] text-slate-400">
               Generate a one-time link above whenever an external recruiter reaches out.

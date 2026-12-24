@@ -98,7 +98,7 @@ export default function OnboardingPlanStep({
         </h1>
         <p className="mt-2 text-sm text-slate-400 max-w-xl mx-auto">
           {role === 'employer'
-            ? 'Explore at $0 in Interactive Practice Mode, or activate your $99/mo Employer Workspace with verification included.'
+            ? 'Explore at $0 in your Free Workspace Test-Drive, or activate your $99/mo Employer Workspace with verification included.'
             : 'Complete your one-time $5 Stripe ID check for $0/mo lifetime access—no monthly subscriptions and equal merit-based visibility.'}
         </p>
         {userEmail && (
@@ -181,7 +181,7 @@ export default function OnboardingPlanStep({
               <div className="text-xs font-bold uppercase tracking-wider text-emerald-400">
                 Work-Domain Preview
               </div>
-              <h3 className="mt-1 text-lg font-extrabold text-white">Interactive Practice Mode</h3>
+              <h3 className="mt-1 text-lg font-extrabold text-white">Free Workspace Test-Drive</h3>
               <div className="mt-2 flex items-baseline gap-1">
                 <span className="text-2xl font-black text-white">$0</span>
                 <span className="text-xs text-slate-400">/ mo · no card</span>
@@ -196,7 +196,7 @@ export default function OnboardingPlanStep({
               href="/dashboard"
               className="mt-6 w-full text-center rounded-xl bg-slate-800 hover:bg-emerald-600 border border-slate-700 hover:border-emerald-500 px-3 py-3 text-xs font-bold text-white transition"
             >
-              Open Practice Mode ($0) →
+              Start Free Test-Drive ($0) →
             </a>
           </div>
 
@@ -228,7 +228,7 @@ export default function OnboardingPlanStep({
                   ✓ Unlimited Team Seats ($0/user) &amp; Careers Portal
                 </li>
                 <li>✓ 24/7 Reporting Studio &amp; On-File Archive</li>
-                <li>✓ $0 Direct W-2 &amp; 1099 / C2C Commission</li>
+                <li>✓ Direct W-2, Contract-to-Hire &amp; 1099 In-House Offers</li>
               </ul>
             </div>
             <button

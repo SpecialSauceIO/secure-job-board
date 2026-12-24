@@ -134,9 +134,9 @@ export default async function DashboardLayout({
       enterprise: "Employer Workspace ($99/mo)",
       growth: "Employer Workspace ($99/mo)",
       starter: "Employer Workspace ($99/mo)",
-      free: "Interactive Practice Mode ($0/mo)",
+      free: "Free Workspace Test-Drive ($0/mo)",
     }
-    const shortLabel = shortTierMap[tInfo.tier] || "Interactive Practice Mode ($0/mo)"
+    const shortLabel = shortTierMap[tInfo.tier] || "Free Workspace Test-Drive ($0/mo)"
     const seatText = isPaidEmpWorkspace ? "Unlimited Seats ($0/user)" : "1 Admin Seat"
     const empAllowance = isPaidEmpWorkspace
       ? `${seatText} · +$99/Active Role`
@@ -188,7 +188,7 @@ export default async function DashboardLayout({
                 Practice Sample
               </span>
               <span>
-                <strong className="text-slate-100 font-semibold">Interactive Practice Mode ($0)</strong> — Exploring pre-filled sample hiring data. Your own portal settings and up to 5 role drafts save automatically.
+                <strong className="text-slate-100 font-semibold">Free Workspace Test-Drive ($0)</strong> — Exploring pre-filled sample hiring data. Your own portal settings and up to 5 role drafts save automatically.
               </span>
             </div>
             <Link

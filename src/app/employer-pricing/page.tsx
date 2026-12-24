@@ -42,7 +42,7 @@ const BASE_WORKSPACE_GROUPS: TierFeatureGroup[] = [
   {
     heading: 'Team, Trust & Branded Portal',
     items: [
-      '$0 hiring commissions (W-2 & 1099)',
+      'Direct W-2, Contract-to-Hire & 1099 hiring in-house',
       'Unlimited team seats ($0/user)',
       '4-tier role permissions',
       'Automatic interviewer pay masking',
@@ -185,7 +185,7 @@ const FEATURE_REFERENCE_SECTIONS = [
       {
         label: 'Built-In W-2 & 1099 E-Sign Offers',
         detail:
-          'Generate and send digital e-sign full-time (W-2) Offer Letters and independent contractor (1099) Engagement Summaries with $0 hiring commission.',
+          'Generate and send digital e-sign full-time (W-2) Offer Letters, Contract-to-Hire agreements, and independent contractor (1099) Engagement Summaries all in-house.',
       },
       {
         label: '1-Click Ready-for-Payroll ZIP & CSV Packet',
@@ -219,7 +219,7 @@ const FEATURE_REFERENCE_SECTIONS = [
 const EMPLOYER_FAQS = [
   {
     q: 'What is included in the $0 Free Workspace Test-Drive?',
-    a: 'Sign up with your corporate work email (no credit card required) to explore a pre-filled sample hiring pipeline, automatic resume match summaries, interview scorecards, offer & payroll packet previews, and hiring analytics in Practice Mode while configuring your real Company Careers Portal and saving up to 5 role drafts.',
+    a: 'Sign up with your corporate work email (no credit card required) to explore a pre-filled sample hiring pipeline, automatic resume match summaries, interview scorecards, offer & payroll packet previews, and hiring analytics in your free workspace test-drive while configuring your real Company Careers Portal and saving up to 5 role drafts.',
   },
   {
     q: 'Do you charge per recruiter or hiring manager seat?',
@@ -278,7 +278,7 @@ export default function EmployerPricingPage() {
           />
           <div className="relative z-10 px-4 sm:px-6 md:px-12 max-w-5xl mx-auto text-center space-y-5">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs sm:text-sm font-extrabold uppercase tracking-wide">
-              <span>★ Transparent ATS Pricing for Small &amp; Midsize Teams · $0 Hiring Commission</span>
+              <span>★ Transparent ATS Pricing for Small &amp; Midsize Teams · Unlimited Seats Included</span>
             </div>
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-white tracking-tight [text-wrap:balance]">
               Employer Pricing Built for{' '}
@@ -326,7 +326,7 @@ export default function EmployerPricingPage() {
                   </div>
                 </div>
                 <p className="text-sm text-slate-300 leading-relaxed">
-                  Explore every ATS screen with realistic sample hiring data in Practice Mode while saving your real portal and role drafts.
+                  Explore every ATS screen with realistic sample hiring data in your free workspace test-drive while saving your real portal and role drafts.
                 </p>
                 <Link
                   href="/signup/employer"
@@ -445,7 +445,7 @@ export default function EmployerPricingPage() {
                 How the Features Work
               </h2>
               <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-                Every capability listed above is live in production today—with zero enterprise paywalls, zero per-seat fees, and zero hiring commissions.
+                Every capability listed above is live in production today—with flat-rate pricing, unlimited seats, and zero per-seat fees.
               </p>
             </div>
 

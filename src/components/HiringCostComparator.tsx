@@ -258,8 +258,8 @@ export function HiringCostComparator() {
 
           <div className="mt-5 px-4 py-3 rounded-xl bg-emerald-500/15 border border-emerald-400/45 text-xs sm:text-sm font-bold text-emerald-200">
             {openRoles === 0
-              ? '$0 commission or placement fees on every hire.'
-              : `Drops right back to $99/month the day your ${openRoles === 1 ? 'role closes' : 'roles close'} • $0 commission.`}
+              ? 'Keep every hire in-house at flat software pricing with no agency middlemen.'
+              : `Drops right back to $99/month the day your ${openRoles === 1 ? 'role closes' : 'roles close'} • flat software pricing.`}
           </div>
         </div>
 
