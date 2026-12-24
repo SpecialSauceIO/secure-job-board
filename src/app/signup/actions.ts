@@ -8,6 +8,7 @@ import { redirect } from 'next/navigation'
 import { checkSignupAbuseAndVelocity, recordHandshakeTelemetry } from '@/lib/security-telemetry'
 import { resolveQaBypassForEmail } from '@/lib/ops-bridge'
 import { validateEmployerWorkEmailServer } from '@/lib/server/employer-domain-gate'
+import { claimInvitedOrganizationSeatIfAny } from '@/app/dashboard/actions'
 import { BRIDGE_RETURN_COOKIE, sanitizeBridgeReturnPath, sanitizePartnerReturnPath } from '@/lib/trusted-origin'
 const SIGNUP_OTP_COOKIE = 'ss_signup_otp_challenge'
 function cleanEnvKey(k?: string | null): string { return k ? k.trim().replace(/^["\x27]+|["\x27]+$/g, '').trim() : '' }
@@ -170,39 +171,47 @@ export async function verifyAccountSignupOtp(otpInput: string, nextPathInput?: s
   const { data: si, error: sie } = await supabase.auth.signInWithPassword({ email: ch.email, password: ch.password })
   if (sie || !si?.user) return { success: false, error: sie?.message || 'Could not establish session after verification.' }
   await supabase.from('profiles').update({ role: ch.role }).eq('id', si.user.id)
-  // Auto-provision $0 Interactive Practice Mode organization for new employers so they land straight on /dashboard
+  // Claim any pending [SEATS:...] invitation for this confirmed business email FIRST;
+  // only auto-provision a new $0/mo organization when the user has zero existing memberships and no claimed seat invite.
   if (ch.role === 'employer' && sbUrl && srvKey) {
     try {
-      const adm = createSupabaseAdminClient(sbUrl, srvKey, { auth: { persistSession: false, autoRefreshToken: false } })
-      const { data: existingMem } = await adm
-        .from('organization_members')
-        .select('organization_id')
-        .eq('user_id', si.user.id)
-        .limit(1)
-        .maybeSingle()
-      if (!existingMem?.organization_id) {
-        const emailDomain = (ch.email.split('@')[1] || '').toLowerCase()
-        const domainRoot = emailDomain ? emailDomain.split('.')[0] : ''
-        const companyName = domainRoot
-          ? domainRoot.charAt(0).toUpperCase() + domainRoot.slice(1)
-          : 'My Company'
-        const { data: createdOrg } = await adm
-          .from('organizations')
-          .insert({
-            name: companyName,
-            domain: emailDomain || null,
-            subscription_tier: 'free',
-            subscription_status: 'inactive',
-            description: '[TIER:free]',
-          })
-          .select('id')
-          .single()
-        if (createdOrg?.id) {
-          await adm.from('organization_members').insert({
-            organization_id: createdOrg.id,
-            user_id: si.user.id,
-            role: 'owner',
-          })
+      const seatClaim = await claimInvitedOrganizationSeatIfAny(
+        si.user.id,
+        si.user.email,
+        { bypassNegativeCache: true }
+      )
+      if (!seatClaim.claimed) {
+        const adm = createSupabaseAdminClient(sbUrl, srvKey, { auth: { persistSession: false, autoRefreshToken: false } })
+        const { data: existingMem } = await adm
+          .from('organization_members')
+          .select('organization_id')
+          .eq('user_id', si.user.id)
+          .limit(1)
+          .maybeSingle()
+        if (!existingMem?.organization_id) {
+          const emailDomain = (ch.email.split('@')[1] || '').toLowerCase()
+          const domainRoot = emailDomain ? emailDomain.split('.')[0] : ''
+          const companyName = domainRoot
+            ? domainRoot.charAt(0).toUpperCase() + domainRoot.slice(1)
+            : 'My Company'
+          const { data: createdOrg } = await adm
+            .from('organizations')
+            .insert({
+              name: companyName,
+              domain: emailDomain || null,
+              subscription_tier: 'free',
+              subscription_status: 'inactive',
+              description: '[TIER:free]',
+            })
+            .select('id')
+            .single()
+          if (createdOrg?.id) {
+            await adm.from('organization_members').insert({
+              organization_id: createdOrg.id,
+              user_id: si.user.id,
+              role: 'owner',
+            })
+          }
         }
       }
     } catch {}

@@ -8,7 +8,10 @@ import {
 } from '@/lib/ats-channel-attribution'
 import { resolveOrgSeatReferralCode } from '@/lib/seat-referral-resolver'
 import { appendJobChannelAttributionEvent } from '@/app/dashboard/employer-ats-wave3-actions'
-import { isServerBlockedEmployerDomain } from '@/lib/server/employer-domain-gate'
+import {
+  isServerBlockedEmployerDomain,
+  validateEmployerWorkEmailServer,
+} from '@/lib/server/employer-domain-gate'
 import { sanitizePreferredName } from '@/lib/preferred-name'
 import {
   ECOSYSTEM_ACTIVATION_REQUIRED_MESSAGE,
@@ -130,11 +133,14 @@ import {
 } from '@/lib/sponsored-verification'
 import {
   EmployerAtsRole,
+  canSeatAccessApplication,
   getEmployerRoleMeta,
   normalizeEmployerAtsRole,
   resolveEffectiveEmployerRole,
+  resolveEmployerSeatAccess,
   sanitizeSeatDisplayName,
 } from '@/lib/employer-rbac'
+import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
 
 const MIN_MATCH_THRESHOLD = 40
 const CANDIDATE_TRIAL_MAX_APPS = 15
@@ -1766,6 +1772,53 @@ export async function revealProfile(formData: FormData) {
     return {
       error:
         'Forbidden: Only a member of the hiring organization can unlock this application.',
+    }
+  }
+
+  const [{ data: callerMember }, policyVault, { data: appGuardRow }] =
+    await Promise.all([
+      supabase
+        .from('organization_members')
+        .select('role, organizations(description)')
+        .eq('organization_id', ownership.orgId)
+        .eq('user_id', user.id)
+        .maybeSingle(),
+      readEmployerRbacPolicyVault(ownership.orgId),
+      supabase
+        .from('applications')
+        .select('id, job_id, match_data, jobs(id, employer_id, structured_requirements)')
+        .eq('id', applicationId)
+        .maybeSingle(),
+    ])
+  const callerOrgObj: any = Array.isArray((callerMember as any)?.organizations)
+    ? (callerMember as any).organizations[0]
+    : (callerMember as any)?.organizations
+  const seatAccess = resolveEmployerSeatAccess({
+    memberRole: (callerMember as any)?.role,
+    userId: user.id,
+    userEmail: user.email,
+    orgDescription: callerOrgObj?.description,
+    policyVault,
+  })
+  const guardJob: any = Array.isArray((appGuardRow as any)?.jobs)
+    ? (appGuardRow as any).jobs[0]
+    : (appGuardRow as any)?.jobs
+  if (
+    !seatAccess.capabilities.canMoveStagesAndAssign ||
+    !canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
+      userEmail: user.email,
+      jobId: appGuardRow?.job_id || guardJob?.id,
+      applicationId,
+      jobEmployerId: guardJob?.employer_id,
+      jobStructuredRequirements: guardJob?.structured_requirements,
+      appMatchData: appGuardRow?.match_data,
+    })
+  ) {
+    return {
+      error:
+        'Forbidden: Your seat permissions or recusal settings do not allow unlocking this application.',
     }
   }
 
@@ -7637,7 +7690,8 @@ const seatClaimNegativeCache = new Map<string, number>()
 
 export async function claimInvitedOrganizationSeatIfAny(
   _userId?: string | null,
-  _userEmail?: string | null
+  _userEmail?: string | null,
+  options?: { bypassNegativeCache?: boolean }
 ): Promise<{ claimed: boolean; organizationId?: string }> {
   const supabase = await createClient()
   const {
@@ -7654,8 +7708,10 @@ export async function claimInvitedOrganizationSeatIfAny(
   if (_userEmail && String(_userEmail).trim().toLowerCase() !== cleanEmail) {
     return { claimed: false }
   }
-  const negUntil = seatClaimNegativeCache.get(cleanEmail) || 0
-  if (Date.now() < negUntil) return { claimed: false }
+  if (!options?.bypassNegativeCache) {
+    const negUntil = seatClaimNegativeCache.get(cleanEmail) || 0
+    if (Date.now() < negUntil) return { claimed: false }
+  }
 
   const adminClient = getAdminSupabaseClient()
   if (!adminClient) return { claimed: false }
@@ -7883,6 +7939,19 @@ export async function inviteOrganizationSeat(formData: FormData) {
     return { error: 'You are already a member of this organization.' }
   }
 
+  const domainCheck = await validateEmployerWorkEmailServer(rawEmail)
+  if (!domainCheck.allowed) {
+    return {
+      error:
+        domainCheck.reason === 'null_mx' ||
+        domainCheck.reason === 'nxdomain' ||
+        domainCheck.reason === 'no_mx_or_a'
+          ? domainCheck.error ||
+            'This email domain cannot receive mail (no active mail server found). Please double-check the business email address.'
+          : 'All team and consultant seats require a verified business email domain (e.g., colleague@company.com or recruiter@agency.com). Personal webmail, residential ISP, and disposable domains are not accepted—if bringing in an independent contractor without a business domain, invite a temporary alias on your company domain instead.',
+    }
+  }
+
   const { data: member } = await supabase
     .from('organization_members')
     .select('organization_id, role')
@@ -8003,6 +8072,8 @@ export async function inviteOrganizationSeat(formData: FormData) {
 
   if (updateErr) return { error: updateErr.message }
 
+  seatClaimNegativeCache.delete(rawEmail)
+
   const inviteRef = `SS-SEAT${Date.now().toString().slice(-5)}`
   const roleLabel = getEmployerRoleMeta(seatRole).label
 
@@ -8015,7 +8086,8 @@ export async function inviteOrganizationSeat(formData: FormData) {
       `${user.email} assigned you a ${roleLabel} seat inside "${org?.name || 'their organization'}" on Special Sauce.`,
       `Seat Role: ${roleLabel}`,
       `Invite Reference ID: ${inviteRef}`,
-      `Log in to access the shared professional pipeline, TrueFit Score™, and connection credits.`,
+      `Already have a Special Sauce account? Sign in with ${rawEmail} to open the workspace immediately.`,
+      `New to Special Sauce? Click below, choose "Create Employer Account", and sign up with this exact business email (${rawEmail}) to join "${org?.name || 'their organization'}" automatically.`,
     ],
     ctaUrl: '/dashboard',
     ctaLabel: 'Accept Seat & Open Dashboard →',

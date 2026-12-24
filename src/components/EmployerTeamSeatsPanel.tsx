@@ -33,6 +33,10 @@ import {
   type SeatPermissionOverrides,
 } from '@/lib/employer-rbac'
 import { deriveSeatReferralCode } from '@/lib/ats-channel-attribution'
+import {
+  isBasicEmailSyntaxValid,
+  isInstantBlockedEmployerDomain,
+} from '@/lib/employer-domain-client'
 
 export interface SeatMemberItem {
   id: string
@@ -208,6 +212,7 @@ export default function EmployerTeamSeatsPanel({
 
   // Invite form state
   const [inviteEmail, setInviteEmail] = useState('')
+  const [inviteEmailError, setInviteEmailError] = useState<string | null>(null)
   const [inviteRoleId, setInviteRoleId] = useState<string>('hiring_manager')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [removingId, setRemovingId] = useState<string | null>(null)
@@ -340,9 +345,29 @@ export default function EmployerTeamSeatsPanel({
     return found ? found.capabilities : BUILT_IN_ROLE_CAPABILITIES.interviewer
   }
 
+  const validateInviteEmailClient = (raw: string): string | null => {
+    const trimmed = raw.trim().toLowerCase()
+    if (!trimmed) return null
+    if (!isBasicEmailSyntaxValid(trimmed)) {
+      return 'Please enter a valid business email address (e.g., colleague@company.com or recruiter@agency.com).'
+    }
+    if (isInstantBlockedEmployerDomain(trimmed)) {
+      return 'All team and consultant seats require a verified business email domain (e.g., colleague@company.com or recruiter@agency.com). Personal webmail, residential ISP, and disposable domains are not accepted—if bringing in an independent contractor without a business domain, invite a temporary alias on your company domain instead.'
+    }
+    return null
+  }
+
   const handleInviteSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!inviteEmail.trim() || !canManageTeam) return
+
+    const clientDomainErr = validateInviteEmailClient(inviteEmail)
+    if (clientDomainErr) {
+      setInviteEmailError(clientDomainErr)
+      setFeedback({ type: 'error', text: clientDomainErr })
+      return
+    }
+    setInviteEmailError(null)
 
     setIsSubmitting(true)
     setFeedback(null)
@@ -782,9 +807,17 @@ export default function EmployerTeamSeatsPanel({
                     required
                     disabled={!canAddMoreSeats || isSubmitting}
                     value={inviteEmail}
-                    onChange={(e) => setInviteEmail(e.target.value)}
+                    onChange={(e) => {
+                      setInviteEmail(e.target.value)
+                      if (inviteEmailError) setInviteEmailError(null)
+                    }}
+                    onBlur={() => setInviteEmailError(validateInviteEmailClient(inviteEmail))}
                     placeholder="colleague@company.com or recruiter@agency.com"
-                    className="w-full rounded-lg border border-slate-800 bg-[#020617] px-3.5 py-2.5 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none disabled:opacity-50"
+                    className={`w-full rounded-lg border bg-[#020617] px-3.5 py-2.5 text-[15px] text-white placeholder:text-slate-500 focus:outline-none disabled:opacity-50 ${
+                      inviteEmailError
+                        ? 'border-rose-500/70 focus:border-rose-400'
+                        : 'border-slate-800 focus:border-emerald-500'
+                    }`}
                   />
                 </div>
                 <div className="sm:col-span-4">
@@ -822,6 +855,17 @@ export default function EmployerTeamSeatsPanel({
                   </button>
                 </div>
               </div>
+              {inviteEmailError && (
+                <p
+                  role="alert"
+                  className="text-[12.5px] leading-relaxed text-rose-400"
+                >
+                  {inviteEmailError}
+                </p>
+              )}
+              <p className="text-[12.5px] leading-relaxed text-slate-400">
+                External recruiters and consultants must use a verified business email domain (or a temporary alias on your company domain). Each email address links to one Employer Workspace at a time.
+              </p>
             </form>
           )}
 

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { resolveTrustedAppOrigin } from '@/lib/trusted-origin'
+import { resolveEmployerSeatAccess } from '@/lib/employer-rbac'
+import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
 import Stripe from 'stripe'
 
 export async function POST(req: Request) {
@@ -40,21 +42,47 @@ export async function POST(req: Request) {
     if (audience === 'employer') {
       const { data: member } = await supabase
         .from('organization_members')
-        .select('organization_id')
+        .select('organization_id, role')
         .eq('user_id', user.id)
         .limit(1)
         .maybeSingle()
 
-      if (member?.organization_id) {
-        const { data: org } = await supabase
-          .from('organizations')
-          .select('stripe_customer_id, name')
-          .eq('id', member.organization_id)
-          .maybeSingle()
+      if (!member?.organization_id) {
+        return NextResponse.json(
+          { error: 'Forbidden: Employer workspace membership is required to manage billing.' },
+          { status: 403 }
+        )
+      }
 
-        if (org?.stripe_customer_id) {
-          stripeCustomerId = org.stripe_customer_id
-        }
+      const [{ data: org }, policyVault] = await Promise.all([
+        supabase
+          .from('organizations')
+          .select('stripe_customer_id, name, description')
+          .eq('id', member.organization_id)
+          .maybeSingle(),
+        readEmployerRbacPolicyVault(String(member.organization_id)),
+      ])
+
+      const seatAccess = resolveEmployerSeatAccess({
+        memberRole: member.role,
+        userId: user.id,
+        userEmail: user.email,
+        orgDescription: org?.description,
+        policyVault,
+      })
+
+      if (!seatAccess.capabilities.canManageTeamAndBilling) {
+        return NextResponse.json(
+          {
+            error:
+              'Forbidden: Ask a Workspace Admin to manage billing or open the Stripe billing portal.',
+          },
+          { status: 403 }
+        )
+      }
+
+      if (org?.stripe_customer_id) {
+        stripeCustomerId = org.stripe_customer_id
       }
     } else {
       const { data: profile } = await supabase
