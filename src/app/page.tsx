@@ -35,7 +35,7 @@ const HERO_SLIDES: readonly HeroSlide[] = [
     bullets: [
       'Bots, fake resumes, and mass-apply spam stop at the door.',
       'Only qualified, ID-verified humans reach your inbox.',
-      'Hire direct with zero recruiter or placement fees.',
+      'Bring your entire hiring process in-house.',
     ],
   },
   {
