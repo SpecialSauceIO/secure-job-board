@@ -12,13 +12,18 @@ import {
   StructuredScorecard,
   draftDefaultOfferLetterBody,
   formatCentralTimestamp,
+  getFormalOfferModeLabel,
+  getTodayCentralYmd,
+  isFormalOfferExpired,
 } from '@/lib/employer-ats'
 import {
   deleteStructuredScorecardAction,
+  extendFormalOfferDeadlineAction,
   generateAiInterviewBriefAction,
   saveStructuredScorecardAction,
   sendFormalOfferAction,
   sendInterviewBookingInviteAction,
+  withdrawFormalOfferAction,
 } from '@/app/dashboard/employer-ats-wave2-actions'
 import {
   deleteScorecardTemplateAction,
@@ -153,6 +158,11 @@ export default function EmployerDossierWave2Accordion({
 
   // Section 4: Formal Offer / Engagement Builder
   const existingOffer = dossier.formalOffer
+  const defaultFutureExpYmd = (() => {
+    const d = new Date()
+    d.setDate(d.getDate() + 7)
+    return getTodayCentralYmd(d)
+  })()
   const [offerMode, setOfferMode] = useState<FormalOfferMode>(
     existingOffer?.mode || 'w2_offer'
   )
@@ -175,7 +185,13 @@ export default function EmployerDossierWave2Accordion({
       'Hiring Manager'
   )
   const [offerExp, setOfferExp] = useState(
-    existingOffer?.expiration_date || '2027-01-05'
+    existingOffer?.expiration_date || defaultFutureExpYmd
+  )
+  const [offerContractDuration, setOfferContractDuration] = useState(
+    existingOffer?.contract_duration || '90 days (3 months)'
+  )
+  const [offerConversionTerms, setOfferConversionTerms] = useState(
+    existingOffer?.conversion_terms || 'Target Direct W-2 salary $155,000/yr ($0 conversion fee)'
   )
   const [offerContingency, setOfferContingency] = useState(
     existingOffer?.include_contingency ?? false
@@ -195,11 +211,19 @@ export default function EmployerDossierWave2Accordion({
           dossier.interviewerName ||
           currentUserEmail.split('@')[0] ||
           'Hiring Manager',
-        expirationDate: existingOffer?.expiration_date || '2027-01-05',
+        expirationDate: existingOffer?.expiration_date || defaultFutureExpYmd,
         includeContingency: existingOffer?.include_contingency ?? false,
+        contractDuration: existingOffer?.contract_duration || '90 days (3 months)',
+        conversionTerms:
+          existingOffer?.conversion_terms ||
+          'Target Direct W-2 salary $155,000/yr ($0 conversion fee)',
       })
   )
   const [sendingOffer, setSendingOffer] = useState(false)
+  const [extendDeadlineDraft, setExtendDeadlineDraft] = useState(defaultFutureExpYmd)
+  const [extendingDeadline, setExtendingDeadline] = useState(false)
+  const [withdrawingOffer, setWithdrawingOffer] = useState(false)
+  const [confirmWithdrawOpen, setConfirmWithdrawOpen] = useState(false)
   const [offerFeedback, setOfferFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
 
   // Reset state when switching to a different dossier
@@ -209,6 +233,7 @@ export default function EmployerDossierWave2Accordion({
     setBookingFeedback(null)
     setScFeedback(null)
     setOfferFeedback(null)
+    setConfirmWithdrawOpen(false)
     const fo = dossier.formalOffer
     setOfferMode(fo?.mode || 'w2_offer')
     setOfferRoleTitle(fo?.role_title || dossier.jobTitle)
@@ -221,7 +246,12 @@ export default function EmployerDossierWave2Accordion({
         currentUserEmail.split('@')[0] ||
         'Hiring Manager'
     )
-    setOfferExp(fo?.expiration_date || '2027-01-05')
+    setOfferExp(fo?.expiration_date || defaultFutureExpYmd)
+    setExtendDeadlineDraft(defaultFutureExpYmd)
+    setOfferContractDuration(fo?.contract_duration || '90 days (3 months)')
+    setOfferConversionTerms(
+      fo?.conversion_terms || 'Target Direct W-2 salary $155,000/yr ($0 conversion fee)'
+    )
     setOfferContingency(fo?.include_contingency ?? false)
     setOfferBody(
       fo?.letter_body ||
@@ -238,8 +268,11 @@ export default function EmployerDossierWave2Accordion({
             dossier.interviewerName ||
             currentUserEmail.split('@')[0] ||
             'Hiring Manager',
-          expirationDate: fo?.expiration_date || '2027-01-05',
+          expirationDate: fo?.expiration_date || defaultFutureExpYmd,
           includeContingency: fo?.include_contingency ?? false,
+          contractDuration: fo?.contract_duration || '90 days (3 months)',
+          conversionTerms:
+            fo?.conversion_terms || 'Target Direct W-2 salary $155,000/yr ($0 conversion fee)',
         })
     )
   }, [dossier.id])
@@ -482,10 +515,11 @@ export default function EmployerDossierWave2Accordion({
     }
   }
 
-  const handleResetOfferBody = () => {
+  const handleResetOfferBody = (overrideMode?: FormalOfferMode) => {
+    const modeToUse = overrideMode || offerMode
     setOfferBody(
       draftDefaultOfferLetterBody({
-        mode: offerMode,
+        mode: modeToUse,
         companyName: orgName,
         professionalName: dossier.fullName,
         roleTitle: offerRoleTitle,
@@ -495,6 +529,8 @@ export default function EmployerDossierWave2Accordion({
         reportingManager: offerManager,
         expirationDate: offerExp,
         includeContingency: offerContingency,
+        contractDuration: offerContractDuration,
+        conversionTerms: offerConversionTerms,
       })
     )
   }
@@ -512,6 +548,8 @@ export default function EmployerDossierWave2Accordion({
         workArrangement: offerWorkArr,
         reportingManager: offerManager,
         expirationDate: offerExp,
+        contractDuration: offerMode === 'contract_to_hire' ? offerContractDuration : undefined,
+        conversionTerms: offerMode === 'contract_to_hire' ? offerConversionTerms : undefined,
         letterBody: offerBody,
         includeContingency: offerContingency,
       })
@@ -524,7 +562,7 @@ export default function EmployerDossierWave2Accordion({
         })
         setOfferFeedback({
           type: 'ok',
-          text: `Formal ${res.offer.mode === 'w2_offer' ? 'Direct W-2 Offer' : '1099 / C2C Engagement'} sent (v${res.offer.version}) — awaiting Professional e-signature.`,
+          text: `Formal ${getFormalOfferModeLabel(res.offer.mode)} sent (v${res.offer.version}) — awaiting Professional e-signature.`,
         })
       }
     } catch {
@@ -534,14 +572,71 @@ export default function EmployerDossierWave2Accordion({
     }
   }
 
+  const handleExtendOfferDeadline = async () => {
+    setExtendingDeadline(true)
+    setOfferFeedback(null)
+    try {
+      const res = await extendFormalOfferDeadlineAction({
+        applicationId: dossier.id,
+        newExpirationDate: extendDeadlineDraft,
+      })
+      if (!res.ok || !res.offer) {
+        setOfferFeedback({ type: 'err', text: res.error || 'Could not extend offer deadline.' })
+      } else {
+        onDossierUpdated({ formalOffer: res.offer })
+        setOfferExp(res.offer.expiration_date)
+        setOfferFeedback({
+          type: 'ok',
+          text: `Offer deadline updated to ${res.offer.expiration_date} (11:59 PM CT). Polite email sent to Professional.`,
+        })
+      }
+    } catch {
+      setOfferFeedback({ type: 'err', text: 'Network error updating offer deadline.' })
+    } finally {
+      setExtendingDeadline(false)
+    }
+  }
+
+  const handleWithdrawOffer = async () => {
+    setWithdrawingOffer(true)
+    setOfferFeedback(null)
+    try {
+      const res = await withdrawFormalOfferAction({ applicationId: dossier.id })
+      if (!res.ok || !res.offer) {
+        setOfferFeedback({ type: 'err', text: res.error || 'Could not withdraw formal offer.' })
+      } else {
+        onDossierUpdated({ formalOffer: res.offer })
+        setConfirmWithdrawOpen(false)
+        setOfferFeedback({
+          type: 'ok',
+          text: 'Unsigned offer withdrawn. The Professional can no longer sign it, and you may send a revised offer anytime.',
+        })
+      }
+    } catch {
+      setOfferFeedback({ type: 'err', text: 'Network error withdrawing offer.' })
+    } finally {
+      setWithdrawingOffer(false)
+    }
+  }
+
   const latestSc = dossier.scorecards?.[0] || null
+  const offerIsExpired = Boolean(
+    dossier.formalOffer &&
+      dossier.formalOffer.status === 'pending_signature' &&
+      isFormalOfferExpired(dossier.formalOffer.expiration_date)
+  )
+  const offerIsWithdrawn = dossier.formalOffer?.status === 'withdrawn'
   const offerStatusSummary = dossier.formalOffer
     ? dossier.formalOffer.status === 'signed'
       ? `Signed & Locked (${dossier.formalOffer.signed_legal_name || 'Verified'}) · Ready for Payroll`
+      : offerIsWithdrawn
+      ? `Offer Withdrawn · v${dossier.formalOffer.version}`
       : dossier.formalOffer.status === 'declined'
       ? `Declined · v${dossier.formalOffer.version}`
+      : offerIsExpired
+      ? `Offer Expired (${dossier.formalOffer.expiration_date}) · v${dossier.formalOffer.version}`
       : `Pending Signature · ${dossier.formalOffer.compensation}`
-    : 'Draft W-2 Offer or 1099 / C2C Engagement ($0 commission)'
+    : 'Draft Direct W-2, Contract-to-Hire, or 1099 / C2C Offer'
 
   const renderHeader = (
     key: Wave2SectionKey,
@@ -1342,28 +1437,147 @@ export default function EmployerDossierWave2Accordion({
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {/* Existing Unsigned / Expired / Withdrawn Offer Status + Extend / Withdraw Controls */}
+                {dossier.formalOffer && dossier.formalOffer.status !== 'declined' && (
+                  <div
+                    data-offer-lifecycle-bar="true"
+                    className={`rounded-xl border border-slate-800 bg-[#0b1220] p-3.5 space-y-3 ${
+                      offerIsWithdrawn
+                        ? 'ss-rail-rose'
+                        : offerIsExpired
+                        ? 'ss-rail-amber'
+                        : 'ss-rail-sky'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={
+                            offerIsWithdrawn
+                              ? 'ss-pill-rose'
+                              : offerIsExpired
+                              ? 'ss-pill-amber'
+                              : 'ss-pill-sky'
+                          }
+                        >
+                          {offerIsWithdrawn
+                            ? 'Offer Withdrawn'
+                            : offerIsExpired
+                            ? 'Offer Expired'
+                            : `Active Offer Sent (v${dossier.formalOffer.version})`}
+                        </span>
+                        <span className="text-[13px] text-slate-300">
+                          {getFormalOfferModeLabel(dossier.formalOffer.mode)} · Expires{' '}
+                          <span className="font-mono tabular-nums text-slate-100">
+                            {dossier.formalOffer.expiration_date}
+                          </span>{' '}
+                          (11:59 PM CT)
+                        </span>
+                      </div>
+                    </div>
+
+                    {offerIsWithdrawn ? (
+                      <p className="text-[13px] text-slate-400">
+                        This offer was withdrawn and can no longer be signed. You can draft and send a revised offer below anytime.
+                      </p>
+                    ) : viewerPerms.canDraftOrSendOffer ? (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 border-t border-slate-800/80">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="text-[12px] font-semibold text-slate-400">
+                            Extend Deadline:
+                          </label>
+                          <input
+                            type="date"
+                            aria-label="New offer expiration date"
+                            data-extend-offer-date-input="true"
+                            min={getTodayCentralYmd()}
+                            value={extendDeadlineDraft}
+                            onChange={(e) => setExtendDeadlineDraft(e.target.value)}
+                            className="rounded-lg border border-slate-800 bg-[#0f172a] px-2.5 py-1 text-[13px] font-mono tabular-nums text-white focus:border-emerald-500 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            data-extend-offer-deadline-btn="true"
+                            disabled={extendingDeadline}
+                            onClick={handleExtendOfferDeadline}
+                            className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-3 py-1.5 text-[13px] font-semibold text-white transition cursor-pointer"
+                          >
+                            {extendingDeadline ? 'Updating...' : 'Update Deadline'}
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          {confirmWithdrawOpen ? (
+                            <>
+                              <button
+                                type="button"
+                                data-confirm-withdraw-offer-btn="true"
+                                disabled={withdrawingOffer}
+                                onClick={handleWithdrawOffer}
+                                className="rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-60 px-3 py-1.5 text-[13px] font-semibold text-white transition cursor-pointer"
+                              >
+                                {withdrawingOffer ? 'Withdrawing...' : 'Confirm Withdraw'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmWithdrawOpen(false)}
+                                className="rounded-lg border border-slate-800 bg-[#0f172a] px-2.5 py-1.5 text-[13px] font-semibold text-slate-300 cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              data-withdraw-offer-btn="true"
+                              onClick={() => setConfirmWithdrawOpen(true)}
+                              className="rounded-lg border border-rose-500/40 bg-rose-500/[0.12] hover:bg-rose-500/20 px-3 py-1.5 text-[13px] font-semibold text-rose-300 transition cursor-pointer"
+                            >
+                              Withdraw Unsigned Offer
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <button
                     type="button"
+                    data-offer-mode="w2_offer"
                     onClick={() => setOfferMode('w2_offer')}
-                    className={`rounded-lg border px-3.5 py-2.5 text-sm font-semibold transition cursor-pointer ${
+                    className={`rounded-lg border px-3 py-2.5 text-[13px] font-semibold transition cursor-pointer ${
                       offerMode === 'w2_offer'
                         ? 'border-emerald-500/50 bg-emerald-500/[0.12] text-emerald-300'
                         : 'border-slate-800 bg-[#0b1220] text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    Direct W-2 Offer ($0 Commission)
+                    Direct W-2 Offer
                   </button>
                   <button
                     type="button"
+                    data-offer-mode="contract_to_hire"
+                    onClick={() => setOfferMode('contract_to_hire')}
+                    className={`rounded-lg border px-3 py-2.5 text-[13px] font-semibold transition cursor-pointer ${
+                      offerMode === 'contract_to_hire'
+                        ? 'border-amber-500/50 bg-amber-500/[0.12] text-amber-300'
+                        : 'border-slate-800 bg-[#0b1220] text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    Contract-to-Hire
+                  </button>
+                  <button
+                    type="button"
+                    data-offer-mode="contractor_1099_c2c"
                     onClick={() => setOfferMode('contractor_1099_c2c')}
-                    className={`rounded-lg border px-3.5 py-2.5 text-sm font-semibold transition cursor-pointer ${
+                    className={`rounded-lg border px-3 py-2.5 text-[13px] font-semibold transition cursor-pointer ${
                       offerMode === 'contractor_1099_c2c'
                         ? 'border-sky-500/50 bg-sky-500/[0.12] text-sky-300'
                         : 'border-slate-800 bg-[#0b1220] text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    1099 / C2C Engagement ($0 Commission)
+                    1099 / C2C Engagement
                   </button>
                 </div>
 
@@ -1382,17 +1596,53 @@ export default function EmployerDossierWave2Accordion({
                   </div>
                   <div>
                     <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
-                      2. Compensation &amp; Pay Cadence *
+                      {offerMode === 'contract_to_hire'
+                        ? '2. Contract Rate & Pay Cadence *'
+                        : '2. Compensation & Pay Cadence *'}
                     </label>
                     <input
                       type="text"
                       name="offer_compensation"
                       value={offerComp}
                       onChange={(e) => setOfferComp(e.target.value)}
-                      placeholder="$150,000 / year salaried"
+                      placeholder={
+                        offerMode === 'contract_to_hire'
+                          ? '$85 / hr bi-weekly contract rate'
+                          : '$150,000 / year salaried'
+                      }
                       className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] font-mono tabular-nums text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
+                  {offerMode === 'contract_to_hire' && (
+                    <>
+                      <div>
+                        <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                          Initial Contract Period *
+                        </label>
+                        <input
+                          type="text"
+                          name="offer_contract_duration"
+                          value={offerContractDuration}
+                          onChange={(e) => setOfferContractDuration(e.target.value)}
+                          placeholder="e.g., 90 days (3 months)"
+                          className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
+                          Target Direct W-2 Conversion Terms *
+                        </label>
+                        <input
+                          type="text"
+                          name="offer_conversion_terms"
+                          value={offerConversionTerms}
+                          onChange={(e) => setOfferConversionTerms(e.target.value)}
+                          placeholder="e.g., Target Direct W-2 at $155,000/yr ($0 conversion fee)"
+                          className="w-full rounded-lg border border-slate-800 bg-[#0b1220] px-3.5 py-2 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                        />
+                      </div>
+                    </>
+                  )}
                   <div>
                     <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
                       3. Target Start Date *
@@ -1431,10 +1681,10 @@ export default function EmployerDossierWave2Accordion({
                   </div>
                   <div>
                     <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
-                      6. Offer Expiration Date *
+                      6. Offer Expiration Date (CT) *
                     </label>
                     <input
-                      type="text"
+                      type="date"
                       name="offer_expiration_date"
                       value={offerExp}
                       onChange={(e) => setOfferExp(e.target.value)}
@@ -1462,7 +1712,7 @@ export default function EmployerDossierWave2Accordion({
                     </label>
                     <button
                       type="button"
-                      onClick={handleResetOfferBody}
+                      onClick={() => handleResetOfferBody()}
                       className="text-[13px] font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
                     >
                       Reset from Fields

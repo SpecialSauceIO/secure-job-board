@@ -1,7 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { FormalOfferRecord } from '@/lib/employer-ats'
+import {
+  FormalOfferRecord,
+  getFormalOfferModeLabel,
+  isFormalOfferExpired,
+} from '@/lib/employer-ats'
 import { respondToFormalOfferAction } from '@/app/dashboard/employer-ats-wave2-actions'
 
 export default function ProfessionalFormalOfferCard({
@@ -21,10 +25,15 @@ export default function ProfessionalFormalOfferCard({
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
-  const isW2 = offer.mode === 'w2_offer'
+  const isC2H = offer.mode === 'contract_to_hire'
+  const modeLabel = getFormalOfferModeLabel(offer.mode)
+  const isWithdrawn = offer.status === 'withdrawn'
+  const isExpired =
+    offer.status === 'pending_signature' && isFormalOfferExpired(offer.expiration_date)
 
   const handleAccept = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isExpired || isWithdrawn) return
     setErrorMsg(null)
     setSubmitting(true)
     try {
@@ -76,7 +85,7 @@ export default function ProfessionalFormalOfferCard({
       className={`rounded-xl border border-slate-800 bg-[#0f172a] p-5 sm:p-6 space-y-4 text-slate-100 ${
         offer.status === 'signed'
           ? 'ss-rail-emerald'
-          : offer.status === 'declined'
+          : offer.status === 'declined' || isWithdrawn
           ? 'ss-rail-rose'
           : 'ss-rail-amber'
       }`}
@@ -84,7 +93,7 @@ export default function ProfessionalFormalOfferCard({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 border-b border-slate-800">
         <div>
           <span className="ss-pill-emerald">
-            {isW2 ? 'Direct W-2 Offer Letter' : '1099 / C2C Engagement Summary'} · v{offer.version}
+            {modeLabel} · v{offer.version}
           </span>
           <h2 className="text-lg font-semibold text-white mt-2">
             {offer.role_title} — {offer.employer_org_name}
@@ -95,25 +104,43 @@ export default function ProfessionalFormalOfferCard({
           className={`shrink-0 ${
             offer.status === 'signed'
               ? 'ss-pill-emerald'
-              : offer.status === 'declined'
+              : offer.status === 'declined' || isWithdrawn
               ? 'ss-pill-rose'
               : 'ss-pill-amber'
           }`}
         >
           {offer.status === 'signed'
             ? '✓ Signed & Locked'
+            : isWithdrawn
+            ? 'Offer Withdrawn'
             : offer.status === 'declined'
             ? 'Declined'
+            : isExpired
+            ? 'Offer Expired'
             : 'Pending Your E-Signature'}
         </span>
       </div>
 
-      {/* 6 Structured Terms */}
+      {/* Structured Terms */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-[13px]">
         <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5">
-          <p className="text-[13px] font-medium text-slate-400">Compensation</p>
+          <p className="text-[13px] font-medium text-slate-400">
+            {isC2H ? 'Contract Rate & Cadence' : 'Compensation'}
+          </p>
           <p className="font-mono tabular-nums font-semibold text-emerald-300 mt-1 text-[14px]">{offer.compensation}</p>
         </div>
+        {isC2H && offer.contract_duration && (
+          <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5">
+            <p className="text-[13px] font-medium text-slate-400">Initial Contract Period</p>
+            <p className="font-semibold text-white mt-1 text-[14px]">{offer.contract_duration}</p>
+          </div>
+        )}
+        {isC2H && offer.conversion_terms && (
+          <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5">
+            <p className="text-[13px] font-medium text-slate-400">Target Direct W-2 Conversion</p>
+            <p className="font-semibold text-sky-300 mt-1 text-[14px]">{offer.conversion_terms}</p>
+          </div>
+        )}
         <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5">
           <p className="text-[13px] font-medium text-slate-400">Target Start Date</p>
           <p className="font-mono tabular-nums font-semibold text-white mt-1 text-[14px]">{offer.target_start_date}</p>
@@ -127,8 +154,10 @@ export default function ProfessionalFormalOfferCard({
           <p className="font-semibold text-white mt-1 text-[14px]">{offer.reporting_manager}</p>
         </div>
         <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5">
-          <p className="text-[13px] font-medium text-slate-400">Offer Expiration</p>
-          <p className="font-mono tabular-nums font-semibold text-amber-300 mt-1 text-[14px]">{offer.expiration_date}</p>
+          <p className="text-[13px] font-medium text-slate-400">Offer Expiration (CT)</p>
+          <p className={`font-mono tabular-nums font-semibold mt-1 text-[14px] ${isExpired ? 'text-rose-300' : 'text-amber-300'}`}>
+            {offer.expiration_date} (11:59 PM CT)
+          </p>
         </div>
         <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5">
           <p className="text-[13px] font-medium text-slate-400">Document Hash</p>
@@ -167,12 +196,27 @@ export default function ProfessionalFormalOfferCard({
             Download Locked Signed PDF
           </a>
         </div>
+      ) : isWithdrawn ? (
+        <div
+          data-offer-withdrawn-notice="true"
+          className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-rose p-4 text-[14px] text-rose-200 leading-relaxed"
+        >
+          This offer was withdrawn by the hiring team and can no longer be signed. Message the hiring team in Secure Chat if you have questions or expect a revised offer.
+        </div>
       ) : offer.status === 'declined' ? (
         <p className="text-[14px] text-slate-400">
           You declined this offer{offer.decline_note ? `: "${offer.decline_note}"` : '.'}
         </p>
       ) : (
         <form onSubmit={handleAccept} className="rounded-xl border border-slate-800 bg-[#0b1220] p-4 sm:p-5 space-y-3.5">
+          {isExpired && (
+            <div
+              data-offer-expired-notice="true"
+              className="rounded-xl border border-amber-500/35 bg-amber-500/[0.12] px-4 py-3 text-[13px] font-medium text-amber-200 leading-relaxed"
+            >
+              This offer expired after {offer.expiration_date} (11:59 PM Central Time) and can no longer be signed. Please message the hiring team in Secure Chat if you need an updated deadline.
+            </div>
+          )}
           <p className="text-[14px] font-semibold text-white">
             Identity-Backed Electronic Acceptance
           </p>
@@ -184,10 +228,11 @@ export default function ProfessionalFormalOfferCard({
               type="text"
               name="esign_legal_name"
               required
+              disabled={isExpired || isWithdrawn}
               value={legalName}
               onChange={(e) => setLegalName(e.target.value)}
               placeholder="e.g., Morgan Vance"
-              className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3.5 py-2.5 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-700 bg-[#0f172a] px-3.5 py-2.5 text-[15px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none disabled:opacity-50"
             />
           </div>
 
@@ -195,12 +240,13 @@ export default function ProfessionalFormalOfferCard({
             <input
               type="checkbox"
               name="esign_consent"
+              disabled={isExpired || isWithdrawn}
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
               className="mt-1"
             />
             <span>
-              I agree to sign this {isW2 ? 'Direct W-2 Offer Letter' : '1099 / C2C Engagement Summary'} electronically using my verified SpecialSauce identity and understand that my signature and timestamp will be locked in the audit trail.
+              I agree to sign this {modeLabel} electronically using my verified SpecialSauce identity and understand that my signature and timestamp will be locked in the audit trail.
             </span>
           </label>
 
@@ -215,10 +261,10 @@ export default function ProfessionalFormalOfferCard({
             <button
               type="submit"
               data-accept-esign-offer="true"
-              disabled={submitting}
-              className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-5 py-2.5 text-[13px] font-semibold text-white transition-colors cursor-pointer"
+              disabled={submitting || isExpired || isWithdrawn}
+              className="rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed px-5 py-2.5 text-[13px] font-semibold text-white transition-colors cursor-pointer"
             >
-              {submitting ? 'Signing...' : 'Accept & E-Sign Offer'}
+              {submitting ? 'Signing...' : isExpired ? 'Offer Expired' : 'Accept & E-Sign Offer'}
             </button>
           </div>
 

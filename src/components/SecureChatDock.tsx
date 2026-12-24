@@ -107,6 +107,7 @@ export default function SecureChatDock({
   const [singleColView, setSingleColView] = useState<'list' | 'thread'>('list')
   const [viewportWidth, setViewportWidth] = useState<number>(1440)
   const [rightDrawerWidth, setRightDrawerWidth] = useState<number>(0)
+  const [isRightPaneResizing, setIsRightPaneResizing] = useState<boolean>(false)
   const [userWidthPx, setUserWidthPx] = useState<number>(DEFAULT_DOCK_WIDTH_PX)
   const [isResizingWidth, setIsResizingWidth] = useState<boolean>(false)
 
@@ -144,8 +145,25 @@ export default function SecureChatDock({
         document.body.style.userSelect = ''
         document.body.style.cursor = ''
       }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('ss:chat-dock-state', {
+            detail: { open: false, isResizing: false },
+          })
+        )
+      }
     }
   }, [])
+
+  // Broadcast SecureChatDock open & resizing state for triple-pane viewport clamping + iframe drag guard
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    window.dispatchEvent(
+      new CustomEvent('ss:chat-dock-state', {
+        detail: { open: isOpen, isResizing: isResizingWidth },
+      })
+    )
+  }, [isOpen, isResizingWidth])
 
   const toggleStandaloneSize = () => {
     const next: StandaloneSize =
@@ -315,7 +333,7 @@ export default function SecureChatDock({
     }
   }, [activeTeamKey, activeTeamThreadObj?.messages.length, activeLane, isOpen])
 
-  // Track viewport width + [data-ss-right-drawer="open"] dynamically
+  // Track viewport width + [data-ss-right-drawer="open"] (including adjacent Resume Drawer offset) dynamically
   useEffect(() => {
     if (typeof window === 'undefined') return
     let activeResizeObserver: ResizeObserver | null = null
@@ -327,22 +345,35 @@ export default function SecureChatDock({
       )
       if (!drawerEl) {
         setRightDrawerWidth(0)
+        setIsRightPaneResizing(false)
         if (activeResizeObserver) {
           activeResizeObserver.disconnect()
           activeResizeObserver = null
         }
         return
       }
-      const rectWidth = Math.round(drawerEl.getBoundingClientRect().width)
+      const attrOffset = Number(
+        drawerEl.getAttribute('data-ss-right-drawer-offset') || 0
+      )
       const attrWidth = Number(
         drawerEl.getAttribute('data-ss-right-drawer-width') || 0
       )
-      setRightDrawerWidth(rectWidth > 0 ? rectWidth : attrWidth)
+      const rectWidth = Math.round(drawerEl.getBoundingClientRect().width)
+      const resumeEl = document.querySelector<HTMLElement>(
+        '[data-ss-resume-drawer="open"]'
+      )
+      const resumeRectWidth = resumeEl
+        ? Math.round(resumeEl.getBoundingClientRect().width)
+        : 0
+      const resolvedOffset =
+        attrOffset > 0
+          ? attrOffset
+          : (rectWidth > 0 ? rectWidth : attrWidth) + resumeRectWidth
+      setRightDrawerWidth(resolvedOffset)
 
       if (!activeResizeObserver && typeof ResizeObserver !== 'undefined') {
-        activeResizeObserver = new ResizeObserver((entries) => {
-          const w = Math.round(entries[0]?.contentRect?.width || 0)
-          if (w > 0) setRightDrawerWidth(w)
+        activeResizeObserver = new ResizeObserver(() => {
+          measureDrawer()
         })
         activeResizeObserver.observe(drawerEl)
       }
@@ -352,12 +383,24 @@ export default function SecureChatDock({
     const handleResize = () => measureDrawer()
     const handleDrawerEvent = (e: Event) => {
       const detail = (
-        e as CustomEvent<{ open?: boolean; width?: number }>
+        e as CustomEvent<{
+          open?: boolean
+          width?: number
+          isResizing?: boolean
+        }>
       )?.detail
       if (detail && detail.open === false) {
         setRightDrawerWidth(0)
+        setIsRightPaneResizing(false)
       } else {
-        requestAnimationFrame(measureDrawer)
+        if (typeof detail?.isResizing === 'boolean') {
+          setIsRightPaneResizing(detail.isResizing)
+        }
+        if (typeof detail?.width === 'number' && detail.width > 0) {
+          setRightDrawerWidth(Math.round(detail.width))
+        } else {
+          requestAnimationFrame(measureDrawer)
+        }
       }
     }
 
@@ -366,7 +409,12 @@ export default function SecureChatDock({
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['data-ss-right-drawer', 'data-ss-right-drawer-width'],
+      attributeFilter: [
+        'data-ss-right-drawer',
+        'data-ss-right-drawer-width',
+        'data-ss-right-drawer-offset',
+        'data-ss-resume-drawer',
+      ],
     })
 
     window.addEventListener('resize', handleResize)
@@ -755,9 +803,10 @@ export default function SecureChatDock({
         width: `${effectiveWidthPx}px`,
       }
 
-  const transitionCls = isResizingWidth
-    ? ''
-    : 'transition-[right,width,height] duration-200'
+  const transitionCls =
+    isResizingWidth || isRightPaneResizing
+      ? ''
+      : 'transition-[right,width,height] duration-200'
 
   const containerClassName = useBottomSheet
     ? 'fixed bottom-3 left-3 right-3 z-[60] h-[min(80vh,560px)] ss-panel border border-slate-800 shadow-lg flex flex-col overflow-visible'

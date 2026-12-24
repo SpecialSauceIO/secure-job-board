@@ -23,6 +23,7 @@ import {
   StructuredScorecard,
   TeamSeatPortalSetting,
   TeamSeatRolePreset,
+  buildSingleApplicantArchiveStatusEmail,
   extractRoleAtsMeta,
   normalizeAtsStage,
   normalizeOnFileDisposition,
@@ -102,6 +103,103 @@ async function getAuthenticatedEmployerOrg() {
     perms,
     seatAccess,
     policyVault,
+  }
+}
+
+function extractResumeStoragePathForPipeline(rawUrlOrPath?: string | null): string | null {
+  if (!rawUrlOrPath) return null
+  const trimmed = String(rawUrlOrPath).trim()
+  if (!trimmed) return null
+  const bucketMarker = '/resumes/'
+  const idx = trimmed.indexOf(bucketMarker)
+  if (idx !== -1) {
+    const afterBucket = trimmed.slice(idx + bucketMarker.length).split('?')[0]
+    try {
+      return decodeURIComponent(afterBucket)
+    } catch {
+      return afterBucket
+    }
+  }
+  if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
+    return trimmed.replace(/^\/+/, '')
+  }
+  return null
+}
+
+async function resolvePipelineSignedResumeUrl(
+  adminDb: any,
+  rawUrlOrPath?: string | null,
+  expiresInSeconds = 3600
+): Promise<string | null> {
+  const raw = String(rawUrlOrPath || '').trim()
+  if (!raw) return null
+  const storagePath = extractResumeStoragePathForPipeline(raw)
+  if (!storagePath) {
+    return sanitizeHttpsUrlBasic(raw)
+  }
+  try {
+    const { data, error } = await adminDb.storage
+      .from('resumes')
+      .createSignedUrl(storagePath, expiresInSeconds)
+    if (!error && data?.signedUrl) {
+      return String(data.signedUrl)
+    }
+  } catch {}
+  return null
+}
+
+async function dispatchPoliteArchiveStatusEmail(params: {
+  adminDb: any
+  candidateId: string
+  roleTitle: string
+  companyName: string
+  disposition: OnFileDisposition
+}): Promise<boolean> {
+  const resendKey = String(process.env.RESEND_API_KEY || '').trim()
+  if (!resendKey || !params.candidateId || !params.adminDb?.auth?.admin?.getUserById) {
+    return false
+  }
+  try {
+    const [{ data: userData }, { data: profData }] = await Promise.all([
+      params.adminDb.auth.admin.getUserById(String(params.candidateId)),
+      params.adminDb
+        .from('profiles')
+        .select('full_name')
+        .eq('id', String(params.candidateId))
+        .maybeSingle(),
+    ])
+    const proEmail = String(userData?.user?.email || '').trim().toLowerCase()
+    if (!proEmail || !proEmail.includes('@') || proEmail.endsWith('@example.com')) {
+      return false
+    }
+    const firstName =
+      String(profData?.full_name || 'there')
+        .trim()
+        .split(/\s+/)[0] || 'there'
+    const emailPayload = buildSingleApplicantArchiveStatusEmail({
+      firstName,
+      roleTitle: params.roleTitle,
+      companyName: params.companyName,
+      disposition: params.disposition,
+    })
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: 'SpecialSauce.io <no-reply@specialsauce.io>',
+        reply_to: 'support@specialsauce.io',
+        to: [proEmail],
+        subject: emailPayload.subject,
+        html: emailPayload.html,
+        text: emailPayload.text,
+      }),
+    })
+    return res.ok
+  } catch {
+    return false
   }
 }
 
@@ -196,7 +294,15 @@ export async function ensureActiveApplyLinkForRoleAction(jobId: string): Promise
 export async function updateApplicationAtsStageAction(params: {
   applicationId: string
   stage: AtsPipelineStage
-}): Promise<{ ok: boolean; stage?: AtsPipelineStage; error?: string }> {
+  sendStatusEmail?: boolean
+  disposition?: OnFileDisposition
+}): Promise<{
+  ok: boolean
+  stage?: AtsPipelineStage
+  statusEmailSent?: boolean
+  antiGhostingNotifiedAt?: string | null
+  error?: string
+}> {
   const cleanAppId = String(params.applicationId || '').trim()
   const nextStage = normalizeAtsStage(params.stage)
   if (!cleanAppId || !nextStage) {
@@ -206,14 +312,14 @@ export async function updateApplicationAtsStageAction(params: {
   const ctx = await getAuthenticatedEmployerOrg()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, user, organizationId, seatAccess } = ctx
+  const { adminDb, user, organizationId, org, seatAccess } = ctx
   if (!seatAccess.capabilities.canMoveStagesAndAssign) {
     return { ok: false, error: 'Forbidden: Your seat does not have permission to move applicants across pipeline stages.' }
   }
 
   const { data: appRow } = await adminDb
     .from('applications')
-    .select('id, job_id, status, is_revealed, match_data, jobs!inner(id, employer_id, organization_id, structured_requirements)')
+    .select('id, job_id, candidate_id, status, is_revealed, match_data, jobs!inner(id, title, employer_id, organization_id, structured_requirements)')
     .eq('id', cleanAppId)
     .eq('jobs.organization_id', organizationId)
     .maybeSingle()
@@ -246,6 +352,29 @@ export async function updateApplicationAtsStageAction(params: {
       : {}
 
   const nowIso = new Date().toISOString()
+  const alreadyNotifiedAt =
+    typeof existingSsMeta.anti_ghosting_notified_at === 'string' &&
+    existingSsMeta.anti_ghosting_notified_at.trim()
+      ? existingSsMeta.anti_ghosting_notified_at
+      : null
+  const shouldSendEmail =
+    nextStage === 'archived' && params.sendStatusEmail === true && !alreadyNotifiedAt
+  const effectiveDisposition =
+    normalizeOnFileDisposition(params.disposition) || resolveOnFileDisposition(appRow)
+
+  let statusEmailSent = false
+  let nextAntiGhostingNotifiedAt = alreadyNotifiedAt
+  if (shouldSendEmail && appRow.candidate_id) {
+    statusEmailSent = await dispatchPoliteArchiveStatusEmail({
+      adminDb,
+      candidateId: String(appRow.candidate_id),
+      roleTitle: String(jobForPerm?.title || 'this role'),
+      companyName: String(org?.name || 'The Hiring Team'),
+      disposition: effectiveDisposition,
+    })
+    nextAntiGhostingNotifiedAt = nowIso
+  }
+
   const nextMatchData = {
     ...existingMatchData,
     _ss_meta: {
@@ -253,6 +382,12 @@ export async function updateApplicationAtsStageAction(params: {
       ats_stage: nextStage,
       ats_stage_updated_at: nowIso,
       ats_stage_updated_by: user.id,
+      ...(nextStage === 'archived' && params.disposition
+        ? { on_file_disposition: effectiveDisposition }
+        : {}),
+      ...(nextAntiGhostingNotifiedAt
+        ? { anti_ghosting_notified_at: nextAntiGhostingNotifiedAt }
+        : {}),
     },
   }
 
@@ -276,7 +411,12 @@ export async function updateApplicationAtsStageAction(params: {
   revalidatePath('/dashboard/employer/roles')
   revalidatePath('/dashboard/employer/jobs')
 
-  return { ok: true, stage: nextStage }
+  return {
+    ok: true,
+    stage: nextStage,
+    statusEmailSent,
+    antiGhostingNotifiedAt: nextAntiGhostingNotifiedAt,
+  }
 }
 
 export interface UnifiedPipelineCardItem {
@@ -304,6 +444,7 @@ export interface UnifiedPipelineCardItem {
   humanIntentAnswer: string | null
   humanIntentPasted: boolean
   onFileDisposition: OnFileDisposition
+  antiGhostingNotifiedAt?: string | null
   interviewerName: string
   interviewNote: string
   interviewNoteUpdatedAt: string | null
@@ -503,11 +644,26 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
     return app.is_revealed === true || st === 'accepted' || st === 'shortlisted' || st === 'interviewing' || st === 'offer' || st === 'hired'
   })
 
-  // Resolve contact emails for all eligible pipeline professionals (full identity from second one)
+  // Resolve contact emails & signed resume URLs strictly for revealed pipeline professionals
+  const isPrivacyRevealedForApp = (app: any): boolean => {
+    const md = app.match_data && typeof app.match_data === 'object' ? app.match_data : {}
+    const st = String(app.status || '').trim().toLowerCase()
+    return Boolean(
+      app.is_revealed === true ||
+        md.candidate_vault_released === true ||
+        md.direct_bridge_release === true ||
+        st === 'accepted' ||
+        st === 'shortlisted' ||
+        st === 'interviewing' ||
+        st === 'offer' ||
+        st === 'hired'
+    )
+  }
+
   const revealedIds = Array.from(
     new Set(
       eligibleApps
-        .filter((a: any) => Boolean(a.candidate_id))
+        .filter((a: any) => Boolean(a.candidate_id) && isPrivacyRevealedForApp(a))
         .map((a: any) => String(a.candidate_id))
     )
   )
@@ -526,12 +682,36 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
     )
   }
 
+  const rawResumeByProId = new Map<string, string>()
+  for (const app of eligibleApps) {
+    if (!isPrivacyRevealedForApp(app) || !app.candidate_id) continue
+    const profObj = Array.isArray(app.profiles) ? app.profiles[0] : app.profiles
+    const rawResume = typeof profObj?.resume_url === 'string' ? profObj.resume_url.trim() : ''
+    if (rawResume && !rawResumeByProId.has(String(app.candidate_id))) {
+      rawResumeByProId.set(String(app.candidate_id), rawResume)
+    }
+  }
+
+  const signedResumeByProId = new Map<string, string>()
+  if (rawResumeByProId.size > 0) {
+    await Promise.all(
+      Array.from(rawResumeByProId.entries())
+        .slice(0, 60)
+        .map(async ([cid, rawPath]) => {
+          const signed = await resolvePipelineSignedResumeUrl(adminDb, rawPath, 3600)
+          if (signed) {
+            signedResumeByProId.set(cid, signed)
+          }
+        })
+    )
+  }
+
   const items: UnifiedPipelineCardItem[] = eligibleApps.map((app: any) => {
     const jobObj = Array.isArray(app.jobs) ? app.jobs[0] : app.jobs
     const profObj = Array.isArray(app.profiles) ? app.profiles[0] : app.profiles
     const md = app.match_data && typeof app.match_data === 'object' ? app.match_data : {}
     const proMeta = extractProfessionalBridgeMeta(profObj?.structured_skills)
-    const isRevealed = true
+    const isRevealed = isPrivacyRevealedForApp(app)
     const refId =
       md.reference_id || `SS-${String(app.id || '').replace(/-/g, '').slice(0, 6).toUpperCase()}`
     const matchedSkills = Array.isArray(md.matched_skills)
@@ -617,7 +797,9 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
       location: String(profObj?.location || 'Location on file'),
       experienceYears:
         typeof profObj?.experience_years === 'number' ? profObj.experience_years : null,
-      resumeUrl: isRevealed ? (profObj?.resume_url ? String(profObj.resume_url) : null) : null,
+      resumeUrl: isRevealed
+        ? signedResumeByProId.get(String(app.candidate_id)) || null
+        : null,
       bio: String(profObj?.bio || '').slice(0, 400),
       matchedSkills,
       missingSkills,
@@ -630,6 +812,10 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
           : null,
       humanIntentPasted: Boolean(ssMeta.human_intent_pasted === true),
       onFileDisposition: resolveOnFileDisposition(app),
+      antiGhostingNotifiedAt:
+        typeof ssMeta.anti_ghosting_notified_at === 'string' && ssMeta.anti_ghosting_notified_at.trim()
+          ? ssMeta.anti_ghosting_notified_at
+          : null,
       interviewerName: typeof ssMeta.interviewer_name === 'string' ? ssMeta.interviewer_name : '',
       interviewNote:
         typeof notesObj?.note === 'string'
@@ -799,12 +985,15 @@ export async function saveApplicationArchiveMetaAction(params: {
   disposition: OnFileDisposition
   interviewerName?: string
   noteText?: string
+  sendStatusEmail?: boolean
 }): Promise<{
   ok: boolean
   disposition?: OnFileDisposition
   interviewerName?: string
   noteText?: string
   updatedAt?: string
+  statusEmailSent?: boolean
+  antiGhostingNotifiedAt?: string | null
   error?: string
 }> {
   const cleanAppId = String(params.applicationId || '').trim()
@@ -816,7 +1005,7 @@ export async function saveApplicationArchiveMetaAction(params: {
   const ctx = await getAuthenticatedEmployerOrg()
   if ('error' in ctx) return { ok: false, error: ctx.error }
 
-  const { adminDb, user, organizationId, seatAccess } = ctx
+  const { adminDb, user, organizationId, org, seatAccess } = ctx
   if (!seatAccess.capabilities.canMoveStagesAndAssign) {
     return {
       ok: false,
@@ -825,7 +1014,7 @@ export async function saveApplicationArchiveMetaAction(params: {
   }
   const { data: appRow } = await adminDb
     .from('applications')
-    .select('id, match_data, jobs!inner(id, employer_id, organization_id, structured_requirements)')
+    .select('id, candidate_id, match_data, jobs!inner(id, title, employer_id, organization_id, structured_requirements)')
     .eq('id', cleanAppId)
     .eq('jobs.organization_id', organizationId)
     .maybeSingle()
@@ -866,6 +1055,26 @@ export async function saveApplicationArchiveMetaAction(params: {
       ? existingMatchData._ss_meta
       : {}
 
+  const alreadyNotifiedAt =
+    typeof existingSsMeta.anti_ghosting_notified_at === 'string' &&
+    existingSsMeta.anti_ghosting_notified_at.trim()
+      ? existingSsMeta.anti_ghosting_notified_at
+      : null
+  const shouldSendEmail = params.sendStatusEmail === true && !alreadyNotifiedAt
+
+  let statusEmailSent = false
+  let nextAntiGhostingNotifiedAt = alreadyNotifiedAt
+  if (shouldSendEmail && appRow.candidate_id) {
+    statusEmailSent = await dispatchPoliteArchiveStatusEmail({
+      adminDb,
+      candidateId: String(appRow.candidate_id),
+      roleTitle: String(jobObjArchive?.title || 'this role'),
+      companyName: String(org?.name || 'The Hiring Team'),
+      disposition: cleanDisposition,
+    })
+    nextAntiGhostingNotifiedAt = nowIso
+  }
+
   const nextMatchData = {
     ...existingMatchData,
     _ss_meta: {
@@ -877,6 +1086,9 @@ export async function saveApplicationArchiveMetaAction(params: {
         note: cleanNote,
         updated_at: nowIso,
       },
+      ...(nextAntiGhostingNotifiedAt
+        ? { anti_ghosting_notified_at: nextAntiGhostingNotifiedAt }
+        : {}),
     },
   }
 
@@ -900,6 +1112,8 @@ export async function saveApplicationArchiveMetaAction(params: {
     interviewerName: cleanInterviewer,
     noteText: cleanNote,
     updatedAt: nowIso,
+    statusEmailSent,
+    antiGhostingNotifiedAt: nextAntiGhostingNotifiedAt,
   }
 }
 
@@ -1090,6 +1304,7 @@ export interface OnFileProfessionalRecord {
   skills: string[]
   legalNameMatchStatus: string | null
   disposition: OnFileDisposition
+  antiGhostingNotifiedAt?: string | null
   highestStage: AtsPipelineStage
   highestStageLabel: string
   highestTrueFitScore: number
@@ -1342,6 +1557,11 @@ export async function getEmployerOnFileArchiveDataAction(): Promise<{
       skills: Array.from(new Set(rawSkills)).slice(0, 8),
       legalNameMatchStatus,
       disposition: chosenDisposition,
+      antiGhostingNotifiedAt:
+        typeof primary?.match_data?._ss_meta?.anti_ghosting_notified_at === 'string' &&
+        primary.match_data._ss_meta.anti_ghosting_notified_at.trim()
+          ? String(primary.match_data._ss_meta.anti_ghosting_notified_at)
+          : null,
       highestStage,
       highestStageLabel:
         ATS_PIPELINE_STAGES.find((s) => s.id === highestStage)?.label || 'Verified Shortlist',

@@ -420,19 +420,21 @@ export interface StructuredScorecard {
   updated_at?: string
 }
 
-export type FormalOfferMode = 'w2_offer' | 'contractor_1099_c2c'
+export type FormalOfferMode = 'w2_offer' | 'contractor_1099_c2c' | 'contract_to_hire'
 
 export interface FormalOfferRecord {
   id: string
   version: number
   mode: FormalOfferMode
-  status: 'pending_signature' | 'signed' | 'declined'
+  status: 'pending_signature' | 'signed' | 'declined' | 'withdrawn'
   role_title: string
   compensation: string
   target_start_date: string
   work_arrangement: string
   reporting_manager: string
   expiration_date: string
+  contract_duration?: string | null
+  conversion_terms?: string | null
   letter_body: string
   include_contingency: boolean
   content_sha256: string
@@ -449,6 +451,65 @@ export interface FormalOfferRecord {
   signer_legal_name_match?: string | null
   declined_at?: string | null
   decline_note?: string | null
+  withdrawn_at?: string | null
+  withdrawn_by?: string | null
+  deadline_extended_at?: string | null
+  deadline_extended_by?: string | null
+}
+
+export function getFormalOfferModeLabel(mode: FormalOfferMode): string {
+  if (mode === 'contractor_1099_c2c') return '1099 / C2C Engagement Summary'
+  if (mode === 'contract_to_hire') return 'Contract-to-Hire Offer Summary'
+  return 'Direct W-2 Offer Letter'
+}
+
+export function getFormalOfferClassificationLabel(mode: FormalOfferMode): string {
+  if (mode === 'contractor_1099_c2c') return '1099 / C2C Contractor'
+  if (mode === 'contract_to_hire') return 'Contract-to-Hire ($0 Conversion)'
+  return 'Direct W-2 Hire'
+}
+
+export function isValidIsoDateYmd(value: string | null | undefined): boolean {
+  const s = String(value || '').trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
+  const [yStr, mStr, dStr] = s.split('-')
+  const y = Number(yStr)
+  const m = Number(mStr)
+  const d = Number(dStr)
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false
+  const dt = new Date(Date.UTC(y, m - 1, d))
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  )
+}
+
+export function getTodayCentralYmd(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now)
+  const year = parts.find((p) => p.type === 'year')?.value || '2026'
+  const month = parts.find((p) => p.type === 'month')?.value || '01'
+  const day = parts.find((p) => p.type === 'day')?.value || '01'
+  return `${year}-${month}-${day}`
+}
+
+/**
+ * Evaluates a YYYY-MM-DD expiration_date through 23:59:59 Central Time (America/Chicago).
+ * An offer expiring today remains valid until the end of the day in Central Time.
+ */
+export function isFormalOfferExpired(
+  expirationDate: string | null | undefined,
+  now: Date = new Date()
+): boolean {
+  const clean = String(expirationDate || '').trim()
+  if (!isValidIsoDateYmd(clean)) return false
+  const todayCentral = getTodayCentralYmd(now)
+  return clean < todayCentral
 }
 
 export function formatCentralTimestamp(iso: string): string {
@@ -483,19 +544,33 @@ export function draftDefaultOfferLetterBody(params: {
   reportingManager: string
   expirationDate: string
   includeContingency: boolean
+  contractDuration?: string
+  conversionTerms?: string
 }): string {
   const isW2 = params.mode === 'w2_offer'
+  const isC2H = params.mode === 'contract_to_hire'
   const headerLine = isW2
     ? `Dear ${params.professionalName || 'Professional'},\n\nWe are pleased to extend this formal Direct W-2 Offer of Employment for the position of ${params.roleTitle || '[Role Title]'} with ${params.companyName}.`
+    : isC2H
+    ? `Dear ${params.professionalName || 'Professional'},\n\nWe are pleased to extend this formal Contract-to-Hire Offer Summary for the position of ${params.roleTitle || '[Role Title]'} with ${params.companyName}.`
     : `Dear ${params.professionalName || 'Professional'},\n\nWe are pleased to extend this 1099 / Corp-to-Corp Engagement Summary for the role of ${params.roleTitle || '[Role Title]'} with ${params.companyName}.`
 
-  const terms = [
-    `Compensation & Pay Cadence: ${params.compensation || '[Compensation]'}`,
+  const termLines = [
+    isC2H
+      ? `Contract Rate & Pay Cadence: ${params.compensation || '[Contract Rate]'}`
+      : `Compensation & Pay Cadence: ${params.compensation || '[Compensation]'}`,
+    ...(isC2H
+      ? [
+          `Initial Contract Period: ${params.contractDuration || '[Initial Contract Period, e.g., 90 Days]'}`,
+          `Target Direct W-2 Conversion Terms: ${params.conversionTerms || '[Target Direct W-2 Salary & $0 Conversion Terms]'}`,
+        ]
+      : []),
     `Target Start Date: ${params.targetStartDate || '[Start Date]'}`,
     `Work Arrangement & Location: ${params.workArrangement || '[Work Arrangement]'}`,
     `Reporting Contact / Manager: ${params.reportingManager || '[Reporting Manager]'}`,
-    `Offer Expiration Date: ${params.expirationDate || '[Expiration Date]'}`,
-  ].join('\n')
+    `Offer Expiration Date: ${params.expirationDate || '[Expiration Date]'} (11:59 PM Central Time)`,
+  ]
+  const terms = termLines.join('\n')
 
   const contingencyLine = params.includeContingency
     ? '\n\nContingency Notice: This offer is contingent upon completion of the employer’s standard off-platform reference or background verification.'
@@ -503,9 +578,40 @@ export function draftDefaultOfferLetterBody(params: {
 
   const closingLine = isW2
     ? '\n\nPlease review the terms above and sign electronically inside your SpecialSauce portal prior to the expiration date. Upon acceptance, our team will initiate standard direct-hire onboarding directly through our company HR and payroll workflow.'
+    : isC2H
+    ? '\n\nPlease review these Contract-to-Hire terms above and sign electronically inside your SpecialSauce portal prior to the expiration date. Upon acceptance, our team will coordinate initial contract onboarding and, upon mutual agreement at the end of the contract period, direct W-2 conversion through our company HR and payroll workflow with $0 conversion fee.'
     : '\n\nPlease review the engagement terms above and sign electronically inside your SpecialSauce portal prior to the expiration date. Upon acceptance, our team will coordinate direct invoicing and contractor onboarding directly through our company finance workflow.'
 
   return `${headerLine}\n\n${terms}${contingencyLine}${closingLine}\n\nSincerely,\n${params.reportingManager || params.companyName}\n${params.companyName}`
+}
+
+/**
+ * Pure, privacy-isolated status update email builder for single-applicant On-File Archive actions.
+ * Accepts ONLY non-sensitive display fields — never internal notes, scorecards, or reason codes.
+ */
+export function buildSingleApplicantArchiveStatusEmail(params: {
+  firstName: string
+  roleTitle: string
+  companyName: string
+  disposition: OnFileDisposition
+}): { subject: string; html: string; text: string } {
+  const safeFirstName = String(params.firstName || 'there').replace(/[<>]/g, '').trim() || 'there'
+  const safeRole = String(params.roleTitle || 'this role').replace(/[<>]/g, '').trim() || 'this role'
+  const safeCompany = String(params.companyName || 'The Hiring Team').replace(/[<>]/g, '').trim() || 'The Hiring Team'
+
+  if (params.disposition === 'priority_on_file') {
+    return {
+      subject: `Update on ${safeRole} at ${safeCompany} — Kept on Priority File`,
+      html: `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;border:1px solid #1e293b;"><h1 style="font-size:18px;color:#ffffff;margin:0 0 12px;">Thank you, ${safeFirstName}</h1><p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 12px;">We appreciate the time you spent sharing your verified profile for <strong>${safeRole}</strong> at <strong>${safeCompany}</strong>. While we are not moving forward on this specific opening right now, we wanted to follow up directly.</p><p style="font-size:14px;color:#fde68a;line-height:1.6;margin:0 0 12px;">Because our team was impressed with your verified profile, we have marked you as <strong>Priority On File</strong> so you are first in line when similar openings launch.</p><p style="font-size:12px;color:#94a3b8;margin-top:16px;">Explore other verified roles anytime at <a href="https://www.specialsauce.io/dashboard/roles" style="color:#38bdf8;">https://www.specialsauce.io/dashboard/roles</a>.</p></div>`,
+      text: `Hi ${safeFirstName},\n\nWe appreciate the time you spent sharing your verified profile for ${safeRole} at ${safeCompany}. While we are not moving forward on this specific opening right now, our team was impressed with your verified profile and has kept you as Priority On File for upcoming openings.\n\nExplore other verified roles: https://www.specialsauce.io/dashboard/roles`,
+    }
+  }
+
+  return {
+    subject: `Update on your application for ${safeRole} at ${safeCompany}`,
+    html: `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;border:1px solid #1e293b;"><h1 style="font-size:18px;color:#ffffff;margin:0 0 12px;">Thank you for applying, ${safeFirstName}</h1><p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 12px;">We appreciate the time you spent sharing your verified profile for <strong>${safeRole}</strong> at <strong>${safeCompany}</strong>. After careful review, we are moving forward with other applicants for this opening, and we wish you the very best in your next chapter.</p><p style="font-size:12px;color:#94a3b8;margin-top:16px;">Explore other verified roles anytime at <a href="https://www.specialsauce.io/dashboard/roles" style="color:#38bdf8;">https://www.specialsauce.io/dashboard/roles</a>.</p></div>`,
+    text: `Hi ${safeFirstName},\n\nThank you for sharing your verified profile for ${safeRole} at ${safeCompany}. After careful review, we are moving forward with other applicants for this opening, and we wish you the very best in your next chapter.\n\nExplore other verified roles: https://www.specialsauce.io/dashboard/roles`,
+  }
 }
 
 

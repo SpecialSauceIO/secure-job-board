@@ -24,7 +24,7 @@
 - [x] Internal UI Polish Wave 5 (`f591533`) — Support Center, Guides, Pre-ATS Purge & Light Slate Normalization (`data-ss-theme="light-slate"` across Employer ATS, Reporting Studio, Pipeline, Directory, Company & Portal, KB & Support, Membership, `DashboardNav.tsx`, `SecureChatDock.tsx`, Professional Workspace; deleted dead pre-ATS routes `/hiring-bridge`, `/talent-shield`, `/inbound-shield`, `/shield` with Tab 7b guard; post-wave 12/12 `ops-health` & 6/6 Playwright E2E verified).
 
 ## Pending Localhost / Staging QA (`staging`)
-- None (all shipped waves live on origin/main)
+- [ ] **ATS Completeness Batch 1** (`staging` unstaged) — Resizable Triple-Pane Interview Layout (`SecureChatDock` + Side-by-Side Resume Slide-Out Drawer + Dossier Drawer with matching 6px x 27px left-edge pull tabs, `localStorage` width persistence, viewport-safe proportional clamping, iframe pointer-events drag guard, and 2-Stage Privacy Handshake gated signed PDF URLs with Chromium `#toolbar=0&navpanes=0&scrollbar=1&view=FitH`), Contract-to-Hire Formal E-Sign Offer Mode (`contract_to_hire` with initial contract period & Direct W-2 conversion terms across Offer Builder, Professional Offer Card, Resend emails, Locked Signed PDF + SHA-256 certificate, and Payroll ZIP/CSV), Central Time (`America/Chicago` 23:59:59) server-side offer expiration enforcement + Extend Deadline & Withdraw Unsigned Offer controls, and Single-Applicant On-File Archive Polite Status Email Toggle (`anti_ghosting_notified_at` duplicate guard, zero internal note/scorecard/reason leakage).
 
 ## Deferred Modules
 - [ ] True Horizon™ (`horizon` — deferred until 2027; `NEXT_PUBLIC_ENABLE_TRUE_HORIZON` stays unset)

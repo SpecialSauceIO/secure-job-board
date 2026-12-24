@@ -13,6 +13,9 @@ import {
   FormalOfferRecord,
   StructuredScorecard,
   formatCentralTimestamp,
+  getFormalOfferModeLabel,
+  isFormalOfferExpired,
+  isValidIsoDateYmd,
   parseCompanyPortalConfig,
   resolveAtsStageForApplication,
   resolveOnFileDisposition,
@@ -709,8 +712,47 @@ export async function deleteStructuredScorecardAction(params: {
 }
 
 // ============================================================================
-// 4. FORMAL W-2 OFFER / 1099 C2C ENGAGEMENT BUILDER & SEND
+// 4. FORMAL W-2 / CONTRACT-TO-HIRE / 1099 C2C OFFER BUILDER, SEND, EXTEND & WITHDRAW
 // ============================================================================
+
+function computeFormalOfferContentSha256(params: {
+  applicationId: string
+  version: number
+  mode: FormalOfferMode
+  roleTitle: string
+  compensation: string
+  targetStartDate: string
+  workArrangement: string
+  reportingManager: string
+  expirationDate: string
+  contractDuration?: string | null
+  conversionTerms?: string | null
+  letterBody: string
+  includeContingency: boolean
+  companyName: string
+}): string {
+  const canonicalPayload = JSON.stringify({
+    applicationId: params.applicationId,
+    version: params.version,
+    mode: params.mode,
+    roleTitle: params.roleTitle,
+    compensation: params.compensation,
+    targetStartDate: params.targetStartDate,
+    workArrangement: params.workArrangement,
+    reportingManager: params.reportingManager,
+    expirationDate: params.expirationDate,
+    ...(params.mode === 'contract_to_hire'
+      ? {
+          contractDuration: params.contractDuration || '',
+          conversionTerms: params.conversionTerms || '',
+        }
+      : {}),
+    letterBody: params.letterBody,
+    includeContingency: Boolean(params.includeContingency),
+    companyName: params.companyName,
+  })
+  return crypto.createHash('sha256').update(canonicalPayload).digest('hex')
+}
 
 export async function sendFormalOfferAction(params: {
   applicationId: string
@@ -721,6 +763,8 @@ export async function sendFormalOfferAction(params: {
   workArrangement: string
   reportingManager: string
   expirationDate: string
+  contractDuration?: string
+  conversionTerms?: string
   letterBody: string
   includeContingency: boolean
 }): Promise<{ ok: boolean; offer?: FormalOfferRecord; error?: string }> {
@@ -733,10 +777,19 @@ export async function sendFormalOfferAction(params: {
   const workArrangement = String(params.workArrangement || '').replace(/[<>]/g, '').trim().slice(0, 140)
   const reportingManager = String(params.reportingManager || '').replace(/[<>]/g, '').trim().slice(0, 100)
   const expirationDate = String(params.expirationDate || '').replace(/[<>]/g, '').trim().slice(0, 60)
+  const contractDuration = String(params.contractDuration || '').replace(/[<>]/g, '').trim().slice(0, 120)
+  const conversionTerms = String(params.conversionTerms || '').replace(/[<>]/g, '').trim().slice(0, 240)
   const letterBody = String(params.letterBody || '').replace(/[<>]/g, '').trim().slice(0, 6000)
 
   if (!roleTitle || !compensation || !targetStartDate || !workArrangement || !reportingManager || !expirationDate || !letterBody) {
-    return { ok: false, error: 'Please complete all 6 offer fields and the letter body before sending.' }
+    return { ok: false, error: 'Please complete all required offer fields and the letter body before sending.' }
+  }
+
+  if (isValidIsoDateYmd(expirationDate) && isFormalOfferExpired(expirationDate)) {
+    return {
+      ok: false,
+      error: 'Offer expiration date cannot be in the past. Choose today or a future date (Central Time).',
+    }
   }
 
   const ctx = await getAuthenticatedEmployerContext()
@@ -781,12 +834,24 @@ export async function sendFormalOfferAction(params: {
   }
 
   const mode: FormalOfferMode =
-    params.mode === 'contractor_1099_c2c' ? 'contractor_1099_c2c' : 'w2_offer'
+    params.mode === 'contractor_1099_c2c'
+      ? 'contractor_1099_c2c'
+      : params.mode === 'contract_to_hire'
+      ? 'contract_to_hire'
+      : 'w2_offer'
+
+  if (mode === 'contract_to_hire' && (!contractDuration || !conversionTerms)) {
+    return {
+      ok: false,
+      error: 'Please enter the initial contract period and target Direct W-2 conversion terms for a Contract-to-Hire offer.',
+    }
+  }
+
   const version = (prevOffer?.version || 0) + 1
   const nowIso = new Date().toISOString()
   const companyName = String(org?.name || 'Verified Employer')
 
-  const canonicalPayload = JSON.stringify({
+  const contentSha256 = computeFormalOfferContentSha256({
     applicationId: cleanAppId,
     version,
     mode,
@@ -796,11 +861,12 @@ export async function sendFormalOfferAction(params: {
     workArrangement,
     reportingManager,
     expirationDate,
+    contractDuration: mode === 'contract_to_hire' ? contractDuration : null,
+    conversionTerms: mode === 'contract_to_hire' ? conversionTerms : null,
     letterBody,
     includeContingency: Boolean(params.includeContingency),
     companyName,
   })
-  const contentSha256 = crypto.createHash('sha256').update(canonicalPayload).digest('hex')
 
   const offer: FormalOfferRecord = {
     id: `off_${crypto.randomBytes(6).toString('hex')}`,
@@ -813,6 +879,12 @@ export async function sendFormalOfferAction(params: {
     work_arrangement: workArrangement,
     reporting_manager: reportingManager,
     expiration_date: expirationDate,
+    ...(mode === 'contract_to_hire'
+      ? {
+          contract_duration: contractDuration,
+          conversion_terms: conversionTerms,
+        }
+      : {}),
     letter_body: letterBody,
     include_contingency: Boolean(params.includeContingency),
     content_sha256: contentSha256,
@@ -825,6 +897,10 @@ export async function sendFormalOfferAction(params: {
     signer_user_id: null,
     declined_at: null,
     decline_note: null,
+    withdrawn_at: null,
+    withdrawn_by: null,
+    deadline_extended_at: null,
+    deadline_extended_by: null,
   }
 
   const nextMatchData = {
@@ -855,19 +931,25 @@ export async function sendFormalOfferAction(params: {
       const { data } = await adminDb.auth.admin.getUserById(String(appRow.candidate_id))
       const proEmail = String(data?.user?.email || '').trim().toLowerCase()
       if (proEmail) {
-        const offerKindLabel =
-          mode === 'contractor_1099_c2c'
-            ? '1099 / C2C Engagement Summary'
-            : 'Direct W-2 Offer Letter'
+        const offerKindLabel = getFormalOfferModeLabel(mode)
+        const c2hExtraHtml =
+          mode === 'contract_to_hire'
+            ? `<p style="font-size:13px;color:#cbd5e1;margin:0 0 12px;">Initial Contract Period: <strong>${contractDuration}</strong> · Target Direct W-2 Conversion: <strong>${conversionTerms}</strong></p>`
+            : ''
+        const c2hExtraText =
+          mode === 'contract_to_hire'
+            ? `\nInitial Contract Period: ${contractDuration}\nTarget Direct W-2 Conversion: ${conversionTerms}`
+            : ''
         const html = [
           `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;border:1px solid #1e293b;">`,
           `<p style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#34d399;font-weight:700;margin:0 0 8px;">Formal ${offerKindLabel}</p>`,
           `<h1 style="font-size:20px;margin:0 0 8px;color:#ffffff;">${companyName} Sent You an Offer for ${roleTitle}</h1>`,
-          `<p style="font-size:14px;color:#cbd5e1;margin:0 0 14px;">Compensation: <strong>${compensation}</strong> · Target Start: <strong>${targetStartDate}</strong> · Expires: <strong>${expirationDate}</strong></p>`,
+          `<p style="font-size:14px;color:#cbd5e1;margin:0 0 10px;">Compensation: <strong>${compensation}</strong> · Target Start: <strong>${targetStartDate}</strong> · Expires: <strong>${expirationDate} (11:59 PM CT)</strong></p>`,
+          c2hExtraHtml,
           `<a href="https://www.specialsauce.io/dashboard/applications" style="display:inline-block;padding:12px 20px;background:#10b981;color:#ffffff;font-weight:700;text-decoration:none;border-radius:10px;font-size:14px;">Review &amp; E-Sign in Your Portal →</a>`,
           `</div>`,
         ].join('')
-        const text = `${companyName} sent you a formal ${offerKindLabel} for ${roleTitle}.\nCompensation: ${compensation}\nTarget Start: ${targetStartDate}\nExpires: ${expirationDate}\n\nReview and e-sign inside your SpecialSauce portal: https://www.specialsauce.io/dashboard/applications`
+        const text = `${companyName} sent you a formal ${offerKindLabel} for ${roleTitle}.\nCompensation: ${compensation}${c2hExtraText}\nTarget Start: ${targetStartDate}\nExpires: ${expirationDate} (11:59 PM CT)\n\nReview and e-sign inside your SpecialSauce portal: https://www.specialsauce.io/dashboard/applications`
 
         await dispatchWave2Email({
           to: proEmail,
@@ -883,6 +965,218 @@ export async function sendFormalOfferAction(params: {
   revalidatePath('/dashboard/employer/pipeline')
   revalidatePath('/dashboard/applications')
   return { ok: true, offer }
+}
+
+export async function extendFormalOfferDeadlineAction(params: {
+  applicationId: string
+  newExpirationDate: string
+}): Promise<{ ok: boolean; offer?: FormalOfferRecord; error?: string }> {
+  const cleanAppId = String(params.applicationId || '').trim()
+  const newExpirationDate = String(params.newExpirationDate || '').replace(/[<>]/g, '').trim().slice(0, 60)
+  if (!cleanAppId) return { ok: false, error: 'Missing application ID.' }
+  if (!isValidIsoDateYmd(newExpirationDate) || isFormalOfferExpired(newExpirationDate)) {
+    return {
+      ok: false,
+      error: 'Please choose a valid today-or-future expiration date (YYYY-MM-DD, Central Time).',
+    }
+  }
+
+  const ctx = await getAuthenticatedEmployerContext()
+  if ('error' in ctx) return { ok: false, error: ctx.error }
+
+  const { adminDb, user, organizationId, employerDisplayName, seatAccess } = ctx
+  if (!seatAccess.capabilities.canSendOffersAndExportPayroll || !seatAccess.capabilities.canViewCompensationAndOffers) {
+    return {
+      ok: false,
+      error: 'Forbidden: Your seat does not have permission to update formal offer deadlines.',
+    }
+  }
+
+  const { data: appRow } = await adminDb
+    .from('applications')
+    .select('id, candidate_id, match_data, jobs!inner(id, employer_id, organization_id, structured_requirements)')
+    .eq('id', cleanAppId)
+    .eq('jobs.organization_id', organizationId)
+    .maybeSingle()
+
+  if (!appRow) return { ok: false, error: 'Application not found.' }
+  const offerJobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
+  if (
+    !canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
+      userEmail: user.email,
+      jobId: offerJobObj?.id,
+      applicationId: appRow.id,
+      jobEmployerId: offerJobObj?.employer_id,
+      jobStructuredRequirements: offerJobObj?.structured_requirements,
+      appMatchData: appRow.match_data,
+    })
+  ) {
+    return { ok: false, error: 'Forbidden: You do not have access to this dossier.' }
+  }
+
+  const md = appRow.match_data && typeof appRow.match_data === 'object' ? appRow.match_data : {}
+  const ssMeta = md._ss_meta && typeof md._ss_meta === 'object' ? md._ss_meta : {}
+  const existingOffer = ssMeta.formal_offer as FormalOfferRecord | undefined
+  if (!existingOffer) return { ok: false, error: 'No formal offer found on this application.' }
+  if (existingOffer.status === 'signed') {
+    return { ok: false, error: 'Signed offers are locked and cannot have their expiration date changed.' }
+  }
+  if (existingOffer.status === 'withdrawn') {
+    return { ok: false, error: 'This offer was withdrawn. Send a revised offer to extend new terms.' }
+  }
+
+  const nowIso = new Date().toISOString()
+  const updatedSha = computeFormalOfferContentSha256({
+    applicationId: cleanAppId,
+    version: existingOffer.version,
+    mode: existingOffer.mode,
+    roleTitle: existingOffer.role_title,
+    compensation: existingOffer.compensation,
+    targetStartDate: existingOffer.target_start_date,
+    workArrangement: existingOffer.work_arrangement,
+    reportingManager: existingOffer.reporting_manager,
+    expirationDate: newExpirationDate,
+    contractDuration: existingOffer.contract_duration,
+    conversionTerms: existingOffer.conversion_terms,
+    letterBody: existingOffer.letter_body,
+    includeContingency: existingOffer.include_contingency,
+    companyName: existingOffer.employer_org_name,
+  })
+
+  const nextOffer: FormalOfferRecord = {
+    ...existingOffer,
+    status: 'pending_signature',
+    expiration_date: newExpirationDate,
+    content_sha256: updatedSha,
+    deadline_extended_at: nowIso,
+    deadline_extended_by: employerDisplayName,
+  }
+
+  const nextMatchData = {
+    ...md,
+    _ss_meta: {
+      ...ssMeta,
+      formal_offer: nextOffer,
+    },
+  }
+
+  const { error } = await adminDb
+    .from('applications')
+    .update({ match_data: nextMatchData })
+    .eq('id', cleanAppId)
+
+  if (error) return { ok: false, error: error.message || 'Could not extend offer deadline.' }
+
+  // Send polite Resend update email to Professional
+  if (appRow.candidate_id && adminDb.auth?.admin?.getUserById) {
+    try {
+      const { data } = await adminDb.auth.admin.getUserById(String(appRow.candidate_id))
+      const proEmail = String(data?.user?.email || '').trim().toLowerCase()
+      if (proEmail) {
+        const html = [
+          `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;border:1px solid #1e293b;">`,
+          `<p style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#34d399;font-weight:700;margin:0 0 8px;">Offer Deadline Updated · ${existingOffer.employer_org_name}</p>`,
+          `<h1 style="font-size:20px;margin:0 0 8px;color:#ffffff;">Updated Deadline for ${existingOffer.role_title}</h1>`,
+          `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 14px;">${existingOffer.employer_org_name} has updated the expiration deadline for your formal offer to <strong>${newExpirationDate} (11:59 PM Central Time)</strong>. You can review and sign electronically anytime before the updated deadline.</p>`,
+          `<a href="https://www.specialsauce.io/dashboard/applications" style="display:inline-block;padding:12px 20px;background:#10b981;color:#ffffff;font-weight:700;text-decoration:none;border-radius:10px;font-size:14px;">Review &amp; E-Sign in Your Portal →</a>`,
+          `</div>`,
+        ].join('')
+        const text = `${existingOffer.employer_org_name} updated the expiration deadline for your ${existingOffer.role_title} offer to ${newExpirationDate} (11:59 PM Central Time).\n\nReview and e-sign in your SpecialSauce portal: https://www.specialsauce.io/dashboard/applications`
+
+        await dispatchWave2Email({
+          to: proEmail,
+          subject: `Offer Deadline Updated: ${existingOffer.role_title} at ${existingOffer.employer_org_name}`,
+          html,
+          text,
+        })
+      }
+    } catch {}
+  }
+
+  revalidatePath('/dashboard')
+  revalidatePath('/dashboard/employer/pipeline')
+  revalidatePath('/dashboard/applications')
+  return { ok: true, offer: nextOffer }
+}
+
+export async function withdrawFormalOfferAction(params: {
+  applicationId: string
+}): Promise<{ ok: boolean; offer?: FormalOfferRecord; error?: string }> {
+  const cleanAppId = String(params.applicationId || '').trim()
+  if (!cleanAppId) return { ok: false, error: 'Missing application ID.' }
+
+  const ctx = await getAuthenticatedEmployerContext()
+  if ('error' in ctx) return { ok: false, error: ctx.error }
+
+  const { adminDb, user, organizationId, employerDisplayName, seatAccess } = ctx
+  if (!seatAccess.capabilities.canSendOffersAndExportPayroll || !seatAccess.capabilities.canViewCompensationAndOffers) {
+    return {
+      ok: false,
+      error: 'Forbidden: Your seat does not have permission to withdraw formal offers.',
+    }
+  }
+
+  const { data: appRow } = await adminDb
+    .from('applications')
+    .select('id, match_data, jobs!inner(id, employer_id, organization_id, structured_requirements)')
+    .eq('id', cleanAppId)
+    .eq('jobs.organization_id', organizationId)
+    .maybeSingle()
+
+  if (!appRow) return { ok: false, error: 'Application not found.' }
+  const offerJobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
+  if (
+    !canSeatAccessApplication({
+      access: seatAccess,
+      userId: user.id,
+      userEmail: user.email,
+      jobId: offerJobObj?.id,
+      applicationId: appRow.id,
+      jobEmployerId: offerJobObj?.employer_id,
+      jobStructuredRequirements: offerJobObj?.structured_requirements,
+      appMatchData: appRow.match_data,
+    })
+  ) {
+    return { ok: false, error: 'Forbidden: You do not have access to this dossier.' }
+  }
+
+  const md = appRow.match_data && typeof appRow.match_data === 'object' ? appRow.match_data : {}
+  const ssMeta = md._ss_meta && typeof md._ss_meta === 'object' ? md._ss_meta : {}
+  const existingOffer = ssMeta.formal_offer as FormalOfferRecord | undefined
+  if (!existingOffer) return { ok: false, error: 'No formal offer found on this application.' }
+  if (existingOffer.status === 'signed') {
+    return { ok: false, error: 'Signed offers are locked and cannot be withdrawn.' }
+  }
+
+  const nowIso = new Date().toISOString()
+  const nextOffer: FormalOfferRecord = {
+    ...existingOffer,
+    status: 'withdrawn',
+    withdrawn_at: nowIso,
+    withdrawn_by: employerDisplayName,
+  }
+
+  const nextMatchData = {
+    ...md,
+    _ss_meta: {
+      ...ssMeta,
+      formal_offer: nextOffer,
+    },
+  }
+
+  const { error } = await adminDb
+    .from('applications')
+    .update({ match_data: nextMatchData })
+    .eq('id', cleanAppId)
+
+  if (error) return { ok: false, error: error.message || 'Could not withdraw formal offer.' }
+
+  revalidatePath('/dashboard')
+  revalidatePath('/dashboard/employer/pipeline')
+  revalidatePath('/dashboard/applications')
+  return { ok: true, offer: nextOffer }
 }
 
 // ============================================================================
@@ -928,6 +1222,19 @@ export async function respondToFormalOfferAction(params: {
   if (!existingOffer) return { ok: false, error: 'No formal offer exists on this application.' }
   if (existingOffer.status === 'signed') {
     return { ok: false, error: 'This offer has already been electronically signed and locked.' }
+  }
+  if (existingOffer.status === 'withdrawn') {
+    return {
+      ok: false,
+      error:
+        'This offer has been withdrawn by the hiring team and can no longer be signed. Please message the hiring team in Secure Chat if you have questions or need an updated offer.',
+    }
+  }
+  if (params.decision === 'accept' && isFormalOfferExpired(existingOffer.expiration_date)) {
+    return {
+      ok: false,
+      error: `This offer expired after ${existingOffer.expiration_date} (11:59 PM Central Time) and can no longer be signed. Please message the hiring team in Secure Chat if you need an updated deadline.`,
+    }
   }
 
   const nowIso = new Date().toISOString()

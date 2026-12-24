@@ -66,6 +66,31 @@ function renderLegalMatchBadge(status: string | null) {
   )
 }
 
+const DEFAULT_DOSSIER_WIDTH_PX = 576
+const MIN_DOSSIER_WIDTH_PX = 360
+const DOSSIER_WIDTH_STORAGE_KEY = 'ss_dossier_drawer_width_v1'
+
+const DEFAULT_RESUME_WIDTH_PX = 560
+const MIN_RESUME_WIDTH_PX = 340
+const RESUME_WIDTH_STORAGE_KEY = 'ss_resume_drawer_width_v1'
+
+const MIN_CHAT_COMPANION_RESERVE_PX = 376
+
+function buildInlinePdfViewerSrc(rawUrl: string): string {
+  const hashIdx = rawUrl.indexOf('#')
+  const baseUrl = hashIdx === -1 ? rawUrl : rawUrl.slice(0, hashIdx)
+  const existingFragment = hashIdx === -1 ? '' : rawUrl.slice(hashIdx + 1)
+  if (!existingFragment) {
+    return `${baseUrl}#toolbar=0&navpanes=0&scrollbar=1&view=FitH`
+  }
+  const params = new URLSearchParams(existingFragment)
+  params.set('toolbar', '0')
+  params.set('navpanes', '0')
+  params.set('scrollbar', '1')
+  params.set('view', 'FitH')
+  return `${baseUrl}#${params.toString()}`
+}
+
 export default function EmployerPipelineBoardClient({
   initialItems,
   roles,
@@ -107,8 +132,18 @@ export default function EmployerPipelineBoardClient({
   const [noteDisposition, setNoteDisposition] = useState<OnFileDisposition>('keep_on_file')
   const [noteInterviewer, setNoteInterviewer] = useState('')
   const [noteText, setNoteText] = useState('')
+  const [sendArchiveStatusEmail, setSendArchiveStatusEmail] = useState(true)
   const [savingNotes, setSavingNotes] = useState(false)
   const [notesFeedback, setNotesFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [showResumePreview, setShowResumePreview] = useState(false)
+  const [viewportWidth, setViewportWidth] = useState<number>(1440)
+  const [dossierWidthPx, setDossierWidthPx] = useState<number>(DEFAULT_DOSSIER_WIDTH_PX)
+  const [resumeWidthPx, setResumeWidthPx] = useState<number>(DEFAULT_RESUME_WIDTH_PX)
+  const [activeResizePane, setActiveResizePane] = useState<'dossier' | 'resume' | null>(null)
+  const [isChatDockOpen, setIsChatDockOpen] = useState<boolean>(false)
+  const [isChatDockResizing, setIsChatDockResizing] = useState<boolean>(false)
+  const latestDossierWidthRef = useRef<number>(DEFAULT_DOSSIER_WIDTH_PX)
+  const latestResumeWidthRef = useRef<number>(DEFAULT_RESUME_WIDTH_PX)
   const [confirmRoleCloseOpen, setConfirmRoleCloseOpen] = useState(false)
   const [closingRole, setClosingRole] = useState(false)
   const [roleCloseNotice, setRoleCloseNotice] = useState<string | null>(null)
@@ -329,6 +364,252 @@ export default function EmployerPipelineBoardClient({
     [items, activeDossierId]
   )
 
+  const isResumeDrawerOpen = Boolean(
+    activeDossier &&
+      activeDossier.isRevealed &&
+      activeDossier.resumeUrl &&
+      showResumePreview
+  )
+
+  // Hydrate persisted Dossier & Resume widths + track viewport width & SecureChatDock state
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    setViewportWidth(window.innerWidth)
+    setIsChatDockOpen(Boolean(document.querySelector('[data-ss-chat-dock="true"][data-ss-chat-mode]')))
+    try {
+      const savedDossier = Number(window.localStorage.getItem(DOSSIER_WIDTH_STORAGE_KEY))
+      if (Number.isFinite(savedDossier) && savedDossier >= MIN_DOSSIER_WIDTH_PX) {
+        const rounded = Math.round(savedDossier)
+        setDossierWidthPx(rounded)
+        latestDossierWidthRef.current = rounded
+      }
+      const savedResume = Number(window.localStorage.getItem(RESUME_WIDTH_STORAGE_KEY))
+      if (Number.isFinite(savedResume) && savedResume >= MIN_RESUME_WIDTH_PX) {
+        const rounded = Math.round(savedResume)
+        setResumeWidthPx(rounded)
+        latestResumeWidthRef.current = rounded
+      }
+    } catch {}
+
+    const handleWinResize = () => setViewportWidth(window.innerWidth)
+    const handleChatDockState = (e: Event) => {
+      const detail = (e as CustomEvent<{ open?: boolean; isResizing?: boolean }>)?.detail
+      if (typeof detail?.open === 'boolean') setIsChatDockOpen(detail.open)
+      if (typeof detail?.isResizing === 'boolean') setIsChatDockResizing(detail.isResizing)
+    }
+    window.addEventListener('resize', handleWinResize)
+    window.addEventListener('ss:chat-dock-state', handleChatDockState)
+    return () => {
+      window.removeEventListener('resize', handleWinResize)
+      window.removeEventListener('ss:chat-dock-state', handleChatDockState)
+    }
+  }, [])
+
+  // Viewport-safe triple-pane width clamping so no pane or pull-tab ever goes unreachable off-screen
+  const { effectiveDossierWidth, effectiveResumeWidth, totalRightPanesOffset } = useMemo(() => {
+    if (!activeDossier) {
+      return {
+        effectiveDossierWidth: 0,
+        effectiveResumeWidth: 0,
+        totalRightPanesOffset: 0,
+      }
+    }
+    const vw = Math.max(360, viewportWidth)
+    const reserveChat =
+      isChatDockOpen && vw >= MIN_DOSSIER_WIDTH_PX + (isResumeDrawerOpen ? MIN_RESUME_WIDTH_PX : 0) + MIN_CHAT_COMPANION_RESERVE_PX
+        ? MIN_CHAT_COMPANION_RESERVE_PX
+        : 0
+    const maxCombined = Math.max(MIN_DOSSIER_WIDTH_PX, vw - reserveChat - (reserveChat > 0 ? 0 : 16))
+
+    if (!isResumeDrawerOpen) {
+      const d = Math.min(Math.max(MIN_DOSSIER_WIDTH_PX, dossierWidthPx), maxCombined)
+      return {
+        effectiveDossierWidth: d,
+        effectiveResumeWidth: 0,
+        totalRightPanesOffset: d,
+      }
+    }
+
+    const desiredDossier = Math.max(MIN_DOSSIER_WIDTH_PX, dossierWidthPx)
+    const desiredResume = Math.max(MIN_RESUME_WIDTH_PX, resumeWidthPx)
+    if (desiredDossier + desiredResume <= maxCombined) {
+      return {
+        effectiveDossierWidth: desiredDossier,
+        effectiveResumeWidth: desiredResume,
+        totalRightPanesOffset: desiredDossier + desiredResume,
+      }
+    }
+
+    // Proportionally scale Dossier + Resume within available width while honoring minimums
+    const minSum = MIN_DOSSIER_WIDTH_PX + MIN_RESUME_WIDTH_PX
+    if (maxCombined <= minSum) {
+      const half = Math.max(260, Math.floor(maxCombined / 2))
+      return {
+        effectiveDossierWidth: half,
+        effectiveResumeWidth: Math.max(260, maxCombined - half),
+        totalRightPanesOffset: maxCombined,
+      }
+    }
+
+    const ratio = maxCombined / (desiredDossier + desiredResume)
+    let scaledDossier = Math.max(MIN_DOSSIER_WIDTH_PX, Math.round(desiredDossier * ratio))
+    let scaledResume = Math.max(MIN_RESUME_WIDTH_PX, maxCombined - scaledDossier)
+    if (scaledDossier + scaledResume > maxCombined) {
+      scaledDossier = Math.max(MIN_DOSSIER_WIDTH_PX, maxCombined - scaledResume)
+    }
+    return {
+      effectiveDossierWidth: scaledDossier,
+      effectiveResumeWidth: scaledResume,
+      totalRightPanesOffset: scaledDossier + scaledResume,
+    }
+  }, [activeDossier, isResumeDrawerOpen, viewportWidth, dossierWidthPx, resumeWidthPx, isChatDockOpen])
+
+  // Publish shared CSS custom properties + right-drawer state event for SecureChatDock coordination
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return
+    const root = document.documentElement
+    if (!activeDossier) {
+      root.style.removeProperty('--ss-dossier-width')
+      root.style.removeProperty('--ss-resume-width')
+      root.style.removeProperty('--ss-right-panes-offset')
+      window.dispatchEvent(
+        new CustomEvent('ss:right-drawer-state', {
+          detail: { open: false, width: 0, dossierWidth: 0, resumeWidth: 0, isResizing: false },
+        })
+      )
+      return
+    }
+    root.style.setProperty('--ss-dossier-width', `${effectiveDossierWidth}px`)
+    root.style.setProperty('--ss-resume-width', `${effectiveResumeWidth}px`)
+    root.style.setProperty('--ss-right-panes-offset', `${totalRightPanesOffset}px`)
+    window.dispatchEvent(
+      new CustomEvent('ss:right-drawer-state', {
+        detail: {
+          open: true,
+          width: totalRightPanesOffset,
+          dossierWidth: effectiveDossierWidth,
+          resumeWidth: effectiveResumeWidth,
+          isResizing: Boolean(activeResizePane),
+        },
+      })
+    )
+  }, [activeDossier, effectiveDossierWidth, effectiveResumeWidth, totalRightPanesOffset, activeResizePane])
+
+  // Safety cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (typeof document !== 'undefined') {
+        document.body.style.userSelect = ''
+        document.body.style.cursor = ''
+        document.documentElement.style.removeProperty('--ss-dossier-width')
+        document.documentElement.style.removeProperty('--ss-resume-width')
+        document.documentElement.style.removeProperty('--ss-right-panes-offset')
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('ss:right-drawer-state', {
+            detail: { open: false, width: 0, dossierWidth: 0, resumeWidth: 0, isResizing: false },
+          })
+        )
+      }
+    }
+  }, [])
+
+  // Window-level pointer drag listeners for Dossier & Resume left-edge pull tabs (immune to iframe mouse capture)
+  useEffect(() => {
+    if (!activeResizePane || typeof window === 'undefined') return
+    const handleWindowPointerMove = (e: PointerEvent) => {
+      e.preventDefault()
+      const vw = window.innerWidth
+      if (activeResizePane === 'dossier') {
+        const reserveForOthers =
+          (isResumeDrawerOpen ? MIN_RESUME_WIDTH_PX : 0) +
+          (isChatDockOpen ? MIN_CHAT_COMPANION_RESERVE_PX : 16)
+        const maxAllowed = Math.max(MIN_DOSSIER_WIDTH_PX, vw - reserveForOthers)
+        const rawWidth = Math.round(vw - e.clientX)
+        const clamped = Math.min(Math.max(MIN_DOSSIER_WIDTH_PX, rawWidth), maxAllowed)
+        latestDossierWidthRef.current = clamped
+        setDossierWidthPx(clamped)
+      } else if (activeResizePane === 'resume') {
+        const rightEdgePx = vw - effectiveDossierWidth
+        const reserveLeft = isChatDockOpen ? MIN_CHAT_COMPANION_RESERVE_PX : 16
+        const maxAllowed = Math.max(MIN_RESUME_WIDTH_PX, rightEdgePx - reserveLeft)
+        const rawWidth = Math.round(rightEdgePx - e.clientX)
+        const clamped = Math.min(Math.max(MIN_RESUME_WIDTH_PX, rawWidth), maxAllowed)
+        latestResumeWidthRef.current = clamped
+        setResumeWidthPx(clamped)
+      }
+    }
+
+    const handleWindowPointerUp = () => {
+      const finishedPane = activeResizePane
+      setActiveResizePane(null)
+      document.body.style.userSelect = ''
+      document.body.style.cursor = ''
+      try {
+        if (finishedPane === 'dossier') {
+          window.localStorage.setItem(
+            DOSSIER_WIDTH_STORAGE_KEY,
+            String(latestDossierWidthRef.current)
+          )
+        } else if (finishedPane === 'resume') {
+          window.localStorage.setItem(
+            RESUME_WIDTH_STORAGE_KEY,
+            String(latestResumeWidthRef.current)
+          )
+        }
+      } catch {}
+    }
+
+    window.addEventListener('pointermove', handleWindowPointerMove)
+    window.addEventListener('pointerup', handleWindowPointerUp)
+    window.addEventListener('pointercancel', handleWindowPointerUp)
+    return () => {
+      window.removeEventListener('pointermove', handleWindowPointerMove)
+      window.removeEventListener('pointerup', handleWindowPointerUp)
+      window.removeEventListener('pointercancel', handleWindowPointerUp)
+    }
+  }, [activeResizePane, effectiveDossierWidth, isResumeDrawerOpen, isChatDockOpen])
+
+  const startPaneResize = (
+    pane: 'dossier' | 'resume',
+    e: React.PointerEvent<HTMLDivElement>
+  ) => {
+    e.preventDefault()
+    e.stopPropagation()
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {}
+    setActiveResizePane(pane)
+    if (typeof document !== 'undefined') {
+      document.body.style.userSelect = 'none'
+      document.body.style.cursor = 'ew-resize'
+    }
+  }
+
+  const resetPaneWidth = (
+    pane: 'dossier' | 'resume',
+    e: React.MouseEvent<HTMLDivElement>
+  ) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (pane === 'dossier') {
+      latestDossierWidthRef.current = DEFAULT_DOSSIER_WIDTH_PX
+      setDossierWidthPx(DEFAULT_DOSSIER_WIDTH_PX)
+      try {
+        window.localStorage.setItem(DOSSIER_WIDTH_STORAGE_KEY, String(DEFAULT_DOSSIER_WIDTH_PX))
+      } catch {}
+    } else {
+      latestResumeWidthRef.current = DEFAULT_RESUME_WIDTH_PX
+      setResumeWidthPx(DEFAULT_RESUME_WIDTH_PX)
+      try {
+        window.localStorage.setItem(RESUME_WIDTH_STORAGE_KEY, String(DEFAULT_RESUME_WIDTH_PX))
+      } catch {}
+    }
+  }
+
+  const isAnyPaneResizing = Boolean(activeResizePane) || isChatDockResizing
+
   const openSecureChatForApplication = (
     dossier: { id: string; fullName: string; jobTitle: string },
     mode: 'applicant' | 'huddle' = 'applicant'
@@ -348,11 +629,6 @@ export default function EmployerPipelineBoardClient({
 
   useEffect(() => {
     if (typeof window === 'undefined') return
-    window.dispatchEvent(
-      new CustomEvent('ss:right-drawer-state', {
-        detail: { open: Boolean(activeDossier) },
-      })
-    )
     if (!activeDossier) return
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -360,6 +636,7 @@ export default function EmployerPipelineBoardClient({
       const activeEl = document.activeElement as HTMLElement | null
       if (activeEl?.closest?.('[data-ss-chat-dock="true"]')) return
       setEditingHandoffId(null)
+      setShowResumePreview(false)
       setActiveDossierId(null)
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -373,6 +650,8 @@ export default function EmployerPipelineBoardClient({
     setNoteDisposition(activeDossier.onFileDisposition || 'keep_on_file')
     setNoteInterviewer(activeDossier.interviewerName || '')
     setNoteText(activeDossier.interviewNote || '')
+    setSendArchiveStatusEmail(!activeDossier.antiGhostingNotifiedAt)
+    setShowResumePreview(false)
     setNotesFeedback(null)
   }, [activeDossier?.id])
 
@@ -380,12 +659,15 @@ export default function EmployerPipelineBoardClient({
     if (!activeDossier) return
     setSavingNotes(true)
     setNotesFeedback(null)
+    const shouldSendStatusEmail =
+      sendArchiveStatusEmail && !activeDossier.antiGhostingNotifiedAt
     try {
       const res = await saveApplicationArchiveMetaAction({
         applicationId: activeDossier.id,
         disposition: noteDisposition,
         interviewerName: noteInterviewer,
         noteText,
+        sendStatusEmail: shouldSendStatusEmail,
       })
       if (!res.ok) {
         setNotesFeedback({ type: 'err', text: res.error || 'Could not save notes.' })
@@ -399,11 +681,21 @@ export default function EmployerPipelineBoardClient({
                   interviewerName: res.interviewerName ?? noteInterviewer,
                   interviewNote: res.noteText ?? noteText,
                   interviewNoteUpdatedAt: res.updatedAt || new Date().toISOString(),
+                  antiGhostingNotifiedAt:
+                    res.antiGhostingNotifiedAt ?? it.antiGhostingNotifiedAt,
                 }
               : it
           )
         )
-        setNotesFeedback({ type: 'ok', text: 'Saved to On-File Archive.' })
+        if (res.antiGhostingNotifiedAt) {
+          setSendArchiveStatusEmail(false)
+        }
+        setNotesFeedback({
+          type: 'ok',
+          text: shouldSendStatusEmail
+            ? 'Saved to On-File Archive and sent polite status update email to Professional.'
+            : 'Saved to On-File Archive.',
+        })
       }
     } catch {
       setNotesFeedback({ type: 'err', text: 'Network error saving notes.' })
@@ -412,7 +704,11 @@ export default function EmployerPipelineBoardClient({
     }
   }
 
-  const handleMoveStage = async (appId: string, nextStage: AtsPipelineStage) => {
+  const handleMoveStage = async (
+    appId: string,
+    nextStage: AtsPipelineStage,
+    opts?: { sendStatusEmail?: boolean; disposition?: OnFileDisposition }
+  ) => {
     setStageError(null)
     setUpdatingId(appId)
     const prevItems = items
@@ -423,10 +719,23 @@ export default function EmployerPipelineBoardClient({
       const res = await updateApplicationAtsStageAction({
         applicationId: appId,
         stage: nextStage,
+        sendStatusEmail: opts?.sendStatusEmail,
+        disposition: opts?.disposition,
       })
       if (!res.ok) {
         setItems(prevItems)
         setStageError(res.error || 'Could not move stage.')
+      } else if (res.antiGhostingNotifiedAt) {
+        setItems((curr) =>
+          curr.map((it) =>
+            it.id === appId
+              ? { ...it, antiGhostingNotifiedAt: res.antiGhostingNotifiedAt ?? it.antiGhostingNotifiedAt }
+              : it
+          )
+        )
+        if (activeDossierId === appId) {
+          setSendArchiveStatusEmail(false)
+        }
       }
     } catch {
       setItems(prevItems)
@@ -708,23 +1017,168 @@ export default function EmployerPipelineBoardClient({
         </div>
       )}
 
-      {/* Slide-Over Professional Dossier Drawer (Pinned Applicant Header + Scrollable Lower Body) */}
+      {/* Slide-Over Professional Dossier Drawer + Adjacent Side-by-Side Resume Drawer */}
       {activeDossier && (
         <div
           onClick={(e) => {
             if (e.target !== e.currentTarget) return
             const targetEl = e.target as HTMLElement | null
-            if (targetEl?.closest?.('[data-ss-chat-dock="true"]')) return
+            if (
+              targetEl?.closest?.('[data-ss-chat-dock="true"]') ||
+              targetEl?.closest?.('[data-ss-resume-drawer="open"]')
+            ) {
+              return
+            }
             setEditingHandoffId(null)
+            setShowResumePreview(false)
             setActiveDossierId(null)
           }}
-          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex justify-end"
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs"
         >
+          {/* Transparent Full-Screen Drag Shield while actively resizing Dossier or Resume */}
+          {activeResizePane && (
+            <div
+              aria-hidden="true"
+              className="fixed inset-0 z-[70] cursor-ew-resize select-none"
+            />
+          )}
+
+          {/* ADJACENT SIDE-BY-SIDE RESUME SLIDE-OUT DRAWER */}
+          {isResumeDrawerOpen && activeDossier.resumeUrl && (
+            <div
+              data-ss-resume-drawer="open"
+              onClick={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              style={{
+                right: `${effectiveDossierWidth}px`,
+                width: `${effectiveResumeWidth}px`,
+              }}
+              className={`fixed top-0 bottom-0 h-screen z-[52] bg-[#0f172a] border-l border-slate-800 shadow-lg flex flex-col overflow-visible ${
+                isAnyPaneResizing ? '' : 'transition-[right,width] duration-200'
+              }`}
+            >
+              {/* Matching 6px x 27px Flat Left-Edge Resize Pull Tab (Resume Drawer) */}
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize Resume panel width"
+                data-ss-resume-resize-handle="true"
+                title="Drag to resize width · Double-click to reset"
+                onPointerDown={(e) => startPaneResize('resume', e)}
+                onDoubleClick={(e) => resetPaneWidth('resume', e)}
+                onClick={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                className="group absolute -left-2 top-0 bottom-0 w-4 cursor-ew-resize z-30 select-none touch-none"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute left-[8px] top-0 bottom-0 w-[3px] transition-colors ${
+                    activeResizePane === 'resume'
+                      ? 'bg-[#10b981]/60'
+                      : 'bg-transparent group-hover:bg-[#10b981]/45'
+                  }`}
+                />
+                <span
+                  aria-hidden="true"
+                  data-ss-resume-resize-grip="true"
+                  className="pointer-events-none absolute left-[5px] top-1/2 -translate-y-1/2 w-[6px] h-[27px] bg-[#10b981]"
+                />
+              </div>
+
+              <div className="flex h-full w-full flex-col overflow-hidden">
+                <div className="shrink-0 bg-[#0b1220] border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2.5 ss-rail-emerald">
+                  <div className="min-w-0">
+                    <p className="text-[12px] font-semibold uppercase tracking-wider text-emerald-400">
+                      Resume Document
+                    </p>
+                    <p
+                      data-resume-drawer-applicant-name="true"
+                      className="text-[15px] font-semibold text-slate-100 truncate mt-0.5"
+                    >
+                      {activeDossier.isRevealed
+                        ? activeDossier.fullName
+                        : `Verified Professional ${activeDossier.referenceId}`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={activeDossier.resumeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-resume-drawer-new-tab="true"
+                      className="rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-[13px] font-semibold text-sky-300 transition whitespace-nowrap"
+                    >
+                      Open PDF in New Tab ↗
+                    </a>
+                    <button
+                      type="button"
+                      aria-label="Close Resume Panel"
+                      data-resume-drawer-close-btn="true"
+                      onClick={() => setShowResumePreview(false)}
+                      className="rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-2.5 py-1.5 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer transition"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex-1 min-h-0 bg-[#0b1220] relative">
+                  <iframe
+                    src={buildInlinePdfViewerSrc(activeDossier.resumeUrl)}
+                    title={`Resume PDF for ${activeDossier.fullName}`}
+                    className={`w-full h-full bg-white border-0 ${
+                      isAnyPaneResizing ? 'pointer-events-none' : ''
+                    }`}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MAIN RIGHT-SIDE DOSSIER DRAWER */}
           <div
             data-ss-right-drawer="open"
+            data-ss-right-drawer-width={effectiveDossierWidth}
+            data-ss-right-drawer-offset={totalRightPanesOffset}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl bg-[#0f172a] border-l border-slate-800 h-full max-h-screen flex flex-col overflow-hidden shadow-lg"
+            onMouseDown={(e) => e.stopPropagation()}
+            style={{
+              right: '0px',
+              width: `${effectiveDossierWidth}px`,
+            }}
+            className={`fixed top-0 bottom-0 h-screen z-[53] bg-[#0f172a] border-l border-slate-800 flex flex-col overflow-visible shadow-lg ${
+              isAnyPaneResizing ? '' : 'transition-[width] duration-200'
+            }`}
           >
+            {/* Matching 6px x 27px Flat Left-Edge Resize Pull Tab (Dossier Drawer) */}
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize Dossier panel width"
+              data-ss-dossier-resize-handle="true"
+              title="Drag to resize width · Double-click to reset"
+              onPointerDown={(e) => startPaneResize('dossier', e)}
+              onDoubleClick={(e) => resetPaneWidth('dossier', e)}
+              onClick={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+              className="group absolute -left-2 top-0 bottom-0 w-4 cursor-ew-resize z-30 select-none touch-none"
+            >
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute left-[8px] top-0 bottom-0 w-[3px] transition-colors ${
+                  activeResizePane === 'dossier'
+                    ? 'bg-[#10b981]/60'
+                    : 'bg-transparent group-hover:bg-[#10b981]/45'
+                }`}
+              />
+              <span
+                aria-hidden="true"
+                data-ss-dossier-resize-grip="true"
+                className="pointer-events-none absolute left-[5px] top-1/2 -translate-y-1/2 w-[6px] h-[27px] bg-[#10b981]"
+              />
+            </div>
+
+            <div className="flex h-full w-full flex-col overflow-hidden">
             {/* PINNED TOP APPLICANT HEADER — Always visible while scrolling */}
             <div
               ref={dossierStickyHeaderRef}
@@ -772,6 +1226,7 @@ export default function EmployerPipelineBoardClient({
                       setEditingHandoffId(null)
                       setSelfRecusalOpen(false)
                       setSeatAccessPanelOpen(false)
+                      setShowResumePreview(false)
                       setActiveDossierId(null)
                     }}
                     className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer transition"
@@ -985,7 +1440,19 @@ export default function EmployerPipelineBoardClient({
                       key={st.id}
                       type="button"
                       disabled={updatingId === activeDossier.id}
-                      onClick={() => handleMoveStage(activeDossier.id, st.id)}
+                      onClick={() =>
+                        handleMoveStage(
+                          activeDossier.id,
+                          st.id,
+                          st.id === 'archived'
+                            ? {
+                                sendStatusEmail:
+                                  sendArchiveStatusEmail && !activeDossier.antiGhostingNotifiedAt,
+                                disposition: noteDisposition,
+                              }
+                            : undefined
+                        )
+                      }
                       className={`rounded-xl border px-3 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
                         activeDossier.atsStage === st.id
                           ? 'border-emerald-500 bg-emerald-600 text-white'
@@ -1008,6 +1475,63 @@ export default function EmployerPipelineBoardClient({
               {activeDossier.bio && (
                 <p className="text-[14px] text-slate-300 leading-relaxed">{activeDossier.bio}</p>
               )}
+            </div>
+
+            {/* Resume Document Bar (Opens Adjacent Side-by-Side Resume Drawer) */}
+            <div
+              data-dossier-resume-bar="true"
+              className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div>
+                  <p className="text-[14px] font-semibold text-slate-100">
+                    Resume Document
+                  </p>
+                  <p className="text-[13px] text-slate-400">
+                    {!activeDossier.isRevealed
+                      ? 'Protected until the 2-Stage Privacy Handshake is completed.'
+                      : activeDossier.resumeUrl
+                      ? 'Signed PDF ready for side-by-side review or new-tab viewing.'
+                      : 'No uploaded PDF resume is currently on file for this Professional.'}
+                  </p>
+                </div>
+
+                {activeDossier.isRevealed && activeDossier.resumeUrl && (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      data-toggle-resume-preview="true"
+                      onClick={() => setShowResumePreview((prev) => !prev)}
+                      className={`rounded-lg px-3 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
+                        showResumePreview
+                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                          : 'bg-emerald-500/[0.12] hover:bg-emerald-500/20 text-emerald-300'
+                      }`}
+                    >
+                      {showResumePreview ? 'Close Resume Panel' : 'Open Resume Side-by-Side'}
+                    </button>
+                    <a
+                      href={activeDossier.resumeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-open-resume-new-tab="true"
+                      className="rounded-lg border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-3 py-1.5 text-[13px] font-semibold text-sky-300 transition"
+                    >
+                      Open PDF in New Tab ↗
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              {!activeDossier.isRevealed ? (
+                <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-amber px-3.5 py-2.5 text-[13px] text-amber-200">
+                  Resume PDF preview is protected under the 2-Stage Privacy Handshake until this application is revealed.
+                </div>
+              ) : !activeDossier.resumeUrl ? (
+                <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2.5 text-[13px] text-slate-400">
+                  This Professional applied with a verified structured profile and does not have a PDF resume uploaded on file.
+                </div>
+              ) : null}
             </div>
 
             {/* Matched & Missing Skills */}
@@ -1417,6 +1941,37 @@ export default function EmployerPipelineBoardClient({
                 />
               </div>
 
+              <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-3 flex flex-wrap items-center justify-between gap-2">
+                <label
+                  className={`inline-flex items-center gap-2.5 text-[13px] font-medium ${
+                    activeDossier.antiGhostingNotifiedAt
+                      ? 'text-slate-400 cursor-not-allowed'
+                      : 'text-slate-200 cursor-pointer'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    data-send-archive-status-email="true"
+                    checked={!activeDossier.antiGhostingNotifiedAt && sendArchiveStatusEmail}
+                    disabled={Boolean(activeDossier.antiGhostingNotifiedAt)}
+                    onChange={(e) => setSendArchiveStatusEmail(e.target.checked)}
+                  />
+                  <span>Send polite status update email to Professional</span>
+                </label>
+                {activeDossier.antiGhostingNotifiedAt ? (
+                  <span
+                    data-archive-email-already-sent="true"
+                    className="ss-pill-slate"
+                  >
+                    Status update email already sent
+                  </span>
+                ) : (
+                  <span className="text-[12px] text-slate-400">
+                    Private notes &amp; scorecards are never shared
+                  </span>
+                )}
+              </div>
+
               {notesFeedback && (
                 <p
                   className={`text-[13px] font-medium ${
@@ -1452,12 +2007,14 @@ export default function EmployerPipelineBoardClient({
                 type="button"
                 onClick={() => {
                   setEditingHandoffId(null)
+                  setShowResumePreview(false)
                   setActiveDossierId(null)
                 }}
                 className="rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-2 text-[13px] font-semibold text-slate-200 cursor-pointer"
               >
                 Close
               </button>
+            </div>
             </div>
             </div>
           </div>

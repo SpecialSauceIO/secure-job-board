@@ -79,6 +79,7 @@ export default function EmployerTalentDirectoryClient({
   const [editDisposition, setEditDisposition] = useState<OnFileDisposition>('keep_on_file')
   const [editInterviewer, setEditInterviewer] = useState('')
   const [editNote, setEditNote] = useState('')
+  const [editSendStatusEmail, setEditSendStatusEmail] = useState(true)
   const [savingEdit, setSavingEdit] = useState(false)
 
   // Fast-Track state per record
@@ -163,6 +164,7 @@ export default function EmployerTalentDirectoryClient({
     setEditDisposition(rec.disposition)
     setEditInterviewer(rec.interviewerName)
     setEditNote(rec.interviewNote)
+    setEditSendStatusEmail(!rec.antiGhostingNotifiedAt)
     setFastTrackCandidateId(null)
     setArchiveNotice(null)
   }
@@ -170,12 +172,14 @@ export default function EmployerTalentDirectoryClient({
   const handleSaveRecordEdit = async (rec: OnFileProfessionalRecord) => {
     setSavingEdit(true)
     setArchiveNotice(null)
+    const shouldSendStatusEmail = editSendStatusEmail && !rec.antiGhostingNotifiedAt
     try {
       const res = await saveApplicationArchiveMetaAction({
         applicationId: rec.primaryApplicationId,
         disposition: editDisposition,
         interviewerName: editInterviewer,
         noteText: editNote,
+        sendStatusEmail: shouldSendStatusEmail,
       })
       if (!res.ok) {
         setArchiveNotice({ type: 'err', text: res.error || 'Could not update archive record.' })
@@ -189,12 +193,19 @@ export default function EmployerTalentDirectoryClient({
                   interviewerName: res.interviewerName ?? editInterviewer,
                   interviewNote: res.noteText ?? editNote,
                   interviewNoteUpdatedAt: res.updatedAt || new Date().toISOString(),
+                  antiGhostingNotifiedAt:
+                    res.antiGhostingNotifiedAt ?? item.antiGhostingNotifiedAt,
                 }
               : item
           )
         )
         setEditingCandidateId(null)
-        setArchiveNotice({ type: 'ok', text: `Updated On-File notes & disposition for ${rec.fullName}.` })
+        setArchiveNotice({
+          type: 'ok',
+          text: shouldSendStatusEmail
+            ? `Updated On-File notes & disposition for ${rec.fullName} and sent polite status update email.`
+            : `Updated On-File notes & disposition for ${rec.fullName}.`,
+        })
       }
     } catch {
       setArchiveNotice({ type: 'err', text: 'Network error saving archive updates.' })
@@ -569,6 +580,30 @@ export default function EmployerTalentDirectoryClient({
                           placeholder="Interview or archive notes..."
                           className="w-full rounded-xl border border-slate-800 bg-[#020617] px-3.5 py-2 text-[13px] text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
                         />
+                        <div className="rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                          <label
+                            className={`inline-flex items-center gap-2 text-[13px] font-medium ${
+                              rec.antiGhostingNotifiedAt
+                                ? 'text-slate-400 cursor-not-allowed'
+                                : 'text-slate-200 cursor-pointer'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={!rec.antiGhostingNotifiedAt && editSendStatusEmail}
+                              disabled={Boolean(rec.antiGhostingNotifiedAt)}
+                              onChange={(e) => setEditSendStatusEmail(e.target.checked)}
+                            />
+                            <span>Send polite status update email to Professional</span>
+                          </label>
+                          {rec.antiGhostingNotifiedAt ? (
+                            <span className="ss-pill-slate">Status update email already sent</span>
+                          ) : (
+                            <span className="text-[12px] text-slate-400">
+                              Private notes &amp; scorecards are never shared
+                            </span>
+                          )}
+                        </div>
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"

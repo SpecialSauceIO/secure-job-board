@@ -6,7 +6,10 @@ import {
   buildZipArchive,
   generateSimpleDocumentPdf,
 } from '@/lib/pdf-zip-builder'
-import { FormalOfferRecord } from '@/lib/employer-ats'
+import {
+  FormalOfferRecord,
+  getFormalOfferModeLabel,
+} from '@/lib/employer-ats'
 import {
   canSeatAccessApplication,
   resolveEmployerSeatAccess,
@@ -134,22 +137,33 @@ export async function GET(
     offer.signed_legal_name || profObj?.full_name || 'Verified Professional'
   ).trim()
   const isW2 = offer.mode === 'w2_offer'
-  const hireClassification = isW2 ? 'W-2 Employee' : '1099 / C2C Contractor'
+  const isC2H = offer.mode === 'contract_to_hire'
+  const hireClassification = isW2
+    ? 'W-2 Employee'
+    : isC2H
+    ? 'Contract-to-Hire ($0 Conversion)'
+    : '1099 / C2C Contractor'
 
   // File 1: 01-Signed-Offer-or-Engagement.pdf
   const signedOfferPdf = generateSimpleDocumentPdf({
-    eyebrow: isW2 ? 'Direct W-2 Offer Letter' : '1099 / C2C Engagement Summary',
+    eyebrow: getFormalOfferModeLabel(offer.mode),
     title: `${offer.role_title} — ${offer.employer_org_name}`,
     subtitle: `Document ID: ${offer.id.toUpperCase()} (Version ${offer.version}) · Locked Signed Copy`,
     metadataRows: [
       { label: 'Employer', value: offer.employer_org_name },
       { label: 'Professional (Signer)', value: legalFullName },
       { label: 'Hire Classification', value: hireClassification },
-      { label: 'Compensation & Cadence', value: offer.compensation },
+      { label: isC2H ? 'Contract Rate & Cadence' : 'Compensation & Cadence', value: offer.compensation },
+      ...(isC2H && offer.contract_duration
+        ? [{ label: 'Initial Contract Period', value: offer.contract_duration }]
+        : []),
+      ...(isC2H && offer.conversion_terms
+        ? [{ label: 'Target Direct W-2 Conversion', value: offer.conversion_terms }]
+        : []),
       { label: 'Target Start Date', value: offer.target_start_date },
       { label: 'Work Arrangement & Location', value: offer.work_arrangement },
       { label: 'Reporting Manager', value: offer.reporting_manager },
-      { label: 'Offer Expiration Date', value: offer.expiration_date },
+      { label: 'Offer Expiration Date', value: `${offer.expiration_date} (11:59 PM CT)` },
     ],
     bodyParagraphs: [offer.letter_body],
     certificateTitle: 'Identity-Backed Electronic Signature & Audit Trail Certificate',
