@@ -29,6 +29,11 @@ import {
 } from '@/lib/employer-rbac'
 import EmployerTeamSeatsPanel, { SeatMemberItem } from '@/components/EmployerTeamSeatsPanel'
 import EmployerOrganizationForm from '@/components/EmployerOrganizationForm'
+import ContextualAlert from '@/components/ContextualAlert'
+import {
+  isBasicEmailSyntaxValid,
+  isInstantBlockedEmployerDomain,
+} from '@/lib/employer-domain-client'
 
 type CompanyAccordionKey = 'portal' | 'seats' | 'verification' | 'support'
 
@@ -177,7 +182,22 @@ export default function EmployerCompanyPortalClient({
   const [showVerificationEditor, setShowVerificationEditor] = useState(!isOrgVerified)
 
   const [saving, setSaving] = useState(false)
-  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [portalFeedback, setPortalFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [inviteEmailError, setInviteEmailError] = useState<string | null>(null)
+  const [inviteFeedback, setInviteFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const [matrixFeedback, setMatrixFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+
+  const validateInviteEmailClient = (raw: string): string | null => {
+    const trimmed = raw.trim().toLowerCase()
+    if (!trimmed) return null
+    if (!isBasicEmailSyntaxValid(trimmed)) {
+      return 'Please enter a valid business email address (e.g., colleague@company.com or recruiter@agency.com).'
+    }
+    if (isInstantBlockedEmployerDomain(trimmed)) {
+      return 'All team and consultant seats require a verified business email domain (e.g., colleague@company.com or recruiter@agency.com). Personal webmail, residential ISP, and disposable domains are not accepted—if bringing in an independent contractor without a business domain, invite a temporary alias on your company domain instead.'
+    }
+    return null
+  }
 
   const normalizedSlugPreview = sanitizePortalSlug(slug) || initialConfig.slug
   const seatsUsed = seats.length
@@ -200,7 +220,7 @@ export default function EmployerCompanyPortalClient({
   const handleSavePortalAndSeats = async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
     setSaving(true)
-    setFeedback(null)
+    setPortalFeedback(null)
     try {
       const res = await saveCompanyPortalSettingsAction({
         slug,
@@ -212,16 +232,16 @@ export default function EmployerCompanyPortalClient({
         seatSettings: seatMap,
       })
       if (!res.ok) {
-        setFeedback({ type: 'err', text: res.error || 'Could not save settings.' })
+        setPortalFeedback({ type: 'err', text: res.error || 'Could not save settings.' })
       } else {
         if (res.config?.slug) setSlug(res.config.slug)
-        setFeedback({
+        setPortalFeedback({
           type: 'ok',
           text: 'Company & Portal settings saved.',
         })
       }
     } catch {
-      setFeedback({ type: 'err', text: 'Network error saving company settings.' })
+      setPortalFeedback({ type: 'err', text: 'Network error saving company settings.' })
     } finally {
       setSaving(false)
     }
@@ -232,15 +252,22 @@ export default function EmployerCompanyPortalClient({
     const cleanEmail = inviteEmail.trim().toLowerCase()
     const cleanName = inviteName.trim().slice(0, 80)
     if (!cleanEmail) return
+    const clientErr = validateInviteEmailClient(cleanEmail)
+    if (clientErr) {
+      setInviteEmailError(clientErr)
+      setInviteFeedback(null)
+      return
+    }
+    setInviteEmailError(null)
     setInvitingSeat(true)
-    setFeedback(null)
+    setInviteFeedback(null)
     const fd = new FormData()
     fd.append('email', cleanEmail)
     fd.append('seat_name', cleanName)
     fd.append('seat_role', inviteRole)
     const res = await inviteOrganizationSeat(fd)
     if (res?.error) {
-      setFeedback({ type: 'err', text: res.error })
+      setInviteFeedback({ type: 'err', text: res.error })
     } else if (res?.success && res.seats) {
       const nextSeatPreset: TeamSeatRolePreset =
         inviteRole === 'admin'
@@ -280,7 +307,7 @@ export default function EmployerCompanyPortalClient({
       setInviteName('')
       setInviteEmail('')
       setInviteRoleIds([])
-      setFeedback({ type: 'ok', text: res.message || 'Teammate invited to your workspace.' })
+      setInviteFeedback({ type: 'ok', text: res.message || 'Teammate invited to your workspace.' })
       router.refresh()
     }
     setInvitingSeat(false)
@@ -288,23 +315,23 @@ export default function EmployerCompanyPortalClient({
 
   const handleSaveTeamMatrix = async () => {
     setSavingMatrix(true)
-    setFeedback(null)
+    setMatrixFeedback(null)
     try {
       const res = await saveTeamSeatsAndRoleMatrixAction({
         seatSettings: seatMap,
         jobAssignmentsByEmail,
       })
       if (!res.ok) {
-        setFeedback({ type: 'err', text: res.error || 'Could not save team matrix.' })
+        setMatrixFeedback({ type: 'err', text: res.error || 'Could not save team matrix.' })
       } else {
-        setFeedback({
+        setMatrixFeedback({
           type: 'ok',
           text: 'Team seat roles, booking links, and per-role assignments saved.',
         })
         router.refresh()
       }
     } catch {
-      setFeedback({ type: 'err', text: 'Network error saving team assignments.' })
+      setMatrixFeedback({ type: 'err', text: 'Network error saving team assignments.' })
     } finally {
       setSavingMatrix(false)
     }
@@ -313,10 +340,10 @@ export default function EmployerCompanyPortalClient({
   const handleRemoveSeat = async (seatId: string, email: string) => {
     const cleanKey = email.trim().toLowerCase()
     setRemovingSeatId(seatId)
-    setFeedback(null)
+    setMatrixFeedback(null)
     const res = await removeOrganizationSeat(seatId, email)
     if (res?.error) {
-      setFeedback({ type: 'err', text: res.error })
+      setMatrixFeedback({ type: 'err', text: res.error })
     } else if (res?.success && res.seats) {
       setSeats(res.seats)
       setSeatMap((prev) => {
@@ -329,7 +356,7 @@ export default function EmployerCompanyPortalClient({
         delete next[cleanKey]
         return next
       })
-      setFeedback({ type: 'ok', text: `Removed ${email} and cleared their role assignments.` })
+      setMatrixFeedback({ type: 'ok', text: `Removed ${email} and cleared their role assignments.` })
       router.refresh()
     }
     setRemovingSeatId(null)
@@ -385,18 +412,6 @@ export default function EmployerCompanyPortalClient({
           className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-amber px-4 py-3 text-[13px] font-medium text-amber-200"
         >
           View-Only Roster &amp; Portal Access ({getEmployerRoleMeta(viewerAtsRole).label}): Workspace Admins manage company settings, verification, and team seats.
-        </div>
-      )}
-
-      {feedback && (
-        <div
-          className={`rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-3 text-[13px] font-medium ${
-            feedback.type === 'ok'
-              ? 'ss-rail-emerald text-emerald-200'
-              : 'ss-rail-rose text-rose-200'
-          }`}
-        >
-          {feedback.text}
         </div>
       )}
 
@@ -548,6 +563,14 @@ export default function EmployerCompanyPortalClient({
               </div>
             </div>
 
+            {portalFeedback && (
+              <ContextualAlert
+                type={portalFeedback.type === 'ok' ? 'success' : 'error'}
+                text={portalFeedback.text}
+                data-alert-scope="company-portal"
+              />
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <button
                 type="button"
@@ -662,9 +685,17 @@ export default function EmployerCompanyPortalClient({
                     data-invite-seat-email="true"
                     disabled={!canAddMoreSeats || invitingSeat}
                     value={inviteEmail}
-                    onChange={(e) => setInviteEmail(e.target.value)}
-                    placeholder="teammate@company.com"
-                    className="h-10 w-full rounded-xl border border-slate-800 bg-[#020617] px-3.5 text-[13px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none disabled:opacity-50"
+                    onChange={(e) => {
+                      setInviteEmail(e.target.value)
+                      if (inviteEmailError) setInviteEmailError(null)
+                    }}
+                    onBlur={() => setInviteEmailError(validateInviteEmailClient(inviteEmail))}
+                    placeholder="colleague@company.com or recruiter@agency.com"
+                    className={`h-10 w-full rounded-xl border bg-[#020617] px-3.5 text-[13px] text-white placeholder:text-slate-500 focus:outline-none disabled:opacity-50 ${
+                      inviteEmailError
+                        ? 'border-rose-500/70 focus:border-rose-400'
+                        : 'border-slate-800 focus:border-emerald-500'
+                    }`}
                   />
                   <select
                     aria-label="Seat Role"
@@ -689,6 +720,28 @@ export default function EmployerCompanyPortalClient({
                     {invitingSeat ? 'Inviting...' : canAddMoreSeats ? '+ Invite Seat' : 'Seat Limit Full'}
                   </button>
                 </div>
+
+                {inviteEmailError && (
+                  <ContextualAlert
+                    type="error"
+                    text={inviteEmailError}
+                    variant="tinted"
+                    data-alert-scope="company-seats-invite-client"
+                  />
+                )}
+
+                {inviteFeedback && (
+                  <ContextualAlert
+                    type={inviteFeedback.type === 'ok' ? 'success' : 'error'}
+                    text={inviteFeedback.text}
+                    variant="tinted"
+                    data-alert-scope="company-seats-invite"
+                  />
+                )}
+
+                <p className="text-[12.5px] leading-relaxed text-slate-400">
+                  External recruiters and consultants must use a verified business email domain (or a temporary alias on your company domain). Each email address links to one Employer Workspace at a time.
+                </p>
 
                 {(inviteRole === 'hiring_manager' || inviteRole === 'interviewer') &&
                   activeRolesForMatrix.length > 0 && (
@@ -981,6 +1034,14 @@ export default function EmployerCompanyPortalClient({
                 )
               })}
             </div>
+
+            {matrixFeedback && (
+              <ContextualAlert
+                type={matrixFeedback.type === 'ok' ? 'success' : 'error'}
+                text={matrixFeedback.text}
+                data-alert-scope="company-seats-matrix"
+              />
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <button

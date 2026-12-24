@@ -4,6 +4,7 @@ import { trackAdConversion } from '@/components/MarketingPixels'
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import VerifyButton from '@/app/dashboard/VerifyButton'
+import ContextualAlert from '@/components/ContextualAlert'
 import LegalNameRecheckModal from '@/components/LegalNameRecheckModal'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
@@ -400,15 +401,12 @@ export default function CandidateBillingPage() {
 
       {/* Feedback Banner */}
       {feedback && (
-        <div
-          className={`p-4 rounded-xl text-[14px] font-semibold border break-words [overflow-wrap:anywhere] ${
-            feedback.type === 'error'
-              ? 'bg-rose-500/[0.12] text-rose-200 border-rose-500/30'
-              : 'bg-emerald-500/[0.12] text-emerald-200 border-emerald-500/30'
-          }`}
-        >
-          {feedback.text}
-        </div>
+        <ContextualAlert
+          type={feedback.type === 'error' ? 'error' : 'success'}
+          text={feedback.text}
+          variant="tinted"
+          data-alert-scope="pro-billing"
+        />
       )}
 
       {/* Unified Free-for-Life Verified Professional Panel */}

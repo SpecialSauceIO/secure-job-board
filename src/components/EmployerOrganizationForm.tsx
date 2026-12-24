@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import ContextualAlert from '@/components/ContextualAlert'
 import {
   saveOrganizationProfile,
   verifyOrganizationDomain,
@@ -96,6 +97,7 @@ export default function EmployerOrganizationForm({
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
     text: string
+    scope?: 'domain' | 'profile'
   } | null>(null)
 
   const userEmailDomain = (userEmail.split('@')[1] || '').toLowerCase().trim()
@@ -123,10 +125,8 @@ export default function EmployerOrganizationForm({
       setFeedback({
         type: 'error',
         text: 'Please check the confirmation box at the bottom before saving.',
+        scope: 'profile',
       })
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      }
       return
     }
     setIsSaving(true)
@@ -152,10 +152,7 @@ export default function EmployerOrganizationForm({
     const result = await saveOrganizationProfile(formData)
 
     if (result?.error) {
-      setFeedback({ type: 'error', text: result.error })
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      }
+      setFeedback({ type: 'error', text: result.error, scope: 'profile' })
     } else if (result?.success) {
       setDomain(result.domain || '')
       setVerificationStatus(
@@ -165,10 +162,8 @@ export default function EmployerOrganizationForm({
       setFeedback({
         type: 'success',
         text: result.message || 'Company profile saved!',
+        scope: 'profile',
       })
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      }
     }
 
     setIsSaving(false)
@@ -507,17 +502,13 @@ export default function EmployerOrganizationForm({
         )}
       </div>
 
-      {/* Feedback Banner */}
-      {feedback && (
-        <div
-          className={`p-4 rounded-xl text-[13px] font-medium border border-slate-800 bg-[#0f172a] ${
-            feedback.type === 'error'
-              ? 'ss-rail-rose text-rose-300'
-              : 'ss-rail-emerald text-emerald-300'
-          }`}
-        >
-          {feedback.text}
-        </div>
+      {/* Domain Step Feedback Banner */}
+      {feedback && feedback.scope !== 'profile' && (
+        <ContextualAlert
+          type={feedback.type}
+          text={feedback.text}
+          data-alert-scope="org-verification-domain"
+        />
       )}
 
       {/* COMPANY PROFILE FORM */}
@@ -698,6 +689,14 @@ export default function EmployerOrganizationForm({
             </label>
           </div>
         </div>
+
+        {feedback && feedback.scope === 'profile' && (
+          <ContextualAlert
+            type={feedback.type}
+            text={feedback.text}
+            data-alert-scope="org-verification-profile"
+          />
+        )}
 
         <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3">
           <button

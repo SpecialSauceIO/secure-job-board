@@ -26,6 +26,7 @@ import {
   resolveEffectiveEmployerRole,
 } from '@/lib/employer-rbac'
 import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
+import ContextualAlert from '@/components/ContextualAlert'
 
 type BillingAccordionKey = 'workspace' | 'roles' | 'bridge_packs'
 
@@ -85,6 +86,7 @@ export default function EmployerBillingPage() {
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
     text: string
+    scope?: 'page' | 'workspace' | 'roles' | 'bridge_packs'
   } | null>(null)
 
   const loadBillingState = useCallback(async () => {
@@ -267,10 +269,17 @@ export default function EmployerBillingPage() {
       | 'active_role_cycle'
       | BridgeTopUpPackId
   ) => {
+    const isBridgePack = Boolean(EMPLOYER_BRIDGE_TOPUP_PACKS[targetId as BridgeTopUpPackId])
+    const checkoutScope: 'workspace' | 'roles' | 'bridge_packs' = isBridgePack
+      ? 'bridge_packs'
+      : targetId === 'active_role_cycle' && openSection === 'roles'
+      ? 'roles'
+      : 'workspace'
     if (!viewerPerms.canMutateBilling) {
       setFeedback({
         type: 'error',
         text: 'Ask a Workspace Admin to purchase packs or update billing.',
+        scope: checkoutScope,
       })
       return
     }
@@ -278,7 +287,6 @@ export default function EmployerBillingPage() {
     setProcessingTarget(targetId)
     setFeedback(null)
     try {
-      const isBridgePack = Boolean(EMPLOYER_BRIDGE_TOPUP_PACKS[targetId as BridgeTopUpPackId])
       const response = await fetch('/api/billing/create-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -292,6 +300,7 @@ export default function EmployerBillingPage() {
         setFeedback({
           type: 'error',
           text: data.error || 'Could not launch Stripe Checkout.',
+          scope: checkoutScope,
         })
         setIsProcessing(false)
         setProcessingTarget(null)
@@ -305,6 +314,7 @@ export default function EmployerBillingPage() {
       setFeedback({
         type: 'error',
         text: err?.message || 'Network error launching Stripe Checkout.',
+        scope: checkoutScope,
       })
     }
     setIsProcessing(false)
@@ -354,12 +364,17 @@ export default function EmployerBillingPage() {
 
     const res = await allocateBridgeReserveChecks({ allocations })
     if (!res.ok) {
-      setFeedback({ type: 'error', text: res.error || 'Could not apply allocation.' })
+      setFeedback({
+        type: 'error',
+        text: res.error || 'Could not apply allocation.',
+        scope: 'bridge_packs',
+      })
     } else {
       setAllocInputs({})
       setFeedback({
         type: 'success',
         text: res.message || 'Paid Sponsored ID Checks assigned to your active roles.',
+        scope: 'bridge_packs',
       })
       await loadBillingState()
       router.refresh()
@@ -392,11 +407,16 @@ export default function EmployerBillingPage() {
     setFeedback(null)
     const res = await closeEmployerActiveRoleAction(role.id)
     if (!res.ok) {
-      setFeedback({ type: 'error', text: res.error || 'Could not close role.' })
+      setFeedback({
+        type: 'error',
+        text: res.error || 'Could not close role.',
+        scope: 'roles',
+      })
     } else {
       setFeedback({
         type: 'success',
         text: res.message || `Closed "${role.title}" and stopped auto-renewal.`,
+        scope: 'roles',
       })
       await loadBillingState()
       router.refresh()
@@ -411,11 +431,12 @@ export default function EmployerBillingPage() {
     setFeedback(null)
     const res = await activateSandboxEmployerTier(target)
     if (res?.error) {
-      setFeedback({ type: 'error', text: res.error })
+      setFeedback({ type: 'error', text: res.error, scope: 'workspace' })
     } else {
       setFeedback({
         type: 'success',
         text: res?.message || `Switched workspace to ${target}.`,
+        scope: 'workspace',
       })
       await loadBillingState()
       router.refresh()
@@ -585,16 +606,12 @@ export default function EmployerBillingPage() {
         </div>
       </div>
 
-      {feedback && (
-        <div
-          className={`rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-3 text-[13px] font-medium ${
-            feedback.type === 'success'
-              ? 'ss-rail-emerald text-emerald-200'
-              : 'ss-rail-rose text-rose-200'
-          }`}
-        >
-          {feedback.text}
-        </div>
+      {feedback && (!feedback.scope || feedback.scope === 'page') && (
+        <ContextualAlert
+          type={feedback.type}
+          text={feedback.text}
+          data-alert-scope="employer-billing-page"
+        />
       )}
 
       {/* ACCORDION 1: Employer Workspace Subscription */}
@@ -631,6 +648,13 @@ export default function EmployerBillingPage() {
 
         {openSection === 'workspace' && (
           <div className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-4">
+            {feedback && feedback.scope === 'workspace' && (
+              <ContextualAlert
+                type={feedback.type}
+                text={feedback.text}
+                data-alert-scope="employer-billing-workspace"
+              />
+            )}
             {isPaidWorkspace ? (
               <div
                 data-active-workspace-card="true"
@@ -751,6 +775,13 @@ export default function EmployerBillingPage() {
 
         {openSection === 'roles' && (
           <div className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-4">
+            {feedback && feedback.scope === 'roles' && (
+              <ContextualAlert
+                type={feedback.type}
+                text={feedback.text}
+                data-alert-scope="employer-billing-roles"
+              />
+            )}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <p className="text-[13px] text-slate-300 max-w-2xl leading-relaxed">
                 Each active role bills <strong className="text-white">$99 per 30-day cycle</strong> with{' '}
@@ -914,6 +945,13 @@ export default function EmployerBillingPage() {
 
         {openSection === 'bridge_packs' && (
           <div className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-5">
+            {feedback && feedback.scope === 'bridge_packs' && (
+              <ContextualAlert
+                type={feedback.type}
+                text={feedback.text}
+                data-alert-scope="employer-billing-packs"
+              />
+            )}
             {/* Prominent Unallocated Reserve Bucket Banner */}
             <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>

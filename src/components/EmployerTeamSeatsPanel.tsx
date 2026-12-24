@@ -33,6 +33,7 @@ import {
   type SeatPermissionOverrides,
 } from '@/lib/employer-rbac'
 import { deriveSeatReferralCode } from '@/lib/ats-channel-attribution'
+import ContextualAlert from '@/components/ContextualAlert'
 import {
   isBasicEmailSyntaxValid,
   isInstantBlockedEmployerDomain,
@@ -765,19 +766,6 @@ export default function EmployerTeamSeatsPanel({
         })}
       </div>
 
-      {/* Feedback Banner */}
-      {feedback && (
-        <div
-          className={`px-4 py-3 rounded-xl text-[14px] font-medium border ${
-            feedback.type === 'error'
-              ? 'bg-rose-500/[0.12] text-rose-200 border-rose-500/30'
-              : 'bg-emerald-500/[0.12] text-emerald-200 border-emerald-500/30'
-          }`}
-        >
-          {feedback.text}
-        </div>
-      )}
-
       {loadingPolicy && (
         <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-4 text-[14px] text-slate-400">
           Loading encrypted workspace RBAC policy...
@@ -867,6 +855,15 @@ export default function EmployerTeamSeatsPanel({
                 External recruiters and consultants must use a verified business email domain (or a temporary alias on your company domain). Each email address links to one Employer Workspace at a time.
               </p>
             </form>
+          )}
+
+          {feedback && activeTab === 'seats' && (
+            <ContextualAlert
+              type={feedback.type === 'error' ? 'error' : 'success'}
+              text={feedback.text}
+              variant="tinted"
+              data-alert-scope="rbac-seats"
+            />
           )}
 
           <div className="space-y-3">
@@ -1544,6 +1541,15 @@ export default function EmployerTeamSeatsPanel({
                 ))}
               </div>
 
+              {feedback && activeTab === 'roles' && (
+                <ContextualAlert
+                  type={feedback.type === 'error' ? 'error' : 'success'}
+                  text={feedback.text}
+                  variant="tinted"
+                  data-alert-scope="rbac-roles"
+                />
+              )}
+
               <div className="flex justify-end">
                 <button
                   type="submit"
@@ -1567,6 +1573,14 @@ export default function EmployerTeamSeatsPanel({
       {/* ================================================================= */}
       {activeTab === 'recusals' && (
         <div className="space-y-5">
+          {feedback && activeTab === 'recusals' && (
+            <ContextualAlert
+              type={feedback.type === 'error' ? 'error' : 'success'}
+              text={feedback.text}
+              variant="tinted"
+              data-alert-scope="rbac-recusals"
+            />
+          )}
           {canManageTeam && (
             <form
               onSubmit={handleAssignRecusal}

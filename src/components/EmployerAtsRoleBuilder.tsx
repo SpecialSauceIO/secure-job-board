@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
+import ContextualAlert from '@/components/ContextualAlert'
 import {
   createStructuredJob,
   updateStructuredJob,
@@ -724,12 +725,6 @@ export default function EmployerAtsRoleBuilder({
           </button>
         )}
       </div>
-
-      {errorMsg && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/[0.12] px-4 py-3 text-sm font-medium text-rose-200">
-          {errorMsg}
-        </div>
-      )}
 
       {/* ===================================================================== */}
       {/* SECTION 1: Import or Role Basics                                      */}
@@ -1747,6 +1742,15 @@ export default function EmployerAtsRoleBuilder({
           </div>
         )}
       </div>
+
+      {errorMsg && (
+        <ContextualAlert
+          type="error"
+          text={errorMsg}
+          variant="tinted"
+          data-alert-scope="role-builder-submit"
+        />
+      )}
 
       {/* Sticky Bottom Action Footer (Cleared for bottom-right Secure Chat launcher) */}
       <div className="sticky bottom-0 z-20 -mx-5 sm:-mx-6 px-5 sm:px-6 lg:pr-44 py-3.5 bg-[#0b1220]/95 backdrop-blur border-t border-slate-800 rounded-b-xl flex flex-wrap items-center justify-between gap-3">

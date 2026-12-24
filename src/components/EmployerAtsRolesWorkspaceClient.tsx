@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import EmployerAtsRoleBuilder from '@/components/EmployerAtsRoleBuilder'
+import ContextualAlert from '@/components/ContextualAlert'
 import { allocateBridgeReserveChecks } from '@/app/dashboard/actions'
 import {
   ensureActiveApplyLinkForRoleAction,
@@ -117,7 +118,7 @@ export default function EmployerAtsRolesWorkspaceClient({
         : '',
     [organizationId, currentUserEmail]
   )
-  const [actionError, setActionError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<{ roleId?: string; text: string } | null>(null)
   const [assignModalRole, setAssignModalRole] = useState<AtsRoleListItem | null>(null)
   const [assignAmount, setAssignAmount] = useState<string>('10')
   const [assignBusy, setAssignBusy] = useState(false)
@@ -246,7 +247,7 @@ export default function EmployerAtsRolesWorkspaceClient({
     }
     const res = await ensureActiveApplyLinkForRoleAction(role.id)
     if (!res.ok || !res.token || !res.applyPath) {
-      setActionError(res.error || 'Could not prepare apply link.')
+      setActionError({ roleId: role.id, text: res.error || 'Could not prepare apply link.' })
       return null
     }
     setRoleTokens((prev) => ({ ...prev, [role.id]: res.token! }))
@@ -405,10 +406,12 @@ export default function EmployerAtsRolesWorkspaceClient({
         />
       ) : (
         <>
-          {actionError && (
-            <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-rose px-4 py-3 text-[13px] font-medium text-rose-300">
-              {actionError}
-            </div>
+          {actionError && !actionError.roleId && (
+            <ContextualAlert
+              type="error"
+              text={actionError.text}
+              data-alert-scope="roles-workspace"
+            />
           )}
 
           {/* Filter Pills + Search */}
@@ -563,6 +566,15 @@ export default function EmployerAtsRolesWorkspaceClient({
                         {role.employmentType}
                       </span>
                     </div>
+                    {actionError && actionError.roleId === role.id && (
+                      <ContextualAlert
+                        type="error"
+                        text={actionError.text}
+                        variant="tinted"
+                        data-alert-scope={`role-card-${role.id}`}
+                        className="mt-2"
+                      />
+                    )}
                   </div>
 
                   <div
