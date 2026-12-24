@@ -163,7 +163,7 @@ export default function TermsOfServicePage() {
                 <li>
                   <strong className="text-white">30-Day Active Open Roles:</strong> Active open
                   roles run for <strong className="text-white">thirty (30) days</strong> per
-                  activation (+$99 per 30-day listing) and close automatically upon expiration or
+                  activation (+$149 per 30-day listing) and close automatically upon expiration or
                   hire unless renewed by the Employer.
                 </li>
                 <li>
@@ -277,8 +277,8 @@ export default function TermsOfServicePage() {
                   cancellation taking effect at the end of the current billing cycle.
                 </li>
                 <li>
-                  <strong className="text-white">Active Open Roles (+$99 / 30 Days) &amp; Extra ID Check Packs:</strong>{' '}
-                  Each active 30-day open role is +$99 and includes up to 25 Employer-sponsored
+                  <strong className="text-white">Active Open Roles (+$149 / 30 Days) &amp; Extra ID Check Packs:</strong>{' '}
+                  Each active 30-day open role is +$149 and includes up to 25 Employer-sponsored
                   Stripe photo ID checks for unverified external applicants, while already-verified
                   Professionals apply at $0 ID-check cost. Optional Extra ID Check Packs (+25 checks
                   for $50, +50 checks for $95, or +150 checks for $270) roll over while the

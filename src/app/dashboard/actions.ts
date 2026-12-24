@@ -5592,7 +5592,7 @@ export async function createStructuredJob(formData: FormData) {
     if ((existingDraftCount || 0) >= 5) {
       return {
         error:
-          'Draft Limit Reached: Your free workspace test-drive supports up to 5 saved role drafts. Activate your $99/mo Employer Workspace + $99 Active Open Role in Membership & Billing to publish live Protected Roles.',
+          'Draft Limit Reached: Your free workspace test-drive supports up to 5 saved role drafts. Activate your $99/mo Employer Workspace + $149 Active Open Role in Membership & Billing to publish live Protected Roles.',
       }
     }
   } else if (isFoundingLaunchPublish) {
@@ -5605,7 +5605,7 @@ export async function createStructuredJob(formData: FormData) {
     if (ledgerMatch?.record?.launch_role_id) {
       return {
         error:
-          'Your one-time Founding Employer Launch Protected Role has already been used. Activate your $99/mo Employer Workspace + $99 Active Open Role in Membership & Billing to publish additional Protected Roles.',
+          'Your one-time Founding Employer Launch Protected Role has already been used. Activate your $99/mo Employer Workspace + $149 Active Open Role in Membership & Billing to publish additional Protected Roles.',
       }
     }
     assignedSponsoredCap = offerCheck.sponsoredBridgeChecksPerRole || 10
@@ -5650,7 +5650,7 @@ export async function createStructuredJob(formData: FormData) {
       const inv = tierInfo.rolePasses
       if (inv.totalPasses < overflowSlotsToConsume) {
         return {
-          error: `Active Open Role Cycle Required: Activate an Open Role Cycle ($99 / 30-day cycle, includes 25 Sponsored ID Checks) in Membership & Plan Settings to publish this role.`,
+          error: `Active Open Role Cycle Required: Activate an Open Role Cycle ($149 / 30-day cycle, includes 25 Sponsored ID Checks) in Membership & Plan Settings to publish this role.`,
         }
       }
       assignedRoleSlotTag = 'extra_role_slot'
@@ -5996,7 +5996,7 @@ export async function updateStructuredJob(formData: FormData) {
     if (overflowSlotsNeeded > 0) {
       if (tierInfo.rolePasses.totalPasses < overflowSlotsNeeded) {
         return {
-          error: `Active Open Role Limit Reached: Increasing this role to ${nextSeatSummary.openingsCount} openings requires ${overflowSlotsNeeded} additional Active Open Role${overflowSlotsNeeded === 1 ? '' : 's'} (+$99 / 30 days) beyond your ${tierInfo.label} allowance. Reduce openings, close another role, or add an Active Open Role in Membership & Billing.`,
+          error: `Active Open Role Limit Reached: Increasing this role to ${nextSeatSummary.openingsCount} openings requires ${overflowSlotsNeeded} additional Active Open Role${overflowSlotsNeeded === 1 ? '' : 's'} (+$149 / 30 days) beyond your ${tierInfo.label} allowance. Reduce openings, close another role, or add an Active Open Role in Membership & Billing.`,
         }
       }
       let updatedOrgDesc = String(orgObj?.description || '')
@@ -6519,7 +6519,7 @@ export async function sendConnectionRequest(
   if (!isFlatAccessWorkspace) {
     return {
       error:
-        'Active Employer Workspace Required: Activate your $99/mo Employer Workspace with at least 1 active $99 open role in Membership & Billing for $0 unlimited single-profile 40%+ TrueFit™ Ecosystem Search outreach.',
+        'Active Employer Workspace Required: Activate your $99/mo Employer Workspace with at least 1 active $149 open role in Membership & Billing for $0 unlimited single-profile 40%+ TrueFit™ Ecosystem Search outreach.',
     }
   }
 
@@ -8680,7 +8680,7 @@ export async function activateSandboxEmployerTier(
       heading: `${chosen.label} Activated!`,
       bodyLines: [
         `Your organization (${orgObj?.name || 'Verified Employer'}) is now active on ${chosen.label}.`,
-        `Includes Unlimited Team Seats ($0/user), Careers Portal, Reporting Studio, and On-File Archive. Open active roles anytime for +$99 per 30-day cycle.`,
+        `Includes Unlimited Team Seats ($0/user), Careers Portal, Reporting Studio, and On-File Archive. Open active roles anytime for +$149 per 30-day cycle.`,
       ],
       ctaUrl: '/dashboard/employer/membership',
       ctaLabel: 'View Membership & Plan Settings →',
@@ -9541,7 +9541,7 @@ export async function purchaseEmployerRolePass(
   if (tierInfo.tier === 'free') {
     return {
       error:
-        'Active Employer Workspace Required: Activate your $99/mo Employer Workspace in Membership & Billing before adding an Active Open Role (+$99 / 30 days).',
+        'Active Employer Workspace Required: Activate your $99/mo Employer Workspace in Membership & Billing before adding an Active Open Role (+$149 / 30 days).',
     }
   }
 

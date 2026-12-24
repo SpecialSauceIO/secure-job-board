@@ -553,7 +553,7 @@ export async function POST(req: Request) {
         }
       }
     }
-    // A4) Employer Active Open Role (+$99 / 30-Day Active Hiring Cycle)
+    // A4) Employer Active Open Role (+$149 / 30-Day Active Hiring Cycle)
     else if (
       audience === 'employer_active_role' ||
       tierId === 'active_role_cycle'
@@ -839,7 +839,7 @@ export async function POST(req: Request) {
     const checkoutLabel = audience === 'employer_bridge_pack' || Boolean(EMPLOYER_BRIDGE_TOPUP_PACKS[packId as BridgeTopUpPackId])
       ? `Sponsored Bridge Pack (${packId.toUpperCase()})`
       : audience === 'employer_active_role' || tierId === 'active_role_cycle'
-      ? 'Active Open Role (+$99 / 30-Day Cycle)'
+      ? 'Active Open Role (+$149 / 30-Day Cycle)'
       : audience === 'employer_extra_role_slot' || packId === 'extra_role_slot'
       ? 'Extra Protected Role Slot (Legacy)'
       : audience === 'employer_role_pass'
@@ -983,7 +983,7 @@ export async function POST(req: Request) {
         ? subscription.customer
         : (subscription.customer as any)?.id || ''
 
-    // 0) Check if this canceled subscription belongs to an Active Open Role (+$99 / 30d)
+    // 0) Check if this canceled subscription belongs to an Active Open Role (+$149 / 30d)
     const subAudience = String((subscription.metadata || {}).audience || '').toLowerCase()
     const subJobId = String((subscription.metadata || {}).jobId || '').trim()
     const subOrgId = String((subscription.metadata || {}).organizationId || '').trim()

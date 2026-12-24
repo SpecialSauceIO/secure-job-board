@@ -129,7 +129,7 @@ export default function AboutPage() {
                     <ul className="space-y-2 text-sm text-slate-200">
                       <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>Test-drive a pre-filled hiring workspace free with your work email (no credit card)</span></li>
                       <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>$99/mo Employer Workspace (Verification Included, Unlimited Seats)</span></li>
-                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>+$99 per 30-day Active Open Role (25 Sponsored ID Checks)</span></li>
+                      <li className="flex items-start gap-2"><span className="text-emerald-400 font-extrabold">✓</span><span>+$149 per 30-day Active Open Role (25 Sponsored ID Checks)</span></li>
                     </ul>
                   </div>
                   <div className="rounded-lg bg-emerald-500/15 border border-emerald-400/30 px-3.5 py-2 text-xs font-extrabold text-emerald-300">

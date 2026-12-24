@@ -596,11 +596,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ url: checkoutSession.url })
     }
 
-    // 3. EMPLOYER ACTIVE OPEN ROLE (+$99 / 30-DAY ACTIVE HIRING CYCLE)
+    // 3. EMPLOYER ACTIVE OPEN ROLE (+$149 / 30-DAY ACTIVE HIRING CYCLE)
     if (
       rawKey === 'active_role_cycle' ||
       rawKey === 'active_role' ||
-      rawKey === 'open_role_99'
+      rawKey === 'open_role_99' ||
+      rawKey === 'open_role_149'
     ) {
       const autoOrgId = await ensureEmployerOrganizationId(supabase, user, sbAdmin)
       const member = autoOrgId ? { organization_id: autoOrgId } : null
@@ -622,7 +623,7 @@ export async function POST(req: Request) {
         return NextResponse.json(
           {
             error:
-              'Active Employer Workspace Required: Activate your $99/mo Employer Workspace (or choose Combined Workspace + First Active Role) before adding a $99 30-day Active Open Role.',
+              'Active Employer Workspace Required: Activate your $99/mo Employer Workspace (or choose Combined Workspace + First Active Role) before adding a $149 30-day Active Open Role.',
           },
           { status: 400 }
         )
@@ -698,7 +699,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ url: checkoutSession.url })
     }
 
-    // 4. EMPLOYER BASE WORKSPACE ($99/MO) — OPTIONAL COMBINED FIRST ACTIVE ROLE (+$99)
+    // 4. EMPLOYER BASE WORKSPACE ($99/MO) — OPTIONAL COMBINED FIRST ACTIVE ROLE (+$149)
     const isBaseWorkspaceRequest =
       rawKey === 'employer_base' ||
       rawKey === 'base_workspace' ||
@@ -708,7 +709,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            'Legacy plan or credit pack retired. Select the $99/mo Employer Workspace, +$99 Active Open Role, or an Extra ID Check Pack ($50 / $95 / $270).',
+            'Legacy plan or credit pack retired. Select the $99/mo Employer Workspace, +$149 Active Open Role, or an Extra ID Check Pack ($50 / $95 / $270).',
         },
         { status: 400 }
       )

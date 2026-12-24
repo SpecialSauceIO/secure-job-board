@@ -11,6 +11,7 @@ import {
   getJobSponsoredVerificationStatus,
   getEmployerSponsoredVerificationBalance,
 } from '@/lib/sponsored-verification'
+import { getDevShowcaseRoleByToken } from '@/lib/public-roles-showcase'
 
 export interface PublicApplyRoleSummary {
   id: string
@@ -129,6 +130,56 @@ export async function resolvePublicApplyPortalContext(
 
   if (!token || !token.startsWith('ss_inv_')) {
     return inactiveFallback
+  }
+
+  // Dev-only walkthrough showcase preview (never active in production)
+  if (process.env.NODE_ENV !== 'production' && token.startsWith('ss_inv_showcase_')) {
+    const showcase = getDevShowcaseRoleByToken(token)
+    if (showcase) {
+      const isConf = Boolean(showcase.isConfidential)
+      return {
+        active: true,
+        token,
+        mode: 'inbound_dm_gate',
+        organizationId: `showcase_org_${showcase.id}`,
+        companyName: isConf
+          ? 'Confidential Employer — Verified Organization'
+          : showcase.companyName,
+        companyDomain: isConf ? null : showcase.companyDomain,
+        companyWebsiteUrl: isConf ? null : `https://${showcase.companyDomain}`,
+        companyLogoUrl: null,
+        companySummary: isConf
+          ? null
+          : `${showcase.companyName} hires directly through SpecialSauce.io.`,
+        isConfidential: isConf,
+        employerSponsoredAvailable: true,
+        role: {
+          id: showcase.id,
+          title: showcase.title,
+          description: showcase.description,
+          workModel: showcase.workModel,
+          location: showcase.location,
+          employmentType: showcase.employmentType,
+          industryVertical: showcase.industry,
+          paySummary: showcase.payLabel,
+          salaryMin: showcase.salaryMin,
+          salaryMax: showcase.salaryMax,
+          payType: showcase.payType,
+          skills: showcase.skills.map((skill) => ({ skill, years: null })),
+          educationReq: null,
+          certificationsReq: null,
+          employerNote: null,
+          isConfidential: isConf,
+          isPracticeDraft: false,
+          isExpired: false,
+          createdAtIso: showcase.createdAtIso,
+          validThroughIso: showcase.validThroughIso,
+          bridgeGateMode: 'credit_shield',
+          hasPostVerifyRedirect: false,
+          postVerifyRedirectHost: null,
+        },
+      }
+    }
   }
 
   const adminDb = getOpsServiceClient()

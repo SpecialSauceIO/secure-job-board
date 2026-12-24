@@ -216,7 +216,7 @@ export default function EmployerBillingPage() {
       })
       setFeedback({
         type: 'success',
-        text: 'Active Open Role (+$99 / 30-day cycle) confirmed with 25 pre-gated Sponsored Stripe ID Checks.',
+        text: 'Active Open Role (+$149 / 30-day cycle) confirmed with 25 pre-gated Sponsored Stripe ID Checks.',
       })
       loadBillingState()
     } else if (
@@ -513,7 +513,7 @@ export default function EmployerBillingPage() {
             </span>
           </div>
           <p className="text-[15px] text-slate-400 mt-1.5">
-            Flat-access Employer ATS billing: $99/mo Employer Workspace (Verification Included · Unlimited Team Seats) + $99 per active 30-day open role.
+            Flat-access Employer ATS billing: $99/mo Employer Workspace (Verification Included · Unlimited Team Seats) + $149 per active 30-day open role.
           </p>
         </div>
 
@@ -573,7 +573,7 @@ export default function EmployerBillingPage() {
             </span>
           </div>
           <div className="text-[13px] text-slate-400 mt-3">
-            +$99 / 30d each · Stops on close
+            +$149 / 30d each · Stops on close
           </div>
         </div>
 
@@ -677,7 +677,7 @@ export default function EmployerBillingPage() {
                   >
                     {processingTarget === 'active_role_cycle'
                       ? 'Launching Stripe...'
-                      : '+ Publish Active Role (+$99 / 30 days)'}
+                      : '+ Publish Active Role (+$149 / 30 days)'}
                   </button>
                   <Link
                     href="/dashboard/employer/company?section=seats"
@@ -719,10 +719,10 @@ export default function EmployerBillingPage() {
                       <span className="text-[13px] font-semibold text-emerald-300">
                         Go Live + Start Hiring Now
                       </span>
-                      <span className="text-3xl font-bold font-mono tabular-nums text-white">$198</span>
+                      <span className="text-3xl font-bold font-mono tabular-nums text-white">$248</span>
                     </div>
                     <p className="text-[13px] text-slate-300 leading-relaxed">
-                      Activate your $99/mo Employer Workspace (verification included) together with your first +$99 30-day Active Open Role (includes 25 pre-gated Sponsored Stripe ID Checks and $0 unlimited single-profile 40%+ TrueFit™ Ecosystem Search outreach). Close the role anytime to drop right back to $99/mo.
+                      Activate your $99/mo Employer Workspace (verification included) together with your first +$149 30-day Active Open Role (includes 25 pre-gated Sponsored Stripe ID Checks and $0 unlimited single-profile 40%+ TrueFit™ Ecosystem Search outreach). Close the role anytime to drop right back to $99/mo.
                     </p>
                   </div>
                   <button
@@ -733,7 +733,7 @@ export default function EmployerBillingPage() {
                   >
                     {processingTarget === 'employer_base_plus_role'
                       ? 'Launching Stripe...'
-                      : 'Activate Workspace + First Active Role ($198) →'}
+                      : 'Activate Workspace + First Active Role ($248) →'}
                   </button>
                 </div>
               </div>
@@ -742,7 +742,7 @@ export default function EmployerBillingPage() {
         )}
       </section>
 
-      {/* ACCORDION 2: Active Open Roles (+$99 / 30-Day Cycle) */}
+      {/* ACCORDION 2: Active Open Roles (+$149 / 30-Day Cycle) */}
       <section
         ref={registerPanelRef('roles')}
         data-accordion-section="roles"
@@ -761,7 +761,7 @@ export default function EmployerBillingPage() {
         >
           <div className="min-w-0">
             <div className="text-[15px] font-bold text-white">
-              2. Active Open Roles (+$99 / 30-Day Active Hiring Cycle)
+              2. Active Open Roles (+$149 / 30-Day Active Hiring Cycle)
             </div>
             <div className="text-[13px] text-slate-400 truncate mt-0.5">
               {activeJobsCount} active {activeJobsCount === 1 ? 'role' : 'roles'} live
@@ -784,7 +784,7 @@ export default function EmployerBillingPage() {
             )}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <p className="text-[13px] text-slate-300 max-w-2xl leading-relaxed">
-                Each active role bills <strong className="text-white">$99 per 30-day cycle</strong> with{' '}
+                Each active role bills <strong className="text-white">$149 per 30-day cycle</strong> with{' '}
                 <strong className="text-emerald-300">25 pre-gated Sponsored Stripe ID Checks</strong> + $0 single-profile 40%+ TrueFit™ Ecosystem Search outreach. Close any role anytime to stop renewal immediately and roll unused paid checks back to your Unallocated Reserve Bucket.
               </p>
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -803,7 +803,7 @@ export default function EmployerBillingPage() {
                   >
                     {processingTarget === 'active_role_cycle'
                       ? 'Launching Stripe...'
-                      : '+ Add Active Role ($99/30d)'}
+                      : '+ Add Active Role ($149/30d)'}
                   </button>
                 )}
               </div>
@@ -811,7 +811,7 @@ export default function EmployerBillingPage() {
 
             {activeRoles.length === 0 ? (
               <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 text-center text-[13px] text-slate-400">
-                No active open roles right now. Publish a role from Roles Manager when you are ready to hire (+$99 / 30 days).
+                No active open roles right now. Publish a role from Roles Manager when you are ready to hire (+$149 / 30 days).
               </div>
             ) : (
               <div className="space-y-3" data-active-roles-billing-list="true">
@@ -880,7 +880,7 @@ export default function EmployerBillingPage() {
                           </span>
                         ) : null}
                         <span className={role.autoRenew ? 'text-emerald-300 font-medium' : 'text-amber-300 font-medium'}>
-                          {role.autoRenew ? '● Auto-Renew On ($99 / 30d)' : '● Auto-Renew Off'}
+                          {role.autoRenew ? '● Auto-Renew On ($149 / 30d)' : '● Auto-Renew Off'}
                         </span>
                       </div>
                     </div>

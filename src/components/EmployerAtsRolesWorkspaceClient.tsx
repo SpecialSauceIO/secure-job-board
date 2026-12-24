@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import EmployerAtsRoleBuilder from '@/components/EmployerAtsRoleBuilder'
@@ -105,11 +105,13 @@ export default function EmployerAtsRolesWorkspaceClient({
   const [shareKitRole, setShareKitRole] = useState<AtsRoleListItem | null>(null)
   const [shareKitUrl, setShareKitUrl] = useState<string | null>(null)
   const [shareKitChannel, setShareKitChannel] = useState<string>('company_website')
-  const [shareKitCustomMode, setShareKitCustomMode] = useState(false)
+  const [isCustomChannelMode, setIsCustomChannelMode] = useState(false)
   const [shareKitCustomTag, setShareKitCustomTag] = useState('')
+  const customChannelInputRef = useRef<HTMLInputElement | null>(null)
   const [shareKitLoading, setShareKitLoading] = useState(false)
   const [copiedSnippet, setCopiedSnippet] = useState(false)
   const [copiedKitUrl, setCopiedKitUrl] = useState(false)
+  const [copiedPortalUrl, setCopiedPortalUrl] = useState(false)
   const [copiedMyReferral, setCopiedMyReferral] = useState(false)
   const mySeatReferralCode = useMemo(
     () =>
@@ -245,6 +247,10 @@ export default function EmployerAtsRolesWorkspaceClient({
     if (roleTokens[role.id]) {
       return `${origin}/apply/${encodeURIComponent(roleTokens[role.id])}`
     }
+    if (role.isPracticeSample) {
+      const sampleToken = role.frontDoorToken || `ss_inv_sample_${role.id}`
+      return `${origin}/apply/${encodeURIComponent(sampleToken)}`
+    }
     const res = await ensureActiveApplyLinkForRoleAction(role.id)
     if (!res.ok || !res.token || !res.applyPath) {
       setActionError({ roleId: role.id, text: res.error || 'Could not prepare apply link.' })
@@ -274,10 +280,12 @@ export default function EmployerAtsRolesWorkspaceClient({
     setShareKitRole(role)
     setShareKitUrl(null)
     setShareKitChannel('company_website')
-    setShareKitCustomMode(false)
+    setIsCustomChannelMode(false)
     setShareKitCustomTag('')
     setCopiedSnippet(false)
     setCopiedKitUrl(false)
+    setCopiedPortalUrl(false)
+    setCopiedMyReferral(false)
     setShareKitLoading(true)
     try {
       const url = await resolveApplyUrl(role)
@@ -288,17 +296,35 @@ export default function EmployerAtsRolesWorkspaceClient({
   }
 
   const activeShareTag = useMemo(() => {
-    if (shareKitCustomMode) {
+    if (isCustomChannelMode) {
       const norm = normalizeChannelTag(shareKitCustomTag)
-      return norm === 'direct' ? 'company_website' : norm
+      return norm === 'direct' ? '' : norm
     }
     return normalizeChannelTag(shareKitChannel)
-  }, [shareKitChannel, shareKitCustomMode, shareKitCustomTag])
+  }, [shareKitChannel, isCustomChannelMode, shareKitCustomTag])
+
+  const activeShareDisplayLabel = useMemo(() => {
+    if (isCustomChannelMode) {
+      const trimmed = shareKitCustomTag.trim()
+      return trimmed ? trimmed : 'Custom Label'
+    }
+    return formatChannelTagLabel(activeShareTag)
+  }, [isCustomChannelMode, shareKitCustomTag, activeShareTag])
 
   const taggedShareKitUrl = useMemo(() => {
     if (!shareKitUrl) return ''
+    if (!activeShareTag) return shareKitUrl
     return appendSrcTagToUrl(shareKitUrl, activeShareTag)
   }, [shareKitUrl, activeShareTag])
+
+  const taggedCareersPortalUrl = useMemo(() => {
+    if (!portalSlug) return ''
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : 'https://www.specialsauce.io'
+    const basePortalUrl = `${origin}/careers/${portalSlug}`
+    if (!activeShareTag) return basePortalUrl
+    return appendSrcTagToUrl(basePortalUrl, activeShareTag)
+  }, [portalSlug, activeShareTag])
 
   const myReferralShareUrl = useMemo(() => {
     if (!shareKitUrl || !mySeatReferralCode) return ''
@@ -308,6 +334,35 @@ export default function EmployerAtsRolesWorkspaceClient({
     })
   }, [shareKitUrl, mySeatReferralCode])
 
+  const splitUrlForPreview = (fullUrl: string): { basePart: string; suffixPart: string } => {
+    if (!fullUrl) return { basePart: '', suffixPart: '' }
+    const qIdx = fullUrl.indexOf('?')
+    if (qIdx === -1) return { basePart: fullUrl, suffixPart: '' }
+    return {
+      basePart: fullUrl.slice(0, qIdx),
+      suffixPart: fullUrl.slice(qIdx),
+    }
+  }
+
+  const directUrlParts = useMemo(
+    () => splitUrlForPreview(taggedShareKitUrl),
+    [taggedShareKitUrl]
+  )
+  const portalUrlParts = useMemo(
+    () => splitUrlForPreview(taggedCareersPortalUrl),
+    [taggedCareersPortalUrl]
+  )
+  const referralUrlParts = useMemo(
+    () => splitUrlForPreview(myReferralShareUrl),
+    [myReferralShareUrl]
+  )
+
+  const qrTargetUrl = useMemo(() => {
+    if (!shareKitUrl) return ''
+    if (activeShareTag) return appendSrcTagToUrl(shareKitUrl, activeShareTag)
+    return appendSrcTagToUrl(shareKitUrl, 'storefront_qr')
+  }, [shareKitUrl, activeShareTag])
+
   const externalSnippet = useMemo(() => {
     if (!shareKitRole || !taggedShareKitUrl) return ''
     const displayOrg =
@@ -316,9 +371,9 @@ export default function EmployerAtsRolesWorkspaceClient({
   }, [shareKitRole, taggedShareKitUrl, companyName])
 
   const qrSvgMarkup = useMemo(() => {
-    if (!taggedShareKitUrl) return ''
-    return buildQrSvgString(taggedShareKitUrl, 152)
-  }, [taggedShareKitUrl])
+    if (!qrTargetUrl) return ''
+    return buildQrSvgString(qrTargetUrl, 152)
+  }, [qrTargetUrl])
 
   useEffect(() => {
     if (!shareKitRole) return
@@ -336,24 +391,43 @@ export default function EmployerAtsRolesWorkspaceClient({
     const a = document.createElement('a')
     a.href = url
     const roleSlug = shareKitRole.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-    a.download = `${roleSlug || 'role'}-qr-${activeShareTag}.svg`
+    a.download = `${roleSlug || 'role'}-qr-${activeShareTag || 'storefront_qr'}.svg`
     a.click()
     URL.revokeObjectURL(url)
   }
 
   const handlePrintQr = () => {
-    if (!qrSvgMarkup || !shareKitRole || !taggedShareKitUrl) return
-    const win = window.open('', '_blank', 'width=520,height=640')
+    if (!qrSvgMarkup || !shareKitRole || !qrTargetUrl) return
+    const win = window.open('', '_blank', 'width=640,height=820')
     if (!win) return
+    const safeOrg =
+      shareKitRole.visibilityMode === 'confidential' ? 'Confidential Hiring Team' : companyName
+    const largeQr = buildQrSvgString(qrTargetUrl, 240)
+    const displayShortUrl = qrTargetUrl.replace(/^https?:\/\//i, '')
     win.document.write(
-      `<!doctype html><html><head><title>Apply QR - ${shareKitRole.title}</title></head>` +
-        `<body style="font-family:system-ui,sans-serif;text-align:center;padding:36px;color:#0f172a;">` +
-        `<h2 style="margin:0 0 6px;">${shareKitRole.visibilityMode === 'confidential' ? 'Confidential Role' : companyName}</h2>` +
-        `<h1 style="margin:0 0 18px;font-size:22px;">${shareKitRole.title}</h1>` +
-        `<div style="display:inline-block;padding:16px;border:2px solid #cbd5e1;border-radius:16px;">${qrSvgMarkup}</div>` +
-        `<p style="margin-top:16px;font-size:13px;color:#475569;">Scan to apply directly (${shareKitRole.formattedPay})</p>` +
-        `<p style="font-size:11px;color:#64748b;word-break:break-all;">${taggedShareKitUrl}</p>` +
-        `<script>window.onload=function(){window.print();}</script></body></html>`
+      `<!doctype html><html><head><title>Scan to Apply Flyer - ${shareKitRole.title}</title>` +
+        `<style>@page{margin:0.5in;}body{font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:32px 24px;color:#0f172a;background:#ffffff;}` +
+        `.card{max-width:520px;margin:0 auto;border:2px solid #0f172a;border-radius:24px;padding:36px 28px;}` +
+        `.eyebrow{display:inline-block;font-size:12px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#059669;border:1.5px solid #10b981;border-radius:999px;padding:5px 14px;margin-bottom:16px;}` +
+        `.org{margin:0 0 6px;font-size:16px;font-weight:700;color:#475569;}` +
+        `.title{margin:0 0 10px;font-size:28px;font-weight:900;line-height:1.15;color:#020617;}` +
+        `.meta{margin:0 0 22px;font-size:15px;font-weight:600;color:#334155;}` +
+        `.qr{display:inline-block;padding:18px;border:2px solid #cbd5e1;border-radius:20px;background:#ffffff;}` +
+        `.cta{margin:20px 0 6px;font-size:18px;font-weight:800;color:#020617;}` +
+        `.sub{margin:0 0 14px;font-size:13px;color:#475569;}` +
+        `.url{font-family:ui-monospace,SFMono-Regular,monospace;font-size:11px;color:#334155;background:#f1f5f9;padding:8px 12px;border-radius:8px;word-break:break-all;}` +
+        `.foot{margin-top:18px;font-size:11px;color:#64748b;}</style></head>` +
+        `<body><div class="card">` +
+        `<div class="eyebrow">WE&apos;RE HIRING · SCAN TO APPLY</div>` +
+        `<p class="org">${safeOrg}</p>` +
+        `<h1 class="title">${shareKitRole.title}</h1>` +
+        `<p class="meta">${shareKitRole.workModel} · ${shareKitRole.location}${shareKitRole.formattedPay ? ` · ${shareKitRole.formattedPay}` : ''}</p>` +
+        `<div class="qr">${largeQr}</div>` +
+        `<p class="cta">Point your phone camera to apply directly</p>` +
+        `<p class="sub">Ready for shop windows, front counters, hiring booths, or service vehicles.</p>` +
+        `<div class="url">${displayShortUrl}</div>` +
+        `<p class="foot">Direct employer hiring powered by SpecialSauce.io</p>` +
+        `</div><script>window.onload=function(){window.print();}</script></body></html>`
     )
     win.document.close()
   }
@@ -1175,31 +1249,36 @@ export default function EmployerAtsRolesWorkspaceClient({
               </p>
             ) : (
               <>
-                {/* Channel Attribution Tag Selector */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-[13px] font-semibold text-slate-300">
-                      Channel Attribution Tag
+                {/* Plain-English Channel Attribution Selector */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-[13px] font-semibold text-slate-200">
+                      Where are you sharing this link?
                     </label>
                     <span
-                      data-share-active-tag={activeShareTag}
-                      className="ss-pill-emerald font-mono"
+                      data-share-active-tag={activeShareTag || 'untagged'}
+                      className="ss-pill-emerald whitespace-nowrap"
                     >
-                      Tagged: {formatChannelTagLabel(activeShareTag)} (?src={activeShareTag})
+                      Tracking: {activeShareDisplayLabel}
                     </span>
                   </div>
+                  <p className="text-[12px] text-slate-400">
+                    Pick where you plan to post so Reporting Studio tracks where your applicants came from.
+                  </p>
                   <div className="flex flex-wrap gap-1.5">
                     {SHARE_KIT_CHANNEL_PILLS.map((pill) => {
-                      const active = !shareKitCustomMode && shareKitChannel === pill.id
+                      const active = !isCustomChannelMode && shareKitChannel === pill.id
                       return (
                         <button
                           key={pill.id}
                           type="button"
+                          aria-pressed={active}
                           data-share-channel-pill={pill.id}
                           onClick={() => {
-                            setShareKitCustomMode(false)
+                            setIsCustomChannelMode(false)
                             setShareKitChannel(pill.id)
                             setCopiedKitUrl(false)
+                            setCopiedPortalUrl(false)
                             setCopiedSnippet(false)
                           }}
                           className={`rounded-xl border px-3 py-1.5 text-[13px] font-medium transition cursor-pointer ${
@@ -1214,63 +1293,80 @@ export default function EmployerAtsRolesWorkspaceClient({
                     })}
                     <button
                       type="button"
+                      aria-pressed={isCustomChannelMode}
                       data-share-channel-pill="custom"
                       onClick={() => {
-                        setShareKitCustomMode(true)
+                        setIsCustomChannelMode(true)
                         setCopiedKitUrl(false)
+                        setCopiedPortalUrl(false)
                         setCopiedSnippet(false)
+                        requestAnimationFrame(() => {
+                          customChannelInputRef.current?.focus()
+                        })
                       }}
                       className={`rounded-xl border px-3 py-1.5 text-[13px] font-medium transition cursor-pointer ${
-                        shareKitCustomMode
+                        isCustomChannelMode
                           ? 'border-emerald-500 bg-emerald-600 text-white'
                           : 'border-slate-800 bg-[#0b1220] text-emerald-300 hover:border-emerald-500/50'
                       }`}
                     >
-                      + Custom Tag
+                      + Custom Label
                     </button>
                   </div>
-                  {shareKitCustomMode && (
+                  {isCustomChannelMode && (
                     <div className="pt-1">
                       <input
+                        ref={customChannelInputRef}
                         type="text"
                         data-share-custom-tag-input="true"
                         value={shareKitCustomTag}
                         onChange={(e) => {
                           setShareKitCustomTag(e.target.value)
                           setCopiedKitUrl(false)
+                          setCopiedPortalUrl(false)
                           setCopiedSnippet(false)
                         }}
-                        maxLength={32}
-                        placeholder="e.g. dfw_job_fair or austin_expo"
-                        className="w-full rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 text-[13px] text-slate-100 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                        maxLength={40}
+                        placeholder="e.g. DFW Job Fair, Truck Magnet, or Front Window"
+                        className="w-full rounded-xl border border-emerald-500/60 bg-[#020617] px-3 py-2 text-[13px] text-slate-100 placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
                       />
                     </div>
                   )}
                 </div>
 
-                {/* Copyable Direct Apply URL */}
+                {/* Copyable Direct Apply Link (Pinned Live Suffix Chip) */}
                 <div className="space-y-1.5">
                   <label className="block text-[13px] font-semibold text-slate-300">
-                    Direct Apply URL ({formatChannelTagLabel(activeShareTag)})
+                    Direct Apply Link ({activeShareDisplayLabel})
                   </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      readOnly
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <div
                       data-share-apply-url="true"
-                      value={taggedShareKitUrl}
-                      className="flex-1 rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 font-mono text-[13px] text-sky-300"
-                    />
+                      title={taggedShareKitUrl}
+                      className="flex-1 min-w-0 flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#020617] px-3 py-2"
+                    >
+                      <span className="truncate font-mono text-[13px] text-sky-300">
+                        {directUrlParts.basePart}
+                      </span>
+                      {directUrlParts.suffixPart && (
+                        <span
+                          data-share-url-suffix="direct"
+                          className="shrink-0 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[12px] font-semibold text-emerald-300"
+                        >
+                          {directUrlParts.suffixPart}
+                        </span>
+                      )}
+                    </div>
                     <button
                       type="button"
                       onClick={async () => {
                         await navigator.clipboard.writeText(taggedShareKitUrl).catch(() => {})
                         setCopiedKitUrl(true)
-                        setTimeout(() => setCopiedKitUrl(false), 2500)
+                        setTimeout(() => setCopiedKitUrl(false), 2000)
                       }}
-                      className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white cursor-pointer"
+                      className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white cursor-pointer shrink-0 whitespace-nowrap"
                     >
-                      {copiedKitUrl ? '✓ Copied' : 'Copy URL'}
+                      {copiedKitUrl ? `Copied (${activeShareDisplayLabel})` : 'Copy Link'}
                     </button>
                   </div>
                 </div>
@@ -1278,38 +1374,43 @@ export default function EmployerAtsRolesWorkspaceClient({
                 {/* One-Click Personal Team Seat Referral Link */}
                 {myReferralShareUrl && (
                   <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-sky p-3.5 space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="text-[13px] font-semibold text-slate-100">
-                          My Personal Team Referral Link
-                        </p>
-                        <p className="text-[13px] text-slate-400">
-                          Credits applicants automatically to your seat in Pipeline &amp; Reporting Studio.
-                        </p>
-                      </div>
-                      <span className="ss-pill-sky font-mono">
-                        Code: {mySeatReferralCode}
-                      </span>
+                    <div>
+                      <p className="text-[13px] font-semibold text-slate-100">
+                        My Personal Team Referral Link
+                      </p>
+                      <p className="text-[12px] text-slate-400">
+                        Credits applications to your seat in Reporting Studio.
+                      </p>
                     </div>
                     <div className="flex flex-col sm:flex-row gap-2">
-                      <input
-                        type="text"
-                        readOnly
+                      <div
                         data-share-my-referral-url="true"
-                        value={myReferralShareUrl}
-                        className="flex-1 rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 font-mono text-[13px] text-emerald-300"
-                      />
+                        title={myReferralShareUrl}
+                        className="flex-1 min-w-0 flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#020617] px-3 py-2"
+                      >
+                        <span className="truncate font-mono text-[13px] text-sky-300">
+                          {referralUrlParts.basePart}
+                        </span>
+                        {referralUrlParts.suffixPart && (
+                          <span
+                            data-share-url-suffix="referral"
+                            className="shrink-0 rounded-md border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 font-mono text-[12px] font-semibold text-sky-300"
+                          >
+                            {referralUrlParts.suffixPart}
+                          </span>
+                        )}
+                      </div>
                       <button
                         type="button"
                         data-copy-my-referral-btn="true"
                         onClick={async () => {
                           await navigator.clipboard.writeText(myReferralShareUrl).catch(() => {})
                           setCopiedMyReferral(true)
-                          setTimeout(() => setCopiedMyReferral(false), 2500)
+                          setTimeout(() => setCopiedMyReferral(false), 2000)
                         }}
-                        className="rounded-xl bg-[#0077D4] hover:bg-sky-500 px-4 py-2 text-[13px] font-semibold text-white cursor-pointer shrink-0"
+                        className="rounded-xl bg-[#0077D4] hover:bg-sky-500 px-4 py-2 text-[13px] font-semibold text-white cursor-pointer shrink-0 whitespace-nowrap"
                       >
-                        {copiedMyReferral ? '✓ Copied' : 'Copy My Referral Link'}
+                        {copiedMyReferral ? 'Copied (Referral)' : 'Copy My Referral Link'}
                       </button>
                     </div>
                   </div>
@@ -1326,14 +1427,14 @@ export default function EmployerAtsRolesWorkspaceClient({
                       onClick={async () => {
                         await navigator.clipboard.writeText(externalSnippet).catch(() => {})
                         setCopiedSnippet(true)
-                        setTimeout(() => setCopiedSnippet(false), 2500)
+                        setTimeout(() => setCopiedSnippet(false), 2000)
                       }}
                       className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer"
                     >
-                      {copiedSnippet ? '✓ Snippet Copied' : 'Copy Snippet'}
+                      {copiedSnippet ? `Copied (${activeShareDisplayLabel})` : 'Copy Snippet'}
                     </button>
                   </div>
-                  <p className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5 text-[13px] text-slate-200 leading-relaxed">
+                  <p className="rounded-xl border border-slate-800 bg-[#0b1220] p-3.5 text-[13px] text-slate-200 leading-relaxed break-words">
                     {externalSnippet}
                   </p>
                 </div>
@@ -1349,7 +1450,11 @@ export default function EmployerAtsRolesWorkspaceClient({
                       Printable Workplace &amp; Event QR Code
                     </p>
                     <p className="text-[13px] text-slate-400">
-                      Scan to open the direct verified apply page on mobile (with 1-tap Email Link for Desktop).
+                      Scan to open the direct verified apply page on mobile (tracks to{' '}
+                      <strong className="text-slate-200">
+                        {activeShareTag ? activeShareDisplayLabel : 'Storefront QR'}
+                      </strong>
+                      ).
                     </p>
                     <div className="flex flex-wrap justify-center sm:justify-start gap-2 pt-0.5">
                       <button
@@ -1364,17 +1469,49 @@ export default function EmployerAtsRolesWorkspaceClient({
                         onClick={handlePrintQr}
                         className="rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 px-3.5 py-1.5 text-[13px] font-semibold text-emerald-300 cursor-pointer"
                       >
-                        Print Poster
+                        Print &ldquo;Scan to Apply&rdquo; Flyer
                       </button>
                     </div>
                   </div>
                 </div>
 
-                {shareKitRole.visibilityMode === 'public_branded' && (
-                  <p className="text-[13px] text-slate-400">
-                    Also live on your Company Careers Portal:{' '}
-                    <span className="font-mono text-sky-300">/careers/{portalSlug}</span>
-                  </p>
+                {shareKitRole.visibilityMode === 'public_branded' && portalSlug && (
+                  <div className="space-y-1.5 pt-2 border-t border-slate-800">
+                    <label className="block text-[13px] font-semibold text-slate-300">
+                      Company Careers Portal Link ({activeShareDisplayLabel})
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <div
+                        data-share-careers-portal-url="true"
+                        title={taggedCareersPortalUrl}
+                        className="flex-1 min-w-0 flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#020617] px-3 py-2"
+                      >
+                        <span className="truncate font-mono text-[13px] text-sky-300">
+                          {portalUrlParts.basePart}
+                        </span>
+                        {portalUrlParts.suffixPart && (
+                          <span
+                            data-share-url-suffix="portal"
+                            className="shrink-0 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[12px] font-semibold text-emerald-300"
+                          >
+                            {portalUrlParts.suffixPart}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        data-copy-careers-portal-btn="true"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(taggedCareersPortalUrl).catch(() => {})
+                          setCopiedPortalUrl(true)
+                          setTimeout(() => setCopiedPortalUrl(false), 2000)
+                        }}
+                        className="rounded-xl border border-slate-700 bg-[#0b1220] hover:bg-slate-800 px-4 py-2 text-[13px] font-semibold text-slate-200 cursor-pointer shrink-0 whitespace-nowrap"
+                      >
+                        {copiedPortalUrl ? `Copied (${activeShareDisplayLabel})` : 'Copy Portal Link'}
+                      </button>
+                    </div>
+                  </div>
                 )}
               </>
             )}

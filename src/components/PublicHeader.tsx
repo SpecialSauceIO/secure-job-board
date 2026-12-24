@@ -39,6 +39,8 @@ export function PublicHeader({
     }
   }, [])
 
+  const showPublicRolesNav = process.env.NEXT_PUBLIC_ENABLE_PUBLIC_ROLES_DIRECTORY === 'true'
+
   const aboutLinks = [
     { href: '/about', label: 'About SpecialSauce', sub: 'Mission, US roots & standards' },
     { href: '/security', label: 'Security & Trust', sub: 'Stripe photo ID checks & data protection' },
@@ -46,7 +48,7 @@ export function PublicHeader({
   ]
 
   const employerLinks = [
-    { href: '/employer-pricing', label: 'Employer Pricing', sub: 'Try free · $99/mo workspace + $99 per open role' },
+    { href: '/employer-pricing', label: 'Employer Pricing', sub: 'Try free · $99/mo workspace + $149 per open role' },
     { href: '/workflows', label: 'Employer Workflows', sub: '5-step direct-hire workspace guide' },
     { href: '/signup/employer', label: 'Try the Workspace Free ($0)', sub: 'Preview a pre-filled workspace with your work email', cta: true },
   ]
@@ -131,6 +133,20 @@ export function PublicHeader({
             >
               Home
             </Link>
+
+            {showPublicRolesNav && (
+              <Link
+                href="/roles"
+                data-header-nav="Open Roles"
+                className={`inline-flex items-center px-3 py-2 text-sm font-bold transition-colors whitespace-nowrap rounded-lg ${
+                  isActive('/roles')
+                    ? 'text-emerald-400'
+                    : 'text-slate-300 hover:text-emerald-400'
+                }`}
+              >
+                Open Roles
+              </Link>
+            )}
 
             {/* About Dropdown */}
             <div
@@ -388,6 +404,20 @@ export function PublicHeader({
               <span>Home</span>
               <span className="text-xs text-slate-500">→</span>
             </Link>
+            {showPublicRolesNav && (
+              <Link
+                href="/roles"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`flex items-center justify-between px-2 py-2.5 text-sm font-bold transition-colors ${
+                  isActive('/roles')
+                    ? 'text-emerald-400 bg-slate-800/70 rounded-lg'
+                    : 'text-slate-300 hover:text-white hover:bg-slate-800/60 rounded-lg'
+                }`}
+              >
+                <span>Open Roles</span>
+                <span className="text-xs text-slate-500">→</span>
+              </Link>
+            )}
           </div>
 
           <div className="border-t border-slate-800 pt-3">

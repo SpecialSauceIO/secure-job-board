@@ -267,7 +267,7 @@ export default function EmployerTalentShieldPage() {
               Activate Employer Workspace to Issue Direct ATS Role Links
             </p>
             <p className="mt-1 text-[13px] text-slate-400">
-              Activate your $99/mo Employer Workspace and publish a live Active Open Role (+$99/30 days) in Membership &amp; Plan Settings to issue direct ATS role links.
+              Activate your $99/mo Employer Workspace and publish a live Active Open Role (+$149/30 days) in Membership &amp; Plan Settings to issue direct ATS role links.
             </p>
           </div>
           <Link

@@ -139,7 +139,7 @@ export default async function DashboardLayout({
     const shortLabel = shortTierMap[tInfo.tier] || "Free Workspace Test-Drive ($0/mo)"
     const seatText = isPaidEmpWorkspace ? "Unlimited Seats ($0/user)" : "1 Admin Seat"
     const empAllowance = isPaidEmpWorkspace
-      ? `${seatText} · +$99/Active Role`
+      ? `${seatText} · +$149/Active Role`
       : `Sample Workspace · ${seatText}`
     tierLabel = `${shortLabel} · ${empAllowance}`
   } else if (role === 'candidate') {

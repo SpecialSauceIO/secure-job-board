@@ -254,8 +254,8 @@ export default function OnboardingPlanStep({
               </div>
               <h3 className="mt-1 text-lg font-extrabold text-white">Workspace + First Role</h3>
               <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-2xl font-black text-white">$198</span>
-                <span className="text-xs text-slate-400">($99 + $99 role)</span>
+                <span className="text-2xl font-black text-white">$248</span>
+                <span className="text-xs text-slate-400">($99 + $149 role)</span>
               </div>
               <ul className="mt-4 space-y-2 text-xs text-slate-300">
                 <li className="text-emerald-300 font-semibold">

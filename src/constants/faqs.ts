@@ -42,7 +42,7 @@ export const SECURITY_ARCHITECTURE_DATA = {
     {
       title: 'Payment Cards & Plan Billing (Handled by Stripe)',
       detail:
-        'All payments for Professional one-time ID verification ($5 once · $0/mo free for life, or $0 when Employer-Sponsored via /careers/[slug] or /apply/[token], or waived with a $5 Career Gift Voucher SS-GIFT-XXXX-XXXX) and Employer plans ($99/mo Employer Workspace with Unlimited Team Seats, +$99 per Active Open Role 30-day cycle, and optional $50 / $95 / $270 Reserve Top-Up Packs) are processed securely by Stripe Checkout. Employers explore free with a $0/mo free workspace test-drive using a company work-domain email (no card required).',
+        'All payments for Professional one-time ID verification ($5 once · $0/mo free for life, or $0 when Employer-Sponsored via /careers/[slug] or /apply/[token], or waived with a $5 Career Gift Voucher SS-GIFT-XXXX-XXXX) and Employer plans ($99/mo Employer Workspace with Unlimited Team Seats, +$149 per Active Open Role 30-day cycle, and optional $50 / $95 / $270 Reserve Top-Up Packs) are processed securely by Stripe Checkout. Employers explore free with a $0/mo free workspace test-drive using a company work-domain email (no card required).',
     },
   ],
   platformStoredItems: [
@@ -118,7 +118,7 @@ export const TECHNICAL_SECURITY_ARCHITECTURE_DATA = {
     {
       title: 'Payment Cards, ACH & Billing Details (PCI-DSS Level 1)',
       detail:
-        'All Employer Workspace payments ($99/mo with Verification Included & Unlimited Team Seats), Active Open Role cycles (+$99 per 30-day cycle with 25 included Sponsored ID Checks), optional Reserve Top-Up Packs ($50 / $95 / $270), $5 Career Gift Vouchers, and Professional one-time direct ID verification ($5 once · $0/mo free for life) are tokenized directly inside Stripe Checkout.',
+        'All Employer Workspace payments ($99/mo with Verification Included & Unlimited Team Seats), Active Open Role cycles (+$149 per 30-day cycle with 25 included Sponsored ID Checks), optional Reserve Top-Up Packs ($50 / $95 / $270), $5 Career Gift Vouchers, and Professional one-time direct ID verification ($5 once · $0/mo free for life) are tokenized directly inside Stripe Checkout.',
     },
   ],
   platformStoredItems: [
@@ -160,7 +160,7 @@ SPECIAL SAUCE — TECHNICAL SECURITY, CRYPTOGRAPHY & STRIPE COMPLIANCE BRIEF
 
 2. ISOLATED INSIDE STRIPE (PCI-DSS LEVEL 1 & SOC 2 TYPE II):
 - Biometric Identity Verification (Stripe Identity): Government IDs and live selfie checks for Professionals and Employer Account Admins are captured over TLS 1.3 and encrypted (AES-256) directly inside Stripe’s isolated vault. Special Sauce stores only a boolean identity_verified flag and verified legal name.
-- Subscription & Billing Data (Stripe Checkout): All payment methods for Employer Workspace ($99/mo with Unlimited Team Seats), Active Open Roles (+$99 / 30-day cycle), Reserve Top-Up Packs ($50/$95/$270), $5 Career Gift Vouchers, and Professional one-time direct ID verification ($5 once · $0/mo free for life) are tokenized and vaulted exclusively by Stripe.
+- Subscription & Billing Data (Stripe Checkout): All payment methods for Employer Workspace ($99/mo with Unlimited Team Seats), Active Open Roles (+$149 / 30-day cycle), Reserve Top-Up Packs ($50/$95/$270), $5 Career Gift Vouchers, and Professional one-time direct ID verification ($5 once · $0/mo free for life) are tokenized and vaulted exclusively by Stripe.
 
 3. 3-LAYER EMPLOYER ANTI-HARVESTING GATE:
 - Layer 1 (Domain & 90-Day RDAP Age Check): Work-email or DNS TXT verification paired with live DNS MX validation and automated IANA/RDAP lookup blocking domains registered <90 days ago.
@@ -196,7 +196,7 @@ export const PLAYBOOK_GUIDES: Record<'employer' | 'candidate', PlaybookGuide> = 
       },
       {
         step: 'Step 3',
-        title: 'Publish Active Open Roles (+$99 / 30 Days)',
+        title: 'Publish Active Open Roles (+$149 / 30 Days)',
         description:
           'Each active role includes a live 30-day cycle, upfront pay, 40%+ TrueFit™ gating, and 25 Sponsored Stripe ID Checks (displayed 25 down to 0)—and stops renewing the moment you close it.',
       },
@@ -220,7 +220,7 @@ SPECIAL SAUCE — HIRING TEAM QUICK-START GUIDE
 1. HOW IT WORKS (5 STEPS):
 - Step 1 ($0/mo Free Workspace Test-Drive): Sign up with your corporate work-domain email (no card, no sales call) to explore sample ATS data and save up to 5 role drafts.
 - Step 2 ($99/mo Employer Workspace): Verification included (domain, EIN, admin Stripe ID), Unlimited Team Seats ($0/user across Admin, Recruiter / HR, Hiring Manager, Interviewer), live /careers/[slug] Careers Portal, Reporting Studio, and On-File Archive.
-- Step 3 (+$99 Active Open Role): 30-day active cycle with 25 Sponsored Stripe ID Checks (displayed 25 down to 0) and $0 direct 40%+ TrueFit™ outreach. Close anytime to stop renewal.
+- Step 3 (+$149 Active Open Role): 30-day active cycle with 25 Sponsored Stripe ID Checks (displayed 25 down to 0) and $0 direct 40%+ TrueFit™ outreach. Close anytime to stop renewal.
 - Step 4 (Reserve Top-Up Packs): Optional +25 ($50), +50 ($95), or +150 ($270) checks held in your Unallocated Reserve Bucket or assigned per role; unused paid checks return to reserve on role close.
 - Step 5 (Hire Directly): Direct .ics calendar invites or 1–3 proposed slots, e-signed Direct W-2, Contract-to-Hire, or 1099 / C2C offers + 1-Click Ready-for-Payroll ZIP/CSV Packet included in your flat-rate Employer Workspace.
 ====================================================================`,
@@ -446,7 +446,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How do 30-day Active Open Role cycles and renewals work?',
     answer:
-      'Each Active Open Role runs on a transparent 30-day cycle (+$99 / 30 days) with 25 included Sponsored Stripe ID Checks so Professionals know you are actively hiring. Closing or filling a role halts auto-renewal immediately and returns any unused paid Reserve Top-Up Pack checks back to your Unallocated Reserve Bucket.',
+      'Each Active Open Role runs on a transparent 30-day cycle (+$149 / 30 days) with 25 included Sponsored Stripe ID Checks so Professionals know you are actively hiring. Closing or filling a role halts auto-renewal immediately and returns any unused paid Reserve Top-Up Pack checks back to your Unallocated Reserve Bucket.',
   },
   {
     id: 'e4',
@@ -454,9 +454,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'public',
     category: 'Plans, Role Slots & ID Checks',
     question:
-      'How does the flat-access $0/mo free workspace test-drive → $99/mo Employer Workspace + $99/Active Role model work?',
+      'How does the flat-access $0/mo free workspace test-drive → $99/mo Employer Workspace + $149/Active Role model work?',
     answer:
-      'Start free with a $0/mo free workspace test-drive using your corporate work-domain email (no card, no sales call). Go live with the $99/mo Employer Workspace—flat-rate direct-hire workspace pricing including company & admin verification, Unlimited Team Seats ($0/user), live /careers/[slug] Company Careers Portal, 24/7 Reporting Studio, On-File Archive, and Direct W-2, Contract-to-Hire, and 1099 / C2C e-sign offers included. Add +$99 per 30-day Active Open Role (25 Sponsored ID Checks displayed 25 down to 0 + $0 direct 40%+ TrueFit™ outreach). Optional non-expiring Reserve Top-Up Packs (+25/$50, +50/$95, +150/$270) can be assigned per role, and unused paid pack checks return to reserve when a role closes.',
+      'Start free with a $0/mo free workspace test-drive using your corporate work-domain email (no card, no sales call). Go live with the $99/mo Employer Workspace—flat-rate direct-hire workspace pricing including company & admin verification, Unlimited Team Seats ($0/user), live /careers/[slug] Company Careers Portal, 24/7 Reporting Studio, On-File Archive, and Direct W-2, Contract-to-Hire, and 1099 / C2C e-sign offers included. Add +$149 per 30-day Active Open Role (25 Sponsored ID Checks displayed 25 down to 0 + $0 direct 40%+ TrueFit™ outreach). Optional non-expiring Reserve Top-Up Packs (+25/$50, +50/$95, +150/$270) can be assigned per role, and unused paid pack checks return to reserve when a role closes.',
   },
   {
     id: 'e5',
@@ -466,7 +466,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Do inbound applicants or direct Talent Directory invitations cost extra per-message credits?',
     answer:
-      'No. Reviewing and messaging inbound applicants is 100% free, and while you have an Active Open Role (+$99 / 30 days), sending direct single-profile invitations to 40%+ TrueFit™ Professionals in the Talent Directory is included at $0—there are no legacy per-invitation credit charges.',
+      'No. Reviewing and messaging inbound applicants is 100% free, and while you have an Active Open Role (+$149 / 30 days), sending direct single-profile invitations to 40%+ TrueFit™ Professionals in the Talent Directory is included at $0—there are no legacy per-invitation credit charges.',
   },
   {
     id: 'e6',
@@ -546,7 +546,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How does the $0/mo free workspace test-drive work for Employers?',
     answer:
-      'Start a $0/mo free workspace test-drive with your corporate work-domain email (3-layer domain check, no credit card, no sales call). Explore pre-filled sample roles, Pipeline Dossiers, scorecards, and Reporting Studio while saving your Company Careers Portal and up to 5 role drafts—then activate your $99/mo Employer Workspace + $99 per Active Open Role anytime.',
+      'Start a $0/mo free workspace test-drive with your corporate work-domain email (3-layer domain check, no credit card, no sales call). Explore pre-filled sample roles, Pipeline Dossiers, scorecards, and Reporting Studio while saving your Company Careers Portal and up to 5 role drafts—then activate your $99/mo Employer Workspace + $149 per Active Open Role anytime.',
   },
 
   // ------------------------------------------------------------------
@@ -643,7 +643,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Chapter 2: Launching Active Open Roles, Reading the 4-Segment Capacity Strip & Reserve Reconciliation',
     answer:
-      'Each Active Open Role (+$99 per 30-day cycle) appears on Manage Roles with a 4-segment capacity strip:\n1. Role Status & 30-Day Countdown Timer (shows exact days/hours remaining and next renewal date).\n2. Checks Used Ledger (displays Sponsored ID Checks remaining from 25 down to 0, plus any assigned Reserve Top-Up Pack checks).\n3. Pipeline & Waiting Applicants count.\n4. Assigned Hiring Team (shows assigned Hiring Managers and Interviewers for that role).\n\nReserve Top-Up Packs (+25/$50, +50/$95, +150/$270) can be held in your Unallocated Reserve Bucket or assigned directly to high-volume roles. When you close or fill a role, auto-renewal stops immediately and any unused paid pack checks assigned to that role automatically return to your Unallocated Reserve Bucket for future openings.',
+      'Each Active Open Role (+$149 per 30-day cycle) appears on Manage Roles with a 4-segment capacity strip:\n1. Role Status & 30-Day Countdown Timer (shows exact days/hours remaining and next renewal date).\n2. Checks Used Ledger (displays Sponsored ID Checks remaining from 25 down to 0, plus any assigned Reserve Top-Up Pack checks).\n3. Pipeline & Waiting Applicants count.\n4. Assigned Hiring Team (shows assigned Hiring Managers and Interviewers for that role).\n\nReserve Top-Up Packs (+25/$50, +50/$95, +150/$270) can be held in your Unallocated Reserve Bucket or assigned directly to high-volume roles. When you close or fill a role, auto-renewal stops immediately and any unused paid pack checks assigned to that role automatically return to your Unallocated Reserve Bucket for future openings.',
   },
   {
     id: 'ats3',
@@ -653,7 +653,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Chapter 3: /careers/[slug] Portals, /apply/[token] JobPosting SEO, utm_source Fallback & Team Referral Links',
     answer:
-      'From Company & Portal → Careers Portal, publish your branded /careers/[slug] portal with your company logo, overview, and live open roles. Every active role also generates a dedicated /apply/[token] direct intake link inside the Role Share & QR Kit for LinkedIn, Indeed, your company website, printed flyers, or direct outreach.\n\nAutomatic Google for Jobs SEO & Attribution: Open, public, non-confidential roles on both /careers/[slug] and /apply/[token] automatically emit schema.org JobPosting structured data (confidential, draft, and closed roles never emit public metadata). Channel attribution honors explicit ?src= first, falls back automatically to ?utm_source= for paid ad campaigns, and maps ?ref=r_... links to Referral. Inside any role’s Share & QR Kit, click "Copy My Referral Link" to share a personal /apply/[token]?src=referral&ref=r_... link that credits your seat automatically.\n\nBefore any Sponsored ID Check is consumed, external applicants clear Pre-ID logistics and the 40%+ TrueFit™ gate (0 checks used below 40%), while already-verified Ecosystem Professionals apply in 1 click at $0 and choose their 3-way visibility (Open to Employers, Private Account, or This Application Only).',
+      'From Company & Portal → Careers Portal, publish your branded /careers/[slug] portal with your company logo, overview, and live open roles. Every active role also generates a dedicated /apply/[token] direct intake link inside the Role Share & QR Kit for LinkedIn, Indeed, your company website, printed flyers, or direct outreach.\n\nAutomatic Google for Jobs SEO & Attribution: Open, public, non-confidential roles on /apply/[token] automatically emit schema.org JobPosting structured data (list pages and confidential, draft, or closed roles never emit JobPosting metadata). Channel attribution honors explicit ?src= first, falls back automatically to ?utm_source= for paid ad campaigns, and maps ?ref=r_... links to Referral. Inside any role’s Share & QR Kit, click "Copy My Referral Link" to share a personal /apply/[token]?src=referral&ref=r_... link that credits your seat automatically.\n\nBefore any Sponsored ID Check is consumed, external applicants clear Pre-ID logistics and the 40%+ TrueFit™ gate (0 checks used below 40%), while already-verified Ecosystem Professionals apply in 1 click at $0 and choose their 3-way visibility (Open to Employers, Private Account, or This Application Only).',
   },
   {
     id: 'ats4',

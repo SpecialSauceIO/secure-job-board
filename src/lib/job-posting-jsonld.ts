@@ -3,6 +3,7 @@ export interface PublicJobPostingJsonLdInput {
   isPracticeDraft?: boolean
   isConfidential: boolean
   isExpired?: boolean
+  roleId?: string | null
   title: string
   description?: string | null
   datePostedIso?: string | null
@@ -19,12 +20,65 @@ export interface PublicJobPostingJsonLdInput {
   canonicalApplyUrl?: string | null
 }
 
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 function sanitizeJsonLdText(raw?: string | null, maxLen = 5000): string {
   return String(raw || '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, maxLen)
+}
+
+function formatSanitizedHtmlDescription(raw: string | null | undefined, fallback: string): string {
+  const plain = String(raw || '')
+    .replace(/<[^>]*>/g, '\n')
+    .replace(/\r\n/g, '\n')
+    .trim()
+  if (!plain) return `<p>${escapeHtml(fallback)}</p>`
+
+  const blocks = plain.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean)
+  const htmlParts: string[] = []
+
+  for (const block of blocks) {
+    const lines = block.split('\n').map((l) => l.trim()).filter(Boolean)
+    const bulletLines = lines.filter((l) => /^[-•*]\s+/.test(l))
+    if (bulletLines.length >= 2 && bulletLines.length === lines.length) {
+      const items = bulletLines
+        .map((l) => `<li>${escapeHtml(l.replace(/^[-•*]\s+/, '').trim())}</li>`)
+        .join('')
+      htmlParts.push(`<ul>${items}</ul>`)
+    } else {
+      htmlParts.push(`<p>${escapeHtml(lines.join(' '))}</p>`)
+    }
+  }
+
+  const combined = htmlParts.join('')
+  return combined.slice(0, 6000) || `<p>${escapeHtml(fallback)}</p>`
+}
+
+function buildPostalAddress(cleanLocation: string): Record<string, string> {
+  const match = cleanLocation.match(/^([^,]+),\s*([A-Za-z]{2})(?:\s+\d{5})?$/)
+  if (match) {
+    return {
+      '@type': 'PostalAddress',
+      addressLocality: match[1].trim(),
+      addressRegion: match[2].toUpperCase(),
+      addressCountry: 'US',
+    }
+  }
+  return {
+    '@type': 'PostalAddress',
+    addressLocality: cleanLocation,
+    addressCountry: 'US',
+  }
 }
 
 export function mapEmploymentTypeToSchemaOrg(
@@ -76,13 +130,18 @@ export function buildPublicJobPostingJsonLd(
   const cleanCompany = sanitizeJsonLdText(input.companyName, 160)
   if (!cleanTitle || !cleanCompany) return null
 
-  const cleanDescription =
-    sanitizeJsonLdText(input.description, 5000) ||
-    `${cleanTitle} at ${cleanCompany}. Apply directly through our verified employer portal.`
+  const fallbackDescription = `${cleanTitle} at ${cleanCompany}. Apply directly through our verified employer portal.`
+  const cleanDescription = formatSanitizedHtmlDescription(input.description, fallbackDescription)
 
   const datePosted = input.datePostedIso || new Date().toISOString()
-  const isRemote = String(input.workModel || '').trim().toLowerCase().includes('remote')
+  const workModelLower = String(input.workModel || '').trim().toLowerCase()
+  const isRemote =
+    workModelLower.includes('remote') &&
+    !workModelLower.includes('hybrid') &&
+    !workModelLower.includes('on-site') &&
+    !workModelLower.includes('onsite')
   const cleanLocation = sanitizeJsonLdText(input.location, 160) || 'United States'
+  const cleanRoleId = sanitizeJsonLdText(input.roleId, 120)
   const minVal =
     typeof input.salaryMin === 'number' && Number.isFinite(input.salaryMin) && input.salaryMin > 0
       ? input.salaryMin
@@ -107,6 +166,15 @@ export function buildPublicJobPostingJsonLd(
     '@type': 'JobPosting',
     title: cleanTitle,
     description: cleanDescription,
+    ...(cleanRoleId
+      ? {
+          identifier: {
+            '@type': 'PropertyValue',
+            name: cleanCompany,
+            value: cleanRoleId,
+          },
+        }
+      : {}),
     datePosted,
     ...(input.validThroughIso ? { validThrough: input.validThroughIso } : {}),
     employmentType: mapEmploymentTypeToSchemaOrg(input.employmentType),
@@ -122,11 +190,7 @@ export function buildPublicJobPostingJsonLd(
       : {
           jobLocation: {
             '@type': 'Place',
-            address: {
-              '@type': 'PostalAddress',
-              addressLocality: cleanLocation,
-              addressCountry: 'US',
-            },
+            address: buildPostalAddress(cleanLocation),
           },
         }),
     ...(minVal !== null || maxVal !== null

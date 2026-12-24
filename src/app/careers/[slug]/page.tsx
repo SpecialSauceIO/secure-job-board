@@ -7,10 +7,6 @@ import {
   sanitizeReferralSeatCode,
 } from '@/lib/ats-channel-attribution'
 import {
-  buildPublicJobPostingJsonLd,
-  serializeJsonLdSafe,
-} from '@/lib/job-posting-jsonld'
-import {
   extractRoleAtsMeta,
   parseCompanyPortalConfig,
   sanitizePortalSlug,
@@ -234,48 +230,8 @@ export default async function PublicCompanyCareersPage({
     })
   )
 
-  // Google for Jobs schema.org/JobPosting JSON-LD
-  const jobPostingJsonLd = enrichedRoles
-    .map((role) =>
-      buildPublicJobPostingJsonLd({
-        isActive: true,
-        isPracticeDraft: false,
-        isConfidential: false,
-        isExpired: false,
-        title: role.title,
-        description: role.description,
-        datePostedIso: role.createdAtIso,
-        validThroughIso: role.validThroughIso,
-        employmentType: role.employmentType,
-        workModel: role.workModel,
-        location: role.location,
-        companyName,
-        companyWebsiteUrl: portalCfg.websiteUrl,
-        companyLogoUrl: org.logo_url || null,
-        salaryMin: role.pay.minValue,
-        salaryMax: role.pay.maxValue,
-        payType: role.pay.unitText === 'HOUR' ? 'hourly' : 'annual',
-        canonicalApplyUrl: role.applyToken
-          ? `https://www.specialsauce.io/apply/${encodeURIComponent(role.applyToken)}`
-          : null,
-      })
-    )
-    .filter((item): item is Record<string, any> => item !== null)
-
   return (
     <div className="min-h-screen bg-[#020617] text-slate-100 flex flex-col">
-      {/* Google for Jobs Structured Data */}
-      {jobPostingJsonLd.length > 0 && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: serializeJsonLdSafe(
-              jobPostingJsonLd.length === 1 ? jobPostingJsonLd[0] : jobPostingJsonLd
-            ),
-          }}
-        />
-      )}
-
       {/* Distraction-Free Company Careers Header */}
       <header className="border-b border-slate-800 bg-[#0b1220]">
         <div className="max-w-4xl mx-auto px-5 sm:px-8 py-8 sm:py-10 space-y-4">

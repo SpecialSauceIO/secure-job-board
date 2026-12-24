@@ -351,7 +351,7 @@ export default function EmployerJobsTableClient({
               onClick={handleBuyExtraSlotFromJobs}
               className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[13px] transition-colors cursor-pointer disabled:opacity-50"
             >
-              {buyingPassId ? 'Opening Checkout...' : '+ Add Active Open Role ($99 / 30d)'}
+              {buyingPassId ? 'Opening Checkout...' : '+ Add Active Open Role ($149 / 30d)'}
             </button>
           </div>
         </div>
@@ -1119,10 +1119,10 @@ export default function EmployerJobsTableClient({
                                 type="button"
                                 disabled={buyingPassId !== null}
                                 onClick={handleBuyExtraSlotFromJobs}
-                                title="Activate a $99 Active Open Role cycle in Membership & Plan Settings to reopen this role."
+                                title="Activate a $149 Active Open Role cycle in Membership & Plan Settings to reopen this role."
                                 className="px-3 py-1.5 text-[13px] font-semibold text-emerald-300 bg-emerald-500/12 rounded-xl hover:bg-emerald-500/20 transition-colors cursor-pointer disabled:opacity-50"
                               >
-                                {buyingPassId ? 'Opening...' : '+ Add Active Open Role ($99) to Reopen'}
+                                {buyingPassId ? 'Opening...' : '+ Add Active Open Role ($149) to Reopen'}
                               </button>
                             ) : (
                               <>
@@ -1279,7 +1279,7 @@ export default function EmployerJobsTableClient({
                 Your 1 free Founding Employer Launch Protected Role slot is <strong>one-time and non-reusable</strong>.
               </p>
               <p className="text-slate-300">
-                Closing this role stops new inbound applications and permanently ends your free launch slot. You will not be able to reopen this role or publish another live role until you activate your $99/mo Employer Workspace + $99 Active Open Role.
+                Closing this role stops new inbound applications and permanently ends your free launch slot. You will not be able to reopen this role or publish another live role until you activate your $99/mo Employer Workspace + $149 Active Open Role.
               </p>
             </div>
 
@@ -1380,7 +1380,7 @@ export default function EmployerJobsTableClient({
                     All {maxActiveJobs} Included Plan Slots Are Currently Active
                   </p>
                   <p className="text-[13px] text-slate-300 leading-relaxed">
-                    Activate a $99 Active Open Role cycle (30 days · 25 Sponsored ID Checks) in Membership &amp; Plan Settings to publish this draft immediately.
+                    Activate a $149 Active Open Role cycle (30 days · 25 Sponsored ID Checks) in Membership &amp; Plan Settings to publish this draft immediately.
                   </p>
                   <button
                     type="button"
@@ -1388,7 +1388,7 @@ export default function EmployerJobsTableClient({
                     onClick={handleBuyExtraSlotFromJobs}
                     className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[13px] font-semibold cursor-pointer disabled:opacity-50"
                   >
-                    {buyingPassId ? 'Opening Checkout...' : '+ Add Active Open Role ($99 / 30d) →'}
+                    {buyingPassId ? 'Opening Checkout...' : '+ Add Active Open Role ($149 / 30d) →'}
                   </button>
                 </div>
               )}
@@ -1424,7 +1424,7 @@ export default function EmployerJobsTableClient({
                     disabled
                     className="px-4 py-2 rounded-xl bg-slate-800 text-[13px] font-semibold text-slate-500 cursor-not-allowed"
                   >
-                    Add Active Open Role ($99 / 30d) Above
+                    Add Active Open Role ($149 / 30d) Above
                   </button>
                 )}
               </div>

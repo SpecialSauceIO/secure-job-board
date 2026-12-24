@@ -86,15 +86,15 @@ digest_parity_ok = (
         for tok in [
             "\\[TIER:(free|employer_base|starter|growth|enterprise)\\]",
             "Interactive Practice Mode ($0/mo • Work-Domain Entry)",
-            "Employer Workspace ($99/mo • Unlimited Seats + $99/Active Role)",
+            "Employer Workspace ($99/mo • Unlimited Seats + $149/Active Role)",
             "Protected Applications Submitted",
         ]
     )
 )
 check(
     digest_parity_ok,
-    "Tab 3: Daily digest routes to support@specialsauce.io with Practice Mode, Employer Workspace ($99/mo + $99/Active Role) & Protected Applications parity",
-    "Daily digest routing, Practice Mode, Employer Workspace ($99/mo), or Protected Applications drift in daily-digest/route.ts",
+    "Tab 3: Daily digest routes to support@specialsauce.io with Employer Workspace ($99/mo + $149/Active Role) & Protected Applications parity",
+    "Daily digest routing, Employer Workspace ($99/mo + $149/Active Role), or Protected Applications drift in daily-digest/route.ts",
 )
 
 # Tab 4: Queue Owners & KB Integrity
@@ -184,7 +184,7 @@ required_checkout_prices = [
 ]
 required_billing_prices = [
     ("EMPLOYER_BASE_WORKSPACE", "priceCents: 9900"),
-    ("ACTIVE_ROLE_CYCLE", "priceCents: 9900"),
+    ("ACTIVE_ROLE_CYCLE", "priceCents: 14900"),
     ("bridge_pack_25:", "priceCents: 5000"),
     ("bridge_pack_50:", "priceCents: 9500"),
     ("bridge_pack_150:", "priceCents: 27000"),
@@ -201,7 +201,7 @@ ops_pricing_ok = all(
     tok in ops_health_txt
     for tok in [
         "EMPLOYER_BASE_WORKSPACE?.priceCents === 9900",
-        "ACTIVE_ROLE_CYCLE?.priceCents === 9900",
+        "ACTIVE_ROLE_CYCLE?.priceCents === 14900",
         "EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_25?.priceCents === 5000",
         "EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_50?.priceCents === 9500",
         "EMPLOYER_BRIDGE_TOPUP_PACKS?.bridge_pack_150?.priceCents === 27000",
@@ -216,7 +216,7 @@ ops_pricing_ok = all(
 )
 check(
     tab8_ok and ops_pricing_ok,
-    "Tab 8: All Professional ($5/$12/$19), Employer ($0 Practice Mode / $99 Employer Workspace / +$99 Active Role) & Reserve Bridge Packs ($50/$95/$270) locked across Checkout, ops-health & Ops Console",
+    "Tab 8: All Professional ($5/$12/$19), Employer ($0 Free Workspace / $99 Employer Workspace / +$149 Active Role) & Reserve Bridge Packs ($50/$95/$270) locked across Checkout, ops-health & Ops Console",
     "Production pricing drift detected in create-checkout-session/route.ts, employer-billing.ts, ops-health/route.ts, or special-sauce-ops/src/app/page.tsx",
 )
 

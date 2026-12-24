@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/employer-pricing' },
   title: 'Employer Pricing',
   description:
-    'Transparent Applicant Tracking System (ATS) pricing for small and midsize businesses (SMBs): Free Workspace Test-Drive ($0, no card), $99/mo Employer Workspace (Unlimited Team Seats at $0/user), +$99 per 30-day Active Open Role (25 Included Applicant ID Checks), and $50/$95/$270 Extra ID Check Packs.',
+    'Transparent Applicant Tracking System (ATS) pricing for small and midsize businesses (SMBs): Free Workspace Test-Drive ($0, no card), $99/mo Employer Workspace (Unlimited Team Seats at $0/user), +$149 per 30-day Active Open Role (25 Included Applicant ID Checks), and $50/$95/$270 Extra ID Check Packs.',
 }
 
 interface TierFeatureGroup {
@@ -231,7 +231,7 @@ const EMPLOYER_FAQS = [
   },
   {
     q: 'How do the 25 included Applicant ID Checks work?',
-    a: 'Every $99 30-day Active Open Role includes 25 Stripe photo ID checks for external applicants arriving via your Company Careers Portal or shareable apply links. You spend 0 checks on applicants who miss your pay or location requirements, score below 40% on automatic resume matching (TrueFit™), or already verified their ID on Special Sauce.',
+    a: 'Every $149 30-day Active Open Role includes 25 Stripe photo ID checks for external applicants arriving via your Company Careers Portal or shareable apply links. You spend 0 checks on applicants who miss your pay or location requirements, score below 40% on automatic resume matching (TrueFit™), or already verified their ID on Special Sauce.',
   },
 ]
 
@@ -285,7 +285,7 @@ export default function EmployerPricingPage() {
               <span className="text-emerald-400">Real Hiring Cycles</span>
             </h1>
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              An all-in-one Applicant Tracking System (ATS) built for small and midsize businesses (SMBs). Test-drive free with your work email (no card), go live at <strong className="text-white">$99/mo Employer Workspace</strong> (<strong className="text-emerald-300">Unlimited Team Seats at $0/user</strong>), and pay <strong className="text-white">+$99</strong> only while an open role is actively hiring.
+              An all-in-one Applicant Tracking System (ATS) built for small and midsize businesses (SMBs). Test-drive free with your work email (no card), go live at <strong className="text-white">$99/mo Employer Workspace</strong> (<strong className="text-emerald-300">Unlimited Team Seats at $0/user</strong>), and pay <strong className="text-white">+$149</strong> only while an open role is actively hiring.
             </p>
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
               <Link
@@ -369,7 +369,7 @@ export default function EmployerPricingPage() {
               <TierChecklist groups={BASE_WORKSPACE_GROUPS} />
             </div>
 
-            {/* Column 3: +$99 Per Active Open Role */}
+            {/* Column 3: +$149 Per Active Open Role */}
             <div className="bg-[#0f172a] p-6 sm:p-8 rounded-2xl border border-slate-800 shadow-md flex flex-col relative overflow-hidden">
               <div className="absolute top-0 right-0 bg-slate-800 text-emerald-300 border-l border-b border-slate-700 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-bl-xl">
                 30-Day Live Countdown
@@ -383,7 +383,7 @@ export default function EmployerPricingPage() {
                     Active Open Role
                   </h2>
                   <div className="mt-3 flex flex-wrap items-baseline gap-2">
-                    <span className="text-4xl font-black text-white">+$99</span>
+                    <span className="text-4xl font-black text-white">+$149</span>
                     <span className="text-sm font-bold text-slate-300">/ active role · 30 days</span>
                   </div>
                 </div>

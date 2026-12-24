@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { LEGAL_CONFIG } from '@/constants/legal'
 
 export function PublicFooter() {
+  const showPublicRolesNav = process.env.NEXT_PUBLIC_ENABLE_PUBLIC_ROLES_DIRECTORY === 'true'
   return (
     <footer className="bg-[#050a18] border-t border-slate-800/90 text-slate-300 pt-14 pb-12 sm:pt-16 sm:pb-14 px-5 sm:px-6 md:px-10 w-full overflow-hidden">
       <div className="max-w-7xl mx-auto">
@@ -67,6 +68,13 @@ export function PublicFooter() {
                 Professionals
               </h3>
               <ul className="space-y-3 text-sm font-medium text-slate-400">
+                {showPublicRolesNav && (
+                  <li>
+                    <Link href="/roles" className="hover:text-white transition-colors whitespace-nowrap">
+                      Open Roles
+                    </Link>
+                  </li>
+                )}
                 <li>
                   <Link href="/how-it-works?tab=professional" className="hover:text-white transition-colors whitespace-nowrap">
                     How It Works

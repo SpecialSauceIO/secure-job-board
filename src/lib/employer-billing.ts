@@ -97,21 +97,21 @@ export const EMPLOYER_BASE_WORKSPACE = {
   defaultPriceId: '',
   maxSeats: 999,
   description:
-    '$99/mo Employer Workspace Subscription (Company & Admin ID Verification Included): Unlimited Team Seats ($0/user), live /careers/[slug] Company Careers Portal, 24/7 Custom Reporting Studio, private On-File Archive, Ecosystem Search browsing, full hiring & signed offer records, and $0 Direct W-2 & 1099 / C2C commission.',
+    '$99/mo Employer Workspace Subscription (Company & Admin ID Verification Included): Unlimited Team Seats ($0/user), live /careers/[slug] Company Careers Portal, 24/7 Custom Reporting Studio, private On-File Archive, Ecosystem Search browsing, and full in-house Direct W-2, Contract-to-Hire, and 1099 / C2C offer records.',
 }
 
 export const ACTIVE_ROLE_CYCLE = {
   id: 'active_role_cycle' as const,
-  name: 'Special Sauce — Active Open Role (+$99 / 30-Day Active Hiring Cycle)',
-  shortLabel: 'Active Open Role (+$99 / 30 days)',
-  priceCents: 9900,
-  priceFormatted: '$99 / 30 days',
+  name: 'Special Sauce — Active Open Role (+$149 / 30-Day Active Hiring Cycle)',
+  shortLabel: 'Active Open Role (+$149 / 30 days)',
+  priceCents: 14900,
+  priceFormatted: '$149 / 30 days',
   cycleDays: 30,
   sponsoredChecksIncluded: 25,
-  envVar: 'STRIPE_PRICE_ACTIVE_ROLE_99',
+  envVar: 'STRIPE_PRICE_ACTIVE_ROLE_149',
   defaultPriceId: '',
   description:
-    '+$99 per Active Open Role (30-day active hiring cycle): Includes 25 pre-gated Sponsored Stripe Identity Checks (0 consumed on Pre-ID logistics blocks, sub-40% TrueFit™ mismatches, or already-verified Fast Pass Professionals) plus $0 unlimited single-profile 40%+ TrueFit™ Ecosystem Search outreach while open. Closing or filling a role stops auto-renewal immediately.',
+    '+$149 per Active Open Role (30-day active hiring cycle): Includes 25 pre-gated Sponsored Stripe Identity Checks (0 consumed on Pre-ID logistics blocks, sub-40% TrueFit™ mismatches, or already-verified Fast Pass Professionals) plus $0 unlimited single-profile 40%+ TrueFit™ Ecosystem Search outreach while open. Closing or filling a role stops auto-renewal immediately.',
 }
 
 export const EMPLOYER_BRIDGE_TOPUP_PACKS: Record<

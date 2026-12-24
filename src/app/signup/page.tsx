@@ -92,7 +92,7 @@ export default async function SignupSelectionPage({
                   I&apos;m an Employer
                 </h2>
                 <p className="text-slate-300 leading-relaxed text-sm">
-                  Explore pre-filled sample hiring data at $0 with your company email—then go live at $99/mo + $99 per active role.
+                  Explore pre-filled sample hiring data at $0 with your company email—then go live at $99/mo + $149 per active role.
                 </p>
               </div>
               <div className="mt-6 flex items-center text-emerald-400 font-bold text-sm group-hover:translate-x-1 transition-transform">

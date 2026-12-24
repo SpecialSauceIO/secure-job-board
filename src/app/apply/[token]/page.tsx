@@ -31,11 +31,19 @@ export async function generateMetadata({
     return {
       title: 'Position Closed',
       description: 'This position is no longer accepting applications.',
+      robots: { index: false, follow: false },
     }
   }
+  const shouldNoIndex = Boolean(
+    portal.isConfidential ||
+      portal.role.isConfidential ||
+      portal.role.isPracticeDraft ||
+      portal.role.isExpired
+  )
   return {
     title: `${portal.role.title} at ${portal.companyName} | Apply`,
     description: `Apply directly for ${portal.role.title} (${portal.role.workModel} · ${portal.role.location}) at ${portal.companyName}.`,
+    ...(shouldNoIndex ? { robots: { index: false, follow: false } } : {}),
   }
 }
 
@@ -66,6 +74,7 @@ export default async function PublicApplyPortalPage({
           isPracticeDraft: Boolean(portal.role.isPracticeDraft),
           isConfidential: Boolean(portal.isConfidential || portal.role.isConfidential),
           isExpired: Boolean(portal.role.isExpired),
+          roleId: portal.role.id,
           title: portal.role.title,
           description: portal.role.description,
           datePostedIso: portal.role.createdAtIso,

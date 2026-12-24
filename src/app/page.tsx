@@ -95,7 +95,7 @@ const HERO_SLIDES: readonly HeroSlide[] = [
     bullets: [
       'Draft roles and explore a pre-filled workspace free—no credit card.',
       'One $99/mo workspace covers your entire team and reporting.',
-      'Open roles run $99 for 30 days—and stop billing the day you close.',
+      'Open roles run $149 for 30 days—and stop billing the day you close.',
     ],
   },
 ];

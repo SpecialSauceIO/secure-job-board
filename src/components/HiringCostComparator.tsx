@@ -18,7 +18,7 @@ export function HiringCostComparator() {
   const [teamSeats, setTeamSeats] = useState<number>(5);
   const [openRoles, setOpenRoles] = useState<number>(0);
 
-  const ssMonthlyTotal = 99 + openRoles * 99;
+  const ssMonthlyTotal = 99 + openRoles * 149;
   const legacyLow = 299 + Math.max(0, teamSeats - 2) * 35 + openRoles * 175;
   const legacyHigh = 699 + Math.max(0, teamSeats - 2) * 65 + openRoles * 375;
 
@@ -131,7 +131,7 @@ export function HiringCostComparator() {
                 Active Open Roles
               </p>
               <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-                +$99 per open role for 30 days (25 Stripe ID checks included)
+                +$149 per open role for 30 days (25 Stripe ID checks included)
               </p>
             </div>
 
@@ -249,8 +249,8 @@ export function HiringCostComparator() {
                 </span>
                 <span>
                   {openRoles === 0
-                    ? '$0 role fees between hires — open a 30-day role anytime for +$99'
-                    : `+$${(openRoles * 99).toLocaleString()} for ${openRoles} active 30-day ${openRoles === 1 ? 'role' : 'roles'} (${openRoles * 25} Stripe photo ID checks included)`}
+                    ? '$0 role fees between hires — open a 30-day role anytime for +$149'
+                    : `+$${(openRoles * 149).toLocaleString()} for ${openRoles} active 30-day ${openRoles === 1 ? 'role' : 'roles'} (${openRoles * 25} Stripe photo ID checks included)`}
                 </span>
               </li>
             </ul>
