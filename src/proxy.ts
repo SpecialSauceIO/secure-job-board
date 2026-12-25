@@ -1,6 +1,10 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
-import { NextResponse, type NextRequest } from 'next/server'
-import { getShiftGateProxy } from '@/lib/shiftgate'
+import { after, NextResponse, type NextRequest } from 'next/server'
+import {
+  getShiftGateProxy,
+  isShiftGateHoneyTripwire,
+  reportShiftGateHoneyTripwire,
+} from '@/lib/shiftgate'
 
 const STATIC_BYPASS_EXACT = new Set([
   '/favicon.ico',
@@ -35,6 +39,11 @@ export async function proxy(request: NextRequest) {
     sgRes.status === 444 ||
     sgRes.headers.get('x-robots-tag')?.includes('noindex')
   ) {
+    if (isShiftGateHoneyTripwire(pathname)) {
+      after(() =>
+        reportShiftGateHoneyTripwire(pathname, request.headers).catch(() => {})
+      )
+    }
     return sgRes
   }
 

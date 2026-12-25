@@ -44,6 +44,76 @@ export const SHIFTGATE_BYPASS_PREFIXES: string[] = [
   '/media/',
 ]
 
+export const SHIFTGATE_HONEY_TRIPWIRES: readonly string[] = [
+  '/.env',
+  '/.env.production',
+  '/.git',
+  '/wp-admin',
+  '/wp-login.php',
+  '/xmlrpc.php',
+  '/phpmyadmin',
+  '/actuator/env',
+  '/server-status',
+  '/api/debug',
+  '/api/internal',
+]
+
+export function isShiftGateHoneyTripwire(pathname: string): boolean {
+  const normalized = pathname.toLowerCase()
+  return SHIFTGATE_HONEY_TRIPWIRES.some(
+    (trap) => normalized === trap || normalized.startsWith(`${trap}/`)
+  )
+}
+
+function extractClientIpForBeacon(headers: Headers): string {
+  const vercelXff = headers.get('x-vercel-forwarded-for')
+  if (vercelXff) {
+    const first = vercelXff.split(',')[0]?.trim()
+    if (first) return first
+  }
+  const realIp = headers.get('x-real-ip')?.trim()
+  if (realIp) return realIp
+  const xff = headers.get('x-forwarded-for')
+  if (xff) {
+    const first = xff.split(',')[0]?.trim()
+    if (first) return first
+  }
+  return '127.0.0.1'
+}
+
+/**
+ * Non-blocking, fail-open honey-tripwire telemetry beacon to ShiftGate Cloud Brain.
+ * Never throws and aborts after 750ms so scanner probes never impact edge latency.
+ */
+export async function reportShiftGateHoneyTripwire(
+  pathname: string,
+  headers: Headers
+): Promise<void> {
+  const cfg = getShiftGateConfig()
+  if (!cfg.brainUrl || !cfg.connectorKey) return
+
+  const endpoint = `${cfg.brainUrl.replace(/\/+$/, '')}/api/sg-brain/event`
+  try {
+    await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-shiftgate-connector-key': cfg.connectorKey,
+      },
+      body: JSON.stringify({
+        siteId: cfg.siteId,
+        event: 'honey_tripwire',
+        path: pathname.slice(0, 160),
+        clientIp: extractClientIpForBeacon(headers),
+      }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(750),
+    })
+  } catch {
+    // Fail-open: never block or throw on telemetry beacon timeout/failure
+  }
+}
+
 export function getShiftGateProxy() {
   const cfg = getShiftGateConfig()
   return createRemoteShiftGateConnector({
