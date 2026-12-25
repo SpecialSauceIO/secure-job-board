@@ -7,6 +7,7 @@ import { PublicFooter } from '@/components/PublicFooter';
 import { ProblemSolvedScrollStage } from '@/components/ProblemSolvedScrollStage';
 import { DirectHireScrollStage } from '@/components/DirectHireScrollStage';
 import { HiringCostComparator } from '@/components/HiringCostComparator';
+import { EmployerWalkthroughModal } from '@/components/EmployerWalkthroughModal';
 
 type HeroSlideId =
   | 'post_ai_hook'
@@ -67,7 +68,7 @@ const HERO_SLIDES: readonly HeroSlide[] = [
     accent: 'sky',
     label: 'View Offers & Payroll slide',
     eyebrow: 'Unlimited Free Seats • End-to-End ATS',
-    headline: 'First Interaction to Signed Offer—All in One Place.',
+    headline: 'First Interaction to Signed Offer, All in One Place.',
     bullets: [
       'Bring your whole hiring team in with unlimited free seats.',
       'Score interviews and send W-2 or 1099 e-sign offers in minutes.',
@@ -79,7 +80,7 @@ const HERO_SLIDES: readonly HeroSlide[] = [
     accent: 'emerald',
     label: 'View Channel ROI slide',
     eyebrow: 'Source Attribution • Smarter Ad Spend',
-    headline: 'See Which Job Sites Send Real Hires—and Which Ones Waste Money.',
+    headline: 'See Which Job Sites Send Real Hires and Which Ones Waste Money.',
     bullets: [
       'Spot which job sites deliver real people versus wasted ad spend.',
       'Track every source from first click to signed offer.',
@@ -91,7 +92,7 @@ const HERO_SLIDES: readonly HeroSlide[] = [
     accent: 'emerald',
     label: 'View $99/mo Pricing slide',
     eyebrow: 'Built for Small & Midsize Teams • Month-to-Month',
-    headline: 'Full-Team Hiring Software for $99/mo. Test-Drive It Free First.',
+    headline: 'Full-Team Hiring Ecosystem for $99/mo. Test-Drive It Free First.',
     bullets: [
       'Draft roles and explore a pre-filled workspace free—no credit card.',
       'One $99/mo workspace covers your entire team and reporting.',
@@ -103,18 +104,19 @@ const HERO_SLIDES: readonly HeroSlide[] = [
 export default function LandingPage() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [timerResetTick, setTimerResetTick] = useState(0);
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
 
   const slideCount = HERO_SLIDES.length;
   const safeSlideIndex = currentSlide < slideCount ? currentSlide : 0;
 
-  // Continuous 15-second (15000ms) auto-rotation; resets cleanly on manual slide clicks, never freezes on hover
+  // Continuous 15-second (15000ms) auto-rotation; pauses cleanly while walkthrough modal is open
   useEffect(() => {
-    if (slideCount <= 1) return;
+    if (slideCount <= 1 || walkthroughOpen) return;
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % slideCount);
     }, 15000);
     return () => clearInterval(timer);
-  }, [currentSlide, timerResetTick, slideCount]);
+  }, [currentSlide, timerResetTick, slideCount, walkthroughOpen]);
 
   const goToPrevSlide = () => {
     setCurrentSlide((prev) => (prev - 1 + slideCount) % slideCount);
@@ -300,6 +302,40 @@ export default function LandingPage() {
             </Link>
           </div>
 
+          {/* Hero Slide 1 Prominent 16:9 Employer ATS Walkthrough Trigger */}
+          {safeSlideIndex === 0 && (
+            <div className="mt-4 w-full max-w-xl relative z-20">
+              <button
+                type="button"
+                onClick={() => setWalkthroughOpen(true)}
+                data-hero-walkthrough-trigger="true"
+                className="group w-full rounded-2xl border border-slate-800 hover:border-emerald-500/60 bg-[#0b1220]/95 hover:bg-[#0f172a] px-4 py-3 shadow-lg shadow-slate-950/60 transition-all flex items-center gap-3.5 text-left cursor-pointer"
+              >
+                <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-slate-950 transition-colors">
+                  <svg className="h-5 w-5 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8 5.14v14l11-7-11-7z" />
+                  </svg>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm sm:text-base font-extrabold text-white group-hover:text-emerald-300 transition-colors">
+                      Watch Platform Overview
+                    </span>
+                    <span className="inline-flex items-center rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-mono font-bold text-emerald-300">
+                      1:38
+                    </span>
+                  </span>
+                  <span className="block text-xs text-slate-400 mt-0.5 truncate">
+                    See verified direct hiring, Share/QR kits &amp; e-sign offers in action
+                  </span>
+                </span>
+                <span className="hidden sm:inline-flex items-center text-xs font-bold text-sky-400 group-hover:text-sky-300 shrink-0">
+                  Play 16:9 →
+                </span>
+              </button>
+            </div>
+          )}
+
           {/* Dynamic Slide Controls & Indicators */}
           <div className="flex items-center gap-3 mt-5 z-20 relative">
             <button
@@ -338,7 +374,10 @@ export default function LandingPage() {
                         key={`${safeSlideIndex}-${timerResetTick}`}
                         data-hero-progress-fill="true"
                         className="block h-full rounded-full bg-emerald-400"
-                        style={{ animation: 'hero-slide-progress 15s linear forwards' }}
+                        style={{
+                          animation: 'hero-slide-progress 15s linear forwards',
+                          animationPlayState: walkthroughOpen ? 'paused' : 'running',
+                        }}
                       />
                     )}
                   </button>
@@ -444,6 +483,12 @@ export default function LandingPage() {
       </section>
 
       <PublicFooter />
+
+      <EmployerWalkthroughModal
+        open={walkthroughOpen}
+        onClose={() => setWalkthroughOpen(false)}
+        runtimeLabel="1:38"
+      />
     </div>
   );
 }
