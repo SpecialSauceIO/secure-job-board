@@ -1,12 +1,59 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { getShiftGateProxy } from '@/lib/shiftgate'
+
+const STATIC_BYPASS_EXACT = new Set([
+  '/favicon.ico',
+  '/favicon.png',
+  '/logo.png',
+  '/robots.txt',
+  '/sitemap.xml',
+])
+
+const STATIC_EXT_RE =
+  /\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4|webm|vtt|woff|woff2|css|js)$/i
 
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({
-    request: {
-      headers: request.headers,
-    },
-  })
+  const pathname = request.nextUrl.pathname
+
+  // Fast-path bypass for static media & SEO files
+  if (
+    pathname.startsWith('/_next/static') ||
+    pathname.startsWith('/_next/image') ||
+    pathname.startsWith('/media/') ||
+    STATIC_BYPASS_EXACT.has(pathname) ||
+    STATIC_EXT_RE.test(pathname)
+  ) {
+    return NextResponse.next()
+  }
+
+  // Run ShiftGate thin connector BEFORE touching Supabase (0ms on normal public GETs & allowlisted webhooks)
+  const sgRes = await getShiftGateProxy().handleProxy(request)
+
+  // Immediately short-circuit decoys and silent drops without touching Supabase
+  if (
+    sgRes.status === 444 ||
+    sgRes.headers.get('x-robots-tag')?.includes('noindex')
+  ) {
+    return sgRes
+  }
+
+  // Preserve any /_s/<token> rewrite target returned by ShiftGate while refreshing Supabase session cookies
+  const rewriteTarget = sgRes.headers.get('x-middleware-rewrite')
+  const makeResponse = () =>
+    rewriteTarget
+      ? NextResponse.rewrite(new URL(rewriteTarget, request.url), {
+          request: {
+            headers: request.headers,
+          },
+        })
+      : NextResponse.next({
+          request: {
+            headers: request.headers,
+          },
+        })
+
+  let response = makeResponse()
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -22,11 +69,7 @@ export async function proxy(request: NextRequest) {
             value,
             ...options,
           })
-          response = NextResponse.next({
-            request: {
-              headers: request.headers,
-            },
-          })
+          response = makeResponse()
           response.cookies.set({
             name,
             value,
@@ -39,11 +82,7 @@ export async function proxy(request: NextRequest) {
             value: '',
             ...options,
           })
-          response = NextResponse.next({
-            request: {
-              headers: request.headers,
-            },
-          })
+          response = makeResponse()
           response.cookies.set({
             name,
             value: '',
@@ -61,6 +100,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon\\.ico|favicon\\.png|logo\\.png|media/|robots\\.txt|sitemap\\.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4|webm|vtt|woff|woff2|css|js)$).*)',
   ],
 }

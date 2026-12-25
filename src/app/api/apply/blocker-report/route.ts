@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { pushToOpsControlPlane, recordKbTelemetryEvent } from '@/lib/ops-bridge'
 import { resolvePublicApplyPortalContext } from '@/lib/apply-portal'
+import { enforceShiftGateLease } from '@/lib/shiftgate'
 
 export const dynamic = 'force-dynamic'
 
@@ -78,6 +79,17 @@ function extractClientIp(req: NextRequest): string {
 
 export async function POST(req: NextRequest) {
   try {
+    const sg = await enforceShiftGateLease(req, '/api/apply/blocker-report', undefined, {
+      decoyPayload: {
+        ok: true,
+        ticketId: 'TKT-000000',
+        message: 'Thank you. Your report has been received.',
+      },
+    })
+    if (!sg.allowed && sg.decoyResponse) {
+      return sg.decoyResponse
+    }
+
     const body = await req.json().catch(() => ({}))
 
     // 1. Silent honeypot rejection (never pollute Ops Vault)

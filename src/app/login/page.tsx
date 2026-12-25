@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
+import { useShiftGateSession } from '@shiftgate/connect/react'
+import { ShiftGateTrapLayer } from '@/components/ShiftGateTrapLayer'
 import {
   login,
   requestAccountLoginOtp,
@@ -62,6 +64,8 @@ function LoginContent() {
           : '/dashboard'
 
   const emailInputRef = useRef<HTMLInputElement>(null)
+  const { handshake: sgHandshake, acquireToken: acquireShiftGateToken } =
+    useShiftGateSession()
 
   const [mode, setMode] = useState<"login" | "otp" | "reset" | "lookup" | "new_password">("login")
   const [loginEmail, setLoginEmail] = useState("")
@@ -281,7 +285,14 @@ function LoginContent() {
     setIsLoading(true)
     setFeedback(null)
 
-    const res = await requestAccountLoginOtp(loginEmail, loginPassword, rememberMe, effectiveBridgeNext || safeInternalNext)
+    const sgToken = await acquireShiftGateToken()
+    const res = await requestAccountLoginOtp(
+      loginEmail,
+      loginPassword,
+      rememberMe,
+      effectiveBridgeNext || safeInternalNext,
+      sgToken || undefined
+    )
     setIsLoading(false)
 
     if (!res.success) {
@@ -380,6 +391,7 @@ function LoginContent() {
 
   return (
     <div className={`w-full max-w-md rounded-2xl bg-[#0b1220] p-5 sm:p-9 shadow-2xl border border-slate-800 border-t-2 ${isBridgeMode ? 'border-t-emerald-500' : 'border-t-sky-500'}`}>
+      <ShiftGateTrapLayer handshake={sgHandshake} />
       <div className="text-center mb-7">
         {isBridgeMode && (
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider mb-3">

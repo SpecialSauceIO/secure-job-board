@@ -1,6 +1,8 @@
 'use client'
 import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
+import { useShiftGateSession } from '@shiftgate/connect/react'
+import { ShiftGateTrapLayer } from '@/components/ShiftGateTrapLayer'
 import { createClient } from '@/utils/supabase/client'
 import {
   getPendingBridgeReturnPath,
@@ -22,6 +24,8 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
   const effectiveBridgeNext = urlNextPath || bridgeNextPath
   const isBridgeMode = Boolean(effectiveBridgeNext)
   const router = useRouter()
+  const { handshake: sgHandshake, acquireToken: acquireShiftGateToken } =
+    useShiftGateSession()
   const [step, setStep] = useState<'credentials' | 'otp'>(resolvedParams.step === 'otp' ? 'otp' : 'credentials')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -91,7 +95,8 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
           try { window.sessionStorage.setItem('ss_gift_voucher_code', cleanGift) } catch {}
         }
       }
-      const res = await requestAccountSignupOtp(email, password, 'professional', selectedPlan, effectiveBridgeNext)
+      const sgToken = await acquireShiftGateToken()
+      const res = await requestAccountSignupOtp(email, password, 'professional', selectedPlan, effectiveBridgeNext, sgToken || undefined)
       if (!res.success) { setErrorMsg(res.error || 'Unable to send verification code.'); setIsSubmitting(false); return }
       if ((res as any).bypassedOtp) {
         if (cleanGift) {
@@ -134,11 +139,12 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
   }
   const handleResendOtp = async () => {
     if (!email || !password) return; setErrorMsg(''); setInfoMsg(''); setIsSubmitting(true)
-    try { const res = await requestAccountSignupOtp(email, password, 'professional', selectedPlan, effectiveBridgeNext); if (res.success) setInfoMsg('A fresh 6-digit verification code has been sent to your email.'); else setErrorMsg(res.error || 'Could not resend verification code.') } finally { setIsSubmitting(false) }
+    try { const sgToken = await acquireShiftGateToken(); const res = await requestAccountSignupOtp(email, password, 'professional', selectedPlan, effectiveBridgeNext, sgToken || undefined); if (res.success) setInfoMsg('A fresh 6-digit verification code has been sent to your email.'); else setErrorMsg(res.error || 'Could not resend verification code.') } finally { setIsSubmitting(false) }
   }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#020617] text-white overflow-x-clip">
+      <ShiftGateTrapLayer handshake={sgHandshake} />
       <PublicHeader />
       <main className="flex-1 flex flex-col items-center px-4 pt-28 pb-14 sm:px-8 sm:pt-32 sm:pb-20">
         <div className={`my-auto w-full max-w-md rounded-2xl bg-[#0b1220] p-5 sm:p-9 shadow-2xl border border-slate-800 border-t-2 ${isBridgeMode ? 'border-t-emerald-500' : 'border-t-sky-500'}`}>

@@ -1,12 +1,13 @@
 'use server'
 
 import crypto from "crypto"
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
 import { checkActionVelocityAndSpray, recordHandshakeTelemetry } from '@/lib/security-telemetry'
 import { resolveQaBypassForEmail } from '@/lib/ops-bridge'
+import { enforceShiftGateLease } from '@/lib/shiftgate'
 import {
   BRIDGE_RETURN_COOKIE,
   resolveTrustedOriginCandidate,
@@ -131,6 +132,12 @@ async function isAuthenticatedUserEmployer(
 }
 
 export async function login(formData: FormData) {
+  const sgToken = ((formData.get('_sg_token') as string) || '').trim()
+  const sg = await enforceShiftGateLease(await headers(), '/login', sgToken)
+  if (!sg.allowed) {
+    redirect('/login?error=' + encodeURIComponent('Please wait a moment and try signing in again.'))
+  }
+
   const supabase = await createClient()
 
   const email = ((formData.get('email') as string) || '').trim()
@@ -617,7 +624,8 @@ export async function requestAccountLoginOtp(
   emailInput: string,
   passwordInput: string,
   rememberMe = false,
-  nextPathInput?: string
+  nextPathInput?: string,
+  shiftgateToken?: string
 ): Promise<{
   success: boolean
   maskedEmail?: string
@@ -629,6 +637,18 @@ export async function requestAccountLoginOtp(
 }> {
   const email = (emailInput || "").trim().toLowerCase()
   const password = passwordInput || ""
+  const sg = await enforceShiftGateLease(
+    await headers(),
+    "/login",
+    shiftgateToken
+  )
+  if (!sg.allowed) {
+    return {
+      success: true,
+      maskedEmail: maskEmailAddress(email) || email,
+      routedToFallback: false,
+    }
+  }
   const initialCookies = await cookies()
   const bridgeNextPath =
     sanitizeBridgeReturnPath(nextPathInput) ||

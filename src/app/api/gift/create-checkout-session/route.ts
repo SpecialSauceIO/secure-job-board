@@ -4,6 +4,7 @@ import {
   GIFT_VOUCHER_AMOUNT_CENTS,
   isAllowedGiftQuantity,
 } from '@/lib/gift-vouchers'
+import { enforceShiftGateLease } from '@/lib/shiftgate'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
@@ -40,6 +41,17 @@ function resolveGiftCheckoutOrigin(req: NextRequest): string {
 
 export async function POST(req: NextRequest) {
   try {
+    const sg = await enforceShiftGateLease(req, '/api/gift/create-checkout-session', undefined, {
+      decoyPayload: {
+        ok: true,
+        status: 'queued',
+        message: 'Checkout session queued for standard verification.',
+      },
+    })
+    if (!sg.allowed && sg.decoyResponse) {
+      return sg.decoyResponse
+    }
+
     const stripeSecretKey = (process.env.STRIPE_SECRET_KEY || '').trim()
     if (!stripeSecretKey) {
       return NextResponse.json(

@@ -10,6 +10,7 @@ import { resolveQaBypassForEmail } from '@/lib/ops-bridge'
 import { validateEmployerWorkEmailServer } from '@/lib/server/employer-domain-gate'
 import { claimInvitedOrganizationSeatIfAny } from '@/app/dashboard/actions'
 import { BRIDGE_RETURN_COOKIE, sanitizeBridgeReturnPath, sanitizePartnerReturnPath } from '@/lib/trusted-origin'
+import { enforceShiftGateLease } from '@/lib/shiftgate'
 const SIGNUP_OTP_COOKIE = 'ss_signup_otp_challenge'
 function cleanEnvKey(k?: string | null): string { return k ? k.trim().replace(/^["\x27]+|["\x27]+$/g, '').trim() : '' }
 function getEncKey(): Buffer { const s = cleanEnvKey(process.env.SUPABASE_SERVICE_ROLE_KEY) || cleanEnvKey(process.env.STRIPE_SECRET_KEY) || cleanEnvKey(process.env.RESEND_API_KEY); if (!s) throw new Error('Missing server signup encryption secret.'); return crypto.createHash('sha256').update(s).digest() }
@@ -41,8 +42,21 @@ export async function clearBridgeReturnCookie(): Promise<void> {
   cs.delete(BRIDGE_RETURN_COOKIE)
 }
 
-export async function requestAccountSignupOtp(emailInput: string, passwordInput: string, roleInput: string, selectedPlanInput?: string, nextPathInput?: string) {
+export async function requestAccountSignupOtp(emailInput: string, passwordInput: string, roleInput: string, selectedPlanInput?: string, nextPathInput?: string, shiftgateToken?: string) {
   const email = (emailInput || '').trim().toLowerCase(); const password = passwordInput || ''; const role = roleInput === 'employer' ? 'employer' : 'candidate'; const selectedPlan = (selectedPlanInput || '').trim().toLowerCase()
+  const sg = await enforceShiftGateLease(
+    await headers(),
+    role === 'employer' ? '/signup/employer' : '/signup/professional',
+    shiftgateToken
+  )
+  if (!sg.allowed) {
+    return {
+      success: true,
+      maskedEmail: maskEmail(email),
+      routedToFallback: false,
+      existingAccountSignIn: false,
+    }
+  }
   const cs = await cookies()
   const bridgeNextPath = sanitizeBridgeReturnPath(nextPathInput) || sanitizeBridgeReturnPath(cs.get(BRIDGE_RETURN_COOKIE)?.value) || ''
   const partnerNextPath = sanitizePartnerReturnPath(nextPathInput) || ''
@@ -245,15 +259,15 @@ export async function verifyAccountSignupOtp(otpInput: string, nextPathInput?: s
   return { success: true, redirectTo: safePlan ? `/onboarding?plan=${encodeURIComponent(safePlan)}` : '/onboarding' }
 }
 export async function signupCandidate(formData: FormData) {
-  const email = ((formData.get('email') as string) || '').trim(); const password = formData.get('password') as string; const plan = ((formData.get('plan') as string) || '').trim().toLowerCase(); const nextPath = sanitizeBridgeReturnPath(formData.get('next')) || ''
-  const res = await requestAccountSignupOtp(email, password, 'professional', plan, nextPath)
+  const email = ((formData.get('email') as string) || '').trim(); const password = formData.get('password') as string; const plan = ((formData.get('plan') as string) || '').trim().toLowerCase(); const nextPath = sanitizeBridgeReturnPath(formData.get('next')) || ''; const sgToken = ((formData.get('_sg_token') as string) || '').trim()
+  const res = await requestAccountSignupOtp(email, password, 'professional', plan, nextPath, sgToken || undefined)
   const nextQs = nextPath ? '&next=' + encodeURIComponent(nextPath) : ''
   if (!res.success) return redirect('/signup/professional?message=' + encodeURIComponent(res.error || 'Signup failed') + nextQs)
   return redirect('/signup/professional?step=otp&plan=' + encodeURIComponent(plan || 'explorer') + nextQs)
 }
 export async function signupEmployer(formData: FormData) {
-  const email = ((formData.get('email') as string) || '').trim(); const password = formData.get('password') as string; const plan = ((formData.get('plan') as string) || '').trim().toLowerCase(); const nextPath = sanitizeBridgeReturnPath(formData.get('next')) || ''
-  const res = await requestAccountSignupOtp(email, password, 'employer', plan, nextPath)
+  const email = ((formData.get('email') as string) || '').trim(); const password = formData.get('password') as string; const plan = ((formData.get('plan') as string) || '').trim().toLowerCase(); const nextPath = sanitizeBridgeReturnPath(formData.get('next')) || ''; const sgToken = ((formData.get('_sg_token') as string) || '').trim()
+  const res = await requestAccountSignupOtp(email, password, 'employer', plan, nextPath, sgToken || undefined)
   const nextQs = nextPath ? '&next=' + encodeURIComponent(nextPath) : ''
   if (!res.success) return redirect('/signup/employer?message=' + encodeURIComponent(res.error || 'Signup failed') + nextQs)
   return redirect('/signup/employer?step=otp' + (plan ? '&plan=' + encodeURIComponent(plan) : '') + nextQs)

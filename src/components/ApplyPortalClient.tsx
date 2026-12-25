@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import Link from 'next/link'
+import { useShiftGateSession } from '@shiftgate/connect/react'
+import { ShiftGateTrapLayer } from '@/components/ShiftGateTrapLayer'
 import {
   evaluateBridgePreStripeResumeTrueFitAction,
   redeemEmployerTalentShieldLinkAction,
@@ -106,6 +108,8 @@ export default function ApplyPortalClient({
   initialRef?: string | null
 }) {
   const initialPortalRef = useRef(portal)
+  const { handshake: sgHandshake, acquireToken: acquireShiftGateToken } =
+    useShiftGateSession()
   const effectivePortal = portal.active && portal.role ? portal : initialPortalRef.current
   const token = effectivePortal.token
   const role = effectivePortal.role
@@ -410,9 +414,13 @@ export default function ApplyPortalClient({
     try {
       // 1. Provision or attach guest session if visitor is logged out
       if (!viewer.authenticated) {
+        const sgToken = await acquireShiftGateToken()
         const intakeRes = await fetch('/api/apply/guest-intake', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(sgToken ? { 'x-shiftgate-token': sgToken } : {}),
+          },
           body: JSON.stringify({
             token,
             fullName: cleanName,
@@ -594,9 +602,13 @@ export default function ApplyPortalClient({
     setDesktopLinkSending(true)
     setDesktopLinkMsg(null)
     try {
+      const sgToken = await acquireShiftGateToken()
       const r = await fetch('/api/careers/email-apply-link', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(sgToken ? { 'x-shiftgate-token': sgToken } : {}),
+        },
         body: JSON.stringify({ email: clean, token, src: channelSource }),
       })
       const data = await r.json().catch(() => ({}))
@@ -621,9 +633,13 @@ export default function ApplyPortalClient({
     setBlockerNotice(null)
     setBlockerSubmitting(true)
     try {
+      const sgToken = await acquireShiftGateToken()
       const res = await fetch('/api/apply/blocker-report', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(sgToken ? { 'x-shiftgate-token': sgToken } : {}),
+        },
         body: JSON.stringify({
           token,
           fullName: blockerFullName.trim(),
@@ -663,6 +679,7 @@ export default function ApplyPortalClient({
   // Distraction-Free Employer Portal Header (Zero Marketing Navbar)
   const PortalHeader = (
     <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#020617]/95 backdrop-blur-md">
+      <ShiftGateTrapLayer handshake={sgHandshake} />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           {effectivePortal.companyLogoUrl && !effectivePortal.isConfidential && (

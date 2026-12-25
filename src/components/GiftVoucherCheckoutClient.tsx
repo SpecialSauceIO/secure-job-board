@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useShiftGateSession } from '@shiftgate/connect/react'
+import { ShiftGateTrapLayer } from '@/components/ShiftGateTrapLayer'
 
 const PRESET_PACKS = [
   { qty: 1 as const, label: '1 Gift', price: '$5', sub: 'For a friend, graduate, or loved one' },
@@ -20,6 +22,8 @@ export default function GiftVoucherCheckoutClient({
   const [buyerEmail, setBuyerEmail] = useState('')
   const [buyerName, setBuyerName] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const { handshake: sgHandshake, acquireToken: acquireShiftGateToken } =
+    useShiftGateSession()
   const [errorMsg, setErrorMsg] = useState(
     cancelled ? 'Checkout was cancelled. No charge was made.' : ''
   )
@@ -36,9 +40,13 @@ export default function GiftVoucherCheckoutClient({
     }
     setIsSubmitting(true)
     try {
+      const sgToken = await acquireShiftGateToken()
       const res = await fetch('/api/gift/create-checkout-session', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(sgToken ? { 'x-shiftgate-token': sgToken } : {}),
+        },
         body: JSON.stringify({
           quantity,
           buyerEmail: trimmedEmail,
@@ -63,6 +71,7 @@ export default function GiftVoucherCheckoutClient({
       onSubmit={handleCheckout}
       className="rounded-3xl border border-slate-800 bg-[#0b1220] p-6 sm:p-8 shadow-2xl space-y-6"
     >
+      <ShiftGateTrapLayer handshake={sgHandshake} />
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-white">

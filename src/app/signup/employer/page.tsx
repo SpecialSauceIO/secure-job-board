@@ -1,5 +1,7 @@
 'use client'
 import { requestAccountSignupOtp, verifyAccountSignupOtp } from '@/app/signup/actions'
+import { useShiftGateSession } from '@shiftgate/connect/react'
+import { ShiftGateTrapLayer } from '@/components/ShiftGateTrapLayer'
 import {
   EMPLOYER_WORK_EMAIL_ERROR,
   isBasicEmailSyntaxValid,
@@ -37,6 +39,8 @@ export default function EmployerSignupPage({
       ? resolvedParams.next
       : ''
   const router = useRouter()
+  const { handshake: sgHandshake, acquireToken: acquireShiftGateToken } =
+    useShiftGateSession()
 
   const [step, setStep] = useState<'credentials' | 'otp'>(
     resolvedParams.step === 'otp' ? 'otp' : 'credentials'
@@ -94,9 +98,13 @@ export default function EmployerSignupPage({
     const seq = ++checkSeqRef.current
     setCheckingDomain(true)
     try {
+      const sgToken = await acquireShiftGateToken()
       const res = await fetch('/api/auth/check-employer-domain', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(sgToken ? { 'x-shiftgate-token': sgToken } : {}),
+        },
         body: JSON.stringify({ email: value }),
       })
       const data = await res.json().catch(() => ({ allowed: true }))
@@ -171,12 +179,14 @@ export default function EmployerSignupPage({
     setInfoMsg('')
     setIsSubmitting(true)
     try {
+      const sgToken = await acquireShiftGateToken()
       const res = await requestAccountSignupOtp(
         trimmed,
         password,
         'employer',
         effectiveSignupPlan,
-        partnerEnrollNext || nextPath
+        partnerEnrollNext || nextPath,
+        sgToken || undefined
       )
       if (!res.success) {
         setErrorMsg(res.error || 'Unable to send verification code.')
@@ -234,12 +244,14 @@ export default function EmployerSignupPage({
     setInfoMsg('')
     setIsSubmitting(true)
     try {
+      const sgToken = await acquireShiftGateToken()
       const res = await requestAccountSignupOtp(
         email,
         password,
         'employer',
         effectiveSignupPlan,
-        partnerEnrollNext || nextPath
+        partnerEnrollNext || nextPath,
+        sgToken || undefined
       )
       if (res.success)
         setInfoMsg('A fresh 6-digit verification code has been sent to your work email.')
@@ -253,6 +265,7 @@ export default function EmployerSignupPage({
 
   return (
     <div className="min-h-screen flex flex-col bg-[#020617] text-white overflow-x-clip">
+      <ShiftGateTrapLayer handshake={sgHandshake} />
       <PublicHeader />
       <main className="flex-1 flex flex-col items-center px-4 pt-28 pb-14 sm:px-8 sm:pt-32 sm:pb-20">
         <div className="my-auto w-full max-w-md rounded-2xl bg-[#0b1220] p-6 sm:p-9 shadow-2xl border border-slate-800 border-t-2 border-t-emerald-500">

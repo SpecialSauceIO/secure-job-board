@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { validateEmployerWorkEmailServer } from '@/lib/server/employer-domain-gate'
+import { enforceShiftGateLease } from '@/lib/shiftgate'
 
 // Simple in-memory sliding-window rate limiter per IP (30 checks / 60s)
 const RATE_WINDOW_MS = 60_000
@@ -25,6 +26,17 @@ function isRateLimited(ip: string): boolean {
 
 export async function POST(req: NextRequest) {
   try {
+    const sg = await enforceShiftGateLease(req, '/api/auth/check-employer-domain', undefined, {
+      decoyPayload: {
+        allowed: true,
+        reason: 'ok',
+        message: '',
+      },
+    })
+    if (!sg.allowed && sg.decoyResponse) {
+      return sg.decoyResponse
+    }
+
     const fwd = req.headers.get('x-forwarded-for') || ''
     const ip = (fwd.split(',')[0] || req.headers.get('x-real-ip') || 'local').trim()
     if (isRateLimited(ip)) {

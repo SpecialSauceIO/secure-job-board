@@ -4,11 +4,22 @@ import { cookies } from 'next/headers'
 import { getOpsServiceClient } from '@/lib/ops-bridge'
 import { resolveActiveEmployerTalentShieldTarget } from '@/lib/inbound-shield'
 import { getJobSponsoredVerificationStatus } from '@/lib/sponsored-verification'
+import { enforceShiftGateLease } from '@/lib/shiftgate'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function POST(req: Request) {
   try {
+    const sg = await enforceShiftGateLease(req, '/api/apply/guest-intake', undefined, {
+      decoyPayload: {
+        ok: true,
+        sessionReady: true,
+      },
+    })
+    if (!sg.allowed && sg.decoyResponse) {
+      return sg.decoyResponse
+    }
+
     const body = await req.json().catch(() => ({}))
     const token = String(body?.token || '').trim()
     const fullName = String(body?.fullName || '').trim().slice(0, 120)
