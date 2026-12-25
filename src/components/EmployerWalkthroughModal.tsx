@@ -9,7 +9,7 @@ export interface EmployerWalkthroughModalProps {
   runtimeLabel?: string;
 }
 
-const VIDEO_VERSION = '20261225_v3';
+const VIDEO_VERSION = '20261225_v4';
 
 export function EmployerWalkthroughModal({
   open,
