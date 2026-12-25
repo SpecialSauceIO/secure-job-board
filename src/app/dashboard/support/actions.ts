@@ -866,10 +866,10 @@ export async function submitAccountBlockerReportAction(input: {
       orgNameForOps = entitlement.workspaceSupportContext.organizationName
       accountTierLabel = entitlement.isPaidSubscriber
         ? `Employer • ${String(entitlement.employerTierInfo?.tier || 'employer_base').toUpperCase()} (${seatRoleLabel})`
-        : `Employer • PRACTICE MODE ($0/mo · ${seatRoleLabel})`
+        : `Employer • FREE WORKSPACE TEST-DRIVE ($0/mo · ${seatRoleLabel})`
       orgContext = `${orgNameForOps} (Org ID: ${orgIdForOps}${org.domain ? ` | ${org.domain}` : ''}) | Seat Role: ${seatRoleLabel}`
     } else {
-      accountTierLabel = 'Employer • PRACTICE MODE ($0/mo)'
+      accountTierLabel = 'Employer • FREE WORKSPACE TEST-DRIVE ($0/mo)'
     }
   } else {
     accountTierLabel = `Professional • ${String(entitlement.candidateTierInfo?.tier || 'explorer').toUpperCase()} ($0/mo)`

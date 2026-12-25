@@ -177,7 +177,10 @@ export default async function VerifiedOpenRolesPage({
 }) {
   const sp = searchParams ? await searchParams : {}
   const directoryEnabled = isPublicRolesDirectoryEnabled()
-  const isDevShowcase = process.env.NODE_ENV !== 'production' && sp?.showcase === '1'
+  const isDevShowcase =
+    process.env.NODE_ENV !== 'production' &&
+    process.env.VERCEL_ENV !== 'production' &&
+    sp?.showcase === '1'
 
   if (!directoryEnabled && !isDevShowcase) {
     redirect('/')

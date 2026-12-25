@@ -75,8 +75,9 @@ export default function DashboardAnalyticsReport({
     ]
 
     const escapeCsv = (val: any) => {
-      const s = String(val ?? '').replace(/"/g, '""')
-      return `"${s}"`
+      const raw = String(val ?? '')
+      const safe = typeof val === 'number' ? raw : /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+      return `"${safe.replace(/"/g, '""')}"`
     }
 
     const rows = filteredRecords.map((r) => [

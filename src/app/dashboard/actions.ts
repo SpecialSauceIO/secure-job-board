@@ -10671,7 +10671,7 @@ export async function submitEmployerAirlockInvitationAction(params: {
       `An external recruiter completed Employer verification through your one-time Direct Verification Link and submitted a Protected Role invitation for "${job.title}".`,
       target.privateMemo ? `Your Private Link Note: ${target.privateMemo}` : `One-Time Link Status: Redeemed & Burned`,
       `Transaction Reference ID: ${refId}`,
-      `Your personal contact details and resume remain private until you choose to accept and unlock Stage 2.`,
+      `Your personal contact details and resume remain private until you choose to accept and unlock full contact details.`,
     ],
     ctaUrl: '/dashboard/invitations',
     ctaLabel: 'Review Verified Invitation →',
@@ -10891,7 +10891,7 @@ export async function createEmployerTalentShieldLinkAction(params: {
       return {
         error:
           stage1Check.reason ||
-          'Stage 1 Privacy Guard: Keep personal emails, phone numbers, and direct URLs out of Stage 1 notes until mutual Stage 2 unlock.',
+          'Privacy Guard: Keep personal emails, phone numbers, and direct URLs out of initial introduction notes until both sides unlock full contact details.',
       }
     }
   }

@@ -633,7 +633,8 @@ export default function EmployerReportingStudioClient({
 
   const handleExportReferrerCsv = () => {
     const csvCell = (val: string | number) => {
-      const s = String(val ?? '')
+      const raw = String(val ?? '')
+      const s = typeof val === 'number' ? raw : /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
       if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`
       return s
     }

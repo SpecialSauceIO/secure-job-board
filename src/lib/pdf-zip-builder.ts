@@ -280,7 +280,8 @@ export function buildZipArchive(entries: Array<{ name: string; data: Buffer }>):
 }
 
 function escapeCsvCell(val: string | null | undefined): string {
-  const s = String(val ?? '').replace(/\r?\n/g, ' ').trim()
+  const raw = String(val ?? '').replace(/\r?\n/g, ' ').trim()
+  const s = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
   if (s.includes(',') || s.includes('"') || s.includes('\n')) {
     return `"${s.replace(/"/g, '""')}"`
   }

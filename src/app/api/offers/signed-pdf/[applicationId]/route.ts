@@ -7,6 +7,11 @@ import {
   getFormalOfferClassificationLabel,
   getFormalOfferModeLabel,
 } from '@/lib/employer-ats'
+import {
+  canSeatAccessApplication,
+  resolveEmployerSeatAccess,
+} from '@/lib/employer-rbac'
+import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,7 +36,7 @@ export async function GET(
   const adminDb = getOpsServiceClient() || supabase
   const { data: appRow } = await adminDb
     .from('applications')
-    .select('id, candidate_id, match_data, jobs(id, title, organization_id)')
+    .select('id, candidate_id, match_data, jobs(id, title, employer_id, organization_id, structured_requirements)')
     .eq('id', cleanAppId)
     .maybeSingle()
 
@@ -41,18 +46,43 @@ export async function GET(
 
   const jobObj: any = Array.isArray(appRow.jobs) ? appRow.jobs[0] : appRow.jobs
   const isProfessionalOwner = String(appRow.candidate_id) === String(user.id)
-  let isEmployerOwner = false
+  let isEmployerAuthorized = false
   if (!isProfessionalOwner && jobObj?.organization_id) {
     const { data: mem } = await adminDb
       .from('organization_members')
-      .select('organization_id')
+      .select('organization_id, role, organizations:organization_id (description)')
       .eq('user_id', user.id)
       .eq('organization_id', jobObj.organization_id)
       .maybeSingle()
-    isEmployerOwner = Boolean(mem?.organization_id)
+    if (mem?.organization_id) {
+      const memOrg: any = Array.isArray((mem as any).organizations)
+        ? (mem as any).organizations[0]
+        : (mem as any).organizations
+      const policyVault = await readEmployerRbacPolicyVault(String(mem.organization_id))
+      const seatAccess = resolveEmployerSeatAccess({
+        memberRole: (mem as any).role,
+        userId: user.id,
+        userEmail: user.email,
+        orgDescription: memOrg?.description,
+        policyVault,
+      })
+      isEmployerAuthorized = Boolean(
+        seatAccess.capabilities.canViewCompensationAndOffers &&
+          canSeatAccessApplication({
+            access: seatAccess,
+            userId: user.id,
+            userEmail: user.email,
+            jobId: jobObj?.id,
+            applicationId: appRow.id,
+            jobEmployerId: jobObj?.employer_id,
+            jobStructuredRequirements: jobObj?.structured_requirements,
+            appMatchData: appRow.match_data,
+          })
+      )
+    }
   }
 
-  if (!isProfessionalOwner && !isEmployerOwner) {
+  if (!isProfessionalOwner && !isEmployerAuthorized) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 

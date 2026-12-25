@@ -400,12 +400,24 @@ export default function EmployerAtsRolesWorkspaceClient({
     if (!qrSvgMarkup || !shareKitRole || !qrTargetUrl) return
     const win = window.open('', '_blank', 'width=640,height=820')
     if (!win) return
-    const safeOrg =
+    const escapeHtml = (raw: string) =>
+      String(raw || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+    const safeOrg = escapeHtml(
       shareKitRole.visibilityMode === 'confidential' ? 'Confidential Hiring Team' : companyName
+    )
+    const safeTitle = escapeHtml(shareKitRole.title)
+    const safeMeta = escapeHtml(
+      `${shareKitRole.workModel} · ${shareKitRole.location}${shareKitRole.formattedPay ? ` · ${shareKitRole.formattedPay}` : ''}`
+    )
     const largeQr = buildQrSvgString(qrTargetUrl, 240)
-    const displayShortUrl = qrTargetUrl.replace(/^https?:\/\//i, '')
+    const displayShortUrl = escapeHtml(qrTargetUrl.replace(/^https?:\/\//i, ''))
     win.document.write(
-      `<!doctype html><html><head><title>Scan to Apply Flyer - ${shareKitRole.title}</title>` +
+      `<!doctype html><html><head><title>Scan to Apply Flyer - ${safeTitle}</title>` +
         `<style>@page{margin:0.5in;}body{font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:32px 24px;color:#0f172a;background:#ffffff;}` +
         `.card{max-width:520px;margin:0 auto;border:2px solid #0f172a;border-radius:24px;padding:36px 28px;}` +
         `.eyebrow{display:inline-block;font-size:12px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#059669;border:1.5px solid #10b981;border-radius:999px;padding:5px 14px;margin-bottom:16px;}` +
@@ -420,8 +432,8 @@ export default function EmployerAtsRolesWorkspaceClient({
         `<body><div class="card">` +
         `<div class="eyebrow">WE&apos;RE HIRING · SCAN TO APPLY</div>` +
         `<p class="org">${safeOrg}</p>` +
-        `<h1 class="title">${shareKitRole.title}</h1>` +
-        `<p class="meta">${shareKitRole.workModel} · ${shareKitRole.location}${shareKitRole.formattedPay ? ` · ${shareKitRole.formattedPay}` : ''}</p>` +
+        `<h1 class="title">${safeTitle}</h1>` +
+        `<p class="meta">${safeMeta}</p>` +
         `<div class="qr">${largeQr}</div>` +
         `<p class="cta">Point your phone camera to apply directly</p>` +
         `<p class="sub">Ready for shop windows, front counters, hiring booths, or service vehicles.</p>` +

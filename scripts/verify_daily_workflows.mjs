@@ -1999,12 +1999,12 @@ async function main() {
         })
 
         const practiceModeLink = page
-          .getByRole('link', { name: 'Open Practice Mode ($0)', exact: false })
+          .getByRole('link', { name: 'Start Free Test-Drive ($0)', exact: false })
           .first()
         const practiceHref = await practiceModeLink.getAttribute('href').catch(() => '')
         if (!(await practiceModeLink.isVisible().catch(() => false)) || practiceHref !== '/dashboard') {
           throw createNonRetryableError(
-            `[Step 3c: Employer Practice Mode] Expected visible link "Open Practice Mode ($0)" -> /dashboard, got href="${practiceHref}"`
+            `[Step 3c: Employer Free Test-Drive] Expected visible link "Start Free Test-Drive ($0)" -> /dashboard, got href="${practiceHref}"`
           )
         }
 
@@ -2098,10 +2098,10 @@ async function main() {
           throw createNonRetryableError(`organizations starter update failed: ${starterErr.message}`)
         }
 
-        // 3g. Visit /dashboard/employer/membership, click Publish Active Role (+$99 / 30 days) & verify Reserve Bridge Packs
+        // 3g. Visit /dashboard/employer/membership, click Publish Active Role (+$149 / 30 days) & verify Reserve Bridge Packs
         const extraSlotBtn = page
           .locator('button')
-          .filter({ hasText: /Publish Active Role \(\+\$99 \/ 30 days\)|Add Active Role \(\$99\/30d\)|Add Active Open Role/i })
+          .filter({ hasText: /Publish Active Role \(\+\$149 \/ 30 days\)|Add Active Role \(\$149\/30d\)|Add Active Open Role/i })
           .first()
         await gotoHydratedPage(page, `${baseUrl}/dashboard/employer/membership`, {
           label: 'Step 3g: /dashboard/employer/membership load',
@@ -2121,7 +2121,7 @@ async function main() {
           })
         }
         const slotRes = await clickAndVerifyLiveStripeRedirect(page, {
-          label: 'Step 3g: Employer Active Open Role (+$99 / 30 days)',
+          label: 'Step 3g: Employer Active Open Role (+$149 / 30 days)',
           button: extraSlotBtn,
           apiPathSubstring: '/api/billing/create-checkout-session',
           expectedHost: 'checkout.stripe.com',
@@ -2151,7 +2151,7 @@ async function main() {
         await page.close()
         await empCtx.close()
 
-        return `Chromium verified /signup/employer, $0 Practice Mode+BaseWorkspace($99)+Workspace+Role($198)+ActiveRole(+$99)+BridgePacks($50/$95/$270) -> checkout.stripe.com, Admin ID -> verify.stripe.com, return -> /dashboard/employer`
+        return `Chromium verified /signup/employer, $0 Free Test-Drive+BaseWorkspace($99)+Workspace+Role($248)+ActiveRole(+$149)+BridgePacks($50/$95/$270) -> checkout.stripe.com, Admin ID -> verify.stripe.com, return -> /dashboard/employer`
       },
       {
         onTransientTimeoutTeardown: async () => {
