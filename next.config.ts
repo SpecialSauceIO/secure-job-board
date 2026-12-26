@@ -1,6 +1,25 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV !== "production";
+
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://js.stripe.com https://checkout.stripe.com https://verify.stripe.com https://connect-js.stripe.com https://www.googletagmanager.com https://connect.facebook.net https://snap.licdn.com https://static.ads-twitter.com`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://*.supabase.co https://*.stripe.com https://*.link.com https://i.ytimg.com https://www.youtube-nocookie.com https://www.google-analytics.com https://www.googletagmanager.com https://www.facebook.com https://px.ads.linkedin.com https://analytics.twitter.com https://t.co",
+  "font-src 'self' data:",
+  `connect-src 'self'${isDev ? " ws: http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*" : ""} https://*.supabase.co wss://*.supabase.co https://api.stripe.com https://checkout.stripe.com https://billing.stripe.com https://verify.stripe.com https://*.stripe.network https://link.com https://*.link.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://connect.facebook.net https://www.facebook.com https://px.ads.linkedin.com https://analytics.twitter.com`,
+  "frame-src 'self' https://www.youtube-nocookie.com https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://billing.stripe.com https://verify.stripe.com https://link.com https://*.link.com",
+  "media-src 'self' blob: data: https://*.supabase.co",
+  "worker-src 'self' blob:",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+  "object-src 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   experimental: {
     serverActions: {
       bodySizeLimit: "10mb",
@@ -80,7 +99,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://checkout.stripe.com https://billing.stripe.com; object-src 'none'",
+            value: CONTENT_SECURITY_POLICY,
           },
         ],
       },

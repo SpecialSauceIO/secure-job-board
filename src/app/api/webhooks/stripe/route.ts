@@ -699,7 +699,8 @@ export async function POST(req: Request) {
           .eq('id', organizationId)
           .maybeSingle()
 
-        if (orgObj) {
+        const tuMarker = session.id ? `[TU_CS:${session.id.slice(-12)}]` : ''
+        if (orgObj && (!tuMarker || !String(orgObj.description || '').includes(tuMarker))) {
           const currentTotal = Math.max(0, orgObj.connection_credits || 0)
           const currentRollover = Math.min(currentTotal, parseRolloverCreditsTag(orgObj.description))
           const currentPlanCredits = Math.max(0, currentTotal - currentRollover)
@@ -709,7 +710,7 @@ export async function POST(req: Request) {
           const tierMatch = (orgObj.description || '').match(/\[TIER:(free|explorer|starter|growth|enterprise)\]/i)
           const activeTierTag = tierMatch ? tierMatch[1].toLowerCase() : (orgObj.subscription_tier || 'starter')
           const cleanDesc = stripTags(orgObj.description)
-          const taggedDesc = `${cleanDesc} [TIER:${activeTierTag}] [TOPUP:${newRollover}]`.replace(/\s+/g, ' ').trim()
+          const taggedDesc = `${cleanDesc} [TIER:${activeTierTag}] [TOPUP:${newRollover}] ${tuMarker}`.replace(/\s+/g, ' ').trim()
 
           await supabaseAdmin
             .from('organizations')

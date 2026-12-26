@@ -12,12 +12,19 @@ const WINDOW_MS = 10 * 60 * 1000
 const MAX_REQUESTS = 20
 
 function extractIp(req: NextRequest): string {
+  const vercelXff = req.headers.get('x-vercel-forwarded-for')
+  if (vercelXff) {
+    const first = vercelXff.split(',')[0]?.trim()
+    if (first) return first.slice(0, 64)
+  }
+  const realIp = req.headers.get('x-real-ip')?.trim()
+  if (realIp) return realIp.slice(0, 64)
   const xff = req.headers.get('x-forwarded-for')
   if (xff) {
     const first = xff.split(',')[0]?.trim()
     if (first) return first.slice(0, 64)
   }
-  return req.headers.get('x-real-ip')?.trim().slice(0, 64) || 'unknown-ip'
+  return 'unknown-ip'
 }
 
 function allowIp(ip: string): boolean {

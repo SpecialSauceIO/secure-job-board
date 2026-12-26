@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import {
   createRemoteShiftGateConnector,
@@ -173,11 +174,18 @@ export async function enforceShiftGateLease(
       ? requestOrHeaders
       : requestOrHeaders.headers
 
-  // Internal QA/smoke-test bypass ONLY with valid OPS_HEALTH_SECRET
+  // Internal QA/smoke-test bypass ONLY with valid OPS_HEALTH_SECRET (constant-time comparison)
   const opsSecret = (process.env.OPS_HEALTH_SECRET || '').trim()
   const providedOpsSecret = (headers.get('x-ops-health-secret') || '').trim()
-  if (opsSecret && providedOpsSecret && providedOpsSecret === opsSecret) {
-    return { allowed: true, internalBypass: true }
+  if (opsSecret && providedOpsSecret) {
+    const expectedBuf = Buffer.from(opsSecret, 'utf8')
+    const providedBuf = Buffer.from(providedOpsSecret, 'utf8')
+    if (
+      expectedBuf.length === providedBuf.length &&
+      timingSafeEqual(expectedBuf, providedBuf)
+    ) {
+      return { allowed: true, internalBypass: true }
+    }
   }
 
   const cfg = getShiftGateConfig()

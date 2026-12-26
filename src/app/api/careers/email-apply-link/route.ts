@@ -58,8 +58,9 @@ export async function POST(req: NextRequest) {
     }
 
     const ip =
+      req.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ||
+      req.headers.get('x-real-ip')?.trim() ||
       req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-      req.headers.get('x-real-ip') ||
       'unknown'
     if (isRateLimited(`${ip}:${email}`)) {
       return NextResponse.json(

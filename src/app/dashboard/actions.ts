@@ -7,7 +7,10 @@ import {
   normalizeChannelTag,
 } from '@/lib/ats-channel-attribution'
 import { resolveOrgSeatReferralCode } from '@/lib/seat-referral-resolver'
-import { appendJobChannelAttributionEvent } from '@/app/dashboard/employer-ats-wave3-actions'
+import {
+  appendJobChannelAttributionEvent,
+  releaseSponsorExclusivityForCandidates,
+} from '@/lib/server/internal-ats-helpers'
 import {
   isServerBlockedEmployerDomain,
   validateEmployerWorkEmailServer,
@@ -1517,7 +1520,11 @@ async function tryExtractReadablePdfText(base64Data: string): Promise<string> {
   try {
     const { extractText } = await import("unpdf")
     const uint8 = new Uint8Array(Buffer.from(base64Data, "base64"))
-    const { text } = await extractText(uint8, { mergePages: true })
+    const { text } = await withTimeout(
+      extractText(uint8, { mergePages: true }),
+      10000,
+      "unpdf PDF text extraction"
+    )
     const cleaned = (text || "").replace(/\s+/g, " ").trim()
     if (cleaned.length >= 120) {
       return cleaned.slice(0, 22000)
@@ -1557,7 +1564,7 @@ async function tryExtractReadablePdfText(base64Data: string): Promise<string> {
       }
       const streamSlice = buf.subarray(startByte, endByte)
       try {
-        const inflated = zlib.inflateSync(streamSlice).toString("latin1")
+        const inflated = zlib.inflateSync(streamSlice, { maxOutputLength: 8 * 1024 * 1024 }).toString("latin1")
         collectFromDecompressedStream(inflated)
       } catch {}
       pos = endPos + 9
@@ -12971,51 +12978,6 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
     postVerifyRedirectUrl,
     destinationUrl: '/dashboard/applications',
   }
-}
-
-export async function releaseSponsorExclusivityForCandidates(params: {
-  organizationId: string
-  candidateIds: string[]
-}): Promise<{ releasedCount: number }> {
-  const cleanOrgId = String(params.organizationId || '').trim()
-  const uniqueIds = Array.from(
-    new Set((params.candidateIds || []).map((id) => String(id || '').trim()).filter(Boolean))
-  )
-  if (!cleanOrgId || uniqueIds.length === 0) return { releasedCount: 0 }
-
-  const db = getAdminSupabaseClient()
-  if (!db) return { releasedCount: 0 }
-
-  let releasedCount = 0
-  try {
-    const { data: rows } = await db
-      .from('profiles')
-      .select('id, structured_skills')
-      .in('id', uniqueIds)
-
-    for (const row of rows || []) {
-      const proMeta = extractProfessionalBridgeMeta(row.structured_skills)
-      if (proMeta.exclusivity_org_id !== cleanOrgId) continue
-      const discMs = proMeta.discoverable_after
-        ? new Date(proMeta.discoverable_after).getTime()
-        : 0
-      if (!Number.isFinite(discMs) || discMs <= Date.now()) continue
-
-      const nextSkills = mergeProfessionalBridgeMeta(row.structured_skills, {
-        exclusivity_org_id: null,
-        discoverable_after: null,
-      })
-      const { error } = await db
-        .from('profiles')
-        .update({ structured_skills: nextSkills })
-        .eq('id', row.id)
-      if (!error) releasedCount++
-    }
-  } catch (err) {
-    console.warn('Early exclusivity release warning:', err)
-  }
-
-  return { releasedCount }
 }
 
 export async function updateProfessionalDirectorySettingsAction(params: {

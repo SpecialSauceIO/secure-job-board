@@ -1,89 +1,16 @@
 'use server'
 
-import crypto from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/utils/supabase/server'
 import { getOpsServiceClient } from '@/lib/ops-bridge'
 import { resolveActiveEmployerTalentShieldTarget } from '@/lib/inbound-shield'
+import { appendJobChannelAttributionEvent } from '@/lib/server/internal-ats-helpers'
 import {
-  AtsIntakeMode,
-  ChannelAttributionEvent,
-  ChannelAttributionOutcome,
   CustomReportingStudioConfig,
   getDefaultReportingStudioConfig,
-  normalizeChannelTag,
   sanitizeReportingStudioConfig,
   upsertReportingStudioConfigInOrgDescription,
 } from '@/lib/ats-channel-attribution'
-
-const MAX_JOB_CHANNEL_EVENTS = 150
-
-/**
- * Appends a bounded channel attribution telemetry event into jobs.structured_requirements[_ss_job_meta].channel_events.
- * Uses only existing verified JSONB columns so production requires zero unmigrated SQL tables.
- */
-export async function appendJobChannelAttributionEvent(params: {
-  jobId: string
-  channelSource?: string | null
-  outcome: ChannelAttributionOutcome
-  intakeMode?: AtsIntakeMode
-}): Promise<{ ok: boolean }> {
-  const jobId = String(params.jobId || '').trim()
-  if (!jobId) return { ok: false }
-
-  const adminDb = getOpsServiceClient()
-  if (!adminDb) return { ok: false }
-
-  try {
-    const { data: job } = await adminDb
-      .from('jobs')
-      .select('id, structured_requirements')
-      .eq('id', jobId)
-      .maybeSingle()
-
-    if (!job?.id) return { ok: false }
-
-    const reqs = Array.isArray(job.structured_requirements) ? job.structured_requirements : []
-    const existingMeta =
-      reqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
-    const filtered = reqs.filter(
-      (r: any) => !(r && typeof r === 'object' && r._ss_job_meta === true)
-    )
-
-    const existingEvents = Array.isArray(existingMeta.channel_events)
-      ? existingMeta.channel_events
-      : []
-
-    const event: ChannelAttributionEvent = {
-      id: `evt_${crypto.randomBytes(6).toString('hex')}`,
-      ts: new Date().toISOString(),
-      roleId: jobId,
-      channelSource: normalizeChannelTag(params.channelSource),
-      outcome: params.outcome,
-      intakeMode: params.intakeMode || 'sponsored_id_check',
-    }
-
-    const nextEvents = [...existingEvents, event].slice(-MAX_JOB_CHANNEL_EVENTS)
-
-    await adminDb
-      .from('jobs')
-      .update({
-        structured_requirements: [
-          ...filtered,
-          {
-            ...existingMeta,
-            _ss_job_meta: true,
-            channel_events: nextEvents,
-          },
-        ],
-      })
-      .eq('id', jobId)
-
-    return { ok: true }
-  } catch {
-    return { ok: false }
-  }
-}
 
 /**
  * Public front-door action invoked when a Professional opens a front-door apply link

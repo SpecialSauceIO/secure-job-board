@@ -22,12 +22,10 @@
 - [x] ATS Completeness Batch 1 & 2 (`d54cf1a`, `9ea2fc2`, `320f770`, `5b6043c`) — Triple-Pane Workspace, `contract_to_hire`, CT deadlines, Archive emails, `.ics` slots, `JobPosting` JSON-LD + referral CSV.
 - [x] Hero Copy, Seat Domain Gate & Wave 4C Fixes (`00c4e20`..`c54ea3c`) — Seat invite gate, `[SEATS:...]`, RBAC + `ContextualAlert`, `+$149` Role, Share & QR Kit, `/roles` gate, XSS/CSV/PDF hardening.
 - [x] Hero Slider & Employer Overview Modal v4 (`1a7863e`, `5977989`) — Hero copy cleanup, `16:9` `EmployerWalkthroughModal.tsx`, V4 walkthrough video & poster.
-- [x] ShiftGate v0.4.0 Connector & Honey-Tripwire Beacon (`b214f06`, `935735d`) — `shiftgate-connect-0.4.0.tgz`, `shiftgate.ts`, `proxy.ts`, `/api/sg-edge/{handshake,verify}`, `ShiftGateTrapLayer.tsx`, 1500ms fail-open, honey tripwires + `750ms` `POST /api/sg-brain/event` beacon (`after()`), single-use leases.
-- [x] YouTube `5Cu4hAQ6C38` Overview Modal & Hero Fold (`c9b79ba`, `f40ee8a`, `7fd7846`) — Modal-gated `youtube-nocookie.com/embed/5Cu4hAQ6C38?autoplay=0&rel=0` (`4K60`, `-14.6 LUFS`, `specialsauce.io/curious` flyer QR), persistent Watch Overview (`1:38`) button pausing hero rotation, `lg:min-h-[100svh]` fold.
-- [x] Hidden Video Easter Egg & `CURIOUS10` Promo (`7fd7846`) — Non-indexed (`noindex, nofollow`) Option A `/curious` route (`CuriousPromoCardClient.tsx`) + live Stripe promo `CURIOUS10` (10% off Month 1 Employer Workspace: `$89.10` vs `$99/mo`, 250 first-time redemptions, `allow_promotion_codes: true`).
+- [x] ShiftGate v0.4.0, YouTube `5Cu4hAQ6C38` Overview Modal & `CURIOUS10` (`b214f06`..`7fd7846`) — `shiftgate-connect-0.4.0.tgz`, `proxy.ts`, `/api/sg-edge/*`, honey tripwires, `youtube-nocookie.com/embed/5Cu4hAQ6C38`, `/curious` + `CURIOUS10` promo.
 
 ## Pending Staging QA (`staging`)
-- None (`staging` & `main` synced at `7fd7846`).
+- [ ] Security Hardening Wave (14-Point Patch): `20261226_lock_down_security_definer_rpcs.sql` (`search_path=''`, `service_role`-only), `internal-ats-helpers.ts`, full CSP + `poweredByHeader: false`, Next.js `16.5.x` + 0 prod CVEs, Stripe `[TU_CS:]` idempotency, timing-safe ShiftGate QA bypass + 64KB caps, 12B IV/16B GCM auth-tag enforcement, PDF `maxOutputLength` + 10s timeout, `/api/gift/validate` rate limit, guest-intake ownership guard, `x-vercel-forwarded-for` IP priority, 512KB inbound/ingest caps + header-only auth.
 
 ## Deferred Modules
 - [ ] True Horizon™ (`horizon` — deferred until 2027; `NEXT_PUBLIC_ENABLE_TRUE_HORIZON` stays unset)

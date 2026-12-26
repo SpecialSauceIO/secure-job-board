@@ -4,8 +4,8 @@ import { revalidatePath } from 'next/cache'
 import Link from 'next/link'
 import {
   resolveEmployerTierInfo,
-  releaseSponsorExclusivityForCandidates,
 } from '@/app/dashboard/actions'
+import { releaseSponsorExclusivityForCandidates } from '@/lib/server/internal-ats-helpers'
 import { checkEmployerSilentUnlockQuota } from '@/app/dashboard/messaging-actions'
 import {
   listEmployerTalentShieldLinks,

@@ -118,10 +118,17 @@ export async function POST(req: NextRequest) {
       const bb = Buffer.from(b, "utf8")
       return ba.length === bb.length && timingSafeEqual(ba, bb)
     }
+    const MAX_INBOUND_BODY_BYTES = 512 * 1024
+    const declaredLen = Number(req.headers.get("content-length") || 0)
+    if (Number.isFinite(declaredLen) && declaredLen > MAX_INBOUND_BODY_BYTES) {
+      return NextResponse.json({ error: "Payload too large" }, { status: 413 })
+    }
     const rawReqText = await req.text()
+    if (Buffer.byteLength(rawReqText, "utf8") > MAX_INBOUND_BODY_BYTES) {
+      return NextResponse.json({ error: "Payload too large" }, { status: 413 })
+    }
     const authHeader = (req.headers.get("authorization") || "").trim()
     const opsHeader = (req.headers.get("x-ops-secret") || "").trim()
-    const querySecret = (req.nextUrl.searchParams.get("secret") || "").trim()
     const validSecrets = [
       process.env.OPS_WEBHOOK_SECRET,
       process.env.CRON_SECRET,
@@ -134,7 +141,7 @@ export async function POST(req: NextRequest) {
     const hasSecretMatch =
       validSecrets.length > 0 &&
       validSecrets.some(
-        (sec) => safeEq(bearerToken, sec) || safeEq(opsHeader, sec) || safeEq(querySecret, sec)
+        (sec) => safeEq(bearerToken, sec) || safeEq(opsHeader, sec)
       )
     const resendWhSecret = (process.env.RESEND_WEBHOOK_SECRET || "").trim()
     const svixId = (req.headers.get("svix-id") || "").trim()
@@ -259,7 +266,7 @@ export async function POST(req: NextRequest) {
         ""
     ).trim()
 
-    const cleanReply = stripQuotedHistory(rawBody)
+    const cleanReply = stripQuotedHistory(rawBody).slice(0, 12000)
     const isReplySubject =
       /^(re|fwd?)\s*:/i.test(subject) ||
       /^\[(TKT|FB|INC|SEC)-\d+\]\s*(re|fwd?)\s*:/i.test(subject) ||

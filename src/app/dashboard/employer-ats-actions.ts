@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { appendJobChannelAttributionEvent } from '@/app/dashboard/employer-ats-wave3-actions'
+import { appendJobChannelAttributionEvent } from '@/lib/server/internal-ats-helpers'
 import { createClient } from '@/utils/supabase/server'
 import { getOpsServiceClient } from '@/lib/ops-bridge'
 import {

@@ -20,10 +20,10 @@ const STATIC_EXT_RE =
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname
 
-  // Fast-path bypass for static media & SEO files
+  // Fast-path bypass for Next.js internals (HMR, static, image), dev overlay, static media & SEO files
   if (
-    pathname.startsWith('/_next/static') ||
-    pathname.startsWith('/_next/image') ||
+    pathname.startsWith('/_next/') ||
+    pathname.startsWith('/__nextjs_') ||
     pathname.startsWith('/media/') ||
     STATIC_BYPASS_EXACT.has(pathname) ||
     STATIC_EXT_RE.test(pathname)
@@ -109,6 +109,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon\\.ico|favicon\\.png|logo\\.png|media/|robots\\.txt|sitemap\\.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4|webm|vtt|woff|woff2|css|js)$).*)',
+    '/((?!_next/|__nextjs_|favicon\\.ico|favicon\\.png|logo\\.png|media/|robots\\.txt|sitemap\\.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4|webm|vtt|woff|woff2|css|js)$).*)',
   ],
 }

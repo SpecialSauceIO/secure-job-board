@@ -76,19 +76,33 @@ export async function POST(req: Request) {
       data: { user: currentUser },
     } = await ssrClient.auth.getUser()
 
-    // Check if an account already exists with this email
+    // Check if an account already exists with this email (scalable DB lookup first, then paginated auth fallback)
     let existingUser: any = null
     if (currentUser && String(currentUser.email || '').toLowerCase() === email) {
       existingUser = currentUser
-    } else if (adminDb.auth?.admin?.listUsers) {
-      const { data: usersList } = await adminDb.auth.admin.listUsers({
-        page: 1,
-        perPage: 1000,
-      })
-      existingUser =
-        (usersList?.users || []).find(
-          (u: any) => String(u.email || '').trim().toLowerCase() === email
-        ) || null
+    } else {
+      const { data: profByEmail } = await adminDb
+        .from('profiles')
+        .select('id')
+        .ilike('email', email)
+        .limit(1)
+        .maybeSingle()
+      if (profByEmail?.id && adminDb.auth?.admin?.getUserById) {
+        const { data: authLookup } = await adminDb.auth.admin.getUserById(String(profByEmail.id))
+        if (authLookup?.user?.id) existingUser = authLookup.user
+      }
+      if (!existingUser && adminDb.auth?.admin?.listUsers) {
+        for (let page = 1; page <= 10 && !existingUser; page++) {
+          const { data: usersList } = await adminDb.auth.admin.listUsers({
+            page,
+            perPage: 1000,
+          })
+          const batch = usersList?.users || []
+          existingUser =
+            batch.find((u: any) => String(u.email || '').trim().toLowerCase() === email) || null
+          if (batch.length < 1000) break
+        }
+      }
     }
 
     if (existingUser) {
@@ -150,36 +164,38 @@ export async function POST(req: Request) {
         }
       }
 
-      // Update unverified existing profile's name & optional phone before continuing
-      const existingSkills = Array.isArray(existingProf?.structured_skills)
-        ? existingProf.structured_skills
-        : []
-      const existingPref =
-        existingSkills.find((s: any) => s && typeof s === 'object' && s._ss_pref_meta === true) || {
-          _ss_pref_meta: true,
-        }
-      const otherSkills = existingSkills.filter(
-        (s: any) => !(s && typeof s === 'object' && s._ss_pref_meta === true)
-      )
-      await adminDb
-        .from('profiles')
-        .upsert(
-          {
-            id: existingUser.id,
-            role: 'candidate',
-            full_name: fullName,
-            is_discoverable: false,
-            structured_skills: [
-              ...otherSkills,
-              {
-                ...existingPref,
-                _ss_pref_meta: true,
-                ...(phone ? { guest_phone: phone } : {}),
-              },
-            ],
-          },
-          { onConflict: 'id' }
+      // Only update profile name/phone if caller is already authenticated as this account owner
+      if (currentUser?.id === existingUser.id) {
+        const existingSkills = Array.isArray(existingProf?.structured_skills)
+          ? existingProf.structured_skills
+          : []
+        const existingPref =
+          existingSkills.find((s: any) => s && typeof s === 'object' && s._ss_pref_meta === true) || {
+            _ss_pref_meta: true,
+          }
+        const otherSkills = existingSkills.filter(
+          (s: any) => !(s && typeof s === 'object' && s._ss_pref_meta === true)
         )
+        await adminDb
+          .from('profiles')
+          .upsert(
+            {
+              id: existingUser.id,
+              role: 'candidate',
+              full_name: fullName,
+              is_discoverable: false,
+              structured_skills: [
+                ...otherSkills,
+                {
+                  ...existingPref,
+                  _ss_pref_meta: true,
+                  ...(phone ? { guest_phone: phone } : {}),
+                },
+              ],
+            },
+            { onConflict: 'id' }
+          )
+      }
     } else {
       // Enforce hard cap before provisioning a brand-new unverified guest applicant
       const { data: targetJobRow } = await adminDb

@@ -22,8 +22,13 @@ function parseOpsVaultJson(rawText: string): any {
   if (parsed && typeof parsed === "object" && parsed.__enc === "aes-256-gcm-v1") {
     const key = getOpsVaultEncryptionKey()
     if (!key) throw new Error("Missing SUPABASE_SERVICE_ROLE_KEY for Ops Vault decryption")
-    const decipher = crypto.createDecipheriv("aes-256-gcm", key, Buffer.from(String(parsed.iv || ""), "base64"))
-    decipher.setAuthTag(Buffer.from(String(parsed.tag || ""), "base64"))
+    const ivBuf = Buffer.from(String(parsed.iv || ""), "base64")
+    const tagBuf = Buffer.from(String(parsed.tag || ""), "base64")
+    if (ivBuf.length !== 12 || tagBuf.length !== 16) {
+      throw new Error("Invalid AES-256-GCM IV or auth tag length for Ops Vault")
+    }
+    const decipher = crypto.createDecipheriv("aes-256-gcm", key, ivBuf, { authTagLength: 16 })
+    decipher.setAuthTag(tagBuf)
     const decrypted = Buffer.concat([
       decipher.update(Buffer.from(String(parsed.ciphertext || ""), "base64")),
       decipher.final(),
@@ -36,9 +41,11 @@ function parseOpsVaultJson(rawText: string): any {
 function serializeOpsVaultBuffer(vault: unknown): Buffer {
   const plaintext = JSON.stringify(vault, null, 2)
   const key = getOpsVaultEncryptionKey()
-  if (!key) return Buffer.from(plaintext, "utf-8")
+  if (!key) {
+    throw new Error("Missing SUPABASE_SERVICE_ROLE_KEY for Ops Vault encryption")
+  }
   const iv = crypto.randomBytes(12)
-  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv)
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv, { authTagLength: 16 })
   const ciphertext = Buffer.concat([cipher.update(plaintext, "utf-8"), cipher.final()])
   const tag = cipher.getAuthTag()
   return Buffer.from(
