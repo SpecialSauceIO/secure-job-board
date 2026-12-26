@@ -42,17 +42,34 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "SpecialSauce.io | The World's First Secured Workforce Ecosystem",
-    description: "Stripe-verified Employers and Professionals connected through automatic resume matching (TrueFit™), 3-way directory privacy controls, built-in digital offers, and direct in-house W-2, Contract-to-Hire, and 1099 hiring.",
+    title: "SpecialSauce.io | The World's First Secured Workforce Ecosystem™",
+    description: "Direct-Hire ATS with Stripe-verified Employers and Professionals, automatic resume matching (TrueFit™), 3-way directory privacy controls, built-in digital offers, and direct in-house W-2, 1099/C2C, and Contract-to-Hire hiring.",
     url: "https://www.specialsauce.io",
     siteName: "SpecialSauce.io",
     locale: "en_US",
     type: "website",
+    images: [
+      {
+        url: "/opengraph-image?v=20261226_v4",
+        width: 2400,
+        height: 1260,
+        alt: "SpecialSauce.io | The World's First Secured Workforce Ecosystem™",
+        type: "image/png",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "SpecialSauce.io | The World's First Secured Workforce Ecosystem",
-    description: "Stripe-verified Employers and Professionals • Automatic resume matching (TrueFit™) • Direct in-house W-2, Contract-to-Hire & 1099 hiring.",
+    title: "SpecialSauce.io | The World's First Secured Workforce Ecosystem™",
+    description: "Direct-Hire ATS • Stripe-verified Employers & Professionals • Automatic resume matching (TrueFit™) • Direct W-2, 1099/C2C & Contract-to-Hire.",
+    images: [
+      {
+        url: "/twitter-image?v=20261226_v4",
+        width: 2400,
+        height: 1260,
+        alt: "SpecialSauce.io | The World's First Secured Workforce Ecosystem™",
+      },
+    ],
   },
 };
 
