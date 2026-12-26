@@ -27,6 +27,7 @@
 ## Pending Staging QA (`staging`)
 - [ ] ShiftGate v0.4.0 Honey-Tripwire Telemetry Beacon & `AUDIT_STATE.md` Compaction (`src/lib/shiftgate.ts`, `src/proxy.ts`, `AUDIT_STATE.md`): Fire non-blocking fail-open (`750ms` timeout via `after()`) `POST /api/sg-brain/event` beacon whenever a static honey tripwire decoy is intercepted prior to Supabase, and compact `AUDIT_STATE.md` under 5,200 bytes.
 - [ ] Employer Platform Overview YouTube Embed (`src/components/EmployerWalkthroughModal.tsx`): Replaced self-hosted `public/media/employer-ats-walkthrough.{mp4,vtt}` and poster with modal-gated `https://www.youtube-nocookie.com/embed/QoGbEpTKsr4?autoplay=0&rel=0` (`4K60`, `-14.6 LUFS`, updated dark-slate logo sting) so zero YouTube requests fire until opened.
+- [ ] Persistent Homepage Platform Overview Trigger & Hero Fold Polish (`src/app/page.tsx`): Lifted the Watch Platform Overview (`1:38`) button out of the Slide 1 conditional so it stays permanently mounted and stationary across all 6 hero slider transitions while pausing auto-rotation when the modal is open, preserved the original `c9b79ba` nav-to-eyebrow clearance (`59px`) and typography, and halved only the bottom bullet-to-CTA gap (`60.6px` to `32px`) with `lg:min-h-[100svh]` fold framing.
 
 ## Deferred Modules
 - [ ] True Horizon™ (`horizon` — deferred until 2027; `NEXT_PUBLIC_ENABLE_TRUE_HORIZON` stays unset)

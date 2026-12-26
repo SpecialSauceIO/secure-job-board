@@ -147,7 +147,7 @@ export default function LandingPage() {
       {/* Hero Section — Full-Bleed Dark Slate with Right-Side 3D Isometric UI Accent */}
       <section
         aria-label="Special Sauce Post-AI Direct-Hire ATS Overview"
-        className="relative overflow-hidden bg-[#0f172a] pt-24 sm:pt-28 lg:pt-[7.25rem] pb-5 sm:pb-6"
+        className="relative overflow-hidden bg-[#0f172a] pt-24 sm:pt-28 lg:pt-[9.75rem] pb-5 sm:pb-6 lg:min-h-[100svh]"
       >
         {/* Ambient Left-Side Deep Slate Glow */}
         <div
@@ -224,7 +224,7 @@ export default function LandingPage() {
 
         {/* Foreground Content Container */}
         <div className="relative z-10 px-4 sm:px-6 md:px-12 max-w-7xl mx-auto flex flex-col items-center text-center">
-          <div className="grid [grid-template-areas:'stack'] mb-5 w-full place-items-center min-h-[240px] sm:min-h-[255px]">
+          <div className="grid [grid-template-areas:'stack'] mb-8 w-full items-start justify-items-center min-h-[240px] sm:min-h-[255px]">
             {HERO_SLIDES.map((slide, idx) => {
               const isActive = idx === safeSlideIndex;
               const HeadingTag = idx === 0 ? 'h1' : 'h2';
@@ -262,11 +262,11 @@ export default function LandingPage() {
                     {slide.eyebrow}
                   </div>
 
-                  <HeadingTag className="text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold text-white tracking-tight leading-[1.08] max-w-4xl mb-3.5 drop-shadow-xs">
+                  <HeadingTag className="text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold text-white tracking-tight leading-[1.08] max-w-5xl mb-3.5 drop-shadow-xs">
                     {slide.headline}
                   </HeadingTag>
 
-                  <ul className="inline-flex flex-col items-start text-left space-y-1.5 text-sm sm:text-base md:text-[1.0625rem] text-slate-200 max-w-2xl">
+                  <ul className="inline-flex flex-col items-start text-left space-y-1.5 text-sm sm:text-base md:text-[1.0625rem] text-slate-200 max-w-3xl">
                     {slide.bullets.map((bullet) => (
                       <li key={bullet} className="flex items-start gap-2.5">
                         <span
@@ -302,39 +302,37 @@ export default function LandingPage() {
             </Link>
           </div>
 
-          {/* Hero Slide 1 Prominent 16:9 Employer ATS Walkthrough Trigger */}
-          {safeSlideIndex === 0 && (
-            <div className="mt-4 w-full max-w-xl relative z-20">
-              <button
-                type="button"
-                onClick={() => setWalkthroughOpen(true)}
-                data-hero-walkthrough-trigger="true"
-                className="group w-full rounded-2xl border border-slate-800 hover:border-emerald-500/60 bg-[#0b1220]/95 hover:bg-[#0f172a] px-4 py-3 shadow-lg shadow-slate-950/60 transition-all flex items-center gap-3.5 text-left cursor-pointer"
-              >
-                <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-slate-950 transition-colors">
-                  <svg className="h-5 w-5 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M8 5.14v14l11-7-11-7z" />
-                  </svg>
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm sm:text-base font-extrabold text-white group-hover:text-emerald-300 transition-colors">
-                      Watch Platform Overview
-                    </span>
-                    <span className="inline-flex items-center rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-mono font-bold text-emerald-300">
-                      1:38
-                    </span>
+          {/* Persistent 16:9 Employer ATS Walkthrough Trigger (Stationary Across All Hero Slides) */}
+          <div className="mt-4 w-full max-w-xl relative z-20">
+            <button
+              type="button"
+              onClick={() => setWalkthroughOpen(true)}
+              data-hero-walkthrough-trigger="true"
+              className="group w-full rounded-2xl border border-slate-800 hover:border-emerald-500/60 bg-[#0b1220]/95 hover:bg-[#0f172a] px-4 py-3 shadow-lg shadow-slate-950/60 transition-all flex items-center gap-3.5 text-left cursor-pointer"
+            >
+              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-slate-950 transition-colors">
+                <svg className="h-5 w-5 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M8 5.14v14l11-7-11-7z" />
+                </svg>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm sm:text-base font-extrabold text-white group-hover:text-emerald-300 transition-colors">
+                    Watch Platform Overview
                   </span>
-                  <span className="block text-xs text-slate-400 mt-0.5 truncate">
-                    See verified direct hiring, Share/QR kits &amp; e-sign offers in action
+                  <span className="inline-flex items-center rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-mono font-bold text-emerald-300">
+                    1:38
                   </span>
                 </span>
-                <span className="hidden sm:inline-flex items-center text-xs font-bold text-sky-400 group-hover:text-sky-300 shrink-0">
-                  Play 16:9 →
+                <span className="block text-xs text-slate-400 mt-0.5 truncate">
+                  See verified direct hiring, Share/QR kits &amp; e-sign offers in action
                 </span>
-              </button>
-            </div>
-          )}
+              </span>
+              <span className="hidden sm:inline-flex items-center text-xs font-bold text-sky-400 group-hover:text-sky-300 shrink-0">
+                Play 16:9 →
+              </span>
+            </button>
+          </div>
 
           {/* Dynamic Slide Controls & Indicators */}
           <div className="flex items-center gap-3 mt-5 z-20 relative">
