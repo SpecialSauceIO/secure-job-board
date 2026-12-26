@@ -9,7 +9,8 @@ export interface EmployerWalkthroughModalProps {
   runtimeLabel?: string;
 }
 
-const VIDEO_VERSION = '20261225_v4';
+const YOUTUBE_OVERVIEW_EMBED_URL =
+  'https://www.youtube-nocookie.com/embed/QoGbEpTKsr4?autoplay=0&rel=0';
 
 export function EmployerWalkthroughModal({
   open,
@@ -17,7 +18,6 @@ export function EmployerWalkthroughModal({
   runtimeLabel = '1:38',
 }: EmployerWalkthroughModalProps) {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -37,9 +37,6 @@ export function EmployerWalkthroughModal({
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
-      if (videoRef.current) {
-        videoRef.current.pause();
-      }
     };
   }, [open, onClose]);
 
@@ -95,24 +92,14 @@ export function EmployerWalkthroughModal({
         {/* 16:9 Video Stage */}
         <div className="bg-[#020617] p-2 sm:p-3">
           <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-slate-800 bg-[#020617]">
-            <video
-              ref={videoRef}
-              controls
-              autoPlay
-              playsInline
-              preload="metadata"
-              poster={`/media/employer-ats-walkthrough-poster.png?v=${VIDEO_VERSION}`}
-              src={`/media/employer-ats-walkthrough.mp4?v=${VIDEO_VERSION}`}
-              className="h-full w-full object-contain bg-[#020617]"
-            >
-              <track
-                kind="captions"
-                src={`/media/employer-ats-walkthrough.vtt?v=${VIDEO_VERSION}`}
-                srcLang="en"
-                label="English"
-                default
-              />
-            </video>
+            <iframe
+              src={YOUTUBE_OVERVIEW_EMBED_URL}
+              title="SpecialSauce.io Platform Overview"
+              className="h-full w-full border-0"
+              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
           </div>
         </div>
 
