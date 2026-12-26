@@ -10,7 +10,7 @@ export interface EmployerWalkthroughModalProps {
 }
 
 const YOUTUBE_OVERVIEW_EMBED_URL =
-  'https://www.youtube-nocookie.com/embed/QoGbEpTKsr4?autoplay=0&rel=0';
+  'https://www.youtube-nocookie.com/embed/5Cu4hAQ6C38?autoplay=0&rel=0';
 
 export function EmployerWalkthroughModal({
   open,
