@@ -8,6 +8,40 @@ import { enforceShiftGateLease } from '@/lib/shiftgate'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+// Bounded sliding-window per-IP rate limiter (10 guest intakes / 15 minutes per IP)
+const GUEST_INTAKE_WINDOW_MS = 15 * 60 * 1000
+const GUEST_INTAKE_MAX_PER_IP = 10
+const guestIntakeIpBuckets = new Map<string, number[]>()
+
+function extractClientIp(req: Request): string {
+  const vercelFwd = req.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim()
+  if (vercelFwd) return vercelFwd
+  const cfIp = req.headers.get('cf-connecting-ip')?.trim()
+  if (cfIp) return cfIp
+  const realIp = req.headers.get('x-real-ip')?.trim()
+  if (realIp) return realIp
+  const xff = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+  return xff || 'unknown-ip'
+}
+
+function allowGuestIntakeIp(ip: string): boolean {
+  const now = Date.now()
+  const cutoff = now - GUEST_INTAKE_WINDOW_MS
+  const recent = (guestIntakeIpBuckets.get(ip) || []).filter((ts) => ts > cutoff)
+  if (recent.length >= GUEST_INTAKE_MAX_PER_IP) {
+    guestIntakeIpBuckets.set(ip, recent)
+    return false
+  }
+  recent.push(now)
+  guestIntakeIpBuckets.set(ip, recent)
+  if (guestIntakeIpBuckets.size > 2000) {
+    for (const [k, v] of guestIntakeIpBuckets.entries()) {
+      if (v.every((ts) => ts <= cutoff)) guestIntakeIpBuckets.delete(k)
+    }
+  }
+  return true
+}
+
 export async function POST(req: Request) {
   try {
     const sg = await enforceShiftGateLease(req, '/api/apply/guest-intake', undefined, {
@@ -18,6 +52,18 @@ export async function POST(req: Request) {
     })
     if (!sg.allowed && sg.decoyResponse) {
       return sg.decoyResponse
+    }
+
+    const clientIp = extractClientIp(req)
+    if (!allowGuestIntakeIp(clientIp)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            'Too many application intake attempts from this network. Please wait a few minutes and try again.',
+        },
+        { status: 429 }
+      )
     }
 
     const body = await req.json().catch(() => ({}))
