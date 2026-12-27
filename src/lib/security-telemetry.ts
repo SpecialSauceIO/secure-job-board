@@ -5,6 +5,11 @@ import {
   saveMergedOpsVault,
   pushToOpsControlPlane,
 } from "@/lib/ops-bridge"
+import {
+  getOrgUnallocatedBridgeReserve,
+  getRoleCheckBudget,
+  isActivePaidEmployerOrg,
+} from "@/lib/employer-billing"
 
 const DISPOSABLE_EMAIL_DOMAINS = new Set([
   "mailinator.com",
@@ -205,6 +210,22 @@ export async function raiseSecurityAlertAndFlag(params: {
   }
 }
 
+export const STRIPE_IDENTITY_BASE_DAILY_CAP = 50
+export const STRIPE_IDENTITY_PER_ACTIVE_ROLE_CAP = 25
+
+export function computeDynamicStripeIdentityDailyCap(
+  activeRoleCount: number,
+  extraPackChecks: number = 0
+): number {
+  const safeRoles = Math.max(0, Math.floor(Number(activeRoleCount) || 0))
+  const safePacks = Math.max(0, Math.floor(Number(extraPackChecks) || 0))
+  return (
+    STRIPE_IDENTITY_BASE_DAILY_CAP +
+    safeRoles * STRIPE_IDENTITY_PER_ACTIVE_ROLE_CAP +
+    safePacks
+  )
+}
+
 export async function checkAndRecordStripeIdentityCircuitBreaker(params: {
   userId: string
   userEmail: string
@@ -272,7 +293,40 @@ export async function checkAndRecordStripeIdentityCircuitBreaker(params: {
   const userLifetimeCount = Number(cb.user_lifetime?.[params.userId] || 0)
   const globalTodayCount = Number(cb.global_today_count || 0)
 
-  if (globalTodayCount >= 50) {
+  let activeRoleCount = 0
+  let totalExtraPackChecks = 0
+  try {
+    const [{ data: activeJobRows }, { data: orgRows }] = await Promise.all([
+      client
+        .from("jobs")
+        .select("id, structured_requirements")
+        .eq("is_active", true),
+      client
+        .from("organizations")
+        .select("subscription_status, subscription_tier, description, sponsored_verifications_rollover_balance"),
+    ])
+    const jobsList = Array.isArray(activeJobRows) ? activeJobRows : []
+    activeRoleCount = jobsList.length
+    const assignedOnActiveRoles = jobsList.reduce(
+      (sum, j: any) => sum + getRoleCheckBudget(j).assignedPackChecks,
+      0
+    )
+    const unallocatedReserves = (Array.isArray(orgRows) ? orgRows : []).reduce(
+      (sum, o: any) =>
+        sum + (isActivePaidEmployerOrg(o) ? getOrgUnallocatedBridgeReserve(o) : 0),
+      0
+    )
+    totalExtraPackChecks = assignedOnActiveRoles + unallocatedReserves
+  } catch {
+    activeRoleCount = 0
+    totalExtraPackChecks = 0
+  }
+  const dynamicDailyCap = computeDynamicStripeIdentityDailyCap(
+    activeRoleCount,
+    totalExtraPackChecks
+  )
+
+  if (globalTodayCount >= dynamicDailyCap) {
     await raiseSecurityAlertAndFlag({
       flagType: "Manual_Trust_Audit",
       severity: "high",
@@ -280,8 +334,8 @@ export async function checkAndRecordStripeIdentityCircuitBreaker(params: {
       actorRole: "candidate",
       userId: params.userId,
       platformArea: "Stripe Identity Verification (Professional)",
-      summary: "GLOBAL CIRCUIT BREAKER TRIPPED: 50/day Stripe Identity limit reached",
-      evidenceSnippet: `Global daily cap (50/day) reached. Blocked request from ${params.userEmail}.`,
+      summary: `GLOBAL CIRCUIT BREAKER TRIPPED: ${dynamicDailyCap}/day Stripe Identity limit reached`,
+      evidenceSnippet: `Global dynamic daily cap (${dynamicDailyCap}/day — ${STRIPE_IDENTITY_BASE_DAILY_CAP} base + ${activeRoleCount} active role(s) × ${STRIPE_IDENTITY_PER_ACTIVE_ROLE_CAP} + ${totalExtraPackChecks} extra pack checks) reached. Blocked request from ${params.userEmail}.`,
       createSecTicket: true,
     })
     return {
@@ -330,6 +384,9 @@ export async function checkAndRecordStripeIdentityCircuitBreaker(params: {
   }
 
   cb.global_today_count = globalTodayCount + 1
+  cb.dynamic_daily_cap = dynamicDailyCap
+  cb.active_role_count = activeRoleCount
+  cb.extra_pack_checks = totalExtraPackChecks
   cb.user_daily[params.userId] = userTodayCount + 1
   cb.user_lifetime[params.userId] = userLifetimeCount + 1
 

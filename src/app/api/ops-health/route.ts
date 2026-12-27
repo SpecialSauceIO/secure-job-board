@@ -219,7 +219,7 @@ export async function GET(req: NextRequest) {
     status: stripeGateStatus,
     latency_ms: Math.max(1, Date.now() - stripeT0),
     detail: stripeKey
-      ? `Live Stripe API: ${stripeApiOk ? "PASS" : "WARN"} (${stripeApiNote}) • Webhook Secret: ${webhookSecretOk ? "SET" : "MISSING"} • ${cb.global_today_count || 0}/50 daily ID sessions`
+      ? `Live Stripe API: ${stripeApiOk ? "PASS" : "WARN"} (${stripeApiNote}) • Webhook Secret: ${webhookSecretOk ? "SET" : "MISSING"} • ${cb.global_today_count || 0}/${cb.dynamic_daily_cap || 50} daily ID sessions`
       : "Missing STRIPE_SECRET_KEY",
     checked_at: nowIso,
   })

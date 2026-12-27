@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getOpsServiceClient, loadMergedOpsVault, saveMergedOpsVault } from "@/lib/ops-bridge"
+import { computeDynamicStripeIdentityDailyCap } from "@/lib/security-telemetry"
+import {
+  getOrgUnallocatedBridgeReserve,
+  getRoleCheckBudget,
+  isActivePaidEmployerOrg,
+} from "@/lib/employer-billing"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
@@ -392,6 +398,30 @@ export async function GET(req: NextRequest) {
     const cb = vault.monitor_meta?.identity_circuit_breaker || {}
     const stripeIdentityToday =
       cb.date === todayDateStr ? Number(cb.global_today_count || 0) : 0
+    const extraPackChecksTotal =
+      activeJobs.reduce((sum: number, j: any) => sum + getRoleCheckBudget(j).assignedPackChecks, 0) +
+      orgs.reduce(
+        (sum: number, o: any) =>
+          sum + (isActivePaidEmployerOrg(o) ? getOrgUnallocatedBridgeReserve(o) : 0),
+        0
+      )
+    const dynamicStripeDailyCap = computeDynamicStripeIdentityDailyCap(
+      activeJobs.length,
+      extraPackChecksTotal
+    )
+    const estimatedStripeIdSpendToday = stripeIdentityToday * 1.5
+    const activeWorkspaceMonthlyRev = orgTiersTotal.BaseWorkspace * 99
+    const activeRolesMonthlyRev = activeJobs.length * 149
+    const totalActiveMonthlyRev = activeWorkspaceMonthlyRev + activeRolesMonthlyRev
+    const dailyCapUtilizationPct =
+      dynamicStripeDailyCap > 0
+        ? Math.round((stripeIdentityToday / dynamicStripeDailyCap) * 100)
+        : 0
+    const marginGuardHealthy =
+      dailyCapUtilizationPct < 80 &&
+      (totalActiveMonthlyRev === 0
+        ? estimatedStripeIdSpendToday <= 75
+        : estimatedStripeIdSpendToday <= totalActiveMonthlyRev * 0.5)
 
     const healthBannerColor = openOutages.length === 0 ? "#10b981" : "#f43f5e"
     const healthBannerText =
@@ -560,7 +590,28 @@ export async function GET(req: NextRequest) {
               </tr>
               <tr>
                 <td style="padding: 9px 14px; font-weight: 700;">TrueFit Score™ &amp; Stripe Circuit Breaker</td>
-                <td style="padding: 9px 14px; text-align: right; font-weight: 700; color: #cbd5e1;">Calib: ${latestCalib ? String(latestCalib.status || "PASSED").toUpperCase() : "PASSED"} • Stripe ID: ${stripeIdentityToday}/50 today</td>
+                <td style="padding: 9px 14px; text-align: right; font-weight: 700; color: #cbd5e1;">Calib: ${latestCalib ? String(latestCalib.status || "PASSED").toUpperCase() : "PASSED"} • Stripe ID: ${stripeIdentityToday}/${dynamicStripeDailyCap} today (${activeJobs.length} active roles + ${extraPackChecksTotal} pack checks)</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- SECTION 4: DAILY UNIT ECONOMICS & API SPEND GUARD -->
+          <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #38bdf8; margin-bottom: 10px;">
+            4. Daily Unit Economics &amp; API Spend Guard
+          </div>
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; background: #0f172a; border-radius: 12px; overflow: hidden; border: 1px solid #1e293b;">
+            <tbody style="font-size: 13px; color: #e2e8f0;">
+              <tr style="border-bottom: 1px solid #1e293b;">
+                <td style="padding: 9px 14px; font-weight: 700;">Active Paid Run-Rate (Workspaces + Active Roles)</td>
+                <td style="padding: 9px 14px; text-align: right; font-weight: 800; color: #34d399;">$${totalActiveMonthlyRev.toLocaleString()}/mo (${orgTiersTotal.BaseWorkspace} × $99 + ${activeJobs.length} × $149)</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #1e293b;">
+                <td style="padding: 9px 14px; font-weight: 700;">Today's Stripe Identity Variable Spend ($1.50/check)</td>
+                <td style="padding: 9px 14px; text-align: right; font-weight: 800; color: #e2e8f0;">$${estimatedStripeIdSpendToday.toFixed(2)} (${stripeIdentityToday}/${dynamicStripeDailyCap} cap • ${dailyCapUtilizationPct}%)</td>
+              </tr>
+              <tr>
+                <td style="padding: 9px 14px; font-weight: 700;">Margin Guard Status</td>
+                <td style="padding: 9px 14px; text-align: right; font-weight: 800; color: ${marginGuardHealthy ? "#34d399" : "#fbbf24"};">${marginGuardHealthy ? "HEALTHY • Spend well inside revenue & dynamic cap" : "WATCH • Elevated daily ID spend or cap utilization"}</td>
               </tr>
             </tbody>
           </table>

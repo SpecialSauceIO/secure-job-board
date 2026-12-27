@@ -2197,7 +2197,7 @@ export async function parseResumeAutoFill(formData: FormData) {
       actorEmail: user.email || "unknown@candidate",
       actorRole: "candidate",
       actionType: "resume_parse",
-      maxAllowedInWindow: 15,
+      maxAllowedInWindow: 3,
       windowMinutes: 60,
       platformArea: "Intro/Convo Resume & Contact Vault",
     })
@@ -11631,7 +11631,7 @@ export async function evaluateBridgePreStripeResumeTrueFitAction(formData: FormD
       actorEmail: actorEmail || 'unknown@candidate',
       actorRole: 'candidate',
       actionType: 'resume_parse',
-      maxAllowedInWindow: 15,
+      maxAllowedInWindow: 3,
       windowMinutes: 60,
       platformArea: 'Verified Hiring Bridge Pre-Stripe TrueFit',
     })
