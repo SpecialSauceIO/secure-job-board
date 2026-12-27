@@ -327,19 +327,19 @@ export default function EmployerOverviewClient({
         <Link
           href="/dashboard/employer/pipeline?stage=offer"
           className={`group rounded-xl border border-slate-800 bg-[#0f172a] ${
-            analytics.stageCounts.offer > 0 ? 'ss-rail-amber' : 'ss-rail-emerald'
+            analytics.stageCounts.offer > 0 ? 'ss-rail-sky' : 'ss-rail-emerald'
           } hover:border-slate-700 p-5 transition flex flex-col justify-between`}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[13px] font-medium text-slate-400">Pending Offers</span>
-            <span className={analytics.stageCounts.offer > 0 ? 'ss-pill-amber shrink-0' : 'ss-pill-slate shrink-0'}>
+            <span className={analytics.stageCounts.offer > 0 ? 'ss-pill-sky shrink-0' : 'ss-pill-slate shrink-0'}>
               {analytics.stageCounts.offer > 0 ? 'Pending' : 'None'}
             </span>
           </div>
           <p className="mt-4 text-3xl font-bold font-mono tabular-nums text-white">
             {analytics.stageCounts.offer}
           </p>
-          <span className="mt-4 text-[13px] font-medium text-amber-300 group-hover:text-amber-200">
+          <span className="mt-4 text-[13px] font-medium text-sky-400 group-hover:text-sky-300">
             Manage offers →
           </span>
         </Link>

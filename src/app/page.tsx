@@ -11,15 +11,13 @@ import { EmployerWalkthroughModal } from '@/components/EmployerWalkthroughModal'
 
 type HeroSlideId =
   | 'post_ai_hook'
-  | 'double_gate'
-  | 'streamlined_workflow'
   | 'back_to_back_ats'
-  | 'reporting_studio'
   | 'smb_pricing';
 
 interface HeroSlide {
   id: HeroSlideId;
   accent: 'emerald' | 'sky';
+  tabLabel: string;
   label: string;
   eyebrow: string;
   headline: string;
@@ -30,107 +28,64 @@ const HERO_SLIDES: readonly HeroSlide[] = [
   {
     id: 'post_ai_hook',
     accent: 'emerald',
+    tabLabel: '1. Stop AI Spam',
     label: 'View Post-AI ATS slide',
     eyebrow: "The World's First Secured Workforce Ecosystem™",
     headline: 'AI Abuse Broke Hiring. We Built Special Sauce to Fix It.',
     bullets: [
       'Bots, fake resumes, and mass-apply spam stop at the door.',
-      'Only qualified, ID-verified humans reach your inbox.',
-      'Bring your entire hiring process in-house.',
-    ],
-  },
-  {
-    id: 'double_gate',
-    accent: 'sky',
-    label: 'View Double Gate slide',
-    eyebrow: 'Automatic Screening • Built-In Stripe ID Checks',
-    headline: 'Qualified and ID-Verified Before You Read a Resume.',
-    bullets: [
-      'Resumes are screened against your role requirements first—at $0.',
-      'Only qualified matches move on to Stripe government photo ID verification.',
-      'Every open role includes 25 Stripe photo ID checks built in.',
-    ],
-  },
-  {
-    id: 'streamlined_workflow',
-    accent: 'emerald',
-    label: 'View Chat & Schedule slide',
-    eyebrow: 'Protected Links • Secured Chat • Instant Scheduling',
-    headline: 'Share One Link Anywhere. Message and Schedule in Seconds.',
-    bullets: [
-      'Share your apply link on any job site—bots and unqualified spam get blocked automatically.',
-      'Message verified applicants directly inside your workspace.',
-      'Send Google Calendar or Calendly booking links in a single click.',
+      'Only qualified, Stripe photo ID-verified humans reach your inbox.',
+      'Bring your entire direct-hiring process in-house.',
     ],
   },
   {
     id: 'back_to_back_ats',
     accent: 'sky',
+    tabLabel: '2. All-in-One ATS',
     label: 'View Offers & Payroll slide',
     eyebrow: 'Unlimited Free Seats • End-to-End ATS',
     headline: 'First Interaction to Signed Offer, All in One Place.',
     bullets: [
-      'Bring your whole hiring team in with unlimited free seats.',
-      'Score interviews and send W-2 or 1099 e-sign offers in minutes.',
-      'Export new-hire packets ready for Gusto, ADP, and QuickBooks.',
-    ],
-  },
-  {
-    id: 'reporting_studio',
-    accent: 'emerald',
-    label: 'View Channel ROI slide',
-    eyebrow: 'Job-Site Tracking • Smarter Ad Spend',
-    headline: 'See Which Job Sites Send Real Hires and Which Ones Waste Money.',
-    bullets: [
-      'Spot which job sites deliver real people versus wasted ad spend.',
-      'Track every source from first click to signed offer.',
-      'Full reporting is already included in your $99/mo plan.',
+      'Add your whole hiring team with unlimited seats included in your workspace.',
+      'Review resumes, score interviews, and send W-2 or 1099 e-sign offers in minutes.',
+      'Export Ready-for-Payroll packets for Gusto, ADP, and QuickBooks.',
     ],
   },
   {
     id: 'smb_pricing',
     accent: 'emerald',
+    tabLabel: '3. Flat $99/mo Pricing',
     label: 'View $99/mo Pricing slide',
     eyebrow: 'Built for Small & Midsize Teams • Month-to-Month',
-    headline: 'Full-Team Hiring Ecosystem for $99/mo. Test-Drive It Free First.',
+    headline: 'Full-Team Hiring Ecosystem for $99/mo. Test-Drive It Free.',
     bullets: [
-      'Draft roles and explore a pre-filled workspace free—no credit card.',
-      'One $99/mo workspace covers your entire team and reporting.',
-      'Open roles run $149 for 30 days—and stop billing the day you close.',
+      'Explore a pre-filled workspace free with your work email—no credit card.',
+      'One $99/mo workspace covers unlimited seats, job-site tracking, and reporting.',
+      'Open roles run +$149 for 30 days (25 ID checks) and stop billing the day you close.',
     ],
   },
 ];
 
 export default function LandingPage() {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [timerResetTick, setTimerResetTick] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
   const [walkthroughOpen, setWalkthroughOpen] = useState(false);
 
   const slideCount = HERO_SLIDES.length;
   const safeSlideIndex = currentSlide < slideCount ? currentSlide : 0;
 
-  // Continuous 15-second (15000ms) auto-rotation; pauses cleanly while walkthrough modal is open
+  // Calm 15-second auto-rotation; pauses automatically on hover, manual tab click, or modal open
   useEffect(() => {
-    if (slideCount <= 1 || walkthroughOpen) return;
+    if (slideCount <= 1 || walkthroughOpen || heroPaused) return;
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % slideCount);
     }, 15000);
     return () => clearInterval(timer);
-  }, [currentSlide, timerResetTick, slideCount, walkthroughOpen]);
-
-  const goToPrevSlide = () => {
-    setCurrentSlide((prev) => (prev - 1 + slideCount) % slideCount);
-    setTimerResetTick((t) => t + 1);
-  };
-
-  const goToNextSlide = () => {
-    setCurrentSlide((prev) => (prev + 1) % slideCount);
-    setTimerResetTick((t) => t + 1);
-  };
+  }, [currentSlide, slideCount, walkthroughOpen, heroPaused]);
 
   const selectSlide = (idx: number) => {
+    setHeroPaused(true);
     setCurrentSlide(idx);
-    setTimerResetTick((t) => t + 1);
   };
 
   const scrollToProblemSolved = () => {
@@ -147,6 +102,8 @@ export default function LandingPage() {
       {/* Hero Section — Full-Bleed Dark Slate with Right-Side 3D Isometric UI Accent */}
       <section
         aria-label="Special Sauce Post-AI Direct-Hire ATS Overview"
+        onMouseEnter={() => setHeroPaused(true)}
+        onMouseLeave={() => setHeroPaused(false)}
         className="relative overflow-hidden bg-[#0f172a] pt-24 sm:pt-28 lg:pt-[9.75rem] pb-5 sm:pb-6 lg:min-h-[100svh]"
       >
         {/* Ambient Left-Side Deep Slate Glow */}
@@ -334,69 +291,27 @@ export default function LandingPage() {
             </button>
           </div>
 
-          {/* Dynamic Slide Controls & Indicators */}
-          <div className="flex items-center gap-3 mt-5 z-20 relative">
-            <button
-              type="button"
-              onClick={goToPrevSlide}
-              aria-label="Previous hero slide"
-              className="w-7 h-7 rounded-full border border-slate-800 bg-[#0b1220]/90 hover:bg-slate-800 hover:border-slate-600 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2.2"
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-            </button>
-            <div className="flex items-center gap-2.5">
-              {HERO_SLIDES.map((slide, idx) => {
-                const isActive = safeSlideIndex === idx;
-                return (
-                  <button
-                    key={slide.id}
-                    type="button"
-                    onClick={() => selectSlide(idx)}
-                    className={`rounded-full transition-all duration-300 cursor-pointer ${
-                      isActive
-                        ? 'relative w-12 h-2.5 bg-slate-800 border border-slate-700/80 overflow-hidden'
-                        : 'w-2.5 h-2.5 bg-slate-700 hover:bg-slate-500'
-                    }`}
-                    aria-label={slide.label}
-                    aria-current={isActive ? 'true' : undefined}
-                  >
-                    {isActive && (
-                      <span
-                        key={`${safeSlideIndex}-${timerResetTick}`}
-                        data-hero-progress-fill="true"
-                        className="block h-full rounded-full bg-emerald-400"
-                        style={{
-                          animation: 'hero-slide-progress 15s linear forwards',
-                          animationPlayState: walkthroughOpen ? 'paused' : 'running',
-                        }}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            <button
-              type="button"
-              onClick={goToNextSlide}
-              aria-label="Next hero slide"
-              className="w-7 h-7 rounded-full border border-slate-800 bg-[#0b1220]/90 hover:bg-slate-800 hover:border-slate-600 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2.2"
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
-            </button>
+          {/* Calm 3-Tab Slide Selector */}
+          <div className="flex flex-wrap items-center justify-center gap-2 mt-5 z-20 relative">
+            {HERO_SLIDES.map((slide, idx) => {
+              const isActive = safeSlideIndex === idx;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  onClick={() => selectSlide(idx)}
+                  aria-label={slide.label}
+                  aria-current={isActive ? 'true' : undefined}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-emerald-500/15 border-emerald-400/60 text-white shadow-sm'
+                      : 'bg-[#0b1220]/85 border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                  }`}
+                >
+                  {slide.tabLabel}
+                </button>
+              );
+            })}
           </div>
 
           {/* Scroll Down Indicator */}

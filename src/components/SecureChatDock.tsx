@@ -683,8 +683,16 @@ export default function SecureChatDock({
     persistDockWidth(resetWidth)
   }
 
+  const LAUNCHER_ESTIMATED_WIDTH_PX = 180
+  const LAUNCHER_LEFT_MARGIN_PX = 16
+  const maxCollapsedRightOffset = Math.max(
+    24,
+    viewportWidth - LAUNCHER_ESTIMATED_WIDTH_PX - LAUNCHER_LEFT_MARGIN_PX
+  )
   const collapsedRightOffset =
-    isDesktop && drawerActive ? rightDrawerWidth + 20 : 24
+    isDesktop && drawerActive
+      ? Math.min(rightDrawerWidth + 20, maxCollapsedRightOffset)
+      : 24
 
   // Collapsed Launcher Pill
   if (!isOpen) {

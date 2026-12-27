@@ -45,11 +45,12 @@ export function PublicHeader({
     { href: '/about', label: 'About SpecialSauce', sub: 'Mission, US roots & standards' },
     { href: '/security', label: 'Security & Trust', sub: 'Stripe photo ID checks & data protection' },
     { href: '/faq', label: 'Help & FAQ', sub: 'Answers on plans, hiring & privacy' },
+    { href: '/glossary', label: 'Platform Glossary', sub: 'Plain-English hiring & platform terms' },
   ]
 
   const employerLinks = [
     { href: '/employer-pricing', label: 'Employer Pricing', sub: 'Try free · $99/mo workspace + $149 per open role' },
-    { href: '/workflows', label: 'Employer Workflows', sub: '5-step direct-hire workspace guide' },
+    { href: '/how-it-works?tab=employer', label: 'How Employer Hiring Works', sub: '5-step direct-hire workspace guide' },
     { href: '/signup/employer', label: 'Try the Workspace Free ($0)', sub: 'Preview a pre-filled workspace with your work email', cta: true },
   ]
 
@@ -68,7 +69,8 @@ export function PublicHeader({
   const isAboutActive =
     pathname === '/about' ||
     pathname === '/security' ||
-    pathname === '/faq'
+    pathname === '/faq' ||
+    pathname === '/glossary'
 
   const isEmployerActive =
     pathname === '/employer-pricing' ||

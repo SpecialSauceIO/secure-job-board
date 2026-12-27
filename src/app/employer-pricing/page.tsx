@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { PublicHeader } from '@/components/PublicHeader'
 import { PublicFooter } from '@/components/PublicFooter'
 import { GlossaryTerm } from '@/components/GlossaryTerm'
+import { HiringCostComparator } from '@/components/HiringCostComparator'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/employer-pricing' },
@@ -11,99 +12,38 @@ export const metadata: Metadata = {
     'Transparent Applicant Tracking System (ATS) pricing for small and midsize businesses (SMBs): Free Workspace Test-Drive ($0, no card), $99/mo Employer Workspace (Unlimited Team Seats at $0/user), +$149 per 30-day Active Open Role (25 Included Applicant ID Checks), and $50/$95/$270 Extra ID Check Packs.',
 }
 
-interface TierFeatureGroup {
-  heading: string
-  items: string[]
-}
-
-const TEST_DRIVE_GROUPS: TierFeatureGroup[] = [
-  {
-    heading: 'Access & Role Setup',
-    items: [
-      'Work-email instant access (no card)',
-      'AI Role & Job Description Generator',
-      'Up to 5 saved role drafts',
-      'Live verified match-count previews',
-    ],
-  },
-  {
-    heading: 'Interactive Sample Walkthroughs',
-    items: [
-      'Pre-filled sample hiring pipeline',
-      'Sample resume match (TrueFit™) scores',
-      'Sample interview scorecards & notes',
-      'Sample W-2 & 1099 e-sign offers',
-      'Sample Ready-for-Payroll packet preview',
-      'Sample Reporting Studio & live filters',
-    ],
-  },
-]
-
-const BASE_WORKSPACE_GROUPS: TierFeatureGroup[] = [
+const WORKSPACE_CHECKLIST_GROUPS = [
   {
     heading: 'Team, Trust & Branded Portal',
     items: [
-      'Direct W-2, Contract-to-Hire & 1099 hiring in-house',
-      'Unlimited team seats ($0/user)',
-      '4-tier role permissions',
+      'Unlimited team seats ($0/user) & 4-tier role permissions',
       'Automatic interviewer pay masking',
-      '3-step company & EIN verification badge',
-      'Hosted branded Careers Portal',
+      '3-step company, EIN & Admin ID verification included',
+      'Hosted branded Careers Portal (/careers/your-company)',
+      'Public Branded or Confidential role mode',
+      'Permanent On-File Talent Archive between hires',
     ],
   },
   {
-    heading: 'Sourcing, Interviews & Direct Hiring',
+    heading: 'Screening, Interviews & Chat',
     items: [
-      'Two-Lane Verified Talent Directory',
-      'Direct $0 outreach invitations',
-      'Preferred-Name Secure Chat',
-      'Structured interview scorecards',
-      'Private hiring-team evaluation notes',
-      'Built-in W-2 & 1099 e-sign offers',
-      'Ready-for-Payroll ZIP & CSV exports',
-      'Permanent On-File Talent Archive',
+      '25 sponsored Stripe photo ID checks per open role',
+      '$0 upfront pay, location & work-authorization pre-check',
+      '40%+ automatic resume matching (TrueFit™) spam filter',
+      '0 checks used for already-verified members',
+      'Preferred-Name Secure Chat & internal Team Chat',
+      'Structured interview scorecards & private team notes',
     ],
   },
   {
-    heading: 'Analytics & Human Support',
+    heading: 'Direct Offers, Payroll & Analytics',
     items: [
-      'Job-site traffic & conversion tracking',
-      'Ad-spend & cost-per-hire tracking',
-      'Time-to-hire velocity metrics',
-      'Custom CSV analytics exports',
-      '2-way U.S. human support (all seats)',
-      '8-chapter Employer ATS Manual',
-      'Instant Support Assistant',
-    ],
-  },
-]
-
-const ACTIVE_ROLE_GROUPS: TierFeatureGroup[] = [
-  {
-    heading: 'Publishing & Distribution',
-    items: [
-      '30-day directory & apply-portal listing',
-      'Stops immediately on role close',
-      'Public Branded or Confidential mode',
-      'Tracked apply link & printable QR code',
-    ],
-  },
-  {
-    heading: 'Upfront Screening ($0 Check Cost)',
-    items: [
-      'Upfront pay & location pre-check',
-      'Work-authorization pre-check',
-      '40%+ resume match (TrueFit™) gate',
-      '0 checks used for verified members',
-    ],
-  },
-  {
-    heading: 'Identity & Fraud Protection',
-    items: [
-      '25 sponsored Stripe photo ID checks',
-      'Live-selfie biometric match',
-      'Legal-name alignment check',
-      'Extra ID Check Pack balance support',
+      'Direct W-2, Contract-to-Hire & 1099 e-sign offers in-house',
+      '1-click Ready-for-Payroll ZIP & CSV exports (Gusto/ADP/QB)',
+      'Job-site traffic, ad-spend & cost-per-hire tracking',
+      'Tracked apply links & printable QR codes',
+      '2-way U.S. human support for every paid seat',
+      '8-chapter Paid Employer ATS Manual & Instant Support Assistant',
     ],
   },
 ]
@@ -140,7 +80,7 @@ const FEATURE_REFERENCE_SECTIONS = [
     ],
   },
   {
-    heading: 'Two-Step Screening (automatic resume matching (TrueFit™)) & Stripe Photo ID Checks',
+    heading: 'Two-Step Screening (TrueFit™) & Stripe Photo ID Checks',
     rows: [
       {
         label: '$0 Upfront Logistics Pre-Check',
@@ -235,31 +175,6 @@ const EMPLOYER_FAQS = [
   },
 ]
 
-function TierChecklist({ groups }: { groups: TierFeatureGroup[] }) {
-  return (
-    <div className="pt-2">
-      {groups.map((group, idx) => (
-        <div
-          key={group.heading}
-          className={idx === 0 ? 'pt-5 border-t border-slate-800/80' : 'mt-6 pt-5 border-t border-slate-800/80'}
-        >
-          <div className="text-[11px] font-semibold tracking-wider uppercase text-slate-400 mb-3">
-            {group.heading}
-          </div>
-          <ul className="space-y-2.5 text-sm text-slate-200">
-            {group.items.map((item) => (
-              <li key={item} className="flex items-start gap-2.5 leading-snug">
-                <span className="text-emerald-400 font-bold shrink-0">✓</span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 export default function EmployerPricingPage() {
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[#020617] font-sans text-white flex flex-col justify-between">
@@ -287,117 +202,109 @@ export default function EmployerPricingPage() {
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
               An all-in-one <GlossaryTerm slug="ats">Applicant Tracking System (ATS)</GlossaryTerm> built for small and midsize businesses (SMBs). Test-drive free with your work email (no card), go live at <strong className="text-white">$99/mo Employer Workspace</strong> (<strong className="text-emerald-300">Unlimited Team Seats at $0/user</strong>), and pay <strong className="text-white">+$149</strong> only while an open role is actively hiring.
             </p>
-            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/signup/employer"
-                className="inline-flex items-center justify-center px-7 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm sm:text-base font-black transition-colors shadow-md"
-              >
-                Try the Workspace Free ($0 • No Card) →
-              </Link>
-              <Link
-                href="/how-it-works?tab=employer"
-                className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-[#0f172a] hover:bg-slate-800 border border-slate-700 hover:border-emerald-400 text-slate-200 hover:text-white text-sm sm:text-base font-extrabold transition-colors"
-              >
-                See How Hiring Works →
-              </Link>
-            </div>
           </div>
         </section>
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 pb-16 sm:pb-20 space-y-16">
-          {/* Core 3-Step Employer Pricing Columns */}
-          <section aria-label="Employer Pricing Tiers" className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-            {/* Column 1: $0 Free Workspace Test-Drive */}
-            <div className="bg-[#0f172a] p-6 sm:p-8 rounded-2xl border border-slate-800 shadow-md flex flex-col relative overflow-hidden">
-              <div className="absolute top-0 right-0 bg-slate-800 text-amber-300 border-l border-b border-slate-700 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-bl-xl">
-                Step 1 · Work Email
-              </div>
-              <div className="space-y-4 pt-2">
-                <div>
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                    Zero-Risk Preview
+          {/* Sleek 3-Step Sequential Pricing Strip (Not Competing Tiers) */}
+          <section aria-label="How Employer Pricing Works" className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-800 border border-slate-800 rounded-2xl bg-[#0b1220] overflow-hidden">
+              <div className="p-6 sm:p-7 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                    Step 1 · Preview Free
                   </span>
-                  <h2 className="text-2xl sm:text-3xl font-black text-white mt-1">
-                    Free Workspace Test-Drive
-                  </h2>
-                  <div className="mt-3 flex flex-wrap items-baseline gap-2">
-                    <span className="text-4xl font-black text-white">$0</span>
-                    <span className="text-sm font-bold text-slate-300">/ month · no card required</span>
-                  </div>
+                  <span className="text-[11px] font-bold text-emerald-400">No Card Required</span>
                 </div>
-                <p className="text-sm text-slate-300 leading-relaxed">
-                  Explore every <GlossaryTerm slug="ats">ATS</GlossaryTerm> screen with realistic sample <GlossaryTerm slug="hiring-pipeline">hiring pipeline</GlossaryTerm> data in your free workspace test-drive while saving your real <GlossaryTerm slug="careers-portal">Careers Portal</GlossaryTerm> and role drafts.
+                <div className="flex items-baseline gap-2">
+                  <span className="text-3xl sm:text-4xl font-black text-white">$0</span>
+                  <span className="text-xs sm:text-sm font-semibold text-slate-400">/ month test-drive</span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Explore a pre-filled <GlossaryTerm slug="hiring-pipeline">hiring pipeline</GlossaryTerm> with your work email while saving up to 5 role drafts and your real <GlossaryTerm slug="careers-portal">Careers Portal</GlossaryTerm>.
                 </p>
-                <Link
-                  href="/signup/employer"
-                  className="block w-full py-3.5 bg-slate-800 hover:bg-emerald-600 border border-slate-700 hover:border-emerald-500 text-white font-extrabold text-sm rounded-xl text-center transition-colors shadow-sm"
-                >
-                  Try the Workspace Free ($0 • No Card) →
-                </Link>
               </div>
-              <TierChecklist groups={TEST_DRIVE_GROUPS} />
+
+              <div className="p-6 sm:p-7 space-y-2 bg-emerald-950/15">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">
+                    Step 2 · Full-Team Workspace
+                  </span>
+                  <span className="text-[11px] font-bold text-emerald-300">Verification Included</span>
+                </div>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-3xl sm:text-4xl font-black text-white">$99</span>
+                  <span className="text-xs sm:text-sm font-semibold text-slate-300">/ month · unlimited seats</span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Your entire team at $0/user, company &amp; EIN verification included, Reporting Studio, and permanent On-File Talent Archive—month-to-month.
+                </p>
+              </div>
+
+              <div className="p-6 sm:p-7 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-sky-400">
+                    Step 3 · Pay Only While Hiring
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-300">Stops on Close</span>
+                </div>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-3xl sm:text-4xl font-black text-white">+$149</span>
+                  <span className="text-xs sm:text-sm font-semibold text-slate-400">/ active role · 30 days</span>
+                </div>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Includes 25 <GlossaryTerm slug="stripe-identity">Stripe photo ID checks</GlossaryTerm> and <GlossaryTerm slug="truefit">TrueFit™</GlossaryTerm> screening. Close anytime to drop straight back to $99/mo.
+                </p>
+              </div>
             </div>
 
-            {/* Column 2: $99/mo Employer Workspace */}
-            <div className="bg-[#0f172a] text-white p-6 sm:p-8 rounded-2xl border-2 border-emerald-500/80 shadow-[0_0_32px_rgba(16,185,129,0.12)] flex flex-col relative overflow-hidden">
-              <div className="absolute top-0 right-0 bg-emerald-600 text-white text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-bl-xl">
-                ★ Verification Included
-              </div>
-              <div className="space-y-4 pt-2">
-                <div>
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
-                    Full-Team Hiring Workspace
-                  </span>
-                  <h2 className="text-2xl sm:text-3xl font-black text-white mt-1">
-                    Employer Workspace
-                  </h2>
-                  <div className="mt-3 flex flex-wrap items-baseline gap-2">
-                    <span className="text-4xl font-black text-white">$99</span>
-                    <span className="text-sm font-bold text-slate-300">/ month · unlimited seats</span>
+            {/* Single Unified Employer Workspace Feature Card (Matches Sleek Professional Pricing DNA) */}
+            <div className="bg-[#0f172a] text-white p-6 sm:p-10 rounded-2xl border-2 border-emerald-500/80 shadow-[0_0_32px_rgba(16,185,129,0.12)] relative">
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-7 border-b border-slate-800/80">
+                <div className="space-y-3 max-w-2xl">
+                  <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-400">
+                    <span>★ Full Feature Parity for Every Team Size · Zero Per-Seat Fees</span>
                   </div>
+                  <h2 className="text-2xl sm:text-3xl font-black text-white">
+                    Everything Included in Your Employer Workspace
+                  </h2>
+                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                    No tiered feature paywalls or forced annual contracts. Every company—from a 2-person shop to a 500-person team—gets the complete direct-hire <GlossaryTerm slug="ats">ATS</GlossaryTerm> from day one.
+                  </p>
                 </div>
-                <p className="text-sm text-slate-300 leading-relaxed">
-                  Company domain, Federal Employer ID Number (EIN), and Admin Stripe ID verification included at $0 extra fee—full feature parity for every team size.
-                </p>
-                <Link
-                  href="/signup/employer?plan=employer_base"
-                  className="block w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm rounded-xl text-center transition-colors shadow-md"
-                >
-                  Activate Employer Workspace ($99/mo) →
-                </Link>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+                  <Link
+                    href="/signup/employer"
+                    className="inline-flex items-center justify-center px-7 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm sm:text-base rounded-xl text-center transition-colors shadow-md whitespace-nowrap"
+                  >
+                    Try Free ($0 • No Card) →
+                  </Link>
+                  <Link
+                    href="/signup/employer?plan=employer_base"
+                    className="inline-flex items-center justify-center px-6 py-3.5 bg-[#0b1220] hover:bg-slate-800 border border-slate-700 hover:border-emerald-400 text-slate-200 hover:text-white font-extrabold text-sm sm:text-base rounded-xl text-center transition-colors whitespace-nowrap"
+                  >
+                    Go Live ($99/mo) →
+                  </Link>
+                </div>
               </div>
-              <TierChecklist groups={BASE_WORKSPACE_GROUPS} />
-            </div>
 
-            {/* Column 3: +$149 Per Active Open Role */}
-            <div className="bg-[#0f172a] p-6 sm:p-8 rounded-2xl border border-slate-800 shadow-md flex flex-col relative overflow-hidden">
-              <div className="absolute top-0 right-0 bg-slate-800 text-emerald-300 border-l border-b border-slate-700 text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-bl-xl">
-                30-Day Live Countdown
-              </div>
-              <div className="space-y-4 pt-2">
-                <div>
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
-                    Pay Only While Hiring
-                  </span>
-                  <h2 className="text-2xl sm:text-3xl font-black text-white mt-1">
-                    Active Open Role
-                  </h2>
-                  <div className="mt-3 flex flex-wrap items-baseline gap-2">
-                    <span className="text-4xl font-black text-white">+$149</span>
-                    <span className="text-sm font-bold text-slate-300">/ active role · 30 days</span>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-7">
+                {WORKSPACE_CHECKLIST_GROUPS.map((group) => (
+                  <div key={group.heading}>
+                    <div className="text-[11px] font-semibold tracking-wider uppercase text-slate-400 mb-3">
+                      {group.heading}
+                    </div>
+                    <ul className="space-y-2.5 text-sm text-slate-200">
+                      {group.items.map((item) => (
+                        <li key={item} className="flex items-start gap-2.5 leading-snug">
+                          <span className="text-emerald-400 font-bold shrink-0">✓</span>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                </div>
-                <p className="text-sm text-slate-300 leading-relaxed">
-                  Activate roles on demand with 25 included <GlossaryTerm slug="stripe-identity">Stripe photo ID checks</GlossaryTerm> and <GlossaryTerm slug="truefit">TrueFit™</GlossaryTerm> screening. Close or fill anytime to drop right back to $99/mo.
-                </p>
-                <Link
-                  href="/signup/employer?plan=employer_base"
-                  className="block w-full py-3.5 bg-slate-800 hover:bg-emerald-600 border border-slate-700 hover:border-emerald-500 text-white font-black text-sm rounded-xl text-center transition-colors shadow-sm"
-                >
-                  Start Workspace + First Role →
-                </Link>
+                ))}
               </div>
-              <TierChecklist groups={ACTIVE_ROLE_GROUPS} />
             </div>
           </section>
 
@@ -433,6 +340,11 @@ export default function EmployerPricingPage() {
                 </div>
               </div>
             </div>
+          </section>
+
+          {/* Interactive Cost Comparator */}
+          <section aria-label="Interactive Hiring Cost Comparator">
+            <HiringCostComparator />
           </section>
 
           {/* How the Features Work — Unboxed Typographic Reference */}

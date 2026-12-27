@@ -9,6 +9,7 @@ import {
   SECURITY_ARCHITECTURE_DATA,
   TECHNICAL_SECURITY_ARCHITECTURE_DATA,
 } from '@/constants/faqs'
+import { GLOSSARY_ENTRIES } from '@/constants/glossary'
 import { submitSupportTicket } from '@/app/dashboard/actions'
 import {
   fetchMySupportTicketsAction,
@@ -151,7 +152,7 @@ export default function SupportCenterClient({
   const [copiedSecurity, setCopiedSecurity] = useState(false)
 
   const [faqRoleFilter, setFaqRoleFilter] = useState<
-    'all' | 'candidate' | 'employer'
+    'all' | 'candidate' | 'employer' | 'glossary'
   >(
     userRole === 'employer'
       ? 'employer'
@@ -2926,7 +2927,11 @@ export default function SupportCenterClient({
             <div className="relative flex-1 flex items-center gap-2">
               <input
                 type="text"
-                placeholder="Search FAQs (e.g. 2-Stage Privacy Vault, ATS Role Links, shortlist, W-2, Stripe)..."
+                placeholder={
+                  faqRoleFilter === 'glossary'
+                    ? 'Search Glossary terms (e.g. ATS, TrueFit, Pay Masking, Payroll Packet)...'
+                    : 'Search FAQs (e.g. 2-Stage Privacy Handshake, ATS Role Links, shortlist, W-2, Stripe)...'
+                }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-lg border border-slate-700 bg-[#0f172a] focus:border-sky-500 focus:outline-none text-[15px] text-white placeholder:text-slate-500 transition-colors"
@@ -2944,7 +2949,7 @@ export default function SupportCenterClient({
 
             <div
               data-ss-segmented="true"
-              className="inline-flex gap-1 rounded-lg bg-[#0f172a] p-1 border border-slate-800 shrink-0"
+              className="inline-flex flex-wrap gap-1 rounded-lg bg-[#0f172a] p-1 border border-slate-800 shrink-0"
             >
               <button
                 type="button"
@@ -2957,32 +2962,120 @@ export default function SupportCenterClient({
               >
                 All FAQs
               </button>
+              {userRole !== 'candidate' && (
+                <button
+                  type="button"
+                  onClick={() => setFaqRoleFilter('employer')}
+                  className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
+                    faqRoleFilter === 'employer'
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Employer FAQs
+                </button>
+              )}
+              {userRole !== 'employer' && (
+                <button
+                  type="button"
+                  onClick={() => setFaqRoleFilter('candidate')}
+                  className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
+                    faqRoleFilter === 'candidate'
+                      ? 'bg-[#0077D4] text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Professional FAQs
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setFaqRoleFilter('employer')}
+                onClick={() => setFaqRoleFilter('glossary')}
                 className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
-                  faqRoleFilter === 'employer'
-                    ? 'bg-emerald-600 text-white'
+                  faqRoleFilter === 'glossary'
+                    ? 'bg-sky-600 text-white'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
-                Employer FAQs
-              </button>
-              <button
-                type="button"
-                onClick={() => setFaqRoleFilter('candidate')}
-                className={`px-3.5 py-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
-                  faqRoleFilter === 'candidate'
-                    ? 'bg-[#0077D4] text-white'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Professional FAQs
+                Glossary
               </button>
             </div>
           </div>
 
-          {Object.keys(groupedFaqs).length === 0 ? (
+          {faqRoleFilter === 'glossary' ? (
+            <div className="space-y-4">
+              {(() => {
+                const q = searchQuery.trim().toLowerCase()
+                const allowedFaqMap = new Map(faqs.map((f) => [f.id, f]))
+                const matchingTerms = GLOSSARY_ENTRIES.filter((entry) => {
+                  if (!q) return true
+                  return (
+                    entry.term.toLowerCase().includes(q) ||
+                    entry.shortLabel.toLowerCase().includes(q) ||
+                    entry.shortDefinition.toLowerCase().includes(q) ||
+                    entry.fullExplanation.toLowerCase().includes(q) ||
+                    entry.category.toLowerCase().includes(q)
+                  )
+                })
+                if (matchingTerms.length === 0) {
+                  return (
+                    <div className="rounded-xl border border-slate-800 bg-[#0f172a] text-center py-10 px-6 text-slate-400 text-[15px]">
+                      No glossary terms matched &ldquo;{searchQuery}&rdquo;.
+                    </div>
+                  )
+                }
+                return matchingTerms.map((entry) => {
+                  const relatedArticles = entry.relatedFaqIds
+                    .map((id) => allowedFaqMap.get(id))
+                    .filter(Boolean) as FAQ[]
+                  return (
+                    <div
+                      key={entry.slug}
+                      className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 sm:p-6 space-y-2.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-[16px] sm:text-[17px] font-bold text-white">
+                          {entry.term}
+                        </h3>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                          {entry.category}
+                        </span>
+                      </div>
+                      <p className="text-[14px] text-slate-200 leading-relaxed">
+                        {entry.shortDefinition}
+                      </p>
+                      <p className="text-[13px] text-slate-400 leading-relaxed">
+                        {entry.fullExplanation}
+                      </p>
+                      {relatedArticles.length > 0 && (
+                        <div className="pt-3 mt-2 border-t border-slate-800/80 space-y-2">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                            Related Knowledge Base Guides
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {relatedArticles.map((art) => (
+                              <button
+                                key={art.id}
+                                type="button"
+                                onClick={() => {
+                                  setFaqRoleFilter('all')
+                                  setSearchQuery(art.question.slice(0, 48))
+                                  toggleKbFaq(art.id)
+                                }}
+                                className="text-left rounded-lg border border-slate-800 bg-[#0b1220] hover:border-sky-500/50 px-3 py-1.5 text-[12px] font-semibold text-sky-300 hover:text-sky-200 transition-colors cursor-pointer"
+                              >
+                                {art.question} →
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })
+              })()}
+            </div>
+          ) : Object.keys(groupedFaqs).length === 0 ? (
             <div className="rounded-xl border border-slate-800 bg-[#0f172a] text-center py-12 px-6 text-slate-300 text-[15px]">
               No articles found matching &ldquo;{searchQuery}&rdquo;.
               <br />

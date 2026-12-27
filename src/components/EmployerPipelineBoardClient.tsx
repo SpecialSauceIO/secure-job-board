@@ -161,6 +161,7 @@ export default function EmployerPipelineBoardClient({
   const [editNote, setEditNote] = useState('')
 
   // Wave 3B: Self-Recusal & Owner/Admin Seat Access Popover State
+  const [accessMenuOpen, setAccessMenuOpen] = useState(false)
   const [selfRecusalOpen, setSelfRecusalOpen] = useState(false)
   const [selfRecusalReason, setSelfRecusalReason] = useState('')
   const [selfRecusalSubmitting, setSelfRecusalSubmitting] = useState(false)
@@ -939,7 +940,7 @@ export default function EmployerPipelineBoardClient({
                     <span className="ss-pill-emerald">
                       {stageObj.label}
                     </span>
-                    <span className="ss-pill-slate">
+                    <span className="text-xs font-medium text-slate-400">
                       {item.channel === 'outbound_accepted'
                         ? 'Accepted Invitation'
                         : 'Verified Inbound'}
@@ -947,17 +948,17 @@ export default function EmployerPipelineBoardClient({
                     {item.referrerDisplayName && (
                       <span
                         data-pipeline-referred-by={item.referrerDisplayName}
-                        className="ss-pill-emerald"
+                        className="text-xs font-medium text-slate-300"
                       >
-                        Referred by {item.referrerDisplayName}
+                        · Referred by {item.referrerDisplayName}
                       </span>
                     )}
                     {(item.interviewHandoffs?.length || 0) > 0 && (
                       <span
                         data-pipeline-handoff-count={item.interviewHandoffs?.length || 0}
-                        className="ss-pill-amber"
+                        className="text-xs font-medium text-sky-300"
                       >
-                        {item.interviewHandoffs?.length}{' '}
+                        · {item.interviewHandoffs?.length}{' '}
                         {item.interviewHandoffs?.length === 1 ? 'Handoff' : 'Handoffs'}
                       </span>
                     )}
@@ -1276,44 +1277,54 @@ export default function EmployerPipelineBoardClient({
                     </button>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {viewerPerms.canManageCompanyAndTeam && (
-                    <button
-                      type="button"
-                      data-dossier-seat-access-btn="true"
-                      onClick={() => {
-                        const nextOpen = !seatAccessPanelOpen
-                        setSeatAccessPanelOpen(nextOpen)
-                        setSelfRecusalOpen(false)
-                        if (nextOpen) {
-                          void loadDossierSeatAccess(activeDossier.id)
-                        }
-                      }}
-                      className={`whitespace-nowrap rounded-lg border px-3 py-1.5 text-[13px] font-semibold cursor-pointer transition ${
-                        seatAccessPanelOpen
-                          ? 'border-sky-500/40 bg-sky-500/[0.12] text-sky-300'
-                          : 'border-slate-800 bg-[#0f172a] text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      Seat Access
-                    </button>
-                  )}
+                <div className="relative flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    data-dossier-self-recuse-btn="true"
-                    onClick={() => {
-                      setSelfRecusalOpen((v) => !v)
-                      setSeatAccessPanelOpen(false)
-                      setSelfRecusalError(null)
-                    }}
+                    aria-expanded={accessMenuOpen}
+                    onClick={() => setAccessMenuOpen((v) => !v)}
                     className={`whitespace-nowrap rounded-lg border px-3 py-1.5 text-[13px] font-semibold cursor-pointer transition ${
-                      selfRecusalOpen
-                        ? 'border-rose-500/40 bg-rose-500/[0.12] text-rose-300'
-                        : 'border-slate-800 bg-[#0f172a] text-slate-300 hover:text-rose-300 hover:border-rose-500/40'
+                      accessMenuOpen || seatAccessPanelOpen || selfRecusalOpen
+                        ? 'border-sky-500/40 bg-sky-500/[0.12] text-sky-300'
+                        : 'border-slate-800 bg-[#0f172a] text-slate-300 hover:text-white'
                     }`}
                   >
-                    Step Away (Conflict)
+                    ⋯ Access
                   </button>
+                  {accessMenuOpen && (
+                    <div className="absolute right-0 top-full mt-1.5 z-40 w-52 rounded-xl border border-slate-700 bg-[#0b1220] p-1.5 shadow-2xl space-y-1">
+                      {viewerPerms.canManageCompanyAndTeam && (
+                        <button
+                          type="button"
+                          data-dossier-seat-access-btn="true"
+                          onClick={() => {
+                            const nextOpen = !seatAccessPanelOpen
+                            setSeatAccessPanelOpen(nextOpen)
+                            setSelfRecusalOpen(false)
+                            setAccessMenuOpen(false)
+                            if (nextOpen) {
+                              void loadDossierSeatAccess(activeDossier.id)
+                            }
+                          }}
+                          className="w-full text-left rounded-lg px-3 py-2 text-[13px] font-semibold text-slate-200 hover:bg-slate-800 hover:text-white cursor-pointer transition"
+                        >
+                          Seat Access &amp; Blocks
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        data-dossier-self-recuse-btn="true"
+                        onClick={() => {
+                          setSelfRecusalOpen((v) => !v)
+                          setSeatAccessPanelOpen(false)
+                          setAccessMenuOpen(false)
+                          setSelfRecusalError(null)
+                        }}
+                        className="w-full text-left rounded-lg px-3 py-2 text-[13px] font-semibold text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer transition"
+                      >
+                        Step Away (Conflict)
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
