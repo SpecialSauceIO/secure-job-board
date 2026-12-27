@@ -107,29 +107,16 @@ export default function CandidateJobsPage() {
   const [savedWorkModel, setSavedWorkModel] = useState<string>('any')
   const [savedMinSalary, setSavedMinSalary] = useState<number>(0)
   const [savedJobIds, setSavedJobIds] = useState<string[]>([])
-  const [viewMode, setViewMode] = useState<'live' | 'sandbox'>('live')
   const [onlyMyDealbreakers, setOnlyMyDealbreakers] = useState(false)
   const [onlySavedJobs, setOnlySavedJobs] = useState(false)
   const [isVerified, setIsVerified] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
-
-  const switchViewMode = (target: 'live' | 'sandbox') => {
-    setViewMode(target)
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href)
-      url.searchParams.set('mode', target === 'sandbox' ? 'practice' : 'live')
-      window.history.replaceState({}, '', url.toString())
-    }
-  }
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
       if (params.get('saved') === 'true') {
         setOnlySavedJobs(true)
-      }
-      if (params.get('mode') === 'sandbox' || params.get('mode') === 'practice') {
-        setViewMode('sandbox')
       }
     }
 
@@ -272,17 +259,15 @@ export default function CandidateJobsPage() {
     setIsLoading(false)
   }
 
-  const { liveRolesCount, sandboxRolesCount } = useMemo(() => {
+  const liveRolesCount = useMemo(() => {
     const sourcePool = baselineJobs.length > 0 ? baselineJobs : rawJobs
     let live = 0
-    let sandbox = 0
     for (const j of sourcePool) {
       const m = extractJobFilterMeta(j)
-      if (m.isExpired) continue
-      if (m.isSandboxBenchmark) sandbox++
-      else live++
+      if (m.isExpired || m.isSandboxBenchmark) continue
+      live++
     }
-    return { liveRolesCount: live, sandboxRolesCount: sandbox }
+    return live
   }, [baselineJobs, rawJobs])
 
   // Unified client-side filter + sort
@@ -292,17 +277,10 @@ export default function CandidateJobsPage() {
         job,
         meta: extractJobFilterMeta(job),
       }))
-      .filter((item) => !item.meta.isExpired)
+      .filter((item) => !item.meta.isExpired && !item.meta.isSandboxBenchmark)
 
     const filtered = withMeta.filter(({ job, meta }) => {
       const jobId = String(job.uuid || job.id)
-
-      if (viewMode === 'sandbox' && !meta.isSandboxBenchmark) {
-        return false
-      }
-      if (viewMode === 'live' && meta.isSandboxBenchmark) {
-        return false
-      }
 
       if (onlySavedJobs && !savedJobIds.includes(jobId)) {
         return false
@@ -419,7 +397,6 @@ export default function CandidateJobsPage() {
     savedWorkModel,
     savedMinSalary,
     sortBy,
-    viewMode,
   ])
 
   return (
@@ -482,84 +459,18 @@ export default function CandidateJobsPage() {
       </header>
 
       {/* SEGMENTED LIVE ECOSYSTEM VS. PRACTICE MODE SWITCHER */}
-      <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 text-white space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="inline-flex flex-wrap sm:flex-nowrap shrink-0 self-start lg:self-auto items-center gap-1.5 rounded-lg bg-[#0b1220] p-1 border border-slate-800">
-            <button
-              type="button"
-              onClick={() => switchViewMode('live')}
-              className={`px-4 py-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
-                viewMode === 'live'
-                  ? 'bg-emerald-500/[0.12] text-emerald-300'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <span>Live Ecosystem</span>
-              <span className="px-2 py-0.5 rounded-full bg-[#0f172a] text-[13px] font-mono tabular-nums font-semibold text-emerald-300">
-                {liveRolesCount}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => switchViewMode('sandbox')}
-              className={`px-4 py-2 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
-                viewMode === 'sandbox'
-                  ? 'bg-amber-500/[0.12] text-amber-300'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <span>⚡ Sample Roles Preview</span>
-              <span className="px-2 py-0.5 rounded-full bg-[#0f172a] text-[13px] font-mono tabular-nums font-semibold text-amber-300">
-                {sandboxRolesCount}
-              </span>
-            </button>
+      <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 sm:p-5 text-white">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="inline-flex items-center gap-2 self-start rounded-lg bg-emerald-500/[0.12] border border-emerald-500/20 px-3.5 py-1.5 text-[13px] font-semibold text-emerald-300 whitespace-nowrap">
+            <span>Live Ecosystem</span>
+            <span className="px-2 py-0.5 rounded-full bg-[#0b1220] text-[12px] font-mono tabular-nums font-semibold text-emerald-300">
+              {liveRolesCount}
+            </span>
           </div>
-
           <p className="min-w-0 text-[14px] text-slate-300 leading-relaxed">
-            {viewMode === 'live'
-              ? 'Showing 100% verified, active Protected Roles from Founding Partner employers.'
-              : 'Sample Roles Preview: Check your TrueFit Score™ on sample roles across all 28 industries before applying to live Protected Roles.'}
+            Showing 100% verified, active Protected Roles from domain-verified employers.
           </p>
         </div>
-
-        {viewMode === 'live' ? (
-          <div className="rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-emerald p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <div className="text-[13px] font-semibold text-emerald-300">
-                Founding Member Onboarding Active
-              </div>
-              <p className="text-[14px] text-slate-300 leading-relaxed">
-                Verified employers are actively setting up their accounts and posting Protected Roles across all 28 industries. Want to test-drive your TrueFit Score™ right now?
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => switchViewMode('sandbox')}
-              className="shrink-0 w-full sm:w-auto px-4 py-2 rounded-lg bg-amber-500/[0.12] hover:bg-amber-500/20 text-amber-300 text-[13px] font-semibold text-center transition-colors cursor-pointer whitespace-normal sm:whitespace-nowrap"
-            >
-              ⚡ Try Sample Roles Preview ({sandboxRolesCount} Sample Roles) →
-            </button>
-          </div>
-        ) : (
-          <div className="rounded-xl bg-[#0b1220] border border-slate-800 ss-rail-amber p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <div className="text-[13px] font-semibold text-amber-300">
-                ⚡ Sample Roles Preview — Interactive TrueFit™ Preview
-              </div>
-              <p className="text-[14px] text-slate-300 leading-relaxed">
-                Run live TrueFit Score™ checks on our {sandboxRolesCount} sample roles across all 28 industries to see how your skills and experience match up before applying to live Protected Roles.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => switchViewMode('live')}
-              className="shrink-0 w-full sm:w-auto px-4 py-2 rounded-lg bg-[#0f172a] hover:bg-slate-800 text-emerald-300 border border-slate-700 text-[13px] font-semibold text-center transition-colors cursor-pointer whitespace-normal sm:whitespace-nowrap"
-            >
-              ← Return to Live Ecosystem
-            </button>
-          </div>
-        )}
       </div>
 
       {/* SINGLE UNIFIED COMMAND BAR */}
@@ -862,30 +773,23 @@ export default function CandidateJobsPage() {
             Loading Protected Roles...
           </p>
         </div>
-      ) : viewMode === 'live' && filteredAndSortedJobs.length === 0 ? (
+      ) : filteredAndSortedJobs.length === 0 ? (
         <div className="bg-[#0f172a] p-8 sm:p-12 rounded-xl border border-slate-800 ss-rail-emerald text-center space-y-4">
           <div className="max-w-lg mx-auto space-y-2">
             <span className="ss-pill-emerald">Live Ecosystem</span>
             <h3 className="text-lg sm:text-xl font-semibold text-white">
               {industryFilter !== 'all'
-                ? `Founding Employers Are Onboarding in ${industryFilter}`
-                : 'Live Protected Roles Rolling Out Daily'}
+                ? `No Open Roles in ${industryFilter} Right Now`
+                : 'No Open Roles Match Right Now'}
             </h3>
             <p className="text-[15px] text-slate-400 leading-relaxed">
               {(activeAdvancedCount > 0 || workModel !== 'all' || query.trim() !== '' || onlySavedJobs)
-                ? `No open roles match this exact filter right now. Switch to Sample Roles Preview to check your TrueFit Score™ on our ${sandboxRolesCount} sample roles, or reset filters below.`
-                : `Verified employers are actively setting up their accounts and posting Protected Roles in this industry. While new roles go live, try checking your TrueFit Score™ on our ${sandboxRolesCount} sample roles in Sample Roles Preview.`}
+                ? 'No open Protected Roles match this exact filter right now. Try adjusting your search criteria or resetting filters below.'
+                : 'Verified employers publish new Protected Roles daily. Keep your profile visibility set to Open to Employers so verified hiring teams can invite you directly as new roles go live.'}
             </p>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => switchViewMode('sandbox')}
-              className="px-5 py-2.5 rounded-lg bg-amber-500/[0.12] hover:bg-amber-500/20 text-amber-300 text-[13px] font-semibold transition-colors cursor-pointer"
-            >
-              ⚡ Try Sample Roles Preview ({sandboxRolesCount} Sample Roles) →
-            </button>
-            {(activeAdvancedCount > 0 || workModel !== 'all' || query.trim() !== '' || onlySavedJobs) && (
+          {(activeAdvancedCount > 0 || workModel !== 'all' || query.trim() !== '' || onlySavedJobs) && (
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={resetAllFilters}
@@ -893,8 +797,8 @@ export default function CandidateJobsPage() {
               >
                 Reset Active Filters
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       ) : (
         /* Pass showSortControls={false} so CandidateJobFeed doesn't render a second filter box! */

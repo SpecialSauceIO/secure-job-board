@@ -1167,16 +1167,10 @@ export default async function DashboardPage({
               Recommended Protected Roles
             </h2>
             <p className="text-[14px] text-slate-400 mt-0.5">
-              Active roles matched via <GlossaryTerm slug="truefit" inDashboard={true} tone="sky">TrueFit™</GlossaryTerm> with <GlossaryTerm slug="privacy-handshake" inDashboard={true} tone="sky">2-Stage Privacy Handshake</GlossaryTerm> protection—or preview Sample Roles anytime.
+              Active roles matched via <GlossaryTerm slug="truefit" inDashboard={true} tone="sky">TrueFit™</GlossaryTerm> with <GlossaryTerm slug="privacy-handshake" inDashboard={true} tone="sky">2-Stage Privacy Handshake</GlossaryTerm> protection.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/dashboard/roles?mode=practice"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-sky-500/30 bg-sky-500/[0.12] text-sky-300 hover:bg-sky-500/20 text-[13px] font-semibold transition-colors"
-            >
-              Sample Roles Preview →
-            </Link>
             <Link
               href="/dashboard/roles"
               className="text-[13px] font-semibold text-sky-400 hover:text-sky-300 transition-colors"
