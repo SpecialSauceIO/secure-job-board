@@ -119,16 +119,6 @@ export async function POST(req: Request) {
           String(existingProf?.is_verified) === 'true'
       )
 
-      if (alreadyVerified && currentUser?.id !== existingUser.id) {
-        return NextResponse.json({
-          ok: true,
-          alreadyVerifiedAccount: true,
-          email,
-          message:
-            'This email already has a Verified SpecialSauce profile. Sign in for instant 1-click application.',
-        })
-      }
-
       if (existingProf?.role === 'employer') {
         return NextResponse.json(
           {
@@ -138,6 +128,18 @@ export async function POST(req: Request) {
           },
           { status: 400 }
         )
+      }
+
+      if (currentUser?.id !== existingUser.id) {
+        return NextResponse.json({
+          ok: true,
+          alreadyVerifiedAccount: alreadyVerified,
+          existingAccountSignInRequired: true,
+          email,
+          message: alreadyVerified
+            ? 'This email already has a Verified SpecialSauce profile. Sign in for instant 1-click application.'
+            : 'An account with this email already exists. Please sign in to continue your application securely.',
+        })
       }
 
       // Enforce hard cap for unverified applicants (already-verified Professionals return early above)

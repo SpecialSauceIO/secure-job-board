@@ -152,7 +152,7 @@ export function StructuredRequirementEditor({
                       ? `Core Skill #${i + 1} (Required)`
                       : 'Additional skill (Optional)'
                   }
-                  className="flex-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500 bg-white text-slate-900"
+                  className="flex-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-xs focus:border-sky-500 focus:ring-sky-500 bg-white text-slate-900"
                   required={isRowRequired}
                 />
               </div>
@@ -161,7 +161,7 @@ export function StructuredRequirementEditor({
                 <select
                   value={r.level}
                   onChange={(e) => updateRequirement(i, 'level', e.target.value)}
-                  className="w-full sm:w-36 rounded-lg border border-slate-300 px-2.5 py-2 text-xs sm:text-sm font-semibold shadow-xs focus:border-indigo-500 focus:ring-indigo-500 bg-white text-slate-900"
+                  className="w-full sm:w-36 rounded-lg border border-slate-300 px-2.5 py-2 text-xs sm:text-sm font-semibold shadow-xs focus:border-sky-500 focus:ring-sky-500 bg-white text-slate-900"
                   title="Required Proficiency Level"
                 >
                   <option value="Beginner">Beginner</option>
@@ -174,7 +174,7 @@ export function StructuredRequirementEditor({
                   onChange={(e) =>
                     updateRequirement(i, 'years', parseInt(e.target.value, 10) || 1)
                   }
-                  className="w-full sm:w-28 rounded-lg border border-slate-300 px-2.5 py-2 text-xs sm:text-sm font-semibold shadow-xs focus:border-indigo-500 focus:ring-indigo-500 bg-white text-slate-900"
+                  className="w-full sm:w-28 rounded-lg border border-slate-300 px-2.5 py-2 text-xs sm:text-sm font-semibold shadow-xs focus:border-sky-500 focus:ring-sky-500 bg-white text-slate-900"
                   title="Target Years in Skill"
                 >
                   <option value={0}>&lt; 1 yr</option>
@@ -220,7 +220,7 @@ export function StructuredRequirementEditor({
         <button
           type="button"
           onClick={addRequirement}
-          className="text-xs sm:text-sm font-extrabold text-indigo-600 hover:text-indigo-700 flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="text-xs sm:text-sm font-extrabold text-sky-600 hover:text-sky-700 flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <svg
             className="w-4 h-4"

@@ -7,6 +7,7 @@ import net from 'net'
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { resolveEmployerTierInfo } from '@/app/dashboard/actions'
+import { isPaidEmployerWorkspaceTier } from '@/lib/employer-billing'
 import { recordHandshakeTelemetry } from '@/lib/security-telemetry'
 
 export interface EnterpriseAtsConfig {
@@ -294,9 +295,9 @@ export async function saveEnterpriseAtsSettings(formData: FormData) {
   if (!org) return { error: 'Organization not found.' }
 
   const tierInfo = await resolveEmployerTierInfo(org)
-  if (tierInfo.tier !== 'enterprise') {
+  if (!isPaidEmployerWorkspaceTier(tierInfo.tier)) {
     return {
-      error: 'Enterprise Tier ($1,250/mo Founding ($1,999 Retail)) is required to configure Workday & Greenhouse HR software connections.',
+      error: 'An active $99/mo Employer Workspace subscription is required to configure HRIS & ATS webhook connections.',
     }
   }
 
@@ -761,9 +762,9 @@ export async function exportEnterpriseCandidatesCsv() {
     .single()
 
   const tierInfo = await resolveEmployerTierInfo(org)
-  if (tierInfo.tier !== 'enterprise') {
+  if (!isPaidEmployerWorkspaceTier(tierInfo.tier)) {
     return {
-      error: 'Enterprise Tier ($1,250/mo Founding ($1,999 Retail)) is required for bulk CSV professional exports.',
+      error: 'An active $99/mo Employer Workspace subscription is required for bulk CSV professional exports.',
     }
   }
 

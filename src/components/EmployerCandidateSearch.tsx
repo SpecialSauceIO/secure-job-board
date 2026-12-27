@@ -1917,12 +1917,12 @@ export default function EmployerCandidateSearch({
                                 >
                                   Complete Company Profile →
                                 </Link>
-                              ) : feedback.text.includes('Billing') || feedback.text.includes('Credits') || feedback.text.includes('Starter') ? (
+                              ) : feedback.text.includes('Billing') || feedback.text.includes('Credits') || feedback.text.includes('Workspace') || feedback.text.includes('Starter') ? (
                                 <Link
                                   href="/dashboard/employer/membership"
                                   className="px-3.5 py-1.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-500 transition-colors text-[13px] font-semibold shrink-0"
                                 >
-                                  Verify Org ($25) or Activate Plan →
+                                  Activate Employer Workspace ($99/mo) →
                                 </Link>
                               ) : feedback.text.includes('Verification Gate') || feedback.text.includes('Identity Verification') ? (
                                 <Link

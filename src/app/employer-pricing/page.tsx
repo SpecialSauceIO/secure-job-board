@@ -102,7 +102,6 @@ const ACTIVE_ROLE_GROUPS: TierFeatureGroup[] = [
       '25 sponsored Stripe photo ID checks',
       'Live-selfie biometric match',
       'Legal-name alignment check',
-      '+10 ID-check grace cushion',
       'Extra ID Check Pack balance support',
     ],
   },
@@ -158,9 +157,9 @@ const FEATURE_REFERENCE_SECTIONS = [
           'Qualified external applicants verify with a physical government photo ID and live selfie at $0 cost to them, backed by legal-name alignment.',
       },
       {
-        label: '0 Checks for Verified Members + 10 Grace Cushion',
+        label: '0 Checks Used for Verified Members',
         detail:
-          'Already-verified Special Sauce Professionals apply at 0 check cost, and a built-in +10 grace cushion prevents weekend cutoffs during applicant surges.',
+          'Already-verified Special Sauce Professionals apply at 0 check cost, preserving your 25 included checks for new external applicants.',
       },
       {
         label: 'Public Branded or Confidential Hiring',

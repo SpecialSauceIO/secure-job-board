@@ -333,7 +333,22 @@ export async function POST(req: Request) {
       return NextResponse.json({ url: recheckSession.url })
     }
 
-    // 1. PROFESSIONAL PLANS
+    // 1. PROFESSIONAL PLANS (Retired $12/mo Professional & $19/mo Prestige -> $5 One-Time Free for Life)
+    if (
+      rawKey === 'professional' ||
+      rawKey === 'candidate_pro' ||
+      rawKey === 'prestige' ||
+      rawKey === 'candidate_prestige'
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            'Monthly Professional ($12/mo) and Prestige ($19/mo) subscriptions have been retired. Verify your identity once for $5 and enjoy $0/mo Free for Life with equal merit-based visibility.',
+        },
+        { status: 400 }
+      )
+    }
+
     const candidateTier = CANDIDATE_SAAS_TIERS[rawKey]
     if (candidateTier) {
       const catalogPriceId = resolveCanonicalPriceId(candidateTier.envVar, candidateTier.defaultPriceId)

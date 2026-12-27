@@ -28,6 +28,7 @@ import {
   type ResolvedEmployerSeatAccess,
 } from '@/lib/employer-rbac'
 import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
+import { haltActiveRoleAutoRenewal } from '@/lib/employer-billing-server'
 import {
   DEFAULT_CHAT_EMAIL_PREF,
   extractChatEmailPrefFromStructuredSkills,
@@ -1437,7 +1438,7 @@ async function syncJobRoleSeatFillState(
   if (!jobId) return null
   const { data: jobRow } = await adminDb
     .from('jobs')
-    .select('id, is_active, structured_requirements')
+    .select('id, organization_id, is_active, structured_requirements')
     .eq('id', jobId)
     .maybeSingle()
   if (!jobRow) return null
@@ -1481,6 +1482,14 @@ async function syncJobRoleSeatFillState(
       ...(allFilled && jobRow.is_active !== false ? { is_active: false } : {}),
     })
     .eq('id', jobId)
+
+  if (allFilled && jobRow.is_active !== false && jobRow.organization_id) {
+    await haltActiveRoleAutoRenewal({
+      adminDb,
+      organizationId: String(jobRow.organization_id),
+      jobId,
+    })
+  }
 
   return resolveRoleSeatSummary(
     { id: jobId, is_active: nextIsActive, structured_requirements: nextStructured },

@@ -21,6 +21,15 @@ function isRateLimited(key: string): boolean {
   return false
 }
 
+function escapeHtml(raw: string): string {
+  return String(raw || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 function isValidEmail(raw: string): boolean {
   const clean = raw.trim().toLowerCase()
   return clean.length >= 5 && clean.length <= 160 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)
@@ -121,13 +130,17 @@ export async function POST(req: NextRequest) {
     const resendKey = String(process.env.RESEND_API_KEY || '').trim()
 
     if (resendKey && !email.endsWith('@example.com')) {
+      const safeRoleTitle = escapeHtml(roleTitle)
+      const safeEmployerLabel = escapeHtml(employerLabel)
+      const safePayBand = escapeHtml(payBand)
+      const safeApplyUrl = escapeHtml(applyUrl)
       const html = [
         `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;">`,
         `<p style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#34d399;font-weight:700;margin:0 0 8px;">Your Saved Role Link</p>`,
-        `<h1 style="font-size:20px;margin:0 0 6px;color:#ffffff;">${roleTitle}</h1>`,
-        `<p style="font-size:14px;color:#cbd5e1;margin:0 0 18px;">${employerLabel} · ${payBand}</p>`,
-        `<a href="${applyUrl}" style="display:inline-block;padding:12px 20px;background:#059669;color:#ffffff;font-weight:700;text-decoration:none;border-radius:10px;font-size:14px;">Continue Application on Desktop →</a>`,
-        `<p style="font-size:12px;color:#94a3b8;margin-top:20px;word-break:break-all;">Direct link: ${applyUrl}</p>`,
+        `<h1 style="font-size:20px;margin:0 0 6px;color:#ffffff;">${safeRoleTitle}</h1>`,
+        `<p style="font-size:14px;color:#cbd5e1;margin:0 0 18px;">${safeEmployerLabel} · ${safePayBand}</p>`,
+        `<a href="${safeApplyUrl}" style="display:inline-block;padding:12px 20px;background:#059669;color:#ffffff;font-weight:700;text-decoration:none;border-radius:10px;font-size:14px;">Continue Application on Desktop →</a>`,
+        `<p style="font-size:12px;color:#94a3b8;margin-top:20px;word-break:break-all;">Direct link: ${safeApplyUrl}</p>`,
         `</div>`,
       ].join('')
 

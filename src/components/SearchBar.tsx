@@ -51,7 +51,7 @@ export default function SearchBar() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Job title, skills, or keywords"
-            className="block w-full rounded-xl border-2 border-slate-300 bg-white pl-10 pr-4 py-3 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 shadow-sm border-slate-300"
+            className="block w-full rounded-xl border-2 border-slate-300 bg-white pl-10 pr-4 py-3 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 shadow-sm border-slate-300"
           />
         </div>
 
@@ -64,13 +64,13 @@ export default function SearchBar() {
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="City, State, or Zip"
-            className="block w-full rounded-xl border-2 border-slate-300 bg-white pl-10 pr-4 py-3 text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 shadow-sm border-slate-300"
+            className="block w-full rounded-xl border-2 border-slate-300 bg-white pl-10 pr-4 py-3 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 shadow-sm border-slate-300"
           />
         </div>
 
         <button
           type="submit"
-          className="w-full sm:w-auto flex justify-center items-center rounded-xl bg-slate-900 px-8 py-3 font-bold text-white shadow-sm hover:bg-indigo-600 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 transition-all whitespace-nowrap"
+          className="w-full sm:w-auto flex justify-center items-center rounded-xl bg-slate-900 px-8 py-3 font-bold text-white shadow-sm hover:bg-[#0077D4] focus:outline-none focus:ring-2 focus:ring-slate-900 focus:ring-offset-2 transition-all whitespace-nowrap"
         >
           Search Jobs
         </button>
@@ -81,7 +81,7 @@ export default function SearchBar() {
         <select
           value={searchParams.get('model') || ''}
           onChange={(e) => updateUrl({ model: e.target.value })}
-          className="block w-full sm:w-48 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 shadow-sm cursor-pointer"
+          className="block w-full sm:w-48 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 shadow-sm cursor-pointer"
         >
           <option value="">Any Work Model</option>
           <option value="remote">Remote</option>
@@ -92,7 +92,7 @@ export default function SearchBar() {
         <select
           value={searchParams.get('ind') || ''}
           onChange={(e) => updateUrl({ ind: e.target.value })}
-          className="block w-full sm:w-48 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 shadow-sm cursor-pointer"
+          className="block w-full sm:w-48 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 shadow-sm cursor-pointer"
         >
           <option value="">Any Industry</option>
           <option value="Technology">Technology</option>

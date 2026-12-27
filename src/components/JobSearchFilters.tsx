@@ -38,7 +38,7 @@ export function JobSearchFilters({ onSearch }: JobSearchFiltersProps) {
         <input 
           type="text" name="keyword" value={filters.keyword} onChange={handleChange}
           placeholder="Title, skills, or company" 
-          className="w-full rounded-md border-gray-300 bg-white text-gray-900 py-2 px-3 shadow-sm focus:border-indigo-500"
+          className="w-full rounded-md border-gray-300 bg-white text-gray-900 py-2 px-3 shadow-sm focus:border-sky-500"
         />
       </div>
 
@@ -46,7 +46,7 @@ export function JobSearchFilters({ onSearch }: JobSearchFiltersProps) {
         <label className="block text-xs font-semibold text-gray-500 uppercase mb-1">Work Model</label>
         <select 
           name="workModel" value={filters.workModel} onChange={handleChange}
-          className="w-full rounded-md border-gray-300 bg-white text-gray-900 py-2 px-3 shadow-sm focus:border-indigo-500"
+          className="w-full rounded-md border-gray-300 bg-white text-gray-900 py-2 px-3 shadow-sm focus:border-sky-500"
         >
           <option value="Any">Any Location</option>
           <option value="Remote">Remote</option>
@@ -62,7 +62,7 @@ export function JobSearchFilters({ onSearch }: JobSearchFiltersProps) {
           <input 
             type="number" name="minSalary" value={filters.minSalary} onChange={handleChange}
             placeholder="50000" 
-            className="w-full rounded-md border-gray-300 bg-white text-gray-900 py-2 pl-7 pr-3 focus:border-indigo-500"
+            className="w-full rounded-md border-gray-300 bg-white text-gray-900 py-2 pl-7 pr-3 focus:border-sky-500"
           />
         </div>
       </div>
@@ -72,11 +72,11 @@ export function JobSearchFilters({ onSearch }: JobSearchFiltersProps) {
         <input 
           type="text" name="industry" value={filters.industry} onChange={handleChange}
           placeholder="e.g., Tech, Finance" 
-          className="w-full rounded-md border-gray-300 bg-white text-gray-900 py-2 px-3 shadow-sm focus:border-indigo-500"
+          className="w-full rounded-md border-gray-300 bg-white text-gray-900 py-2 px-3 shadow-sm focus:border-sky-500"
         />
       </div>
 
-      <button type="submit" className="w-full sm:w-auto bg-indigo-600 text-white font-bold py-2 px-6 rounded-md hover:bg-indigo-700">
+      <button type="submit" className="w-full sm:w-auto bg-[#0077D4] text-white font-bold py-2 px-6 rounded-md hover:bg-sky-600">
         Search Jobs
       </button>
     </form>

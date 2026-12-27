@@ -511,7 +511,7 @@ export async function POST(req: Request) {
       kind: 'emp',
       org_name: block.org_name,
       identity_verified: Boolean(profile?.identity_verified || profile?.is_verified),
-      message: `Partner Employer Pass from ${block.org_name} applied! The $25 verification fee is waived (no card required; $0 Month-1 upgrade credit). Complete your corporate domain, Federal EIN, and admin Stripe ID verification to publish 1 Active Protected Role with up to 10 sponsored Verified Hiring Bridge checks.`,
+      message: `Partner Employer Pass from ${block.org_name} applied! Complete your corporate domain, Federal EIN, and admin Stripe ID verification to publish 1 Active Protected Role with up to 10 sponsored Verified Hiring Bridge checks.`,
     })
   } catch (err: any) {
     console.error('[institutional/redeem] error:', err)

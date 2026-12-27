@@ -41,6 +41,16 @@ import {
   resolveEmployerSeatAccess,
 } from '@/lib/employer-rbac'
 import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
+import { haltActiveRoleAutoRenewal } from '@/lib/employer-billing-server'
+
+function escapeHtmlWave2(raw: string): string {
+  return String(raw || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
 
 async function getAuthenticatedEmployerContext() {
   const supabase = await createClient()
@@ -2212,10 +2222,15 @@ export async function respondToFormalOfferAction(params: {
           params.decision === 'accept'
             ? `Offer Signed & Accepted: ${nextOffer.signed_legal_name} for ${nextOffer.role_title}`
             : `Offer Declined: ${nextOffer.role_title}`
+        const safeSignerName = escapeHtmlWave2(nextOffer.signed_legal_name || 'Verified Professional')
+        const safeOfferRoleTitle = escapeHtmlWave2(nextOffer.role_title)
+        const safeDeclineNote = escapeHtmlWave2(
+          nextOffer.decline_note || 'The Professional declined the formal offer.'
+        )
         const html =
           params.decision === 'accept'
-            ? `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;"><p style="color:#34d399;font-size:12px;font-weight:700;text-transform:uppercase;">Signed Offer Locked</p><h1 style="font-size:20px;color:#fff;">${nextOffer.signed_legal_name} Accepted ${nextOffer.role_title}</h1><p style="font-size:14px;color:#cbd5e1;">Signed electronically on ${nowCst}. Your 1-Click Ready-for-Payroll New Hire Packet is now ready inside your Hiring Pipeline.</p><a href="https://www.specialsauce.io/dashboard/employer/pipeline" style="display:inline-block;padding:12px 20px;background:#10b981;color:#fff;font-weight:700;text-decoration:none;border-radius:10px;">Open Pipeline &amp; Download Payroll Packet →</a></div>`
-            : `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;"><h1 style="font-size:18px;color:#fff;">Offer Declined for ${nextOffer.role_title}</h1><p style="font-size:14px;color:#cbd5e1;">${nextOffer.decline_note || 'The Professional declined the formal offer.'}</p><a href="https://www.specialsauce.io/dashboard/employer/pipeline" style="color:#38bdf8;">Return to Pipeline →</a></div>`
+            ? `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;"><p style="color:#34d399;font-size:12px;font-weight:700;text-transform:uppercase;">Signed Offer Locked</p><h1 style="font-size:20px;color:#fff;">${safeSignerName} Accepted ${safeOfferRoleTitle}</h1><p style="font-size:14px;color:#cbd5e1;">Signed electronically on ${escapeHtmlWave2(nowCst)}. Your 1-Click Ready-for-Payroll New Hire Packet is now ready inside your Hiring Pipeline.</p><a href="https://www.specialsauce.io/dashboard/employer/pipeline" style="display:inline-block;padding:12px 20px;background:#10b981;color:#fff;font-weight:700;text-decoration:none;border-radius:10px;">Open Pipeline &amp; Download Payroll Packet →</a></div>`
+            : `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;"><h1 style="font-size:18px;color:#fff;">Offer Declined for ${safeOfferRoleTitle}</h1><p style="font-size:14px;color:#cbd5e1;">${safeDeclineNote}</p><a href="https://www.specialsauce.io/dashboard/employer/pipeline" style="color:#38bdf8;">Return to Pipeline →</a></div>`
 
         await dispatchWave2Email({
           to: empEmail,
@@ -2289,7 +2304,7 @@ export async function closeRoleAndNotifyRemainingApplicantsAction(params: {
     (r: any) => !(r && typeof r === 'object' && r._ss_job_meta === true)
   )
 
-  // Mark role filled/closed
+  // Mark role filled/closed, halt $149 30-day auto-renewal, and return unused paid check packs to company reserve
   await adminDb
     .from('jobs')
     .update({
@@ -2306,6 +2321,12 @@ export async function closeRoleAndNotifyRemainingApplicantsAction(params: {
     })
     .eq('id', cleanJobId)
     .eq('organization_id', organizationId)
+
+  await haltActiveRoleAutoRenewal({
+    adminDb,
+    organizationId,
+    jobId: cleanJobId,
+  })
 
   const { data: roleApps } = await adminDb
     .from('applications')
@@ -2354,13 +2375,17 @@ export async function closeRoleAndNotifyRemainingApplicantsAction(params: {
         const profObj: any = Array.isArray(app.profiles) ? app.profiles[0] : app.profiles
         const firstName = String(profObj?.full_name || 'there').trim().split(/\s+/)[0] || 'there'
 
+        const safeFirstName = escapeHtmlWave2(firstName)
+        const safeRoleTitle = escapeHtmlWave2(roleTitle)
+        const safeCompanyName = escapeHtmlWave2(companyName)
+
         if (disposition === 'priority_on_file') {
           priorityNotifiedCount++
           if (proEmail) {
             await dispatchWave2Email({
               to: proEmail,
               subject: `Update on ${roleTitle} at ${companyName} — Kept on Priority File`,
-              html: `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;"><h1 style="font-size:18px;color:#fff;">Thank you, ${firstName}</h1><p style="font-size:14px;color:#cbd5e1;line-height:1.6;">We wanted to let you know directly that the <strong>${roleTitle}</strong> position at <strong>${companyName}</strong> has been filled.</p><p style="font-size:14px;color:#fde68a;line-height:1.6;">Because our team was impressed with your verified profile, we have marked you as <strong>Priority On File</strong> so you are first in line when similar openings launch.</p><p style="font-size:12px;color:#94a3b8;margin-top:16px;">Explore other verified roles anytime at <a href="https://www.specialsauce.io/dashboard/roles" style="color:#38bdf8;">https://www.specialsauce.io/dashboard/roles</a>.</p></div>`,
+              html: `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;"><h1 style="font-size:18px;color:#fff;">Thank you, ${safeFirstName}</h1><p style="font-size:14px;color:#cbd5e1;line-height:1.6;">We wanted to let you know directly that the <strong>${safeRoleTitle}</strong> position at <strong>${safeCompanyName}</strong> has been filled.</p><p style="font-size:14px;color:#fde68a;line-height:1.6;">Because our team was impressed with your verified profile, we have marked you as <strong>Priority On File</strong> so you are first in line when similar openings launch.</p><p style="font-size:12px;color:#94a3b8;margin-top:16px;">Explore other verified roles anytime at <a href="https://www.specialsauce.io/dashboard/roles" style="color:#38bdf8;">https://www.specialsauce.io/dashboard/roles</a>.</p></div>`,
               text: `Hi ${firstName},\n\nWe wanted to let you know directly that the ${roleTitle} position at ${companyName} has been filled. Because our team was impressed with your verified profile, we have kept you as Priority On File for upcoming openings.\n\nExplore other verified roles: https://www.specialsauce.io/dashboard/roles`,
             })
           }
@@ -2370,7 +2395,7 @@ export async function closeRoleAndNotifyRemainingApplicantsAction(params: {
             await dispatchWave2Email({
               to: proEmail,
               subject: `Update on your application for ${roleTitle} at ${companyName}`,
-              html: `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;"><h1 style="font-size:18px;color:#fff;">Thank you for applying, ${firstName}</h1><p style="font-size:14px;color:#cbd5e1;line-height:1.6;">We appreciate the time you spent sharing your verified profile for <strong>${roleTitle}</strong> at <strong>${companyName}</strong>. We have filled this position, and we wish you the very best in your next chapter.</p><p style="font-size:12px;color:#94a3b8;margin-top:16px;">Explore other verified roles at <a href="https://www.specialsauce.io/dashboard/roles" style="color:#38bdf8;">https://www.specialsauce.io/dashboard/roles</a>.</p></div>`,
+              html: `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#020617;color:#f1f5f9;border-radius:16px;"><h1 style="font-size:18px;color:#fff;">Thank you for applying, ${safeFirstName}</h1><p style="font-size:14px;color:#cbd5e1;line-height:1.6;">We appreciate the time you spent sharing your verified profile for <strong>${safeRoleTitle}</strong> at <strong>${safeCompanyName}</strong>. We have filled this position, and we wish you the very best in your next chapter.</p><p style="font-size:12px;color:#94a3b8;margin-top:16px;">Explore other verified roles at <a href="https://www.specialsauce.io/dashboard/roles" style="color:#38bdf8;">https://www.specialsauce.io/dashboard/roles</a>.</p></div>`,
               text: `Hi ${firstName},\n\nThank you for sharing your verified profile for ${roleTitle} at ${companyName}. We have filled this position and appreciate your time.\n\nExplore other verified roles: https://www.specialsauce.io/dashboard/roles`,
             })
           }

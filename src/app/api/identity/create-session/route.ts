@@ -15,6 +15,7 @@ import {
   resolveActiveEmployerTalentShieldTarget,
 } from '@/lib/inbound-shield'
 import { getEmployerSponsoredVerificationBalance, getJobSponsoredVerificationStatus } from '@/lib/sponsored-verification'
+import { isPaidEmployerWorkspaceTier } from '@/lib/employer-billing'
 import {
   checkAndRecordStripeIdentityCircuitBreaker,
   recordHandshakeTelemetry,
@@ -82,9 +83,7 @@ export async function POST(req: Request) {
         isFoundingLaunchOrg ||
         subStatus === 'trialing' ||
         subTier === 'explorer' ||
-        subTier === 'starter' ||
-        subTier === 'growth' ||
-        subTier === 'enterprise' ||
+        isPaidEmployerWorkspaceTier(subTier) ||
         ((user.email || '').toLowerCase().endsWith('@specialsauce.io') && !(user.email || '').toLowerCase().includes('.demo@'))
       if (!hasEmployerPlan) {
         return NextResponse.json(

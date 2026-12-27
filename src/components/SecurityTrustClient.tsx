@@ -122,7 +122,7 @@ const TECHNICAL_PILLARS = [
     badgeColor: "bg-emerald-500/15 text-emerald-300 border-emerald-400/35",
     dotColor: "bg-emerald-400",
     title: "30-Day TTL Job Expiry & Verified-Employer Anti-Scraping Limits",
-    summary: "Traditional job boards reward 6-month-old ghost jobs and automated bulk resume scraping. Special Sauce enforces deterministic state-machine guardrails:",
+    summary: "Traditional hiring sites reward 6-month-old ghost listings and automated bulk resume scraping. Special Sauce enforces deterministic state-machine guardrails:",
     bullets: [
       "30-Day Auto-Expiry: Every active job listing enforces a hard 30-day TTL and transitions out of active search unless renewed by the hiring team.",
       "Verified-Employer Anti-Scraping Rate Limits: Directory queries, profile views, and message dispatches are rate-limited server-side and scoped strictly to verified workspaces, neutralizing bulk harvesting.",

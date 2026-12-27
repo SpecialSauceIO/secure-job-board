@@ -52,14 +52,57 @@ export async function haltActiveRoleAutoRenewal(params: {
           apiVersion: '2026-09-30.endive' as any,
           timeout: 12000,
         })
-        await stripe.subscriptions.update(
+        const { data: orgSubRow } = await params.adminDb
+          .from('organizations')
+          .select('stripe_subscription_id')
+          .eq('id', params.organizationId)
+          .maybeSingle()
+
+        const orgBaseSubId = String(orgSubRow?.stripe_subscription_id || '').trim()
+        const isSharedWithOrgWorkspace =
+          Boolean(orgBaseSubId) &&
+          orgBaseSubId === cycleMeta.active_role_stripe_subscription_id
+
+        const sub = await stripe.subscriptions.retrieve(
           cycleMeta.active_role_stripe_subscription_id,
-          { cancel_at_period_end: true }
+          { expand: ['items.data.price.product'] }
         )
-        stripeCancelRequested = true
+        const items = Array.isArray(sub?.items?.data) ? sub.items.data : []
+
+        if (isSharedWithOrgWorkspace || items.length > 1) {
+          // Combined Workspace ($99/mo) + First Active Role (+$149) subscription:
+          // Remove ONLY the $149 Active Open Role item so the $99/mo Employer Workspace stays active.
+          const activeRoleEnvPriceId = (process.env.STRIPE_PRICE_ACTIVE_ROLE_149 || '').trim()
+          const roleItem = items.find((item: any) => {
+            const priceId = String(item?.price?.id || '').trim()
+            const unitAmount = Number(item?.price?.unit_amount || 0)
+            const prodName =
+              typeof item?.price?.product === 'object' && item?.price?.product
+                ? String((item.price.product as any).name || '').toLowerCase()
+                : ''
+            return (
+              (activeRoleEnvPriceId && priceId === activeRoleEnvPriceId) ||
+              unitAmount === 14900 ||
+              prodName.includes('active open role')
+            )
+          })
+          if (roleItem?.id) {
+            await stripe.subscriptionItems.del(roleItem.id, {
+              proration_behavior: 'none',
+            })
+            stripeCancelRequested = true
+          }
+        } else {
+          // Standalone Active Open Role subscription: safe to halt renewal at period end.
+          await stripe.subscriptions.update(
+            cycleMeta.active_role_stripe_subscription_id,
+            { cancel_at_period_end: true }
+          )
+          stripeCancelRequested = true
+        }
       } catch (err) {
         console.error(
-          '[haltActiveRoleAutoRenewal] Stripe cancel_at_period_end warning:',
+          '[haltActiveRoleAutoRenewal] Stripe role-halt warning:',
           err
         )
       }

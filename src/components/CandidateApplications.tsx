@@ -300,7 +300,7 @@ export function CandidateApplications() {
               <span
                 className={`px-2 py-0.5 rounded-full text-[11px] ${
                   statusFilter === 'unlocked'
-                    ? 'bg-indigo-500 text-white'
+                    ? 'bg-[#0077D4] text-white'
                     : 'bg-slate-200 text-slate-700'
                 }`}
               >
@@ -355,7 +355,7 @@ export function CandidateApplications() {
           <select
             value={daysFilter}
             onChange={(e) => setDaysFilter(Number(e.target.value))}
-            className="rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer border-slate-300"
+            className="rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 focus:bg-white focus:border-sky-500 focus:outline-none cursor-pointer border-slate-300"
           >
             <option value={0}>All Time</option>
             <option value={7}>Last 7 Days</option>
@@ -373,11 +373,11 @@ export function CandidateApplications() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter applications by Reference ID (e.g. SS-...), role title, skill, or unlocked company..."
-            className="w-full min-w-0 sm:flex-1 rounded-xl border-2 border-slate-300 bg-slate-50 px-3.5 sm:px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none"
+            className="w-full min-w-0 sm:flex-1 rounded-xl border-2 border-slate-300 bg-slate-50 px-3.5 sm:px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-sky-500 focus:outline-none"
           />
           <button
             type="submit"
-            className="w-full sm:w-auto px-6 py-2.5 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-xl border border-indigo-300 hover:bg-indigo-100 transition-colors cursor-pointer shrink-0"
+            className="w-full sm:w-auto px-6 py-2.5 bg-sky-50 text-sky-700 text-xs font-bold rounded-xl border border-sky-300 hover:bg-sky-100 transition-colors cursor-pointer shrink-0"
           >
             Filter
           </button>
@@ -396,7 +396,7 @@ export function CandidateApplications() {
               id="candidate-app-industry"
               value={industryFilter}
               onChange={(e) => setIndustryFilter(e.target.value)}
-              className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer border-slate-300"
+              className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-800 focus:bg-white focus:border-sky-500 focus:outline-none cursor-pointer border-slate-300"
             >
               <option value="all">All Industry Verticals</option>
               {STANDARD_INDUSTRY_VERTICALS.map((vertical) => (
@@ -420,7 +420,7 @@ export function CandidateApplications() {
               onChange={(e) =>
                 setSortBy(e.target.value as CandidateAppSortOption)
               }
-              className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-800 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer border-slate-300"
+              className="w-full rounded-xl border-2 border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-800 focus:bg-white focus:border-sky-500 focus:outline-none cursor-pointer border-slate-300"
             >
               <option value="newest">Newest Applied First</option>
               <option value="recent_activity">
@@ -1023,7 +1023,7 @@ export function CandidateApplications() {
                       localStorage.setItem('ss_cand_apps_per_page_v1', String(nextSize))
                     } catch {}
                   }}
-                  className="rounded-lg border-2 border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-900 focus:bg-white focus:border-indigo-500 focus:outline-none cursor-pointer"
+                  className="rounded-lg border-2 border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-900 focus:bg-white focus:border-sky-500 focus:outline-none cursor-pointer"
                 >
                   <option value={5}>5</option>
                   <option value={10}>10</option>

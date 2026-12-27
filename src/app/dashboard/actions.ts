@@ -6041,6 +6041,14 @@ export async function updateStructuredJob(formData: FormData) {
     return { error: error.message || 'Failed to update job' }
   }
 
+  if (shouldAutoCloseFilledRole) {
+    await haltActiveRoleAutoRenewal({
+      adminDb: dbClient,
+      organizationId: currentMember.organization_id,
+      jobId,
+    })
+  }
+
   await clearUserMatchCache(user.id)
   revalidatePath('/dashboard')
   revalidatePath('/dashboard/roles')

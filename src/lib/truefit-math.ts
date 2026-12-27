@@ -606,10 +606,49 @@ export function computeMultiVariablePillarBaseline(rawProfile: any, rawJob: any)
 
   const jobWorkModel = String(job?.work_model || "remote").toLowerCase()
   const candWorkModel = String(profile?.preferred_work_model || "any").toLowerCase()
-  const jobLoc = String(job?.location || "").toLowerCase()
-  const candLoc = String(profile?.location || "").toLowerCase()
-  const stateTokens = ["tx", "texas", "dfw", "dallas", "fort worth", "cleburne", "arlington", "ny", "new york", "fl", "miami", "il", "chicago", "co", "denver", "tn", "memphis", "ca", "wa"]
-  const sameLocation = Boolean(candLoc && jobLoc) && (candLoc === jobLoc || stateTokens.some((st) => candLoc.includes(st) && jobLoc.includes(st)))
+  const jobLoc = String(job?.location || "").toLowerCase().trim()
+  const candLoc = String(profile?.location || "").toLowerCase().trim()
+
+  const extractUsStateCode = (rawLoc: string): string | null => {
+    if (!rawLoc) return null
+    const statePairs: Array<[string, string]> = [
+      ["al", "alabama"], ["ak", "alaska"], ["az", "arizona"], ["ar", "arkansas"], ["ca", "california"],
+      ["co", "colorado"], ["ct", "connecticut"], ["de", "delaware"], ["dc", "district of columbia"], ["fl", "florida"],
+      ["ga", "georgia"], ["hi", "hawaii"], ["id", "idaho"], ["il", "illinois"], ["in", "indiana"],
+      ["ia", "iowa"], ["ks", "kansas"], ["ky", "kentucky"], ["la", "louisiana"], ["me", "maine"],
+      ["md", "maryland"], ["ma", "massachusetts"], ["mi", "michigan"], ["mn", "minnesota"], ["ms", "mississippi"],
+      ["mo", "missouri"], ["mt", "montana"], ["ne", "nebraska"], ["nv", "nevada"], ["nh", "new hampshire"],
+      ["nj", "new jersey"], ["nm", "new mexico"], ["ny", "new york"], ["nc", "north carolina"], ["nd", "north dakota"],
+      ["oh", "ohio"], ["ok", "oklahoma"], ["or", "oregon"], ["pa", "pennsylvania"], ["ri", "rhode island"],
+      ["sc", "south carolina"], ["sd", "south dakota"], ["tn", "tennessee"], ["tx", "texas"], ["ut", "utah"],
+      ["vt", "vermont"], ["va", "virginia"], ["wa", "washington"], ["wv", "west virginia"], ["wi", "wisconsin"],
+      ["wy", "wyoming"],
+    ]
+    for (const [abbr, fullName] of statePairs) {
+      if (new RegExp(`\\b${fullName}\\b`, "i").test(rawLoc)) return abbr
+      if (new RegExp(`(?:,|\\s|^)${abbr}(?:\\s|$|\\d|,)`, "i").test(rawLoc)) return abbr
+    }
+    if (/\b(?:dfw|dallas|fort worth|austin|houston|san antonio)\b/i.test(rawLoc)) return "tx"
+    if (/\b(?:nyc|manhattan|brooklyn)\b/i.test(rawLoc)) return "ny"
+    if (/\b(?:sf|san francisco|los angeles|san diego|bay area|silicon valley)\b/i.test(rawLoc)) return "ca"
+    if (/\b(?:chicago|chicagoland)\b/i.test(rawLoc)) return "il"
+    if (/\b(?:seattle|bellevue)\b/i.test(rawLoc)) return "wa"
+    if (/\b(?:atlanta)\b/i.test(rawLoc)) return "ga"
+    if (/\b(?:miami|tampa|orlando)\b/i.test(rawLoc)) return "fl"
+    if (/\b(?:denver|boulder)\b/i.test(rawLoc)) return "co"
+    if (/\b(?:boston)\b/i.test(rawLoc)) return "ma"
+    if (/\b(?:phoenix|scottsdale)\b/i.test(rawLoc)) return "az"
+    return null
+  }
+
+  const jobState = extractUsStateCode(jobLoc)
+  const candState = extractUsStateCode(candLoc)
+  const sameLocation = Boolean(candLoc && jobLoc) && (
+    candLoc === jobLoc ||
+    candLoc.includes(jobLoc) ||
+    jobLoc.includes(candLoc) ||
+    Boolean(jobState && candState && jobState === candState)
+  )
 
   let workModelPoints = 38
   if (jobWorkModel.includes("remote")) {

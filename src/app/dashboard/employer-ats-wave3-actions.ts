@@ -11,6 +11,8 @@ import {
   sanitizeReportingStudioConfig,
   upsertReportingStudioConfigInOrgDescription,
 } from '@/lib/ats-channel-attribution'
+import { resolveEmployerSeatAccess } from '@/lib/employer-rbac'
+import { readEmployerRbacPolicyVault } from '@/lib/employer-rbac-vault'
 
 /**
  * Public front-door action invoked when a Professional opens a front-door apply link
@@ -47,13 +49,30 @@ async function getAuthenticatedEmployerOrgForReporting() {
 
   const { data: member } = await adminDb
     .from('organization_members')
-    .select('organization_id')
+    .select('organization_id, role, organizations:organization_id (description)')
     .eq('user_id', user.id)
     .limit(1)
     .maybeSingle()
 
   if (!member?.organization_id) {
     return { error: 'No employer organization found for your account.' as const }
+  }
+
+  const orgObj: any = Array.isArray((member as any).organizations)
+    ? (member as any).organizations[0]
+    : (member as any).organizations
+  const policyVault = await readEmployerRbacPolicyVault(String(member.organization_id))
+  const seatAccess = resolveEmployerSeatAccess({
+    memberRole: (member as any).role,
+    userId: user.id,
+    userEmail: user.email,
+    orgDescription: orgObj?.description,
+    policyVault,
+  })
+  if (!seatAccess.capabilities.canViewReportingStudio) {
+    return {
+      error: 'Forbidden: Your seat does not have permission to modify Reporting Studio settings.' as const,
+    }
   }
 
   return { adminDb, user, organizationId: String(member.organization_id) }

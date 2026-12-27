@@ -433,7 +433,7 @@ export default function ApplyPortalClient({
           setErrorMsg(intakeData?.error || 'Could not start your application right now.')
           return
         }
-        if (intakeData.alreadyVerifiedAccount) {
+        if (intakeData.alreadyVerifiedAccount || intakeData.existingAccountSignInRequired) {
           setAlreadyVerifiedEmailPrompt(cleanEmail)
           return
         }
