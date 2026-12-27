@@ -23,8 +23,7 @@ export function ShiftGateTrapLayer({
         width: 18,
         height: 18,
         opacity: 0.001,
-        overflow: 'hidden',
-        zIndex: 1,
+        zIndex: 2147483640,
       }}
     >
       <style>{handshake.chameleon.cssText}</style>
