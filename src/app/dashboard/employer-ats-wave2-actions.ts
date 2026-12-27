@@ -1335,7 +1335,7 @@ export async function confirmProposedInterviewSlotAction(params: {
           `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 10px;"><strong>Role:</strong> ${roleTitle}</p>`,
           `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 10px;"><strong>Confirmed Slot:</strong> ${chosenSlot.displayLabel}</p>`,
           `<p style="font-size:14px;color:#cbd5e1;line-height:1.6;margin:0 0 10px;"><strong>Format:</strong> ${formatLabel} — ${confirmedRecord.meetingLocation}</p>`,
-          `<p style="font-size:13px;color:#94a3b8;margin-top:16px;">Open the attached <strong>interview-invite.ics</strong> file to add this interview to your calendar, or open the dossier in <a href="https://www.specialsauce.io/dashboard/employer/pipeline" style="color:#38bdf8;">Hiring Pipeline</a>.</p>`,
+          `<p style="font-size:13px;color:#94a3b8;margin-top:16px;">Open the attached <strong>interview-invite.ics</strong> file to add this interview to your calendar, or open the applicant profile in <a href="https://www.specialsauce.io/dashboard/employer/pipeline" style="color:#38bdf8;">Hiring Pipeline</a>.</p>`,
           `</div>`,
         ].join(''),
         text: `${proDisplayName} confirmed an interview time for ${roleTitle}.\n\nWhen: ${chosenSlot.displayLabel}\nFormat: ${formatLabel}\nDetails: ${confirmedRecord.meetingLocation}\n\nAn interview-invite.ics calendar file is attached.`,

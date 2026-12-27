@@ -125,6 +125,11 @@ export function PublicFooter() {
                   </Link>
                 </li>
                 <li>
+                  <Link href="/glossary" className="hover:text-white transition-colors whitespace-nowrap">
+                    Platform Glossary
+                  </Link>
+                </li>
+                <li>
                   <Link href="/login" className="hover:text-white transition-colors whitespace-nowrap">
                     Sign In
                   </Link>

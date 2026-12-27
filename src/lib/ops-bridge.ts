@@ -2204,17 +2204,36 @@ export async function getMergedPublicSupportFaqs<
     category: string
     question: string
     answer: string
-    audience_gate?: 'public' | 'paid_employer_ats'
+    audience_gate?: 'public' | 'member' | 'paid_employer_ats'
   }
 >(
   staticFaqs: T[],
-  options?: { includePaidEmployerAts?: boolean }
+  options?: {
+    includePaidEmployerAts?: boolean
+    includeMemberGuides?: boolean
+    viewerRole?: 'candidate' | 'employer' | null
+  }
 ): Promise<T[]> {
   const includePaidEmployerAts = options?.includePaidEmployerAts === true
+  const includeMemberGuides = options?.includeMemberGuides === true
+  const viewerRole = options?.viewerRole ?? null
+
   const filterByAudienceGate = (items: T[]): T[] =>
-    includePaidEmployerAts
-      ? items
-      : items.filter((item) => item.audience_gate !== 'paid_employer_ats')
+    items.filter((item) => {
+      if (item.audience_gate === 'paid_employer_ats') {
+        if (!includePaidEmployerAts || viewerRole === 'candidate') return false
+      }
+      if (item.audience_gate === 'member' && !includeMemberGuides) {
+        return false
+      }
+      if (viewerRole === 'employer' && item.target === 'candidate') {
+        return false
+      }
+      if (viewerRole === 'candidate' && item.target === 'employer') {
+        return false
+      }
+      return true
+    })
 
   const client = getOpsServiceClient()
   if (!client) return filterByAudienceGate(staticFaqs)
@@ -2261,10 +2280,13 @@ export async function getMergedPublicSupportFaqs<
           f.question.toLowerCase().trim() === cleanTitle.toLowerCase()
       )
 
-      const resolvedGate: 'public' | 'paid_employer_ats' =
+      const resolvedGate: 'public' | 'member' | 'paid_employer_ats' =
         opsFaq.audience_gate === 'paid_employer_ats' ||
         (existingIdx >= 0 && merged[existingIdx].audience_gate === 'paid_employer_ats')
           ? 'paid_employer_ats'
+          : opsFaq.audience_gate === 'member' ||
+            (existingIdx >= 0 && merged[existingIdx].audience_gate === 'member')
+          ? 'member'
           : 'public'
 
       const formattedFaq = {

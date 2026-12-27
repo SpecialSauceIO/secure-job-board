@@ -18,6 +18,7 @@ export default async function SupportPage({
     tab?: string
     ticket?: string
     rate?: string
+    q?: string
   }>
 }) {
   const supabase = await createClient()
@@ -39,6 +40,8 @@ export default async function SupportPage({
     getUserOpsTickets(user.id, user.email),
     getMergedPublicSupportFaqs(SUPPORT_FAQS, {
       includePaidEmployerAts: entitlement.includePaidEmployerAts,
+      includeMemberGuides: true,
+      viewerRole: entitlement.userRole,
     }),
     getActiveSystemStatusBanner(entitlement.userRole),
   ])
@@ -101,6 +104,9 @@ export default async function SupportPage({
         userName={userName}
         userEmail={user.email || ''}
         initialTab={initialTab}
+        initialSearchQuery={
+          typeof resolvedParams?.q === 'string' ? resolvedParams.q.trim() : ''
+        }
         initialTickets={canUploadAttachments ? initialTickets : []}
         historicalTickets={!canUploadAttachments ? initialTickets : []}
         initialSelectedTicketId={canUploadAttachments ? requestedTicketId : undefined}

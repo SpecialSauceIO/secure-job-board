@@ -775,7 +775,7 @@ export function ApplicationRevealCard({
                   ? '★ Professional is Shortlisted.'
                   : status === 'rejected'
                   ? `Archived (${archiveReason})`
-                  : '✓ Verified Dossier & Private Chat Active.'}
+                  : '✓ Verified Profile & Private Chat Active.'}
               </span>
               <div className="flex items-center gap-2">
                 {status !== 'shortlisted' && status !== 'rejected' && (

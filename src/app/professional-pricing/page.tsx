@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PublicHeader } from '@/components/PublicHeader'
 import { PublicFooter } from '@/components/PublicFooter'
+import { GlossaryTerm } from '@/components/GlossaryTerm'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/professional-pricing' },
@@ -131,7 +132,7 @@ export default function ProfessionalPricingPage() {
               <span className="text-sky-400">Free for Life</span>
             </h1>
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              Every ID-verified Professional stands on equal footing. Verify your identity once for <strong className="text-sky-300">$5</strong> and enjoy unlimited applications to open roles where you score 40%+ on automatic resume matching (TrueFit™), equal merit-based Talent Directory visibility, and unlimited direct Employer invitations at <strong className="text-white">$0/mo forever</strong>.
+              Every ID-verified Professional stands on equal footing. Verify your identity once for <strong className="text-sky-300">$5</strong> via <GlossaryTerm slug="stripe-identity" tone="sky">Stripe Photo ID</GlossaryTerm> and enjoy unlimited applications to open roles where you score 40%+ on <GlossaryTerm slug="truefit" tone="sky">TrueFit™ resume matching</GlossaryTerm>, equal merit-based Talent Directory visibility, and unlimited direct Employer invitations at <strong className="text-white">$0/mo forever</strong>.
             </p>
           </div>
         </section>

@@ -2882,7 +2882,7 @@ export async function applyBlind(formData: FormData) {
       `Transaction Reference ID: ${refId}`,
     ],
     ctaUrl: '/dashboard/employer/applications',
-    ctaLabel: 'Review Verified Dossier →',
+    ctaLabel: 'Review Verified Profile →',
   })
 
   // Optional non-blocking HTTPS webhook push (5s timeout, zero DOB/photos/selfies/ID numbers)
@@ -4154,7 +4154,7 @@ export async function respondToConnectionRequest(applicationId: string, decision
       `Connection Reference ID: ${referenceId}`,
     ],
     ctaUrl: '/dashboard/employer/invitations',
-    ctaLabel: 'View Verified Dossier →',
+    ctaLabel: 'View Verified Profile →',
   })
 
   const safeWebhookUrl = sanitizeExternalHttpsUrl(roleBridgeMeta.dossier_webhook_url)
@@ -4190,7 +4190,7 @@ export async function respondToConnectionRequest(applicationId: string, decision
             evaluation: {
               gate_mode: roleBridgeMeta.bridge_gate_mode,
               truefit_score: existingApp?.match_score ?? updatedMatchData.overall_score ?? null,
-              summary: 'Ecosystem Outreach Invitation Accepted — Full Verified Dossier Released',
+              summary: 'Ecosystem Outreach Invitation Accepted — Full Verified Profile Released',
             },
           }),
         })
@@ -12862,7 +12862,7 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
       applicationId: String(insertedPitch.id),
       refId,
       dashboardCtaUrl: '/dashboard/employer/invitations',
-      dashboardCtaLabel: 'View Verified Dossier →',
+      dashboardCtaLabel: 'View Verified Profile →',
     })
 
     const postVerifyRedirectUrl = appendBridgeRedirectParams(
@@ -12954,7 +12954,7 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
     applicationId: String(insertedApp.id),
     refId,
     dashboardCtaUrl: '/dashboard/employer/applications',
-    dashboardCtaLabel: 'Review Verified Dossier →',
+    dashboardCtaLabel: 'Review Verified Profile →',
   })
 
   await appendJobChannelAttributionEvent({

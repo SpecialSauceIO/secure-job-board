@@ -368,7 +368,7 @@ export interface PaidConciergeResult {
     category: string
     question: string
     answer: string
-    audience_gate?: 'public' | 'paid_employer_ats'
+    audience_gate?: 'public' | 'member' | 'paid_employer_ats'
   }>
   actionLinks?: Array<{ label: string; href: string }>
   zeroMatch?: boolean
@@ -465,6 +465,8 @@ export async function runPaidWorkspaceConciergeAction(input: {
 
   const allPaidFaqs = await getMergedPublicSupportFaqs(SUPPORT_FAQS, {
     includePaidEmployerAts: true,
+    includeMemberGuides: true,
+    viewerRole: 'employer',
   })
   const matched = scoreKbArticlesForQuery(
     allPaidFaqs,

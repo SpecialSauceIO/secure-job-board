@@ -1,4 +1,4 @@
-export type KbAudienceGate = 'public' | 'paid_employer_ats'
+export type KbAudienceGate = 'public' | 'member' | 'paid_employer_ats'
 
 export interface FAQ {
   id: string
@@ -317,7 +317,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'c3',
     target: 'candidate',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Verification & Privacy',
     question:
       'How am I notified when an employer invites or messages me?',
@@ -337,7 +337,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'c5',
     target: 'candidate',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Applications & Roles',
     question:
       'Can I save roles to review later?',
@@ -347,7 +347,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'c6',
     target: 'candidate',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Preferences & Pay',
     question:
       'How do my minimum pay and work model dealbreakers work?',
@@ -367,7 +367,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'c9',
     target: 'candidate',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Verification & Privacy',
     question:
       'My Stripe photo ID check says processing—how long does it take to update?',
@@ -397,7 +397,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'c16',
     target: 'candidate',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Verification & Privacy',
     question:
       'How do I update my PDF resume or change my directory visibility?',
@@ -431,7 +431,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'e2',
     target: 'employer',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Connecting with Professionals',
     question:
       'How do Secure Chat, direct applications, and Preferred vs. Legal Names work?',
@@ -481,7 +481,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'e7',
     target: 'employer',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Team Seats & Payroll Handoff',
     question:
       'How are we notified when a professional applies or replies?',
@@ -491,7 +491,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'e8',
     target: 'employer',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Organization Verification',
     question:
       'Our corporate domain or DNS TXT record is not verifying yet—what should we check?',
@@ -531,7 +531,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'e16',
     target: 'employer',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Job Listings',
     question:
       'When can we permanently delete a role listing, and why are some roles locked from deletion?',
@@ -555,7 +555,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'all1',
     target: 'all',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Verified Professional Access ($5 Once · Free for Life)',
     question:
       'How do I update my legal name after a name change or set a Preferred Name?',
@@ -565,7 +565,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'all2',
     target: 'all',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Account Access & Self-Service',
     question: 'How do I change or reset my password?',
     answer:
@@ -574,7 +574,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'all3',
     target: 'all',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Account Access & Self-Service',
     question:
       'What should I do if I cannot log in or did not receive my 6-digit sign-in code?',
@@ -584,7 +584,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'all4',
     target: 'all',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Account Access & Self-Service',
     question: 'What if I forgot which email address I used for my account?',
     answer:
@@ -593,7 +593,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'all5',
     target: 'all',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Account Access & Self-Service',
     question:
       'How do I update my payment card, billing address, or download past invoices and receipts?',
@@ -603,7 +603,7 @@ export const SUPPORT_FAQS: FAQ[] = [
   {
     id: 'all6',
     target: 'all',
-    audience_gate: 'public',
+    audience_gate: 'member',
     category: 'Account Access & Self-Service',
     question:
       'How do I update my login email address or pause my account without losing verification?',

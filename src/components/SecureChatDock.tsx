@@ -762,7 +762,7 @@ export default function SecureChatDock({
           threads.find((t) => t.applicationId === activeHuddleAppId)
             ?.candidateFullName ||
           'Applicant'
-        } · Huddle`
+        } · Team Chat`
       : dmDraftTarget?.displayName || 'Teammate DM')
 
   const activeTeamSubtitle =
@@ -770,7 +770,7 @@ export default function SecureChatDock({
     (activeTeamKey === 'general'
       ? 'Workspace-wide hiring team room'
       : activeTeamKey.startsWith('huddle:')
-      ? huddleMetaContext?.roleTitle || 'Internal Team Huddle'
+      ? huddleMetaContext?.roleTitle || 'Internal Team Chat'
       : dmDraftTarget
       ? `${dmDraftTarget.roleLabel} · 1-on-1 DM`
       : 'Internal Hiring Team')
@@ -820,7 +820,7 @@ export default function SecureChatDock({
     activeTeamKey === 'general'
       ? 'Message #general...'
       : activeTeamKey.startsWith('huddle:')
-      ? 'Message Team Huddle...'
+      ? 'Message Team Chat...'
       : `Message ${activeTeamTitle.split(/\s+/)[0]}...`
 
   const showResizeHandle = !useBottomSheet && viewportWidth >= 768
@@ -1141,7 +1141,7 @@ export default function SecureChatDock({
                     type="text"
                     value={teamSearchQuery}
                     onChange={(e) => setTeamSearchQuery(e.target.value)}
-                    placeholder="Search rooms, huddles, DMs..."
+                    placeholder="Search rooms, team chats, DMs..."
                     className="w-full rounded-xl border border-slate-800 bg-[#020617] px-3 py-1.5 text-[13px] text-slate-100 placeholder:text-slate-500 focus:border-sky-500/70 focus:outline-none"
                   />
                 </div>
@@ -1502,7 +1502,7 @@ export default function SecureChatDock({
                         {activeTeamKey === 'general'
                           ? 'Welcome to #general'
                           : activeTeamKey.startsWith('huddle:')
-                          ? 'Start a private Hiring Team huddle'
+                          ? 'Start a private Hiring Team chat'
                           : `Start a private 1-on-1 DM with ${activeTeamTitle}`}
                       </p>
                       <p className="text-[13px] text-slate-400">

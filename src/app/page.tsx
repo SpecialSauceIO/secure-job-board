@@ -79,7 +79,7 @@ const HERO_SLIDES: readonly HeroSlide[] = [
     id: 'reporting_studio',
     accent: 'emerald',
     label: 'View Channel ROI slide',
-    eyebrow: 'Source Attribution • Smarter Ad Spend',
+    eyebrow: 'Job-Site Tracking • Smarter Ad Spend',
     headline: 'See Which Job Sites Send Real Hires and Which Ones Waste Money.',
     bullets: [
       'Spot which job sites deliver real people versus wasted ad spend.',

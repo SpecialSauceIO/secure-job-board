@@ -65,11 +65,11 @@ interface CapabilityGroupMeta {
 const CAPABILITY_GROUPS: CapabilityGroupMeta[] = [
   {
     id: 'scope',
-    title: '1 · Pipeline & Dossier Scope',
+    title: '1 · Pipeline & Applicant Profile Scope',
     items: [
       {
         key: 'pipelineScope',
-        label: 'Role & Dossier Visibility',
+        label: 'Role & Applicant Profile Visibility',
         hint: 'All workspace roles or only assigned roles & stage handoffs.',
         kind: 'pipelineScope',
       },
@@ -106,7 +106,7 @@ const CAPABILITY_GROUPS: CapabilityGroupMeta[] = [
       {
         key: 'canSubmitScorecards',
         label: 'Submit Structured Scorecards',
-        hint: 'Fill out and submit own Structured Interview Scorecards on accessible dossiers.',
+        hint: 'Fill out and submit own Structured Interview Scorecards on accessible applicant profiles.',
         kind: 'boolean',
       },
       {
@@ -135,8 +135,8 @@ const CAPABILITY_GROUPS: CapabilityGroupMeta[] = [
       },
       {
         key: 'canAccessApplicantHuddles',
-        label: 'Internal Applicant Huddles',
-        hint: 'Join internal per-applicant Hiring Team huddle channels on accessible dossiers.',
+        label: 'Internal Applicant Team Chats',
+        hint: 'Join internal per-applicant Hiring Team chat channels on accessible applicant profiles.',
         kind: 'boolean',
       },
     ],
@@ -148,7 +148,7 @@ const CAPABILITY_GROUPS: CapabilityGroupMeta[] = [
       {
         key: 'canViewCompensationAndOffers',
         label: 'View Compensation & Offer Terms',
-        hint: 'View proposed salary/rate figures and formal offer details inside Dossiers.',
+        hint: 'View proposed salary/rate figures and formal offer details inside Applicant Profiles.',
         kind: 'boolean',
       },
       {
@@ -720,7 +720,7 @@ export default function EmployerTeamSeatsPanel({
       {/* Segmented Sub-View Switcher */}
       <div
         role="tablist"
-        aria-label="RBAC and Recusal Sections"
+        aria-label="Role Permissions and Conflict Block Sections"
         className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-[#0b1220] p-1.5"
       >
         {(
@@ -729,7 +729,7 @@ export default function EmployerTeamSeatsPanel({
             { id: 'roles', label: 'Custom Roles Builder', count: vault.customRoles.length },
             {
               id: 'recusals',
-              label: 'Conflict-of-Interest Recusals',
+              label: 'Conflict-of-Interest Blocks',
               count: vault.recusals.length,
             },
           ] as const
@@ -1623,14 +1623,14 @@ export default function EmployerTeamSeatsPanel({
                     }}
                     className="w-full h-10 rounded-lg border border-slate-800 bg-[#020617] px-3 text-[14px] text-white focus:border-rose-500 focus:outline-none"
                   >
-                    <option value="application">Specific Applicant Dossier</option>
+                    <option value="application">Specific Applicant Profile</option>
                     <option value="job">Entire Protected Role</option>
                   </select>
                 </div>
 
                 <div className="md:col-span-5 space-y-1">
                   <label className="text-[13px] font-semibold text-slate-300">
-                    {recusalTargetType === 'job' ? 'Select Protected Role' : 'Select Applicant Dossier'}
+                    {recusalTargetType === 'job' ? 'Select Protected Role' : 'Select Applicant Profile'}
                   </label>
                   <select
                     required
@@ -1641,7 +1641,7 @@ export default function EmployerTeamSeatsPanel({
                     <option value="">
                       {recusalTargetType === 'job'
                         ? 'Choose a Protected Role...'
-                        : 'Choose an Applicant Dossier...'}
+                        : 'Choose an Applicant Profile...'}
                     </option>
                     {recusalTargetType === 'job'
                       ? roleOptions.map((r) => (
@@ -1677,7 +1677,7 @@ export default function EmployerTeamSeatsPanel({
                   disabled={savingRecusal || !recusalSeatEmail || !recusalTargetId}
                   className="h-10 px-5 rounded-lg bg-rose-600 hover:bg-rose-500 text-[14px] font-semibold text-white transition cursor-pointer disabled:opacity-50 shrink-0"
                 >
-                  {savingRecusal ? 'Recording...' : 'Apply Recusal Lock'}
+                  {savingRecusal ? 'Recording...' : 'Apply Conflict Block'}
                 </button>
               </div>
             </form>
@@ -1686,11 +1686,11 @@ export default function EmployerTeamSeatsPanel({
           {/* Active Recusals Ledger */}
           <div className="space-y-3">
             <h4 className="text-[15px] font-bold text-white">
-              Active Recusal Registry ({vault.recusals.length})
+              Active Conflict-of-Interest Blocks ({vault.recusals.length})
             </h4>
             {vault.recusals.length === 0 ? (
               <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-5 text-[14px] text-slate-400">
-                No active Conflict-of-Interest recusals. Any teammate can also trigger 1-click Self-Recusal directly from an open Applicant Dossier.
+                No active Conflict-of-Interest blocks. Any teammate can also step away directly from an open Applicant Profile.
               </div>
             ) : (
               <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl bg-[#0f172a] overflow-hidden">
@@ -1708,10 +1708,10 @@ export default function EmployerTeamSeatsPanel({
                             {rec.seatName ? `${rec.seatName} (${rec.seatEmail})` : rec.seatEmail}
                           </span>
                           <span className={isSelf ? 'ss-pill-amber' : 'ss-pill-rose'}>
-                            {isSelf ? 'Self-Recused' : `Admin-Assigned · ${rec.initiatedBy}`}
+                            {isSelf ? 'Stepped Away' : `Admin-Assigned · ${rec.initiatedBy}`}
                           </span>
                           <span className="ss-pill-slate">
-                            {rec.targetType === 'job' ? 'Role-Level' : 'Applicant Dossier'}
+                            {rec.targetType === 'job' ? 'Role-Level' : 'Applicant Profile'}
                           </span>
                         </div>
                         <p className="text-[14px] text-slate-200 font-medium">
@@ -1732,7 +1732,7 @@ export default function EmployerTeamSeatsPanel({
                           onClick={() => handleLiftRecusal(rec.id)}
                           className="self-start sm:self-center px-3.5 py-2 rounded-lg border border-slate-800 bg-[#0b1220] text-[13px] font-semibold text-slate-200 hover:border-emerald-500/40 hover:text-emerald-300 transition cursor-pointer disabled:opacity-50 shrink-0"
                         >
-                          {liftingRecusalId === rec.id ? 'Lifting...' : 'Lift Recusal'}
+                          {liftingRecusalId === rec.id ? 'Removing...' : 'Remove Block'}
                         </button>
                       )}
                     </div>

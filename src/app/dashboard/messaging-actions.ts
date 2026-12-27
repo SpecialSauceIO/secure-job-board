@@ -2745,7 +2745,7 @@ export async function markInternalTeamChatThreadRead(
     }
   }
   if (cleanKey.startsWith('huddle:') && !ctx.seatAccess.capabilities.canAccessApplicantHuddles) {
-    return { ok: false, error: 'Forbidden: Your seat does not have access to Applicant Huddles.' }
+    return { ok: false, error: 'Forbidden: Your seat does not have access to Applicant Team Chats.' }
   }
 
   const nowIso = new Date().toISOString()
@@ -2827,7 +2827,7 @@ export async function sendInternalTeamChatMessage(params: {
     if (!ctx.seatAccess.capabilities.canAccessApplicantHuddles) {
       return {
         ok: false,
-        error: 'Forbidden: Your seat does not have access to internal Applicant Huddles.',
+        error: 'Forbidden: Your seat does not have access to internal Applicant Team Chats.',
       }
     }
     kind = 'huddle'
@@ -2882,7 +2882,7 @@ export async function sendInternalTeamChatMessage(params: {
       roleTitle = roleTitle || String(jobRow?.title || 'Protected Role')
     }
     title = applicantName || 'Applicant'
-    subtitle = roleTitle || 'Internal Team Huddle'
+    subtitle = roleTitle || 'Internal Team Chat'
   } else if (resolvedKey.startsWith('dm:') || params.dmTargetUserId) {
     if (!ctx.seatAccess.capabilities.canAccessInternalGeneralAndDms) {
       return {

@@ -203,8 +203,8 @@ export default function EmployerTalentDirectoryClient({
         setArchiveNotice({
           type: 'ok',
           text: shouldSendStatusEmail
-            ? `Updated On-File notes & disposition for ${rec.fullName} and sent polite status update email.`
-            : `Updated On-File notes & disposition for ${rec.fullName}.`,
+            ? `Updated On-File notes & archive status for ${rec.fullName} and sent polite status update email.`
+            : `Updated On-File notes & archive status for ${rec.fullName}.`,
         })
       }
     } catch {
@@ -349,7 +349,7 @@ export default function EmployerTalentDirectoryClient({
 
               <div className="md:col-span-3">
                 <select
-                  aria-label="Filter by disposition"
+                  aria-label="Filter by archive status"
                   data-archive-disposition-filter="true"
                   value={dispositionFilter}
                   onChange={(e) => setDispositionFilter(e.target.value as any)}
@@ -618,7 +618,7 @@ export default function EmployerTalentDirectoryClient({
                             onClick={() => handleSaveRecordEdit(rec)}
                             className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-1.5 text-[13px] font-semibold text-white cursor-pointer"
                           >
-                            {savingEdit ? 'Saving...' : 'Save Notes & Disposition'}
+                            {savingEdit ? 'Saving...' : 'Save Notes & Status'}
                           </button>
                         </div>
                       </div>

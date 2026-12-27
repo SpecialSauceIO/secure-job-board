@@ -106,6 +106,7 @@ export default function SupportCenterClient({
   userName = 'You',
   userEmail = '',
   initialTab = 'kb',
+  initialSearchQuery = '',
   initialTickets = [],
   historicalTickets = [],
   initialSelectedTicketId,
@@ -121,6 +122,7 @@ export default function SupportCenterClient({
   userName?: string
   userEmail?: string
   initialTab?: 'guides' | 'kb' | 'security' | 'ticket'
+  initialSearchQuery?: string
   initialTickets?: UserVisibleTicket[]
   historicalTickets?: UserVisibleTicket[]
   initialSelectedTicketId?: string
@@ -157,7 +159,7 @@ export default function SupportCenterClient({
       ? 'candidate'
       : 'all'
   )
-  const [searchQuery, setSearchQuery] = useState('')
+  const [searchQuery, setSearchQuery] = useState(initialSearchQuery)
   const {
     openKey: expandedFaqId,
     toggleKey: toggleKbFaq,

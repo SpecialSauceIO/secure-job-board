@@ -3,10 +3,16 @@ import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
 import type { FAQ } from '@/constants/faqs'
-export default function PublicFaqClient({ faqs }: { faqs: FAQ[] }) {
+export default function PublicFaqClient({
+  faqs,
+  initialQuery = '',
+}: {
+  faqs: FAQ[]
+  initialQuery?: string
+}) {
   const [audienceFilter, setAudienceFilter] = useState<'all' | 'employer' | 'professional'>('all')
   const [categoryFilter, setCategoryFilter] = useState<string>('All')
-  const [searchQuery, setSearchQuery] = useState('')
+  const [searchQuery, setSearchQuery] = useState(initialQuery)
   const [helpfulVoteMap, setHelpfulVoteMap] = useState<Record<string, 'yes' | 'no'>>({})
 
   const handlePublicFaqVote = async (faq: FAQ, vote: 'yes' | 'no') => {
@@ -171,16 +177,18 @@ export default function PublicFaqClient({ faqs }: { faqs: FAQ[] }) {
           })}
         </div>
       )}
-      <div className="mt-10 bg-[#0b1220] text-white rounded-3xl border border-slate-800 p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-5 shadow-xl">
-        <div className="text-center lg:text-left">
-          <h3 className="text-xl font-black text-white tracking-tight">Ready to Get Verified?</h3>
-          <p className="text-xs sm:text-sm text-slate-300 mt-1">Employers start with a free $0 workspace test-drive (no card required); Professionals verify once for $5 ($0/mo free for life).</p>
+      <div className="mt-10 bg-[#0b1220] text-white rounded-3xl border border-slate-800 p-6 sm:p-9 flex flex-col items-center text-center gap-6 shadow-xl">
+        <div className="max-w-2xl space-y-2">
+          <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">Ready to Get Verified?</h3>
+          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Employers start with a free $0 workspace test-drive (no card required); Professionals verify once for $5 ($0/mo free for life).
+          </p>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
-          <Link href="/signup/employer" className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold transition-colors shadow-md">Try the Workspace Free ($0 • No Card) →</Link>
-          <Link href="/signup/professional" className="px-5 py-3 rounded-xl bg-[#0077D4] hover:bg-[#0284C7] text-white text-xs sm:text-sm font-extrabold transition-colors shadow-md">Verify Once ($5) →</Link>
-          <Link href="/employer-pricing" className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-slate-200 hover:text-white text-xs sm:text-sm font-extrabold border border-slate-700 transition-colors">Employer Pricing →</Link>
-          <Link href="/professional-pricing" className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-slate-200 hover:text-white text-xs sm:text-sm font-extrabold border border-slate-700 transition-colors">Professional Pricing →</Link>
+        <div className="flex flex-wrap items-center justify-center gap-3 w-full">
+          <Link href="/signup/employer" className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold transition-colors shadow-md whitespace-nowrap">Try the Workspace Free ($0 • No Card) →</Link>
+          <Link href="/signup/professional" className="px-5 py-3 rounded-xl bg-[#0077D4] hover:bg-[#0284C7] text-white text-xs sm:text-sm font-extrabold transition-colors shadow-md whitespace-nowrap">Verify Once ($5) →</Link>
+          <Link href="/employer-pricing" className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-slate-200 hover:text-white text-xs sm:text-sm font-extrabold border border-slate-700 transition-colors whitespace-nowrap">Employer Pricing →</Link>
+          <Link href="/professional-pricing" className="px-5 py-3 rounded-xl bg-[#0f172a] hover:bg-slate-800 text-slate-200 hover:text-white text-xs sm:text-sm font-extrabold border border-slate-700 transition-colors whitespace-nowrap">Professional Pricing →</Link>
         </div>
       </div>
     </div>

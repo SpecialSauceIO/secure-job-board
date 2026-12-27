@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PublicHeader } from '@/components/PublicHeader'
 import { PublicFooter } from '@/components/PublicFooter'
+import { GlossaryTerm } from '@/components/GlossaryTerm'
 
 export const metadata: Metadata = {
   alternates: { canonical: '/employer-pricing' },
@@ -72,7 +73,7 @@ const BASE_WORKSPACE_GROUPS: TierFeatureGroup[] = [
       'Custom CSV analytics exports',
       '2-way U.S. human support (all seats)',
       '8-chapter Employer ATS Manual',
-      'Instant Workspace Support Concierge',
+      'Instant Support Assistant',
     ],
   },
 ]
@@ -194,7 +195,7 @@ const FEATURE_REFERENCE_SECTIONS = [
     ],
   },
   {
-    heading: 'Job-Site Attribution, Spend Analytics & U.S. Human Support',
+    heading: 'Job-Site Tracking, Spend Analytics & U.S. Human Support',
     rows: [
       {
         label: 'Per-Source Traffic & Conversion Tracking',
@@ -209,7 +210,7 @@ const FEATURE_REFERENCE_SECTIONS = [
       {
         label: '2-Way U.S. Human Support & ATS Manual',
         detail:
-          'Every paid seat receives 2-way U.S. human support, the 8-chapter Paid Employer ATS Operations Manual, and the instant Tier-1 Workspace Support Concierge.',
+          'Every paid seat receives 2-way U.S. human support, the 8-chapter Paid Employer ATS Operations Manual, and the Instant Support Assistant.',
       },
     ],
   },
@@ -284,7 +285,7 @@ export default function EmployerPricingPage() {
               <span className="text-emerald-400">Real Hiring Cycles</span>
             </h1>
             <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-              An all-in-one Applicant Tracking System (ATS) built for small and midsize businesses (SMBs). Test-drive free with your work email (no card), go live at <strong className="text-white">$99/mo Employer Workspace</strong> (<strong className="text-emerald-300">Unlimited Team Seats at $0/user</strong>), and pay <strong className="text-white">+$149</strong> only while an open role is actively hiring.
+              An all-in-one <GlossaryTerm slug="ats">Applicant Tracking System (ATS)</GlossaryTerm> built for small and midsize businesses (SMBs). Test-drive free with your work email (no card), go live at <strong className="text-white">$99/mo Employer Workspace</strong> (<strong className="text-emerald-300">Unlimited Team Seats at $0/user</strong>), and pay <strong className="text-white">+$149</strong> only while an open role is actively hiring.
             </p>
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
               <Link
@@ -325,7 +326,7 @@ export default function EmployerPricingPage() {
                   </div>
                 </div>
                 <p className="text-sm text-slate-300 leading-relaxed">
-                  Explore every ATS screen with realistic sample hiring data in your free workspace test-drive while saving your real portal and role drafts.
+                  Explore every <GlossaryTerm slug="ats">ATS</GlossaryTerm> screen with realistic sample <GlossaryTerm slug="hiring-pipeline">hiring pipeline</GlossaryTerm> data in your free workspace test-drive while saving your real <GlossaryTerm slug="careers-portal">Careers Portal</GlossaryTerm> and role drafts.
                 </p>
                 <Link
                   href="/signup/employer"
@@ -387,7 +388,7 @@ export default function EmployerPricingPage() {
                   </div>
                 </div>
                 <p className="text-sm text-slate-300 leading-relaxed">
-                  Activate roles on demand with 25 included Stripe photo ID checks. Close or fill anytime to drop right back to $99/mo.
+                  Activate roles on demand with 25 included <GlossaryTerm slug="stripe-identity">Stripe photo ID checks</GlossaryTerm> and <GlossaryTerm slug="truefit">TrueFit™</GlossaryTerm> screening. Close or fill anytime to drop right back to $99/mo.
                 </p>
                 <Link
                   href="/signup/employer?plan=employer_base"

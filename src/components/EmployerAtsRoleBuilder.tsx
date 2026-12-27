@@ -491,7 +491,7 @@ export default function EmployerAtsRoleBuilder({
     bridgeGateMode === 'identity_fast_pass'
       ? 'Skips upfront resume match gating so every applicant verifies their photo ID and enters your pipeline immediately.'
       : bridgeGateMode === 'advisory_score_verify'
-      ? 'Shows the TrueFit™ score in the Dossier for review without blocking sub-40% applicants from verifying their ID.'
+      ? 'Shows the TrueFit™ score in the Applicant Profile for review without blocking sub-40% applicants from verifying their ID.'
       : 'Pre-screens resumes for a 40%+ skills match before unlocking a sponsored photo ID check — protects your balance from spam.'
 
   const applyExtractedData = (data: any, sourceLabel: string) => {

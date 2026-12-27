@@ -1016,7 +1016,7 @@ export default function EmployerPipelineBoardClient({
                     onClick={() => setActiveDossierId(item.id)}
                     className="rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 px-3.5 py-2 text-[13px] font-semibold text-emerald-300 cursor-pointer transition"
                   >
-                    Dossier →
+                    Profile →
                   </button>
                 </div>
               </div>
@@ -1162,7 +1162,7 @@ export default function EmployerPipelineBoardClient({
             <div
               role="separator"
               aria-orientation="vertical"
-              aria-label="Resize Dossier panel width"
+              aria-label="Resize Applicant Profile panel width"
               data-ss-dossier-resize-handle="true"
               title="Drag to resize width · Double-click to reset"
               onPointerDown={(e) => startPaneResize('dossier', e)}
@@ -1236,7 +1236,7 @@ export default function EmployerPipelineBoardClient({
                 <div className="shrink-0">
                   <button
                     type="button"
-                    aria-label="Close Dossier"
+                    aria-label="Close Applicant Profile"
                     data-dossier-close-btn="true"
                     onClick={() => {
                       setEditingHandoffId(null)
@@ -1262,7 +1262,7 @@ export default function EmployerPipelineBoardClient({
                       onClick={() => openSecureChatForApplication(activeDossier, 'huddle')}
                       className="whitespace-nowrap rounded-lg bg-sky-500/[0.12] hover:bg-sky-500/20 px-3 py-1.5 text-[13px] font-semibold text-sky-300 cursor-pointer transition"
                     >
-                      Team Huddle
+                      Team Chat
                     </button>
                   )}
                   {viewerPerms.externalApplicantChat !== 'none' && (
@@ -1312,7 +1312,7 @@ export default function EmployerPipelineBoardClient({
                         : 'border-slate-800 bg-[#0f172a] text-slate-300 hover:text-rose-300 hover:border-rose-500/40'
                     }`}
                   >
-                    Recuse Myself
+                    Step Away (Conflict)
                   </button>
                 </div>
               </div>
@@ -1325,13 +1325,13 @@ export default function EmployerPipelineBoardClient({
                   className="w-full mt-3 rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-rose p-3.5 space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="ss-pill-rose">Conflict-of-Interest Self-Recusal</span>
+                    <span className="ss-pill-rose">Conflict of Interest — Step Away</span>
                     {viewerRoleLabel ? (
                       <span className="text-[13px] text-slate-400">Seat: {viewerRoleLabel}</span>
                     ) : null}
                   </div>
                   <p className="text-[13px] text-slate-300 leading-relaxed">
-                    You will immediately lose access to this dossier, scorecards, offers, and applicant chat channels. Only a Workspace Owner or Admin can restore access.
+                    You will immediately lose access to this applicant profile, scorecards, offers, and applicant chat channels. Only a Workspace Owner or Admin can restore access.
                   </p>
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <input
@@ -1348,7 +1348,7 @@ export default function EmployerPipelineBoardClient({
                       onClick={() => handleConfirmSelfRecusal(activeDossier)}
                       className="h-9 px-3.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-[13px] font-semibold text-white cursor-pointer disabled:opacity-50 shrink-0"
                     >
-                      {selfRecusalSubmitting ? 'Recusing...' : 'Confirm Self-Recusal'}
+                      {selfRecusalSubmitting ? 'Updating...' : 'Confirm Step Away'}
                     </button>
                     <button
                       type="button"
@@ -1372,7 +1372,7 @@ export default function EmployerPipelineBoardClient({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[13px] font-semibold uppercase tracking-wider text-slate-300">
-                      Seat Access &amp; Recusals · This Dossier &amp; Huddle
+                      Seat Access &amp; Conflict Blocks · This Profile &amp; Team Chat
                     </span>
                     <button
                       type="button"
@@ -1402,11 +1402,11 @@ export default function EmployerPipelineBoardClient({
                               <span className="ss-pill-slate">{s.roleLabel}</span>
                               {s.isRecused ? (
                                 <span className="ss-pill-rose">
-                                  Recused ({s.recusalScope === 'job' ? 'Role' : 'Dossier'})
+                                  Conflict Block ({s.recusalScope === 'job' ? 'Role' : 'Profile'})
                                 </span>
                               ) : s.canViewDossier ? (
                                 <span className="ss-pill-emerald">
-                                  {s.canViewHuddle ? 'Dossier + Huddle' : 'Dossier Only'}
+                                  {s.canViewHuddle ? 'Profile + Team Chat' : 'Profile Only'}
                                 </span>
                               ) : (
                                 <span className="ss-pill-amber">Out of Scope</span>
@@ -2005,7 +2005,7 @@ export default function EmployerPipelineBoardClient({
                   onClick={handleSaveDossierNotes}
                   className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-4 py-2 text-[13px] font-semibold text-white cursor-pointer"
                 >
-                  {savingNotes ? 'Saving...' : 'Save Notes & Disposition'}
+                  {savingNotes ? 'Saving...' : 'Save Notes & Status'}
                 </button>
               </div>
             </div>
