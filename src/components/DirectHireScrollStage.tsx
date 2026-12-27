@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
 interface FlowStep {
   num: string;
@@ -14,7 +14,7 @@ const FLOW_STEPS: readonly FlowStep[] = [
     num: '01',
     title: 'Screen First, Verify ID Second',
     summary:
-      'Applicants pass automatic resume matching (TrueFit™) at $0 first, saving your 25 included Stripe photo ID checks for qualified people.',
+      'Applicants pass automatic resume matching (TrueFit™) first, saving your 25 included Stripe photo ID checks for qualified people.',
     accent: 'emerald',
   },
   {
@@ -40,80 +40,11 @@ const FLOW_STEPS: readonly FlowStep[] = [
   },
 ];
 
-const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
-
 export function DirectHireScrollStage() {
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const stickyRef = useRef<HTMLDivElement | null>(null);
-  const progressBarRef = useRef<HTMLDivElement | null>(null);
-  const activeStepRef = useRef(0);
   const [activeStep, setActiveStep] = useState(0);
-
-  const applyProgress = useCallback((p: number) => {
-    const clamped = clamp(p, 0, 1);
-    const nextStep =
-      clamped < 0.24 ? 0 : clamped < 0.48 ? 1 : clamped < 0.72 ? 2 : 3;
-
-    if (nextStep !== activeStepRef.current) {
-      activeStepRef.current = nextStep;
-      setActiveStep(nextStep);
-    }
-
-    if (progressBarRef.current) {
-      const fill = clamp(clamped / 0.78, 0.08, 1);
-      progressBarRef.current.style.transform = `scaleY(${fill.toFixed(4)})`;
-    }
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    let rafId = 0;
-
-    const updateScroll = () => {
-      rafId = 0;
-      const el = trackRef.current;
-      if (!el) return;
-      if (window.innerWidth < 1024) return;
-      const rect = el.getBoundingClientRect();
-      const viewportH = window.innerHeight || 1;
-      const headerH = 116;
-      const stickyH = stickyRef.current?.offsetHeight || Math.max(1, viewportH - headerH);
-      const scrollable = Math.max(1, rect.height - stickyH);
-      const raw = (headerH - rect.top) / scrollable;
-      applyProgress(raw);
-    };
-
-    const onScrollOrResize = () => {
-      if (rafId !== 0) return;
-      rafId = window.requestAnimationFrame(updateScroll);
-    };
-
-    updateScroll();
-    window.addEventListener('scroll', onScrollOrResize, { passive: true });
-    window.addEventListener('resize', onScrollOrResize, { passive: true });
-    return () => {
-      if (rafId !== 0) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', onScrollOrResize);
-      window.removeEventListener('resize', onScrollOrResize);
-    };
-  }, [applyProgress]);
 
   const jumpToStep = (idx: number) => {
     setActiveStep(idx);
-    activeStepRef.current = idx;
-    const el = trackRef.current;
-    if (!el || typeof window === 'undefined' || window.innerWidth < 1024) return;
-    const anchors = [0.12, 0.36, 0.6, 0.84];
-    const targetP = anchors[idx] ?? 0;
-    const rect = el.getBoundingClientRect();
-    const headerH = 116;
-    const stickyH = stickyRef.current?.offsetHeight || Math.max(1, window.innerHeight - headerH);
-    const trackTopDoc = window.scrollY + rect.top - headerH;
-    const scrollable = Math.max(1, el.offsetHeight - stickyH);
-    window.scrollTo({
-      top: trackTopDoc + scrollable * targetP,
-      behavior: 'smooth',
-    });
   };
 
   const panelClass = (idx: number) =>
@@ -141,33 +72,22 @@ export function DirectHireScrollStage() {
         </span>
       </div>
 
-      <div ref={trackRef} className="relative h-auto lg:h-[255vh]">
-        <div
-          ref={stickyRef}
-          className="lg:sticky lg:top-[116px] w-full flex flex-col justify-center px-4 sm:px-6 md:px-12 py-0"
-        >
-          <div className="max-w-7xl mx-auto w-full">
-            {/* Sticky Section Heading — Single Line on Desktop */}
-            <div className="text-center max-w-4xl mx-auto mb-5 lg:mb-6">
-              <h2 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight leading-tight text-white">
-                Your Hiring Process, All in One Place.
-              </h2>
-            </div>
+      <div className="relative px-4 sm:px-6 md:px-12">
+        <div className="max-w-7xl mx-auto w-full">
+          {/* Section Heading */}
+          <div className="text-center max-w-4xl mx-auto mb-7">
+            <h2 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight leading-tight text-white">
+              Your Hiring Process, All in One Place.
+            </h2>
+            <p className="mt-2 text-sm sm:text-base text-slate-400">
+              Click any step below to preview how your workspace handles hiring from first click to signed hire.
+            </p>
+          </div>
 
-            {/* 2-Column Interactive Stage */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-center">
-              {/* Left Column: 4 Compact Clickable Step Triggers */}
-              <div className="lg:col-span-5 relative pl-0 lg:pl-5">
-                <div
-                  aria-hidden="true"
-                  className="hidden lg:block absolute left-0 top-2 bottom-2 w-1 rounded-full bg-slate-800 overflow-hidden"
-                >
-                  <div
-                    ref={progressBarRef}
-                    className="w-full h-full origin-top rounded-full bg-gradient-to-b from-emerald-400 via-sky-400 to-emerald-400 will-change-transform"
-                    style={{ transform: 'scaleY(0.15)' }}
-                  />
-                </div>
+          {/* 2-Column Interactive Stage */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-center">
+            {/* Left Column: 4 Compact Clickable Step Triggers */}
+            <div className="lg:col-span-5">
 
                 <div className="space-y-2.5">
                   {FLOW_STEPS.map((step, idx) => {
@@ -448,7 +368,6 @@ export function DirectHireScrollStage() {
             </div>
           </div>
         </div>
-      </div>
     </section>
   );
 }

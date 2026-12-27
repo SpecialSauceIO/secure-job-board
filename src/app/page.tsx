@@ -179,9 +179,38 @@ export default function LandingPage() {
           <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#0f172a] via-[#0f172a]/90 to-transparent" />
         </div>
 
-        {/* Foreground Content Container */}
-        <div className="relative z-10 px-4 sm:px-6 md:px-12 max-w-7xl mx-auto flex flex-col items-center text-center">
-          <div className="grid [grid-template-areas:'stack'] mb-8 w-full items-start justify-items-center min-h-[240px] sm:min-h-[255px]">
+        {/* Foreground Content Container — 3 Spacious, Balanced Zones */}
+        <div className="relative z-10 px-4 sm:px-6 md:px-12 max-w-5xl mx-auto flex flex-col items-center text-center">
+          {/* ZONE 1: Calm 3-Tab Switcher Directly Above the Headline */}
+          <div
+            role="tablist"
+            aria-label="Platform highlights"
+            className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-slate-800 bg-[#0b1220]/90 p-1.5 mb-7 backdrop-blur-xs shadow-sm"
+          >
+            {HERO_SLIDES.map((slide, idx) => {
+              const isActive = safeSlideIndex === idx;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => selectSlide(idx)}
+                  aria-label={slide.label}
+                  className={`px-4 py-1.5 rounded-full text-xs sm:text-[13px] font-bold transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-emerald-500/20 text-white border border-emerald-400/50 shadow-xs'
+                      : 'text-slate-400 hover:text-slate-100 border border-transparent'
+                  }`}
+                >
+                  {slide.tabLabel}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* ZONE 2: Headline + 3 Crisp Bullets */}
+          <div className="grid [grid-template-areas:'stack'] mb-9 w-full items-start justify-items-center min-h-[210px] sm:min-h-[225px]">
             {HERO_SLIDES.map((slide, idx) => {
               const isActive = idx === safeSlideIndex;
               const HeadingTag = idx === 0 ? 'h1' : 'h2';
@@ -191,39 +220,17 @@ export default function LandingPage() {
                 <div
                   key={slide.id}
                   aria-hidden={!isActive}
-                  className={`[grid-area:stack] bg-transparent flex flex-col items-center transition-all duration-700 ${
+                  className={`[grid-area:stack] bg-transparent flex flex-col items-center transition-all duration-500 ${
                     isActive
                       ? 'opacity-100 translate-y-0 z-10'
                       : 'opacity-0 pointer-events-none select-none z-0'
                   }`}
                 >
-                  <div
-                    className={`inline-flex items-center gap-2 px-3.5 py-1 rounded-full border text-[11px] font-extrabold uppercase tracking-wide mb-3 shadow-2xs backdrop-blur-xs ${
-                      isEmerald
-                        ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
-                        : 'bg-sky-500/15 border-sky-400/30 text-sky-300'
-                    }`}
-                  >
-                    <span className="relative flex h-2 w-2">
-                      <span
-                        className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                          isEmerald ? 'bg-emerald-400' : 'bg-sky-400'
-                        }`}
-                      />
-                      <span
-                        className={`relative inline-flex rounded-full h-2 w-2 ${
-                          isEmerald ? 'bg-emerald-400' : 'bg-sky-400'
-                        }`}
-                      />
-                    </span>
-                    {slide.eyebrow}
-                  </div>
-
-                  <HeadingTag className="text-3xl sm:text-5xl lg:text-[3.35rem] font-extrabold text-white tracking-tight leading-[1.08] max-w-5xl mb-3.5 drop-shadow-xs">
+                  <HeadingTag className="text-3xl sm:text-5xl lg:text-[3.5rem] font-extrabold text-white tracking-tight leading-[1.08] max-w-4xl mb-5 drop-shadow-xs [text-wrap:balance]">
                     {slide.headline}
                   </HeadingTag>
 
-                  <ul className="inline-flex flex-col items-start text-left space-y-1.5 text-sm sm:text-base md:text-[1.0625rem] text-slate-200 max-w-3xl">
+                  <ul className="inline-flex flex-col items-start text-left space-y-2 text-sm sm:text-base md:text-[1.0625rem] text-slate-200 max-w-2xl">
                     {slide.bullets.map((bullet) => (
                       <li key={bullet} className="flex items-start gap-2.5">
                         <span
@@ -243,101 +250,62 @@ export default function LandingPage() {
             })}
           </div>
 
-          {/* Employer CTA Hierarchy */}
-          <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto relative z-20">
+          {/* ZONE 3: Single Balanced Action Row (Primary CTA + Watch Overview Trigger) */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 w-full sm:w-auto relative z-20">
             <Link
               href="/signup/employer"
-              className="px-7 py-3 bg-emerald-600 text-white text-sm sm:text-base font-extrabold rounded-xl hover:bg-emerald-500 hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2"
+              className="w-full sm:w-auto px-7 py-3.5 bg-emerald-600 text-white text-sm sm:text-base font-extrabold rounded-xl hover:bg-emerald-500 hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2 whitespace-nowrap"
             >
               Try the Workspace Free ($0 • No Card)
             </Link>
-            <Link
-              href="/employer-pricing"
-              className="px-6 py-3 bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-slate-500 text-sm sm:text-base font-bold rounded-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-1.5 backdrop-blur-xs"
-            >
-              Employer Pricing ($99/mo)
-            </Link>
-          </div>
-
-          {/* Persistent 16:9 Employer ATS Walkthrough Trigger (Stationary Across All Hero Slides) */}
-          <div className="mt-4 w-full max-w-xl relative z-20">
             <button
               type="button"
               onClick={() => setWalkthroughOpen(true)}
               data-hero-walkthrough-trigger="true"
-              className="group w-full rounded-2xl border border-slate-800 hover:border-emerald-500/60 bg-[#0b1220]/95 hover:bg-[#0f172a] px-4 py-3 shadow-lg shadow-slate-950/60 transition-all flex items-center gap-3.5 text-left cursor-pointer"
+              className="group w-full sm:w-auto px-6 py-3.5 bg-[#0b1220]/95 hover:bg-slate-800 text-slate-100 hover:text-white border border-slate-700 hover:border-emerald-400/60 text-sm sm:text-base font-bold rounded-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2.5 backdrop-blur-xs cursor-pointer whitespace-nowrap"
             >
-              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-slate-950 transition-colors">
-                <svg className="h-5 w-5 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-slate-950 transition-colors">
+                <svg className="h-3.5 w-3.5 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M8 5.14v14l11-7-11-7z" />
                 </svg>
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm sm:text-base font-extrabold text-white group-hover:text-emerald-300 transition-colors">
-                    Watch Platform Overview
-                  </span>
-                  <span className="inline-flex items-center rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-mono font-bold text-emerald-300">
-                    1:38
-                  </span>
-                </span>
-                <span className="block text-xs text-slate-400 mt-0.5 truncate">
-                  See verified direct hiring, Share/QR kits &amp; e-sign offers in action
-                </span>
-              </span>
-              <span className="hidden sm:inline-flex items-center text-xs font-bold text-sky-400 group-hover:text-sky-300 shrink-0">
-                Play 16:9 →
+              <span>Watch Overview</span>
+              <span className="text-xs font-mono font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-full px-2 py-0.5">
+                1:38
               </span>
             </button>
           </div>
 
-          {/* Calm 3-Tab Slide Selector */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mt-5 z-20 relative">
-            {HERO_SLIDES.map((slide, idx) => {
-              const isActive = safeSlideIndex === idx;
-              return (
-                <button
-                  key={slide.id}
-                  type="button"
-                  onClick={() => selectSlide(idx)}
-                  aria-label={slide.label}
-                  aria-current={isActive ? 'true' : undefined}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-emerald-500/15 border-emerald-400/60 text-white shadow-sm'
-                      : 'bg-[#0b1220]/85 border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
-                  }`}
-                >
-                  {slide.tabLabel}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Scroll Down Indicator */}
-          <button
-            type="button"
-            onClick={scrollToProblemSolved}
-            aria-label="Explore how it works"
-            className="group mt-3.5 inline-flex flex-col items-center gap-0.5 text-slate-300 hover:text-sky-300 transition-colors cursor-pointer relative z-20"
-          >
-            <span className="text-[11px] font-bold uppercase tracking-[0.16em]">
-              Explore How It Works
-            </span>
-            <svg
-              className="w-5 h-5 animate-bounce text-sky-400 group-hover:text-sky-300"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+          {/* Understated Pricing Link + Scroll Indicator */}
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm relative z-20">
+            <Link
+              href="/employer-pricing"
+              className="font-bold text-slate-300 hover:text-emerald-300 underline underline-offset-4 decoration-slate-600 hover:decoration-emerald-400 transition-colors"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2.5"
-                d="M19 9l-7 7-7-7"
-              />
-            </svg>
-          </button>
+              See Employer Pricing ($99/mo) →
+            </Link>
+            <button
+              type="button"
+              onClick={scrollToProblemSolved}
+              aria-label="Explore how it works"
+              className="inline-flex items-center gap-1.5 font-semibold text-slate-400 hover:text-sky-300 transition-colors cursor-pointer"
+            >
+              <span>Explore How It Works</span>
+              <svg
+                className="w-4 h-4 text-sky-400"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2.2"
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </button>
+          </div>
         </div>
       </section>
 
