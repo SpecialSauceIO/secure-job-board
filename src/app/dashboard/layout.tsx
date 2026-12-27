@@ -129,26 +129,16 @@ export default async function DashboardLayout({
     const tInfo = await resolveEmployerTierInfo(orgData)
     const isPaidEmpWorkspace = isPaidEmployerWorkspaceTier(tInfo.tier)
     isEmployerPracticeMode = !isPaidEmpWorkspace
-    const shortTierMap: Record<string, string> = {
-      employer_base: "Employer Workspace ($99/mo)",
-      enterprise: "Employer Workspace ($99/mo)",
-      growth: "Employer Workspace ($99/mo)",
-      starter: "Employer Workspace ($99/mo)",
-      free: "Free Workspace Test-Drive ($0/mo)",
-    }
-    const shortLabel = shortTierMap[tInfo.tier] || "Free Workspace Test-Drive ($0/mo)"
-    const seatText = isPaidEmpWorkspace ? "Unlimited Seats ($0/user)" : "1 Admin Seat"
-    const empAllowance = isPaidEmpWorkspace
-      ? `${seatText} · +$149/Active Role`
-      : `Sample Workspace · ${seatText}`
-    tierLabel = `${shortLabel} · ${empAllowance}`
+    tierLabel = isPaidEmpWorkspace
+      ? 'Employer Workspace · Active'
+      : 'Free Test-Drive · Sample Mode'
   } else if (role === 'candidate') {
     const cInfo = await resolveCandidateTierInfo(user.id)
     const isCandVerified = Boolean((profile as any)?.identity_verified === true || (profile as any)?.is_verified === true)
       if (isCandVerified === false) {
         redirect('/onboarding')
       }
-    tierLabel = (isCandVerified || cInfo.canApply) ? "Verified Professional · $0/mo Free for Life" : "Unverified · Complete $5 ID Check"
+    tierLabel = (isCandVerified || cInfo.canApply) ? "Verified Professional · Active" : "Verification Pending · $5 ID Check"
   }
 
   const initialStatusBanner = await statusBannerPromise

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { AtsPipelineStage } from '@/lib/employer-ats'
+import { GlossaryTerm } from '@/components/GlossaryTerm'
 
 export interface OverviewRecentActivityItem {
   id: string
@@ -249,7 +250,7 @@ export default function EmployerOverviewClient({
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="text-[13px] font-semibold text-emerald-400">
-              Company Careers Portal
+              Company <GlossaryTerm slug="careers-portal" inDashboard={true}>Careers Portal</GlossaryTerm>
             </span>
             <span className="text-[13px] text-slate-600">·</span>
             <span className="text-[13px] text-slate-400">Live Public Brand Page</span>
@@ -263,7 +264,7 @@ export default function EmployerOverviewClient({
           <button
             type="button"
             onClick={handleCopyCareersPortal}
-            className="inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white transition cursor-pointer"
+            className="inline-flex items-center justify-center rounded-xl border border-slate-700 bg-[#0b1220] hover:bg-slate-800 hover:border-emerald-400/60 px-4 py-2 text-[13px] font-semibold text-slate-100 hover:text-white transition cursor-pointer"
           >
             {copiedPortal ? '✓ Careers Link Copied' : 'Copy Careers Page Link'}
           </button>
@@ -373,7 +374,7 @@ export default function EmployerOverviewClient({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-800">
             <div>
               <h2 className="text-[16px] font-semibold text-slate-100">
-                Hiring Pipeline &amp; Screening Summary
+                <GlossaryTerm slug="hiring-pipeline" inDashboard={true}>Hiring Pipeline</GlossaryTerm> &amp; Screening Summary
               </h2>
               <p className="text-[13px] text-slate-400 mt-0.5">
                 Real-time application activity and unqualified spam filtered before reaching your team.
@@ -430,16 +431,16 @@ export default function EmployerOverviewClient({
           <div className="space-y-4">
             <div className="pb-4 border-b border-slate-800">
               <h2 className="text-[16px] font-semibold text-slate-100">
-                TrueFit™ Match Quality &amp; Intake Channels
+                <GlossaryTerm slug="truefit" inDashboard={true} tone="sky">TrueFit™</GlossaryTerm> Match Quality &amp; Intake Channels
               </h2>
               <p className="text-[13px] text-slate-400 mt-0.5">
                 Alignment breakdown across verified Professionals in your pipeline.
               </p>
             </div>
 
-            {/* Segmented Bar Graphic */}
+            {/* Segmented Bar Graphic (High-Contrast Colorblind-Safe Ramp) */}
             <div className="space-y-2.5">
-              <div className="h-3.5 w-full rounded-full bg-[#0b1220] border border-slate-800 overflow-hidden flex">
+              <div className="h-3.5 w-full rounded-full bg-[#0b1220] border border-slate-800 overflow-hidden flex divide-x divide-[#020617]">
                 {totalScored > 0 ? (
                   <>
                     {highPct > 0 && (
@@ -458,7 +459,7 @@ export default function EmployerOverviewClient({
                     )}
                     {floorPct > 0 && (
                       <div
-                        className="h-full bg-amber-400"
+                        className="h-full bg-slate-400"
                         style={{ width: `${floorPct}%` }}
                         title={`40-59% Qualified Floor: ${analytics.trueFitBuckets.floor}`}
                       />
@@ -494,7 +495,7 @@ export default function EmployerOverviewClient({
 
                 <div className="flex items-center justify-between text-[14px]">
                   <span className="inline-flex items-center gap-2 text-slate-300">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-amber-400" />
+                    <span className="h-2.5 w-2.5 rounded-sm bg-slate-400" />
                     40–59% Qualified Floor
                   </span>
                   <span className="font-mono font-semibold text-[14px] text-slate-100">

@@ -28,6 +28,7 @@ import EmployerOverviewClient, {
 } from '@/components/EmployerOverviewClient'
 import ProfessionalDirectoryControlsCard from '@/components/ProfessionalDirectoryControlsCard'
 import ProfessionalInterviewSlotCard from '@/components/ProfessionalInterviewSlotCard'
+import { GlossaryTerm } from '@/components/GlossaryTerm'
 import {
   ATS_PIPELINE_STAGES,
   isE2eTestArtifactTitle,
@@ -848,11 +849,11 @@ export default async function DashboardPage({
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-2 text-[13px] text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2 text-[13px] text-slate-400">
             {isVerified ? (
               <span className="ss-pill-emerald">
                 <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                Identity Verified
+                <GlossaryTerm slug="stripe-identity" inDashboard={true} tone="sky">Identity Verified</GlossaryTerm>
               </span>
             ) : (
               <span className="ss-pill-amber">
@@ -860,12 +861,13 @@ export default async function DashboardPage({
                 ID Check Pending
               </span>
             )}
-            <span className="ss-pill-slate">Private Resume Storage Active</span>
+            <span>Private Resume Storage Active</span>
+            <span className="text-slate-600" aria-hidden="true">·</span>
             <span
               title="Your Anonymous Ecosystem ID"
-              className="ss-pill-sky font-mono tabular-nums"
+              className="font-mono tabular-nums text-sky-300"
             >
-              Protected ID: #{String(user.id).slice(0, 6).toUpperCase()}
+              Protected ID #{String(user.id).slice(0, 6).toUpperCase()}
             </span>
           </div>
         </div>
@@ -875,14 +877,14 @@ export default async function DashboardPage({
             href="/dashboard/roles?saved=true"
             className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border text-[13px] font-semibold transition-colors ${
               activeSavedJobsCount > 0
-                ? 'bg-amber-500/[0.12] border-amber-500/30 text-amber-300 hover:bg-amber-500/20'
+                ? 'bg-sky-500/[0.12] border-sky-500/30 text-sky-300 hover:bg-sky-500/20'
                 : 'bg-[#0f172a] border-slate-800 text-slate-200 hover:border-slate-700'
             }`}
           >
             <svg
               className={`w-4 h-4 ${
                 activeSavedJobsCount > 0
-                  ? 'text-amber-400 fill-amber-400'
+                  ? 'text-sky-400 fill-sky-400'
                   : 'text-slate-400'
               }`}
               fill={activeSavedJobsCount > 0 ? 'currentColor' : 'none'}
@@ -1165,15 +1167,15 @@ export default async function DashboardPage({
               Recommended Protected Roles
             </h2>
             <p className="text-[14px] text-slate-400 mt-0.5">
-              Active roles matched to your skills—or test-drive your profile with Sample Roles Preview.
+              Active roles matched via <GlossaryTerm slug="truefit" inDashboard={true} tone="sky">TrueFit™</GlossaryTerm> with <GlossaryTerm slug="privacy-handshake" inDashboard={true} tone="sky">2-Stage Privacy Handshake</GlossaryTerm> protection—or preview Sample Roles anytime.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/dashboard/roles?mode=practice"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500/[0.12] text-amber-300 hover:bg-amber-500/20 text-[13px] font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-sky-500/30 bg-sky-500/[0.12] text-sky-300 hover:bg-sky-500/20 text-[13px] font-semibold transition-colors"
             >
-              ⚡ Sample Roles Preview →
+              Sample Roles Preview →
             </Link>
             <Link
               href="/dashboard/roles"

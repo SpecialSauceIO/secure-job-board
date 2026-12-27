@@ -1216,7 +1216,7 @@ export default function EmployerReportingStudioClient({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
                 { label: 'To Interviewing', val: studioMetrics.avgDaysToInterview, rail: 'ss-rail-sky', pill: 'ss-pill-sky', tag: 'Screen' },
-                { label: 'To Formal Offer', val: studioMetrics.avgDaysToOffer, rail: 'ss-rail-amber', pill: 'ss-pill-amber', tag: 'Offer' },
+                { label: 'To Formal Offer', val: studioMetrics.avgDaysToOffer, rail: 'ss-rail-sky', pill: 'ss-pill-sky', tag: 'Offer' },
                 { label: 'To Signed Hire', val: studioMetrics.avgDaysToHire, rail: 'ss-rail-emerald', pill: 'ss-pill-emerald', tag: 'Hire' },
               ].map((m) => (
                 <div
