@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import Script from 'next/script'
 
@@ -9,15 +9,27 @@ const LINKEDIN_PARTNER_ID = process.env.NEXT_PUBLIC_LINKEDIN_PARTNER_ID || ''
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || ''
 const X_PIXEL_ID = process.env.NEXT_PUBLIC_X_PIXEL_ID || ''
 
+function isGpcEnabled(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true
+}
+
+function isAuthenticatedWorkspacePath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false
+  return pathname === '/dashboard' || pathname.startsWith('/dashboard/')
+}
+
 /**
  * Helper to fire conversion events across any active ad pixels
  * (Meta/Facebook, Google Analytics/YouTube, LinkedIn, X/Twitter)
+ * Strictly suppressed on authenticated /dashboard/* workspaces and when GPC is enabled.
  */
 export function trackAdConversion(
   eventType: 'CompleteRegistration' | 'Lead' | 'Purchase',
   params?: { value?: number; currency?: string; plan?: string; role?: string }
 ) {
   if (typeof window === 'undefined') return
+  if (isGpcEnabled() || isAuthenticatedWorkspacePath(window.location.pathname)) return
   const w = window as any
   const value = params?.value ?? 0
   const currency = params?.currency || 'USD'
@@ -72,10 +84,17 @@ export function trackAdConversion(
 export default function MarketingPixels() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const [pixelsAllowed, setPixelsAllowed] = useState(false)
 
-  // Capture UTM parameters into sessionStorage so you know which ad drove a signup
+  const isDashboard = isAuthenticatedWorkspacePath(pathname)
+
+  // Enforce Privacy Policy: never load or fire advertising pixels on /dashboard/* or when GPC is enabled
   useEffect(() => {
-    if (typeof window === 'undefined' || !searchParams) return
+    if (typeof window === 'undefined') return
+    const allowed = !isDashboard && !isGpcEnabled()
+    setPixelsAllowed(allowed)
+    if (!allowed || !searchParams) return
+
     const w = window as any
 
     const utmSource = searchParams.get('utm_source')
@@ -96,12 +115,16 @@ export default function MarketingPixels() {
       } catch {}
     }
 
-    // Fire pageview on route transitions
+    // Fire pageview on public route transitions only
     if (typeof w.fbq === 'function') w.fbq('track', 'PageView')
     if (typeof w.gtag === 'function' && GA_MEASUREMENT_ID) {
       w.gtag('config', GA_MEASUREMENT_ID, { page_path: pathname })
     }
-  }, [pathname, searchParams])
+  }, [pathname, searchParams, isDashboard])
+
+  if (!pixelsAllowed || isDashboard) {
+    return null
+  }
 
   return (
     <>
