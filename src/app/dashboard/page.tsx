@@ -860,7 +860,7 @@ export default async function DashboardPage({
                 ID Check Pending
               </span>
             )}
-            <span className="ss-pill-slate">Private Resume Vault Active</span>
+            <span className="ss-pill-slate">Private Resume Storage Active</span>
             <span
               title="Your Anonymous Ecosystem ID"
               className="ss-pill-sky font-mono tabular-nums"

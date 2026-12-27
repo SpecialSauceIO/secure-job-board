@@ -709,7 +709,7 @@ export default function EmployerTeamSeatsPanel({
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-rose p-4 space-y-1">
-          <p className="text-[13px] font-medium text-slate-400">Active Recusals</p>
+          <p className="text-[13px] font-medium text-slate-400">Active Conflict Blocks</p>
           <p className="font-mono tabular-nums text-[28px] leading-tight font-bold text-white">
             {vault.recusals.length}
           </p>
@@ -1614,7 +1614,7 @@ export default function EmployerTeamSeatsPanel({
                 </div>
 
                 <div className="md:col-span-3 space-y-1">
-                  <label className="text-[13px] font-semibold text-slate-300">Recusal Scope</label>
+                  <label className="text-[13px] font-semibold text-slate-300">Block Scope</label>
                   <select
                     value={recusalTargetType}
                     onChange={(e) => {

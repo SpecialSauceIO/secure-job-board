@@ -224,7 +224,7 @@ export default function EmployerOverviewClient({
             )}
           </div>
           <p className="text-[14px] text-slate-400 mt-1">
-            Employer ATS Workspace · Hiring Funnel &amp; Verified Front-Door Telemetry
+            Employer ATS Workspace · Hiring Overview &amp; Applicant Screening
           </p>
         </div>
 
@@ -331,7 +331,7 @@ export default function EmployerOverviewClient({
           } hover:border-slate-700 p-5 transition flex flex-col justify-between`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-medium text-slate-400">Offers In Flight</span>
+            <span className="text-[13px] font-medium text-slate-400">Pending Offers</span>
             <span className={analytics.stageCounts.offer > 0 ? 'ss-pill-amber shrink-0' : 'ss-pill-slate shrink-0'}>
               {analytics.stageCounts.offer > 0 ? 'Pending' : 'None'}
             </span>
@@ -373,10 +373,10 @@ export default function EmployerOverviewClient({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-800">
             <div>
               <h2 className="text-[16px] font-semibold text-slate-100">
-                Hiring Pipeline &amp; Front-Gate Shield Funnel
+                Hiring Pipeline &amp; Screening Summary
               </h2>
               <p className="text-[13px] text-slate-400 mt-0.5">
-                Real-time intake conversion and noise filtered before reaching your team.
+                Real-time application activity and unqualified spam filtered before reaching your team.
               </p>
             </div>
             <span className="ss-pill-emerald shrink-0">

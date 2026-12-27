@@ -2859,7 +2859,7 @@ export async function applyBlind(formData: FormData) {
     to: candidateLiveEmail,
     subject: `Verified Dossier Delivered: ${roleTitle} at ${orgDisplayName} (${parsedMatchScore}% TrueFit)`,
     referenceId: refId,
-    heading: `Your Verified Dossier Was Delivered to ${orgDisplayName}`,
+    heading: `Your Verified Profile Was Delivered to ${orgDisplayName}`,
     bodyLines: [
       `Your Real-Person Verified Dossier was delivered directly to ${orgDisplayName} for "${roleTitle}" with a ${parsedMatchScore}% TrueFit Score™.`,
       `Connection Reference ID: ${refId}`,
@@ -2873,7 +2873,7 @@ export async function applyBlind(formData: FormData) {
     to: employerTargetEmail,
     subject: `Verified Dossier Application: ${candidateFullName || 'Verified Professional'} — ${roleTitle} (${parsedMatchScore}% TrueFit)`,
     referenceId: refId,
-    heading: `New Verified Professional Dossier (${parsedMatchScore}% TrueFit)`,
+    heading: `New Verified Professional Profile (${parsedMatchScore}% TrueFit)`,
     bodyLines: [
       `Professional: ${candidateFullName || 'Verified Professional'} (${candidateLiveEmail || 'Contact on dashboard'})`,
       nameReviewLine,
@@ -4146,7 +4146,7 @@ export async function respondToConnectionRequest(applicationId: string, decision
     to: employerEmail,
     subject: `Verified Dossier Unlocked: ${candidateName} Accepted Your Invitation for ${jobObj?.title || 'Open Role'}`,
     referenceId,
-    heading: `Invitation Accepted — Verified Dossier Delivered`,
+    heading: `Invitation Accepted — Verified Profile Delivered`,
     bodyLines: [
       `${candidateName} (${candidateLiveEmail || 'Contact on dashboard'}) accepted your outreach invitation for "${jobObj?.title || 'Open Role'}".`,
       nameReviewLine,
@@ -12691,7 +12691,7 @@ export async function redeemEmployerTalentShieldLinkAction(params: {
           matchScore !== null ? ` (${matchScore}% TrueFit)` : ' (ID Verified)'
         }`,
         referenceId: args.refId,
-        heading: `Direct Role Application Dossier Delivered — ${job.title}`,
+        heading: `Direct Role Application Profile Delivered — ${job.title}`,
         bodyLines: [
           `Professional: ${candidateFullName || 'Verified Professional'} (${candidateLiveEmail || 'Contact on dashboard'})`,
           nameReviewHighlight,
