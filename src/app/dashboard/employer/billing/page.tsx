@@ -251,7 +251,7 @@ export default function EmployerBillingPage() {
   const viewerPerms = getEmployerRolePermissions(viewerAtsRole)
   const isPaidWorkspace = isPaidEmployerWorkspaceTier(activeTier)
   const activeJobsCount = activeRoles.length
-  const estimatedMonthlyTotal = isPaidWorkspace ? 99 + activeJobsCount * 99 : 0
+  const estimatedMonthlyTotal = isPaidWorkspace ? 99 + activeJobsCount * 149 : 0
 
   const plannedAllocTotal = useMemo(() => {
     return Object.values(allocInputs).reduce((sum, raw) => {
