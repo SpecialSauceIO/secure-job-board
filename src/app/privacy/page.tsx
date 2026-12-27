@@ -10,7 +10,7 @@ export const metadata = {
 }
 
 const SUPPORT_EMAIL = 'support@specialsauce.io'
-const LAST_UPDATED = 'December 22, 2026'
+const LAST_UPDATED = 'December 27, 2026'
 
 export default function PrivacyPolicyPage() {
   return (
@@ -106,7 +106,7 @@ export default function PrivacyPolicyPage() {
                   <strong className="text-white">Security, Device &amp; Telemetry Data:</strong> IP
                   addresses, strictly necessary authentication and session cookies, velocity and
                   fraud-prevention logs, operational health and error logs, and aggregated Knowledge
-                  Base helpfulness and support-concierge telemetry.
+                  Base helpfulness and Support Assistant telemetry.
                 </li>
               </ul>
             </section>
@@ -149,8 +149,8 @@ export default function PrivacyPolicyPage() {
               <p className="text-slate-300 leading-relaxed mt-4">
                 <strong className="text-white">Preferred First Name Boundary:</strong> If you add an
                 optional Preferred First Name, it appears in Profile headers and Secure Chat. Your
-                verified Legal Name is used strictly on official Employer ATS dossiers, digital
-                e-sign offer letters, and Ready-for-Payroll export packets.
+                verified Legal Name is used strictly on official Employer ATS applicant profiles,
+                digital e-sign offer letters, and Ready-for-Payroll export packets.
               </p>
               <p className="text-slate-300 leading-relaxed mt-3">
                 <strong className="text-white">Zero Data Brokering:</strong> Special Sauce{' '}
@@ -166,8 +166,8 @@ export default function PrivacyPolicyPage() {
               </h2>
               <p className="text-slate-300 leading-relaxed mb-3">
                 We use AI inference strictly to power structured resume parsing, automatic resume
-                matching (TrueFit™) skill-alignment scoring, and Knowledge Base support-concierge
-                assistance.
+                matching (TrueFit™) skill-alignment scoring, and Knowledge Base Support Assistant
+                guidance.
               </p>
               <ul className="list-disc pl-5 space-y-2.5 text-slate-300 leading-relaxed">
                 <li>
@@ -216,11 +216,16 @@ export default function PrivacyPolicyPage() {
               </ul>
               <p className="text-slate-300 leading-relaxed mt-4">
                 Uploaded files and platform messages are screened for executable scripts,
-                prompt-injection payloads, and scam solicitation. We use strictly necessary
-                authentication and security cookies to protect your session and do not deploy
-                third-party advertising cookies or cross-site behavioral tracking pixels. We may
-                also disclose information when required by law or to protect the safety and
-                integrity of our users and Platform.
+                prompt-injection payloads, and scam solicitation.{' '}
+                <strong className="text-white">Cookies &amp; Public Marketing Analytics:</strong>{' '}
+                Authenticated workspace areas (<code className="text-xs font-mono bg-[#020617] text-sky-300 px-1.5 py-0.5 rounded border border-slate-800">/dashboard/*</code>)
+                use strictly necessary authentication and security cookies only and do not load
+                advertising pixels. Public marketing pages may use analytics and paid-campaign
+                conversion pixels (such as Google Analytics, Meta, LinkedIn, and X) strictly to
+                measure site traffic and ad performance—never to sell resumes, profiles, or private
+                hiring data. You can limit or block marketing cookies through your browser settings
+                or Global Privacy Control (GPC) signals. We may also disclose information when
+                required by law or to protect the safety and integrity of our users and Platform.
               </p>
             </section>
 
@@ -248,6 +253,22 @@ export default function PrivacyPolicyPage() {
                 hiring audit trail, tax and billing ledger entries, and security or anti-fraud logs
                 are retained where required for legal compliance, contract integrity, and fraud
                 prevention.
+              </p>
+              <p className="text-slate-300 leading-relaxed mb-3">
+                <strong className="text-white">State &amp; International Privacy Rights:</strong>{' '}
+                Depending on where you live—including under the Texas Data Privacy and Security Act
+                (TDPSA), the California Consumer Privacy Act (CCPA/CPRA), and applicable
+                international privacy laws (including Canada&apos;s PIPEDA, UK/EU GDPR, and the
+                Australian Privacy Act)—you may have the right to know, access, correct, export, or
+                delete your personal data, or opt out of targeted advertising cookies, without
+                discrimination. To exercise any privacy right or appeal a decision, email{' '}
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}`}
+                  className="text-sky-400 font-semibold hover:text-sky-300 hover:underline"
+                >
+                  {SUPPORT_EMAIL}
+                </a>
+                .
               </p>
               <p className="text-slate-300 leading-relaxed">
                 Special Sauce is intended strictly for individuals{' '}

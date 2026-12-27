@@ -10,7 +10,7 @@ export const metadata = {
 }
 
 const SUPPORT_EMAIL = 'support@specialsauce.io'
-const LAST_UPDATED = 'December 22, 2026'
+const LAST_UPDATED = 'December 27, 2026'
 
 export default function TermsOfServicePage() {
   return (
@@ -280,11 +280,14 @@ export default function TermsOfServicePage() {
                   <strong className="text-white">Active Open Roles (+$149 / 30 Days) &amp; Extra ID Check Packs:</strong>{' '}
                   Each active 30-day open role is +$149 and includes up to 25 Employer-sponsored
                   Stripe photo ID checks for unverified external applicants, while already-verified
-                  Professionals apply at $0 ID-check cost. Optional Extra ID Check Packs (+25 checks
-                  for $50, +50 checks for $95, or +150 checks for $270) roll over while the
-                  workspace remains active and are non-refundable once purchased or reserved. Any
-                  active legacy subscription plans or written institutional purchase orders remain
-                  governed by the pricing and entitlements shown at checkout or execution.
+                  Professionals apply at $0 ID-check cost. Closing or filling a role stops its
+                  30-day auto-renewal immediately without canceling your $99/mo Employer Workspace.
+                  Optional Extra ID Check Packs (+25 checks for $50, +50 checks for $95, or +150
+                  checks for $270) roll over while the workspace remains active, return unused
+                  assigned checks to your company balance when a role closes, and are non-refundable
+                  once purchased. Any active legacy subscription plans or written institutional
+                  purchase orders remain governed by the pricing and entitlements shown at checkout
+                  or execution.
                 </li>
                 <li>
                   <strong className="text-white">$5 Career Gift Vouchers (/gift):</strong> Gift
@@ -315,21 +318,46 @@ export default function TermsOfServicePage() {
 
             <section className="py-8">
               <h2 className="text-xl font-bold text-white mb-3">
-                9. Decision-Support &amp; Technology Platform Disclaimer
+                9. Decision-Support, Non-FCRA &amp; Electronic Signature Disclosures
               </h2>
-              <p className="text-slate-300 leading-relaxed mb-3">
-                Automatic resume matching (TrueFit™) and TrueFit Score™ evaluations are transparent
-                decision-support tools designed to highlight skill alignment. Employers remain
-                solely responsible for conducting their own interviews, reference checks, and
-                final hiring decisions.
-              </p>
-              <p className="text-slate-300 leading-relaxed">
-                <strong className="text-white">{LEGAL_CONFIG.legalEntityName}</strong> operates a
-                technology platform providing verified identity, skill alignment, and direct-hire
-                Applicant Tracking System (ATS) workflows; it is not a staffing agency, recruiting
-                agency, payroll processor, or joint or co-employer, does not employ Professionals,
-                and does not act as the legal employer for any position listed on the Platform.
-              </p>
+              <div className="space-y-3 text-slate-300 leading-relaxed">
+                <p>
+                  <strong className="text-white">Human-Reviewed Decision Support:</strong> Automatic
+                  resume matching (TrueFit™) and TrueFit Score™ evaluations are transparent
+                  decision-support tools designed to highlight skill alignment. Employers remain
+                  solely responsible for conducting their own interviews, reference checks, and
+                  final hiring decisions, as well as complying with all applicable federal, state,
+                  and local employment, pay-transparency, anti-discrimination, and AI-disclosure
+                  laws.
+                </p>
+                <p>
+                  <strong className="text-white">Not a Consumer Reporting Agency (FCRA):</strong>{' '}
+                  <strong className="text-white">{LEGAL_CONFIG.legalEntityName}</strong> is{' '}
+                  <strong className="text-white">not</strong> a Consumer Reporting Agency under the
+                  Fair Credit Reporting Act (FCRA) and does not furnish consumer reports or criminal,
+                  credit, or employment background checks. Stripe Identity checks verify government
+                  photo ID and live selfie authenticity strictly for account security and anti-bot
+                  protection.
+                </p>
+                <p>
+                  <strong className="text-white">Technology Platform Only:</strong>{' '}
+                  {LEGAL_CONFIG.legalEntityName} operates a technology platform providing verified
+                  identity, skill alignment, and direct-hire Applicant Tracking System (ATS)
+                  workflows; it is not a staffing agency, recruiting agency, payroll processor, or
+                  joint or co-employer, does not employ Professionals, and does not act as the legal
+                  employer for any position listed on the Platform.
+                </p>
+                <p>
+                  <strong className="text-white">Electronic Signatures (ESIGN Act &amp; UETA):</strong>{' '}
+                  By using our built-in digital offer and signature workflows, Employers and
+                  Professionals consent to transact electronically and agree that electronic
+                  signatures, timestamps, and audit records executed on the Platform carry the same
+                  legal effect as handwritten signatures under the federal ESIGN Act and the Uniform
+                  Electronic Transactions Act (UETA). Special Sauce provides workflow and
+                  recordkeeping software only and is not a party to any employment or contractor
+                  agreement.
+                </p>
+              </div>
             </section>
 
             <section className="py-8">
@@ -380,37 +408,73 @@ export default function TermsOfServicePage() {
 
             <section className="py-8">
               <h2 className="text-xl font-bold text-white mb-3">
-                11. Limitation of Liability
+                11. Warranty Disclaimer, Limitation of Liability &amp; Indemnification
               </h2>
-              <p className="text-slate-300 leading-relaxed">
-                To the maximum extent permitted by law, {LEGAL_CONFIG.legalEntityName}, its parent
-                holding company, officers, directors, employees, and affiliates shall not be liable
-                for any indirect, incidental, special, consequential, or punitive damages, or any
-                loss of profits, revenue, data, or business opportunities, arising out of or related
-                to your use of the Platform.
-              </p>
+              <div className="space-y-3 text-slate-300 leading-relaxed">
+                <p>
+                  <strong className="text-white">AS IS / AS AVAILABLE:</strong> The Platform is
+                  provided &ldquo;AS IS&rdquo; and &ldquo;AS AVAILABLE&rdquo; without warranties of
+                  any kind, whether express, implied, or statutory, including implied warranties of
+                  merchantability, fitness for a particular purpose, title, or non-infringement.
+                </p>
+                <p>
+                  <strong className="text-white">Limitation of Liability:</strong> To the maximum
+                  extent permitted by law, {LEGAL_CONFIG.legalEntityName}, its parent holding
+                  company, officers, directors, employees, and affiliates shall not be liable for
+                  any indirect, incidental, special, consequential, or punitive damages, or any loss
+                  of profits, revenue, data, or business opportunities, arising out of or related to
+                  your use of the Platform. In no event shall our total aggregate liability for all
+                  claims relating to the Platform exceed the greater of{' '}
+                  <strong className="text-white">one hundred U.S. dollars ($100)</strong> or the
+                  total fees you actually paid to {LEGAL_CONFIG.legalEntityName} in the{' '}
+                  <strong className="text-white">twelve (12) months</strong> immediately preceding
+                  the event giving rise to the claim.
+                </p>
+                <p>
+                  <strong className="text-white">Indemnification:</strong> You agree to defend,
+                  indemnify, and hold harmless {LEGAL_CONFIG.legalEntityName}, its parent holding
+                  company, officers, directors, employees, and affiliates from and against any
+                  third-party claims, damages, liabilities, costs, and reasonable attorneys&apos;
+                  fees arising out of or related to: (a) your breach of these Terms; (b) content,
+                  job listings, resumes, or offers you submit or execute through the Platform; or
+                  (c) for Employers, your hiring practices, worker classification (W-2 vs. 1099),
+                  wage, tax, pay-transparency, I-9, or employment-law compliance.
+                </p>
+              </div>
             </section>
 
             <section className="py-8">
               <h2 className="text-xl font-bold text-white mb-3">
-                12. Governing Law, Arbitration &amp; Class-Action / Jury Waiver
+                12. Governing Law, Arbitration, Class-Action Waiver &amp; General Terms
               </h2>
-              <p className="text-slate-300 leading-relaxed">
-                These Terms are governed by the laws of the{' '}
-                <strong className="text-white">{LEGAL_CONFIG.governingState}</strong> and applicable
-                federal laws of the United States, without regard to conflict-of-law principles. Any
-                dispute not resolved informally within thirty (30) days after written notice to{' '}
-                <a
-                  href={`mailto:${SUPPORT_EMAIL}`}
-                  className="text-sky-400 font-semibold hover:text-sky-300 hover:underline"
-                >
-                  {SUPPORT_EMAIL}
-                </a>{' '}
-                shall be resolved exclusively by binding individual arbitration in the{' '}
-                {LEGAL_CONFIG.governingState} under the rules of the American Arbitration
-                Association (AAA). You and {LEGAL_CONFIG.legalEntityName} each waive any right to a
-                jury proceeding or to participate in a class, collective, or representative action.
-              </p>
+              <div className="space-y-3 text-slate-300 leading-relaxed">
+                <p>
+                  These Terms are governed by the laws of the{' '}
+                  <strong className="text-white">{LEGAL_CONFIG.governingState}</strong> and
+                  applicable federal laws of the United States, without regard to conflict-of-law
+                  principles. Any dispute not resolved informally within thirty (30) days after
+                  written notice to{' '}
+                  <a
+                    href={`mailto:${SUPPORT_EMAIL}`}
+                    className="text-sky-400 font-semibold hover:text-sky-300 hover:underline"
+                  >
+                    {SUPPORT_EMAIL}
+                  </a>{' '}
+                  shall be resolved exclusively by binding individual arbitration in the{' '}
+                  {LEGAL_CONFIG.governingState} under the rules of the American Arbitration
+                  Association (AAA). You and {LEGAL_CONFIG.legalEntityName} each waive any right to
+                  a jury proceeding or to participate in a class, collective, or representative
+                  action.
+                </p>
+                <p>
+                  <strong className="text-white">Changes, Severability &amp; Force Majeure:</strong>{' '}
+                  We may update these Terms from time to time by posting a revised version with an
+                  updated date; continued use of the Platform after changes take effect constitutes
+                  acceptance. If any provision is held unenforceable, the remaining provisions stay
+                  in full force and effect. Neither party is liable for delays caused by events
+                  beyond reasonable control, including third-party infrastructure or cloud outages.
+                </p>
+              </div>
             </section>
 
             <section className="pt-8">
