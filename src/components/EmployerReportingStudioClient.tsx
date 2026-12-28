@@ -1,11 +1,14 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
+import SectionTabBar from '@/components/SectionTabBar'
+import EmployerAdvancedBiStudio from '@/components/EmployerAdvancedBiStudio'
 import {
   ATS_PIPELINE_STAGES,
   AtsPipelineStage,
   OnFileDisposition,
+  formatRoleReqCode,
 } from '@/lib/employer-ats'
 import {
   AtsIntakeMode,
@@ -20,6 +23,7 @@ import {
   CustomReportingStudioConfig,
   DEFAULT_INSIGHT_CARDS,
   DefaultInsightCardId,
+  SavedBiBoardWidget,
   formatChannelTagLabel,
   formatIntakeModeLabel,
   normalizeChannelTag,
@@ -32,7 +36,12 @@ import {
 export interface ReportingPipelineRecord {
   id: string
   jobId: string
+  roleReqCode?: string
   jobTitle: string
+  jobIsActive?: boolean
+  professionalName?: string
+  referenceId?: string
+  isRevealed?: boolean
   createdAtIso: string
   stageUpdatedAtIso: string
   stage: AtsPipelineStage
@@ -43,24 +52,90 @@ export interface ReportingPipelineRecord {
   interviewerNames: string[]
   referrerDisplayName?: string | null
   scorecardAvg: number | null
+  scorecardCount?: number
   offerSentAtIso: string | null
   hiredAtIso: string | null
   interviewingAtIso: string | null
 }
 
-export interface ReportingRoleOption {
-  id: string
+export interface ReportingRoleEconomicsRecord {
+  jobId: string
+  reqCode: string
   title: string
+  isActive: boolean
+  createdAtIso: string
+  latestActivityAtIso: string
+  baseAllowance: number
+  assignedPackChecks: number
+  totalAllocated: number
+  checksUsed: number
+  checksRemaining: number
+  requiredTopUp: boolean
+  hiredWithinBase25: boolean
+  applicationsCount: number
+  interviewsCount: number
+  offersCount: number
+  hiresCount: number
+  blockedNoiseCount: number
+  avgTrueFit: number | null
 }
 
-type DateRangeKey = '7d' | '30d' | '90d' | 'all'
+export interface ReportingInterviewEventRecord {
+  id: string
+  applicationId: string
+  jobId: string
+  roleReqCode: string
+  jobTitle: string
+  professionalName: string
+  referenceId: string
+  interviewerName: string
+  eventType: 'scorecard_completed' | 'interview_scheduled'
+  eventAtIso: string
+  scoreAvg: number | null
+  recommendation: 'advance' | 'pass' | 'scheduled'
+  stage: AtsPipelineStage
+}
+
+export interface ReportingRoleOption {
+  id: string
+  reqCode?: string
+  title: string
+  isActive?: boolean
+  createdAtIso?: string
+  latestActivityAtIso?: string
+}
+
+type DateRangeKey = '7d' | '30d' | '90d' | 'all' | 'custom'
+type ReportingTabKey = 'overview' | 'team' | 'advanced'
+type TrueFitBandKey = 'all' | 'high' | 'strong' | 'floor'
+type RoleStatusKey = 'all' | 'active' | 'closed'
+type ExplorerSortKey = 'created' | 'score' | 'stage' | 'name' | 'scorecard'
 
 const DATE_RANGE_OPTIONS: Array<{ id: DateRangeKey; label: string; days: number | null }> = [
-  { id: '7d', label: 'Last 7d', days: 7 },
+  { id: '7d', label: '7d', days: 7 },
   { id: '30d', label: '30d', days: 30 },
   { id: '90d', label: '90d', days: 90 },
   { id: 'all', label: 'All Time', days: null },
+  { id: 'custom', label: 'Custom', days: null },
 ]
+
+function sanitizeCsvCell(val: string | number | null | undefined): string {
+  const str = String(val ?? '')
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str
+  return `"${safe.replace(/"/g, '""')}"`
+}
+
+function formatShortDate(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+function daysSince(iso: string): number {
+  const ms = new Date(iso).getTime()
+  if (Number.isNaN(ms)) return 0
+  return Math.max(0, Math.floor((Date.now() - ms) / (1000 * 60 * 60 * 24)))
+}
 
 const DISPOSITION_LABELS: Record<OnFileDisposition, string> = {
   priority_on_file: 'Priority On File',
@@ -77,24 +152,58 @@ function diffDays(startIso: string | null, endIso: string | null): number | null
 }
 
 export default function EmployerReportingStudioClient({
+  companyName = 'Employer Workspace',
   records,
   channelEvents,
   roles,
+  roleEconomics = [],
+  interviewEvents = [],
   teamInterviewers,
   legacyNoiseCount,
   initialConfig,
 }: {
+  companyName?: string
   records: ReportingPipelineRecord[]
   channelEvents: ChannelAttributionEvent[]
   roles: ReportingRoleOption[]
+  roleEconomics?: ReportingRoleEconomicsRecord[]
+  interviewEvents?: ReportingInterviewEventRecord[]
   teamInterviewers: string[]
   legacyNoiseCount: number
   initialConfig: CustomReportingStudioConfig
 }) {
+  const [activeTab, setActiveTab] = useState<ReportingTabKey>('overview')
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    const tab = params.get('tab')
+    if (tab === 'advanced' || params.get('bi')) setActiveTab('advanced')
+    else if (tab === 'team') setActiveTab('team')
+  }, [])
   const [dateRange, setDateRange] = useState<DateRangeKey>('all')
-  const [selectedRoleId, setSelectedRoleId] = useState<string>('all')
+  const [customStartDate, setCustomStartDate] = useState<string>('')
+  const [customEndDate, setCustomEndDate] = useState<string>('')
+  const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([])
+  const [rolePickerOpen, setRolePickerOpen] = useState(false)
+  const [rolePickerQuery, setRolePickerQuery] = useState('')
+  const [includeOlderRolesInPicker, setIncludeOlderRolesInPicker] = useState(false)
   const [selectedChannel, setSelectedChannel] = useState<string>('all')
   const [selectedInterviewer, setSelectedInterviewer] = useState<string>('all')
+  const [selectedStage, setSelectedStage] = useState<'all' | AtsPipelineStage>('all')
+  const [selectedScoreBand, setSelectedScoreBand] = useState<TrueFitBandKey>('all')
+  const [selectedRoleStatus, setSelectedRoleStatus] = useState<RoleStatusKey>('all')
+  const [selectedIntakeMode, setSelectedIntakeMode] = useState<'all' | AtsIntakeMode>('all')
+  const [searchQuery, setSearchQuery] = useState<string>('')
+  const [explorerSortKey, setExplorerSortKey] = useState<ExplorerSortKey>('created')
+  const [explorerSortDir, setExplorerSortDir] = useState<'asc' | 'desc'>('desc')
+  const [drillDown, setDrillDown] = useState<{
+    title: string
+    subtitle: string
+    records: ReportingPipelineRecord[]
+  } | null>(null)
+
+  const selectedRoleId = selectedRoleIds.length === 1 ? selectedRoleIds[0] : 'all'
 
   const [studioConfig, setStudioConfig] = useState<CustomReportingStudioConfig>(initialConfig)
   const [savingLayout, setSavingLayout] = useState(false)
@@ -160,6 +269,22 @@ export default function EmployerReportingStudioClient({
     await persistStudioConfig(next, `Pinned "${newCard.title}" to your dashboard.`)
   }
 
+  const handlePinBiWidget = async (widget: SavedBiBoardWidget) => {
+    const next: CustomReportingStudioConfig = {
+      ...studioConfig,
+      savedBiBoard: [...(studioConfig.savedBiBoard || []), widget].slice(-8),
+    }
+    await persistStudioConfig(next, `Pinned "${widget.title}" to the Shared Team Board.`)
+  }
+
+  const handleRemoveBiWidget = async (widgetId: string) => {
+    const next: CustomReportingStudioConfig = {
+      ...studioConfig,
+      savedBiBoard: (studioConfig.savedBiBoard || []).filter((w) => w.id !== widgetId),
+    }
+    await persistStudioConfig(next, 'Removed chart from Shared Team Board.')
+  }
+
   const handleRemoveCustomCard = async (cardId: string) => {
     const next: CustomReportingStudioConfig = {
       ...studioConfig,
@@ -205,26 +330,119 @@ export default function EmployerReportingStudioClient({
 
   const activeFilterCount =
     (dateRange !== 'all' ? 1 : 0) +
-    (selectedRoleId !== 'all' ? 1 : 0) +
+    (selectedRoleIds.length > 0 ? 1 : 0) +
     (selectedChannel !== 'all' ? 1 : 0) +
-    (selectedInterviewer !== 'all' ? 1 : 0)
+    (selectedInterviewer !== 'all' ? 1 : 0) +
+    (selectedStage !== 'all' ? 1 : 0) +
+    (selectedScoreBand !== 'all' ? 1 : 0) +
+    (selectedRoleStatus !== 'all' ? 1 : 0) +
+    (selectedIntakeMode !== 'all' ? 1 : 0) +
+    (searchQuery.trim() ? 1 : 0)
 
   const resetSlicers = () => {
     setDateRange('all')
-    setSelectedRoleId('all')
+    setCustomStartDate('')
+    setCustomEndDate('')
+    setSelectedRoleIds([])
+    setRolePickerQuery('')
+    setIncludeOlderRolesInPicker(false)
     setSelectedChannel('all')
     setSelectedInterviewer('all')
+    setSelectedStage('all')
+    setSelectedScoreBand('all')
+    setSelectedRoleStatus('all')
+    setSelectedIntakeMode('all')
+    setSearchQuery('')
   }
+
+  // Dynamically cascade Role Picker options to the selected Date Window
+  const windowScopedRoles = useMemo(() => {
+    const rangeDef = DATE_RANGE_OPTIONS.find((d) => d.id === dateRange)
+    const cutoffMs =
+      dateRange !== 'custom' && rangeDef?.days != null
+        ? Date.now() - rangeDef.days * 24 * 60 * 60 * 1000
+        : null
+    const customStartMs =
+      dateRange === 'custom' && customStartDate
+        ? new Date(`${customStartDate}T00:00:00`).getTime()
+        : null
+    const customEndMs =
+      dateRange === 'custom' && customEndDate
+        ? new Date(`${customEndDate}T23:59:59.999`).getTime()
+        : null
+
+    const enriched = roles.map((r) => {
+      const reqCode = r.reqCode || formatRoleReqCode(r.id)
+      const createdMs = r.createdAtIso ? new Date(r.createdAtIso).getTime() : null
+      const latestMs = r.latestActivityAtIso ? new Date(r.latestActivityAtIso).getTime() : createdMs
+      let inWindow = true
+      if (cutoffMs != null) {
+        inWindow =
+          r.isActive === true ||
+          (createdMs != null && createdMs >= cutoffMs) ||
+          (latestMs != null && latestMs >= cutoffMs)
+      } else if (customStartMs != null || customEndMs != null) {
+        const refMs = latestMs ?? createdMs
+        if (refMs != null) {
+          if (customStartMs != null && !Number.isNaN(customStartMs) && refMs < customStartMs) inWindow = false
+          if (customEndMs != null && !Number.isNaN(customEndMs) && (createdMs ?? refMs) > customEndMs) inWindow = false
+        }
+      }
+      return { ...r, reqCode, inWindow }
+    })
+
+    return enriched
+  }, [roles, dateRange, customStartDate, customEndDate])
+
+  const visiblePickerRoles = useMemo(() => {
+    const q = rolePickerQuery.trim().toLowerCase()
+    return windowScopedRoles.filter((r) => {
+      if (!includeOlderRolesInPicker && !r.inWindow && !selectedRoleIds.includes(r.id)) return false
+      if (q) {
+        const hay = `${r.reqCode} ${r.title}`.toLowerCase()
+        if (!hay.includes(q)) return false
+      }
+      return true
+    })
+  }, [windowScopedRoles, includeOlderRolesInPicker, rolePickerQuery, selectedRoleIds])
+
+  const toggleRoleSelection = (roleId: string) => {
+    setSelectedRoleIds((prev) =>
+      prev.includes(roleId) ? prev.filter((id) => id !== roleId) : [...prev, roleId]
+    )
+  }
+
+  const roleActiveMap = useMemo(() => {
+    const map = new Map<string, boolean>()
+    for (const r of roles) {
+      if (typeof r.isActive === 'boolean') map.set(r.id, r.isActive)
+    }
+    return map
+  }, [roles])
 
   // Filtered datasets recomputed live via useMemo
   const { filteredRecords, filteredEvents } = useMemo(() => {
     const rangeDef = DATE_RANGE_OPTIONS.find((d) => d.id === dateRange)
     const cutoffMs =
-      rangeDef?.days != null ? Date.now() - rangeDef.days * 24 * 60 * 60 * 1000 : null
+      dateRange !== 'custom' && rangeDef?.days != null
+        ? Date.now() - rangeDef.days * 24 * 60 * 60 * 1000
+        : null
+    const customStartMs =
+      dateRange === 'custom' && customStartDate
+        ? new Date(`${customStartDate}T00:00:00`).getTime()
+        : null
+    const customEndMs =
+      dateRange === 'custom' && customEndDate
+        ? new Date(`${customEndDate}T23:59:59.999`).getTime()
+        : null
+    const q = searchQuery.trim().toLowerCase()
 
     const fRecs = records.filter((r) => {
-      if (cutoffMs != null && new Date(r.createdAtIso).getTime() < cutoffMs) return false
-      if (selectedRoleId !== 'all' && r.jobId !== selectedRoleId) return false
+      const createdMs = new Date(r.createdAtIso).getTime()
+      if (cutoffMs != null && createdMs < cutoffMs) return false
+      if (customStartMs != null && !Number.isNaN(customStartMs) && createdMs < customStartMs) return false
+      if (customEndMs != null && !Number.isNaN(customEndMs) && createdMs > customEndMs) return false
+      if (selectedRoleIds.length > 0 && !selectedRoleIds.includes(r.jobId)) return false
       if (selectedChannel !== 'all' && normalizeChannelTag(r.channelSource) !== selectedChannel) {
         return false
       }
@@ -234,25 +452,234 @@ export default function EmployerReportingStudioClient({
       ) {
         return false
       }
+      if (selectedStage !== 'all' && r.stage !== selectedStage) return false
+      if (selectedScoreBand === 'high' && r.matchScore < 80) return false
+      if (selectedScoreBand === 'strong' && (r.matchScore < 60 || r.matchScore >= 80)) return false
+      if (selectedScoreBand === 'floor' && r.matchScore >= 60) return false
+      if (selectedRoleStatus !== 'all') {
+        const isRoleActive =
+          typeof r.jobIsActive === 'boolean' ? r.jobIsActive : roleActiveMap.get(r.jobId) ?? true
+        if (selectedRoleStatus === 'active' && !isRoleActive) return false
+        if (selectedRoleStatus === 'closed' && isRoleActive) return false
+      }
+      if (selectedIntakeMode !== 'all' && r.intakeMode !== selectedIntakeMode) return false
+      if (q) {
+        const hay = `${r.professionalName || ''} ${r.referenceId || ''} ${r.jobTitle} ${formatChannelTagLabel(
+          r.channelSource
+        )} ${r.interviewerNames.join(' ')}`.toLowerCase()
+        if (!hay.includes(q)) return false
+      }
       return true
     })
 
+    const allowedJobsForSubFilters =
+      selectedInterviewer !== 'all' ||
+      selectedRoleStatus !== 'all' ||
+      selectedStage !== 'all' ||
+      selectedScoreBand !== 'all' ||
+      selectedIntakeMode !== 'all' ||
+      Boolean(q)
+        ? new Set(fRecs.map((r) => r.jobId))
+        : null
+
     const fEvts = channelEvents.filter((e) => {
-      if (cutoffMs != null && new Date(e.ts).getTime() < cutoffMs) return false
-      if (selectedRoleId !== 'all' && e.roleId !== selectedRoleId) return false
+      const tsMs = new Date(e.ts).getTime()
+      if (cutoffMs != null && tsMs < cutoffMs) return false
+      if (customStartMs != null && !Number.isNaN(customStartMs) && tsMs < customStartMs) return false
+      if (customEndMs != null && !Number.isNaN(customEndMs) && tsMs > customEndMs) return false
+      if (selectedRoleIds.length > 0 && !selectedRoleIds.includes(e.roleId)) return false
       if (selectedChannel !== 'all' && normalizeChannelTag(e.channelSource) !== selectedChannel) {
         return false
       }
-      // If interviewer filter is active, only include events for roles touched by filtered records
-      if (selectedInterviewer !== 'all') {
-        const allowedJobs = new Set(fRecs.map((r) => r.jobId))
-        if (!allowedJobs.has(e.roleId)) return false
+      if (allowedJobsForSubFilters && !allowedJobsForSubFilters.has(e.roleId)) {
+        return false
       }
       return true
     })
 
     return { filteredRecords: fRecs, filteredEvents: fEvts }
-  }, [records, channelEvents, dateRange, selectedRoleId, selectedChannel, selectedInterviewer])
+  }, [
+    records,
+    channelEvents,
+    dateRange,
+    customStartDate,
+    customEndDate,
+    selectedRoleIds,
+    selectedChannel,
+    selectedInterviewer,
+    selectedStage,
+    selectedScoreBand,
+    selectedRoleStatus,
+    selectedIntakeMode,
+    searchQuery,
+    roleActiveMap,
+  ])
+
+  // Interviewer Performance Breakdown
+  const interviewerPerformanceRows = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        name: string
+        reviewed: number
+        scorecards: number
+        scoreSum: number
+        scoreCount: number
+        interviews: number
+        offers: number
+        hires: number
+        records: ReportingPipelineRecord[]
+      }
+    >()
+    for (const name of interviewerOptions) {
+      map.set(name.toLowerCase(), {
+        name,
+        reviewed: 0,
+        scorecards: 0,
+        scoreSum: 0,
+        scoreCount: 0,
+        interviews: 0,
+        offers: 0,
+        hires: 0,
+        records: [],
+      })
+    }
+    for (const r of filteredRecords) {
+      const names = r.interviewerNames.length > 0 ? r.interviewerNames : ['Unassigned']
+      for (const rawName of names) {
+        const key = rawName.toLowerCase()
+        const cur = map.get(key) || {
+          name: rawName,
+          reviewed: 0,
+          scorecards: 0,
+          scoreSum: 0,
+          scoreCount: 0,
+          interviews: 0,
+          offers: 0,
+          hires: 0,
+          records: [],
+        }
+        cur.reviewed += 1
+        cur.records.push(r)
+        if (typeof r.scorecardCount === 'number' && r.scorecardCount > 0) {
+          cur.scorecards += r.scorecardCount
+        } else if (r.scorecardAvg != null) {
+          cur.scorecards += 1
+        }
+        if (r.scorecardAvg != null) {
+          cur.scoreSum += r.scorecardAvg
+          cur.scoreCount += 1
+        }
+        if (r.interviewingAtIso || r.stage === 'interviewing' || r.stage === 'offer' || r.stage === 'hired') {
+          cur.interviews += 1
+        }
+        if (r.offerSentAtIso || r.stage === 'offer' || r.stage === 'hired') {
+          cur.offers += 1
+        }
+        if (r.stage === 'hired') {
+          cur.hires += 1
+        }
+        map.set(key, cur)
+      }
+    }
+    return Array.from(map.values())
+      .filter((row) => row.reviewed > 0 || row.name !== 'Unassigned')
+      .sort((a, b) => {
+        if (a.name === 'Unassigned' && b.name !== 'Unassigned') return 1
+        if (b.name === 'Unassigned' && a.name !== 'Unassigned') return -1
+        if (b.reviewed !== a.reviewed) return b.reviewed - a.reviewed
+        return a.name.localeCompare(b.name)
+      })
+  }, [filteredRecords, interviewerOptions])
+
+  const sortedExplorerRecords = useMemo(() => {
+    const stageRank: Record<AtsPipelineStage, number> = {
+      verified_shortlist: 1,
+      interviewing: 2,
+      offer: 3,
+      hired: 4,
+      archived: 5,
+    }
+    const copy = [...filteredRecords]
+    copy.sort((a, b) => {
+      let cmp = 0
+      if (explorerSortKey === 'created') {
+        cmp = new Date(a.createdAtIso).getTime() - new Date(b.createdAtIso).getTime()
+      } else if (explorerSortKey === 'score') {
+        cmp = a.matchScore - b.matchScore
+      } else if (explorerSortKey === 'stage') {
+        cmp = (stageRank[a.stage] || 99) - (stageRank[b.stage] || 99)
+      } else if (explorerSortKey === 'scorecard') {
+        cmp = (a.scorecardAvg ?? -1) - (b.scorecardAvg ?? -1)
+      } else {
+        cmp = (a.professionalName || a.id).localeCompare(b.professionalName || b.id)
+      }
+      return explorerSortDir === 'asc' ? cmp : -cmp
+    })
+    return copy
+  }, [filteredRecords, explorerSortKey, explorerSortDir])
+
+  const toggleExplorerSort = (key: ExplorerSortKey) => {
+    if (explorerSortKey === key) {
+      setExplorerSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setExplorerSortKey(key)
+      setExplorerSortDir(key === 'name' ? 'asc' : 'desc')
+    }
+  }
+
+  const handleExportRecordsCsv = (
+    rowsToExport: ReportingPipelineRecord[],
+    filenamePrefix = 'specialsauce-reporting-slice'
+  ) => {
+    const header = [
+      'Reference ID',
+      'Professional',
+      'Role',
+      'Role Status',
+      'Pipeline Stage',
+      'TrueFit Score (%)',
+      'Channel Source',
+      'Intake Mode',
+      'Disposition',
+      'Interviewers',
+      'Scorecard Avg',
+      'Referrer',
+      'Applied Date',
+      'Days Since Applied',
+    ]
+    const lines = [
+      header.join(','),
+      ...rowsToExport.map((r) => {
+        const stageLabel = ATS_PIPELINE_STAGES.find((s) => s.id === r.stage)?.label || r.stage
+        const isRoleActive =
+          typeof r.jobIsActive === 'boolean' ? r.jobIsActive : roleActiveMap.get(r.jobId) ?? true
+        return [
+          sanitizeCsvCell(r.referenceId || r.id.slice(0, 8)),
+          sanitizeCsvCell(r.professionalName || 'Verified Professional'),
+          sanitizeCsvCell(r.jobTitle),
+          sanitizeCsvCell(isRoleActive ? 'Active' : 'Closed'),
+          sanitizeCsvCell(stageLabel),
+          r.matchScore,
+          sanitizeCsvCell(formatChannelTagLabel(r.channelSource)),
+          sanitizeCsvCell(formatIntakeModeLabel(r.intakeMode)),
+          sanitizeCsvCell(DISPOSITION_LABELS[r.disposition] || r.disposition),
+          sanitizeCsvCell(r.interviewerNames.join('; ') || 'Unassigned'),
+          r.scorecardAvg != null ? r.scorecardAvg.toFixed(1) : '',
+          sanitizeCsvCell(r.referrerDisplayName || 'Direct / Non-Referral'),
+          sanitizeCsvCell(r.createdAtIso.slice(0, 10)),
+          daysSince(r.createdAtIso),
+        ].join(',')
+      }),
+    ]
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${filenamePrefix}-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
   // Computed metrics for the 5 Default Insight Cards
   const studioMetrics = useMemo(() => {
@@ -702,9 +1129,20 @@ export default function EmployerReportingStudioClient({
             )}
             <button
               type="button"
+              data-export-filtered-csv="true"
+              onClick={() => handleExportRecordsCsv(filteredRecords)}
+              className="rounded-xl border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-3.5 py-2 text-[13px] font-semibold text-sky-300 hover:text-white transition cursor-pointer"
+            >
+              Export Filtered CSV ({filteredRecords.length}) ↓
+            </button>
+            <button
+              type="button"
               data-custom-card-builder-toggle="true"
               aria-expanded={builderOpen}
-              onClick={() => setBuilderOpen((prev) => !prev)}
+              onClick={() => {
+                setBuilderOpen((prev) => !prev)
+                if (!builderOpen) setActiveTab('overview')
+              }}
               className="rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white transition cursor-pointer"
             >
               {builderOpen ? 'Collapse Builder' : '+ Build Custom Card'}
@@ -721,7 +1159,7 @@ export default function EmployerReportingStudioClient({
           </div>
         </div>
 
-        {/* Slicer Controls Row */}
+        {/* Slicer Controls Row 1 — Primary Dimensions */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Date Range Pills */}
           <div
@@ -734,7 +1172,7 @@ export default function EmployerReportingStudioClient({
                 type="button"
                 data-slicer-date={opt.id}
                 onClick={() => setDateRange(opt.id)}
-                className={`flex-1 rounded-lg px-2 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
+                className={`flex-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
                   dateRange === opt.id
                     ? 'bg-emerald-600 text-white'
                     : 'text-slate-400 hover:text-white'
@@ -745,21 +1183,128 @@ export default function EmployerReportingStudioClient({
             ))}
           </div>
 
-          {/* Role Selector */}
-          <select
-            aria-label="Filter by Role"
-            data-slicer-role="true"
-            value={selectedRoleId}
-            onChange={(e) => setSelectedRoleId(e.target.value)}
-            className="rounded-xl border border-slate-800 bg-[#0f172a] px-3.5 py-2 text-[13px] font-medium text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
-          >
-            <option value="all">All Roles ({roles.length})</option>
-            {roles.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.title}
-              </option>
-            ))}
-          </select>
+          {/* Cascading Time-Scoped Multi-Select Role Picker */}
+          <div className="relative">
+            <button
+              type="button"
+              aria-label="Filter by Roles"
+              aria-expanded={rolePickerOpen}
+              data-slicer-role="true"
+              onClick={() => setRolePickerOpen((prev) => !prev)}
+              className={`w-full rounded-xl border px-3.5 py-2 text-[13px] font-medium flex items-center justify-between gap-2 transition cursor-pointer ${
+                selectedRoleIds.length > 0
+                  ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-200'
+                  : 'border-slate-800 bg-[#0f172a] text-slate-200 hover:border-slate-700'
+              }`}
+            >
+              <span className="truncate">
+                {selectedRoleIds.length === 0
+                  ? `All Roles in Window (${windowScopedRoles.filter((r) => r.inWindow).length})`
+                  : selectedRoleIds.length === 1
+                  ? (() => {
+                      const one = windowScopedRoles.find((r) => r.id === selectedRoleIds[0])
+                      return one ? `${one.reqCode} · ${one.title}` : '1 Role Selected'
+                    })()
+                  : `${selectedRoleIds.length} Roles Selected`}
+              </span>
+              <span className="text-slate-400 shrink-0 text-[11px]">{rolePickerOpen ? '▴' : '▾'}</span>
+            </button>
+
+            {rolePickerOpen && (
+              <div
+                data-role-multi-picker="true"
+                className="absolute left-0 right-0 sm:w-[360px] top-full mt-2 z-50 rounded-xl border border-slate-700 bg-[#0f172a] shadow-2xl p-3 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12px] font-semibold text-slate-200">
+                    Select Roles ({dateRange === 'all' ? 'All Time' : dateRange === 'custom' ? 'Custom Window' : `Last ${dateRange}`})
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {selectedRoleIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedRoleIds([])}
+                        className="text-[11.5px] font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setRolePickerOpen(false)}
+                      className="text-[12px] text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  type="text"
+                  value={rolePickerQuery}
+                  onChange={(e) => setRolePickerQuery(e.target.value)}
+                  placeholder="Search REQ-ID or role title..."
+                  className="w-full rounded-lg border border-slate-800 bg-[#020617] px-2.5 py-1.5 text-[12.5px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+                />
+
+                <div className="max-h-56 overflow-y-auto divide-y divide-slate-800/70 rounded-lg border border-slate-800 bg-[#0b1220]">
+                  {visiblePickerRoles.length === 0 ? (
+                    <p className="p-3 text-[12.5px] text-slate-500 text-center">
+                      No roles match this window or search.
+                    </p>
+                  ) : (
+                    visiblePickerRoles.map((r) => {
+                      const checked = selectedRoleIds.includes(r.id)
+                      return (
+                        <label
+                          key={r.id}
+                          className="flex items-start gap-2.5 px-3 py-2 hover:bg-[#0f172a] cursor-pointer transition"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleRoleSelection(r.id)}
+                            className="mt-0.5 rounded border-slate-600 bg-[#020617] text-emerald-500"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono text-[11px] font-semibold text-sky-300 shrink-0">
+                                {r.reqCode}
+                              </span>
+                              <span
+                                className={`text-[10.5px] font-semibold px-1.5 py-0.2 rounded ${
+                                  r.isActive === false
+                                    ? 'bg-slate-800 text-slate-400'
+                                    : 'bg-emerald-500/15 text-emerald-300'
+                                }`}
+                              >
+                                {r.isActive === false ? 'Closed' : 'Active'}
+                              </span>
+                            </div>
+                            <p className="text-[12.5px] font-medium text-slate-100 truncate mt-0.5">
+                              {r.title}
+                            </p>
+                          </div>
+                        </label>
+                      )
+                    })
+                  )}
+                </div>
+
+                {dateRange !== 'all' && (
+                  <label className="flex items-center gap-2 text-[12px] text-slate-400 cursor-pointer pt-0.5">
+                    <input
+                      type="checkbox"
+                      checked={includeOlderRolesInPicker}
+                      onChange={(e) => setIncludeOlderRolesInPicker(e.target.checked)}
+                      className="rounded border-slate-600 bg-[#020617] text-emerald-500"
+                    />
+                    <span>Include older roles outside selected date window</span>
+                  </label>
+                )}
+              </div>
+            )}
+          </div>
 
           {/* Source / Channel Tag Selector */}
           <select
@@ -792,6 +1337,98 @@ export default function EmployerReportingStudioClient({
               </option>
             ))}
           </select>
+        </div>
+
+        {/* Custom Date Range Pickers */}
+        {dateRange === 'custom' && (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-800 bg-[#0b1220] px-4 py-2.5">
+            <span className="text-[12.5px] font-semibold text-slate-400">Custom Date Window:</span>
+            <label className="inline-flex items-center gap-2 text-[12.5px] text-slate-300">
+              <span>From</span>
+              <input
+                type="date"
+                value={customStartDate}
+                onChange={(e) => setCustomStartDate(e.target.value)}
+                className="rounded-lg border border-slate-700 bg-[#020617] px-2.5 py-1 text-[12.5px] text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </label>
+            <label className="inline-flex items-center gap-2 text-[12.5px] text-slate-300">
+              <span>To</span>
+              <input
+                type="date"
+                value={customEndDate}
+                onChange={(e) => setCustomEndDate(e.target.value)}
+                className="rounded-lg border border-slate-700 bg-[#020617] px-2.5 py-1 text-[12.5px] text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </label>
+          </div>
+        )}
+
+        {/* Slicer Controls Row 2 — Granular Enterprise Filters */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <select
+            aria-label="Filter by Pipeline Stage"
+            data-slicer-stage="true"
+            value={selectedStage}
+            onChange={(e) => setSelectedStage(e.target.value as 'all' | AtsPipelineStage)}
+            className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2 text-[13px] font-medium text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
+          >
+            <option value="all">All Stages</option>
+            {ATS_PIPELINE_STAGES.map((st) => (
+              <option key={st.id} value={st.id}>
+                Stage: {st.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by TrueFit Score Band"
+            data-slicer-score-band="true"
+            value={selectedScoreBand}
+            onChange={(e) => setSelectedScoreBand(e.target.value as TrueFitBandKey)}
+            className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2 text-[13px] font-medium text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
+          >
+            <option value="all">All TrueFit™ Bands</option>
+            <option value="high">80%+ High Alignment</option>
+            <option value="strong">60–79% Strong Fit</option>
+            <option value="floor">40–59% Qualified Floor</option>
+          </select>
+
+          <select
+            aria-label="Filter by Role Status"
+            data-slicer-role-status="true"
+            value={selectedRoleStatus}
+            onChange={(e) => setSelectedRoleStatus(e.target.value as RoleStatusKey)}
+            className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2 text-[13px] font-medium text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
+          >
+            <option value="all">Active &amp; Closed Roles</option>
+            <option value="active">Active Roles Only</option>
+            <option value="closed">Closed Roles Only</option>
+          </select>
+
+          <select
+            aria-label="Filter by Intake Mode"
+            data-slicer-intake-mode="true"
+            value={selectedIntakeMode}
+            onChange={(e) => setSelectedIntakeMode(e.target.value as 'all' | AtsIntakeMode)}
+            className="rounded-xl border border-slate-800 bg-[#0b1220] px-3 py-2 text-[13px] font-medium text-slate-200 focus:border-emerald-500 focus:outline-none cursor-pointer"
+          >
+            <option value="all">All Intake Modes</option>
+            <option value="sponsored_id_check">Sponsored ID Check</option>
+            <option value="verified_fast_pass">Verified Fast Pass</option>
+            <option value="on_file_fast_track">On-File Fast-Track</option>
+            <option value="ecosystem_search_invite">Ecosystem Search Invite</option>
+          </select>
+
+          <input
+            type="text"
+            aria-label="Search reporting records"
+            data-slicer-search="true"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search Professional, role, ref ID..."
+            className="rounded-xl border border-slate-800 bg-[#020617] px-3 py-2 text-[13px] text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
+          />
         </div>
 
         {/* Default Insight Card Show/Hide Pills */}
@@ -908,6 +1545,39 @@ export default function EmployerReportingStudioClient({
         )}
       </div>
 
+      {/* Flush Enterprise Folder Tabs for Reporting Studio Views */}
+      <div>
+        <SectionTabBar<ReportingTabKey>
+          ariaLabel="Reporting studio views"
+          accent="emerald"
+          activeSurfaceClass="bg-[#0b1220]"
+          activeKey={activeTab}
+          onSelect={setActiveTab}
+          tabs={[
+            {
+              key: 'overview',
+              label: 'General Reporting',
+              badge: studioConfig.customCards.length > 0 ? `+${studioConfig.customCards.length}` : undefined,
+              badgeTone: 'sky',
+            },
+            {
+              key: 'team',
+              label: 'Team & Referrals',
+              badge: interviewerPerformanceRows.length,
+              badgeTone: 'slate',
+            },
+            {
+              key: 'advanced',
+              label: 'Advanced Studio (BI)',
+              badge: `${roleEconomics.length || roles.length} Roles`,
+              badgeTone: 'emerald',
+            },
+          ]}
+        />
+
+        <div className="rounded-b-xl rounded-tr-xl rounded-tl-none border border-t-0 border-slate-700/80 bg-[#0b1220] p-5 space-y-5">
+      {activeTab === 'overview' && (
+      <>
       {/* 5 Toggleable Default Insight Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Card 1 (Lead Full-Width): Source Traffic, Application Rate & Signal Quality */}
@@ -992,17 +1662,28 @@ export default function EmployerReportingStudioClient({
                       : 0
                   const remainingClickPct = Math.max(0, 100 - verifiedSplitPct - blockedSplitPct)
 
+                  const channelRecords = filteredRecords.filter(
+                    (r) => normalizeChannelTag(r.channelSource) === row.channel
+                  )
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={row.channel}
                       data-channel-row={row.channel}
                       data-channel-traffic-share={row.trafficSharePct}
                       data-channel-app-rate={row.appRatePct}
-                      className="px-4 py-3.5 space-y-2.5"
+                      onClick={() =>
+                        setDrillDown({
+                          title: `${formatChannelTagLabel(row.channel)} — Channel Drill-Down`,
+                          subtitle: `${row.clicks} clicks · ${row.signal} verified · ${row.noise} blocked (${row.appRatePct}% App Rate)`,
+                          records: channelRecords,
+                        })
+                      }
+                      className="w-full text-left px-4 py-3.5 space-y-2.5 hover:bg-[#0f172a]/80 transition cursor-pointer group"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-                          <span className="text-[15px] font-semibold text-slate-100">
+                          <span className="text-[15px] font-semibold text-slate-100 group-hover:text-emerald-300 transition">
                             {formatChannelTagLabel(row.channel)}
                           </span>
                           <span className="text-[13px] text-slate-400 font-mono tabular-nums">
@@ -1021,6 +1702,9 @@ export default function EmployerReportingStudioClient({
                           </span>
                           <span className="ss-pill-rose font-mono tabular-nums">
                             {row.noise} blocked
+                          </span>
+                          <span className="text-[12px] font-semibold text-sky-400 opacity-80 group-hover:opacity-100">
+                            Inspect →
                           </span>
                         </div>
                       </div>
@@ -1053,7 +1737,7 @@ export default function EmployerReportingStudioClient({
                           </div>
                         )}
                       </div>
-                    </div>
+                    </button>
                   )
                 })}
               </div>
@@ -1202,7 +1886,7 @@ export default function EmployerReportingStudioClient({
         {studioConfig.visibleDefaultCards.time_to_offer !== false && (
           <div
             data-insight-card="time_to_offer"
-            className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 flex flex-col justify-between gap-4"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] p-5 lg:col-span-2 flex flex-col justify-between gap-4"
           >
             <div>
               <h2 className="text-[15px] font-bold text-white">
@@ -1299,86 +1983,211 @@ export default function EmployerReportingStudioClient({
             </div>
           </div>
         )}
+      </div>
+      </>
+      )}
 
-        {/* Team Seat Referral Funnel Breakdown + CSV Export */}
-        <div
-          data-insight-card="referrer_funnel"
-          className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-sky p-5 lg:col-span-2 space-y-4"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-[15px] font-bold text-white">
-                Team Referral Funnel Breakdown
-              </h2>
-              <p className="text-[13px] text-slate-400 mt-0.5">
-                Track applications, interviews, offers, and hires attributed to each team seat&apos;s personal referral link (?ref=).
-              </p>
+      {/* TAB 2: Team & Interviewer Performance + Referral Funnel */}
+      {activeTab === 'team' && (
+        <div className="space-y-5">
+          {/* Interviewer Performance Table */}
+          <div
+            data-insight-card="interviewer_performance"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-5 space-y-4"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[15px] font-bold text-white">
+                  Hiring Team &amp; Interviewer Activity
+                </h2>
+                <p className="text-[13px] text-slate-400 mt-0.5">
+                  Per-seat applicant reviews, structured scorecards logged, average ratings, and stage progression. Click any row to inspect records.
+                </p>
+              </div>
+              <span className="ss-pill-slate font-mono shrink-0">
+                {interviewerPerformanceRows.length} {interviewerPerformanceRows.length === 1 ? 'Seat' : 'Seats'}
+              </span>
             </div>
-            <button
-              type="button"
-              data-export-referrer-csv="true"
-              onClick={handleExportReferrerCsv}
-              className="rounded-xl border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-3.5 py-2 text-[13px] font-semibold text-slate-200 hover:text-white transition cursor-pointer shrink-0"
-            >
-              Export Referrer CSV ↓
-            </button>
+
+            {interviewerPerformanceRows.length === 0 ? (
+              <p className="text-[13px] text-slate-500 py-5 text-center rounded-xl border border-dashed border-slate-800 bg-[#0b1220]">
+                No team activity in the current filter slice yet.
+              </p>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-slate-800 bg-[#0b1220]">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-[12.5px] font-semibold text-slate-400">
+                      <th className="px-4 py-3">Team Member</th>
+                      <th className="px-4 py-3 text-right">Reviewed</th>
+                      <th className="px-4 py-3 text-right">Scorecards</th>
+                      <th className="px-4 py-3 text-right">Avg Rating</th>
+                      <th className="px-4 py-3 text-right">Interviews</th>
+                      <th className="px-4 py-3 text-right">Offers</th>
+                      <th className="px-4 py-3 text-right">Hires</th>
+                      <th className="px-4 py-3 text-right">Drill-Down</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800 text-[13.5px]">
+                    {interviewerPerformanceRows.map((row) => {
+                      const avgRating =
+                        row.scoreCount > 0 ? (row.scoreSum / row.scoreCount).toFixed(1) : '—'
+                      return (
+                        <tr
+                          key={row.name}
+                          className="hover:bg-[#0f172a]/70 transition"
+                        >
+                          <td className="px-4 py-3 font-semibold text-slate-100">
+                            {row.name}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-200">
+                            {row.reviewed}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono tabular-nums text-sky-300">
+                            {row.scorecards}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono tabular-nums text-emerald-300">
+                            {avgRating !== '—' ? `${avgRating}/5` : '—'}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-300">
+                            {row.interviews}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono tabular-nums text-amber-300">
+                            {row.offers}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono tabular-nums text-emerald-400">
+                            {row.hires}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDrillDown({
+                                  title: `${row.name} — Assigned & Reviewed Professionals`,
+                                  subtitle: `${row.reviewed} records · ${row.scorecards} scorecards logged`,
+                                  records: row.records,
+                                })
+                              }
+                              className="text-[12.5px] font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer"
+                            >
+                              Inspect ({row.reviewed}) →
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
-          {studioMetrics.referrerFunnelRows.length === 0 ? (
-            <p className="text-[13px] text-slate-500 py-5 text-center rounded-xl border border-dashed border-slate-800 bg-[#0b1220]">
-              No applications in the current filter slice yet.
-            </p>
-          ) : (
-            <div className="overflow-x-auto rounded-xl border border-slate-800 bg-[#0b1220]">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-800 text-[13px] font-semibold text-slate-400">
-                    <th className="px-4 py-3">Referrer</th>
-                    <th className="px-4 py-3 text-right">Applications</th>
-                    <th className="px-4 py-3 text-right">Interviews</th>
-                    <th className="px-4 py-3 text-right">Offers</th>
-                    <th className="px-4 py-3 text-right">Hires</th>
-                    <th className="px-4 py-3 text-right">Hire Rate</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800 text-[14px]">
-                  {studioMetrics.referrerFunnelRows.map((row) => {
-                    const hireRate =
-                      row.applications > 0
-                        ? Math.round((row.hires / row.applications) * 100)
-                        : 0
-                    return (
-                      <tr key={row.referrer} data-referrer-row={row.referrer}>
-                        <td className="px-4 py-3 font-semibold text-slate-100">
-                          {row.referrer}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-200">
-                          {row.applications}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums text-sky-300">
-                          {row.interviews}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums text-amber-300">
-                          {row.offers}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums text-emerald-300">
-                          {row.hires}
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-300">
-                          {hireRate}%
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+          {/* Team Seat Referral Funnel Breakdown + CSV Export */}
+          <div
+            data-insight-card="referrer_funnel"
+            className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-sky p-5 space-y-4"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-[15px] font-bold text-white">
+                  Team Referral Funnel Breakdown
+                </h2>
+                <p className="text-[13px] text-slate-400 mt-0.5">
+                  Track applications, interviews, offers, and hires attributed to each team seat&apos;s personal referral link (?ref=).
+                </p>
+              </div>
+              <button
+                type="button"
+                data-export-referrer-csv="true"
+                onClick={handleExportReferrerCsv}
+                className="rounded-xl border border-slate-800 bg-[#0b1220] hover:bg-slate-800 px-3.5 py-2 text-[13px] font-semibold text-slate-200 hover:text-white transition cursor-pointer shrink-0"
+              >
+                Export Referrer CSV ↓
+              </button>
             </div>
-          )}
-        </div>
-      </div>
 
-      {/* Pinned Custom Report Cards */}
-      {studioConfig.customCards.length > 0 && (
+            {studioMetrics.referrerFunnelRows.length === 0 ? (
+              <p className="text-[13px] text-slate-500 py-5 text-center rounded-xl border border-dashed border-slate-800 bg-[#0b1220]">
+                No applications in the current filter slice yet.
+              </p>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-slate-800 bg-[#0b1220]">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-[13px] font-semibold text-slate-400">
+                      <th className="px-4 py-3">Referrer</th>
+                      <th className="px-4 py-3 text-right">Applications</th>
+                      <th className="px-4 py-3 text-right">Interviews</th>
+                      <th className="px-4 py-3 text-right">Offers</th>
+                      <th className="px-4 py-3 text-right">Hires</th>
+                      <th className="px-4 py-3 text-right">Hire Rate</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800 text-[14px]">
+                    {studioMetrics.referrerFunnelRows.map((row) => {
+                      const hireRate =
+                        row.applications > 0
+                          ? Math.round((row.hires / row.applications) * 100)
+                          : 0
+                      return (
+                        <tr key={row.referrer} data-referrer-row={row.referrer}>
+                          <td className="px-4 py-3 font-semibold text-slate-100">
+                            {row.referrer}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-200">
+                            {row.applications}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono tabular-nums text-sky-300">
+                            {row.interviews}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono tabular-nums text-amber-300">
+                            {row.offers}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono tabular-nums text-emerald-300">
+                            {row.hires}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-300">
+                            {hireRate}%
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: Advanced Studio (Power BI-Style Query, Pivot & Granular Explorer) */}
+      {activeTab === 'advanced' && (
+        <EmployerAdvancedBiStudio
+          companyName={companyName}
+          applications={filteredRecords}
+          roleEconomics={
+            selectedRoleIds.length > 0
+              ? roleEconomics.filter((re) => selectedRoleIds.includes(re.jobId))
+              : roleEconomics
+          }
+          interviewEvents={
+            selectedRoleIds.length > 0
+              ? interviewEvents.filter((ev) => selectedRoleIds.includes(ev.jobId))
+              : interviewEvents
+          }
+          interviewerOptions={interviewerOptions}
+          savedBiBoard={studioConfig.savedBiBoard || []}
+          savingBoard={savingLayout}
+          onPinBiWidget={handlePinBiWidget}
+          onRemoveBiWidget={handleRemoveBiWidget}
+          onDrillDownRecords={(title, subtitle, recs) =>
+            setDrillDown({ title, subtitle, records: recs })
+          }
+        />
+      )}
+
+      {/* Pinned Custom Report Cards (Visible on Overview tab) */}
+      {activeTab === 'overview' && studioConfig.customCards.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {studioConfig.customCards.map((card) => {
             const { rows, headlineTotal, suffix } = computeCustomCardData(card)
@@ -1495,6 +2304,106 @@ export default function EmployerReportingStudioClient({
               </div>
             )
           })}
+        </div>
+      )}
+        </div>
+      </div>
+
+      {/* Slide-Over Granular Drill-Down Drawer */}
+      {drillDown && (
+        <div
+          data-reporting-drilldown="true"
+          className="fixed inset-0 z-[70] bg-slate-950/70 backdrop-blur-xs flex justify-end"
+          onClick={() => setDrillDown(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xl h-full bg-[#0f172a] border-l border-slate-800 shadow-2xl flex flex-col overflow-hidden"
+          >
+            <div className="shrink-0 px-5 py-4 bg-[#0b1220] border-b border-slate-800 flex items-start justify-between gap-3 ss-rail-emerald">
+              <div className="min-w-0">
+                <p className="text-[12px] font-semibold uppercase tracking-wider text-emerald-400">
+                  Granular Slice Drill-Down
+                </p>
+                <h3 className="text-[16px] font-bold text-white mt-0.5 break-words">
+                  {drillDown.title}
+                </h3>
+                <p className="text-[13px] text-slate-400 mt-0.5">
+                  {drillDown.subtitle}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close drill-down drawer"
+                onClick={() => setDrillDown(null)}
+                className="rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-2.5 py-1.5 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer shrink-0"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {drillDown.records.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-800 bg-[#0b1220] p-6 text-center space-y-1.5">
+                  <p className="text-[14px] font-medium text-slate-300">
+                    No verified Professionals in this slice yet.
+                  </p>
+                  <p className="text-[13px] text-slate-500">
+                    Front-gate blocked attempts and unfinished clicks are counted in traffic metrics without creating applicant profiles.
+                  </p>
+                </div>
+              ) : (
+                drillDown.records.map((r) => {
+                  const stageLabel =
+                    ATS_PIPELINE_STAGES.find((s) => s.id === r.stage)?.label || r.stage
+                  return (
+                    <div
+                      key={r.id}
+                      className="rounded-xl border border-slate-800 bg-[#0b1220] p-4 flex items-start justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[14px] font-semibold text-white">
+                            {r.professionalName || 'Verified Professional'}
+                          </span>
+                          <span className="ss-pill-sky font-mono">{r.matchScore}% TrueFit™</span>
+                          <span className="ss-pill-emerald">{stageLabel}</span>
+                        </div>
+                        <p className="text-[13px] text-slate-300 truncate">{r.jobTitle}</p>
+                        <p className="text-[12px] text-slate-500 font-mono">
+                          {formatChannelTagLabel(r.channelSource)} · {formatIntakeModeLabel(r.intakeMode)} · Applied {formatShortDate(r.createdAtIso)}
+                        </p>
+                      </div>
+                      <Link
+                        href={`/dashboard/employer/pipeline?role=${encodeURIComponent(r.jobId)}&stage=${encodeURIComponent(r.stage)}`}
+                        className="rounded-lg border border-slate-800 bg-[#0f172a] hover:border-emerald-500/50 px-3 py-1.5 text-[12.5px] font-semibold text-emerald-400 hover:text-emerald-300 transition whitespace-nowrap shrink-0"
+                      >
+                        Pipeline →
+                      </Link>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+
+            <div className="shrink-0 px-5 py-3.5 bg-[#0b1220] border-t border-slate-800 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                disabled={drillDown.records.length === 0}
+                onClick={() => handleExportRecordsCsv(drillDown.records, 'specialsauce-drilldown')}
+                className="rounded-xl border border-slate-800 bg-[#0f172a] hover:bg-slate-800 disabled:opacity-40 px-3.5 py-2 text-[13px] font-semibold text-sky-300 transition cursor-pointer"
+              >
+                Export Slice CSV ({drillDown.records.length}) ↓
+              </button>
+              <button
+                type="button"
+                onClick={() => setDrillDown(null)}
+                className="rounded-xl border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-4 py-2 text-[13px] font-semibold text-slate-200 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>

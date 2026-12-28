@@ -243,7 +243,7 @@ function scrubUnrevealedEmails(raw: string): string {
 
 /**
  * Generates an RFC 5545 compliant `text/calendar; charset=utf-8; method=REQUEST` payload
- * with strict CRLF (`\r\n`) endings, UTC timestamps, and 2-Stage Privacy Handshake protection.
+ * with strict CRLF (`\r\n`) endings, UTC timestamps, and privacy-safe redaction.
  *
  * When `isStage2Revealed` is false, never leaks unrevealed legal names or raw personal email
  * addresses across parties inside SUMMARY, DESCRIPTION, ORGANIZER, or ATTENDEE lines.

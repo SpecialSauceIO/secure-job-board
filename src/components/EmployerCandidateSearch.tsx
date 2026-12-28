@@ -221,19 +221,8 @@ export default function EmployerCandidateSearch({
   const [hasAppliedServerSearch, setHasAppliedServerSearch] = useState(false)
   const [baselinePool, setBaselinePool] = useState<any[]>([])
 
-  const [viewMode, setViewMode] = useState<'live' | 'sandbox'>('live')
   const [candidates, setCandidates] = useState<any[]>([])
   const [currentPage, setCurrentPage] = useState<number>(1)
-
-  const switchViewMode = (target: 'live' | 'sandbox') => {
-    setViewMode(target)
-    setCurrentPage(1)
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href)
-      url.searchParams.set('mode', target)
-      window.history.replaceState({}, '', url.toString())
-    }
-  }
   const [itemsPerPage, setItemsPerPage] = useState<number>(5)
   const [savedCandidateIds, setSavedCandidateIds] = useState<string[]>([])
   const [onlyShortlisted, setOnlyShortlisted] = useState(false)
@@ -267,9 +256,6 @@ export default function EmployerCandidateSearch({
       const params = new URLSearchParams(window.location.search)
       if (params.get('saved') === 'true') {
         setOnlyShortlisted(true)
-      }
-      if (params.get('mode') === 'sandbox') {
-        setViewMode('sandbox')
       }
     }
 
@@ -593,15 +579,13 @@ export default function EmployerCandidateSearch({
     setIsSending(false)
   }
 
-  const { liveCandidatesCount, sandboxCandidatesCount } = useMemo(() => {
+  const liveCandidatesCount = useMemo(() => {
     let live = 0
-    let sandbox = 0
     for (const c of baselinePool) {
       const isDemo = Boolean(c.is_sandbox_benchmark || String(c.bio || '').includes('(Demo)'))
-      if (isDemo) sandbox++
-      else live++
+      if (!isDemo) live++
     }
-    return { liveCandidatesCount: live, sandboxCandidatesCount: sandbox }
+    return live
   }, [baselinePool])
 
   const filteredAndSortedCandidates = useMemo(() => {
@@ -610,10 +594,7 @@ export default function EmployerCandidateSearch({
       const isDemo = Boolean(
         candidate.is_sandbox_benchmark || String(candidate.bio || '').includes('(Demo)')
       )
-      if (viewMode === 'sandbox' && !isDemo) {
-        return false
-      }
-      if (viewMode === 'live' && isDemo) {
+      if (isDemo) {
         return false
       }
       if (onlyShortlisted && !savedCandidateIds.includes(cid)) {
@@ -745,7 +726,6 @@ export default function EmployerCandidateSearch({
     educationFilter,
     languageFilter,
     sortBy,
-    viewMode,
     includeHorizonAdjacent,
   ])
 
@@ -764,50 +744,19 @@ export default function EmployerCandidateSearch({
 
   return (
     <div className="space-y-6">
-      {/* SEGMENTED LIVE ECOSYSTEM VS. PRACTICE MODE SWITCHER */}
-      <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald p-4 sm:p-5 text-slate-100 space-y-3.5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div
-            data-ss-segmented="true"
-            className="inline-flex flex-wrap sm:flex-nowrap shrink-0 self-start lg:self-auto items-center gap-1.5 rounded-xl bg-[#0b1220] p-1 border border-slate-800"
-          >
-            <button
-              type="button"
-              onClick={() => switchViewMode('live')}
-              className={`px-4 py-2 rounded-lg text-[13px] font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
-                viewMode === 'live'
-                  ? 'bg-emerald-600 text-white'
-                  : 'text-slate-400 hover:text-slate-100'
-              }`}
-            >
-              <span>🟢 Live Ecosystem</span>
-              <span className={`px-2 py-0.5 rounded-full text-[13px] font-mono font-semibold ${viewMode === 'live' ? 'bg-white/20 text-white' : 'bg-[#0f172a] text-emerald-300'}`}>
-                {liveCandidatesCount}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => switchViewMode('sandbox')}
-              className={`px-4 py-2 rounded-lg text-[13px] font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
-                viewMode === 'sandbox'
-                  ? 'bg-amber-500/20 text-amber-200'
-                  : 'text-slate-400 hover:text-slate-100'
-              }`}
-            >
-              <span>⚡ Sample Profiles Preview</span>
-              <span className="px-2 py-0.5 rounded-full bg-[#0f172a] text-[13px] font-mono font-semibold text-amber-300">
-                {sandboxCandidatesCount}
-              </span>
-            </button>
-          </div>
-
-          <p className="min-w-0 text-[13px] text-slate-400 font-medium leading-relaxed">
-            {viewMode === 'live'
-              ? 'Showing 100% real, ID-verified professional profiles.'
-              : 'Sample Profiles Preview: Run live TrueFit Score™ checks on sample profiles before sending an invitation.'}
-          </p>
+      {/* LIVE ECOSYSTEM STATUS BAR (100% REAL ID-VERIFIED PROFESSIONALS ONLY) */}
+      <div className="rounded-xl border border-slate-800 bg-[#0f172a] ss-rail-emerald px-4 py-3.5 sm:px-5 text-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex items-center gap-2 rounded-lg bg-emerald-500/12 border border-emerald-500/30 px-3 py-1 text-[13px] font-semibold text-emerald-300">
+            <span>Live Ecosystem</span>
+            <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[12px] font-mono font-semibold text-emerald-200">
+              {liveCandidatesCount}
+            </span>
+          </span>
         </div>
+        <p className="min-w-0 text-[13px] text-slate-400 font-medium leading-relaxed">
+          Showing 100% real, ID-verified professional profiles.
+        </p>
       </div>
 
       {/* SINGLE UNIFIED COMMAND BAR WITH COLLAPSIBLE ADVANCED FILTERS */}
@@ -1226,27 +1175,14 @@ export default function EmployerCandidateSearch({
             <h3 className="text-lg font-semibold text-slate-100">
               {onlyShortlisted
                 ? 'No professionals in your Shortlist yet'
-                : viewMode === 'live'
-                ? 'Founding Members Onboarding in This Filter'
-                : 'No professionals match your current filters'}
+                : 'No verified professionals match your current filters'}
             </h3>
             <p className="text-slate-400 text-[14px] max-w-lg mx-auto leading-relaxed">
               {onlyShortlisted
                 ? 'Click "Shortlist" on any anonymous professional card to assemble a comparison pool before sending an invitation.'
-                : viewMode === 'live'
-                ? `No verified profiles match this exact filter right now. Switch to Sample Profiles Preview to try TrueFit Score™ checks on our ${sandboxCandidatesCount} sample profiles, or reset filters below.`
-                : 'Try resetting your active filters to broaden your search.'}
+                : 'No verified profiles match this exact filter right now. Try resetting your active filters to broaden your search.'}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              {viewMode === 'live' && !onlyShortlisted && (
-                <button
-                  type="button"
-                  onClick={() => switchViewMode('sandbox')}
-                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-[13px] font-semibold transition-colors cursor-pointer"
-                >
-                  ⚡ Try Sample Profiles Preview ({sandboxCandidatesCount} Sample Profiles) →
-                </button>
-              )}
               <button
                 type="button"
                 onClick={resetAllFilters}

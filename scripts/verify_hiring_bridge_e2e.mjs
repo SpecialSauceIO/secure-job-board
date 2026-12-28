@@ -917,7 +917,7 @@ async function main() {
       0,
       'Public Branded default must hide Anonymous Company Teaser input'
     )
-    await empPage.locator('button', { hasText: 'Confidential Role (2-Stage Privacy Handshake)' }).click()
+    await empPage.locator('button', { hasText: 'Confidential Role (Private Listing)' }).click()
     await empPage.locator('input[name="confidential_teaser"]').waitFor({ state: 'visible', timeout: 5000 })
     await empPage.locator('button', { hasText: 'Public Branded Role (Default)' }).click()
     assert.equal(

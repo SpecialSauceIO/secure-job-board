@@ -2,7 +2,7 @@
 
 import { useState, useEffect, type RefObject } from 'react'
 import Link from 'next/link'
-import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
+import SectionTabBar, { type SectionTabItem } from '@/components/SectionTabBar'
 import {
   AiInterviewBrief,
   BookingInviteEvent,
@@ -51,7 +51,7 @@ import {
   mapCapabilitiesToLegacyPermissions,
 } from '@/lib/employer-rbac'
 
-type Wave2SectionKey = 'brief' | 'booking' | 'scorecard' | 'offer'
+export type Wave2SectionKey = 'brief' | 'booking' | 'scorecard' | 'offer'
 
 export default function EmployerDossierWave2Accordion({
   dossier,
@@ -60,8 +60,7 @@ export default function EmployerDossierWave2Accordion({
   viewerAtsRole = 'admin',
   viewerCapabilities,
   teamBookingLinks,
-  scrollContainerRef,
-  stickyHeaderRef,
+  activeSection,
   onDossierUpdated,
 }: {
   dossier: UnifiedPipelineCardItem
@@ -72,22 +71,15 @@ export default function EmployerDossierWave2Accordion({
   teamBookingLinks: Array<{ email: string; bookingUrl: string }>
   scrollContainerRef?: RefObject<HTMLElement | null>
   stickyHeaderRef?: RefObject<HTMLElement | null>
+  activeSection?: Wave2SectionKey | null
   onDossierUpdated: (patch: Partial<UnifiedPipelineCardItem>) => void
 }) {
   const viewerPerms = viewerCapabilities
     ? mapCapabilitiesToLegacyPermissions(viewerCapabilities, viewerAtsRole)
     : getEmployerRolePermissions(viewerAtsRole)
-  const {
-    openKey,
-    toggleKey,
-    registerPanelRef,
-    registerHeaderRef,
-  } = useExclusiveStickyAccordion<Wave2SectionKey>({
-    initialOpenKey: 'brief',
-    scrollContainerRef,
-    stickyHeaderRef,
-    extraOffsetPx: 16,
-  })
+  const [internalTab, setInternalTab] = useState<Wave2SectionKey>('brief')
+  const isControlled = activeSection !== undefined
+  const openKey: Wave2SectionKey | null = isControlled ? activeSection : internalTab
 
   // Section 1: AI Interview Brief
   const [brief, setBrief] = useState<AiInterviewBrief | null>(dossier.aiInterviewBrief)
@@ -763,70 +755,61 @@ export default function EmployerDossierWave2Accordion({
       : `Pending Signature · ${dossier.formalOffer.compensation}`
     : 'Draft Direct W-2, Contract-to-Hire, or 1099 / C2C Offer'
 
-  const renderHeader = (
-    key: Wave2SectionKey,
-    num: string,
+  const renderPanelHeader = (
     title: string,
     summary: string
-  ) => {
-    const isOpen = openKey === key
-    return (
-      <button
-        type="button"
-        ref={registerHeaderRef(key)}
-        data-wave2-trigger={key}
-        aria-expanded={isOpen}
-        onClick={() => toggleKey(key)}
-        className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/70 transition cursor-pointer"
-      >
-        <div className="min-w-0 flex items-center gap-3">
-          <span className="h-7 w-7 rounded-lg bg-emerald-500/[0.12] text-emerald-300 font-mono tabular-nums text-[13px] font-bold flex items-center justify-center shrink-0">
-            {num}
-          </span>
-          <div className="min-w-0">
-            <p className="text-[15px] font-bold text-white">{title}</p>
-            <p className="text-[13px] text-slate-400 truncate mt-0.5">{summary}</p>
-          </div>
-        </div>
-        <span
-          data-wave2-label={key}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-semibold shrink-0 transition ${
-            isOpen
-              ? 'bg-emerald-500/[0.12] text-emerald-300'
-              : 'border border-slate-800 bg-[#0b1220] text-slate-300'
-          }`}
-        >
-          <span>{isOpen ? 'Collapse' : 'Expand'}</span>
-          <svg
-            className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M19 9l-7 7-7-7" />
-          </svg>
-        </span>
-      </button>
-    )
+  ) => (
+    <div className="px-4 py-3 border-b border-slate-800 bg-[#0b1220]/70">
+      <p className="text-[15px] font-bold text-white">{title}</p>
+      <p className="text-[13px] text-slate-400 mt-0.5">{summary}</p>
+    </div>
+  )
+
+  const standaloneTabs: SectionTabItem<Wave2SectionKey>[] = [
+    { key: 'brief', label: 'Interview Brief' },
+    ...(viewerPerms.canScheduleInterviews
+      ? [{ key: 'booking' as const, label: 'Scheduling' }]
+      : []),
+    {
+      key: 'scorecard',
+      label: 'Scorecard',
+      badge: dossier.scorecards.length > 0 ? dossier.scorecards.length : undefined,
+      badgeTone: 'emerald',
+    },
+    ...(viewerPerms.canViewCompensationAndOffers
+      ? [{ key: 'offer' as const, label: 'Formal Offer' }]
+      : []),
+  ]
+
+  if (isControlled && !openKey) {
+    return null
   }
 
   return (
     <div className="space-y-3">
+      {!isControlled && (
+        <SectionTabBar
+          tabs={standaloneTabs}
+          activeKey={internalTab}
+          onSelect={setInternalTab}
+          accent="emerald"
+          ariaLabel="Applicant workflow sections"
+          compact
+        />
+      )}
+
       {/* 1. AI INTERVIEW BRIEF */}
+      {openKey === 'brief' && (
       <div
-        ref={registerPanelRef('brief')}
         data-wave2-section="brief"
-        data-open={openKey === 'brief' ? 'true' : 'false'}
+        data-open="true"
         className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
       >
-        {renderHeader(
-          'brief',
-          '1',
+        {renderPanelHeader(
           'AI Interview Brief & Tailored Prompts',
           brief ? '3-bullet Fit & Gap Brief + 4 tailored questions ready' : 'Generate 3-bullet Fit & Gap Brief'
         )}
-        {openKey === 'brief' && (
-          <div className="px-4 pb-4 pt-3 border-t border-slate-800 space-y-4">
+          <div className="px-4 pb-4 pt-3 space-y-4">
             {loadingBrief ? (
               <p className="text-[15px] text-slate-400 py-2">Generating role-grounded Fit &amp; Gap Brief...</p>
             ) : briefError ? (
@@ -970,20 +953,17 @@ export default function EmployerDossierWave2Accordion({
               </div>
             )}
           </div>
-        )}
       </div>
+      )}
 
       {/* 2. INTERVIEW SCHEDULING & DIRECT CALENDAR INVITES (Hidden for Interviewers) */}
-      {viewerPerms.canScheduleInterviews && (
+      {viewerPerms.canScheduleInterviews && openKey === 'booking' && (
       <div
-        ref={registerPanelRef('booking')}
         data-wave2-section="booking"
-        data-open={openKey === 'booking' ? 'true' : 'false'}
+        data-open="true"
         className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
       >
-        {renderHeader(
-          'booking',
-          '2',
+        {renderPanelHeader(
           'Interview Scheduling & Calendar Invites',
           dossier.directInterview?.status === 'confirmed' && dossier.directInterview.confirmedSlot
             ? `Confirmed: ${dossier.directInterview.confirmedSlot.displayLabel}`
@@ -993,8 +973,7 @@ export default function EmployerDossierWave2Accordion({
             ? `${dossier.bookingInvites.length} booking invite${dossier.bookingInvites.length === 1 ? '' : 's'} sent`
             : 'Send a direct .ics invite, propose 1–3 slots, or share a booking link'
         )}
-        {openKey === 'booking' && (
-          <div className="px-4 pb-4 pt-3 border-t border-slate-800 space-y-3.5">
+          <div className="px-4 pb-4 pt-3 space-y-3.5">
             {/* Active Direct Interview Status Banner */}
             {dossier.directInterview && (
               <div
@@ -1411,27 +1390,23 @@ export default function EmployerDossierWave2Accordion({
               </div>
             )}
           </div>
-        )}
       </div>
       )}
 
       {/* 3. STRUCTURED INTERVIEW SCORECARD */}
+      {openKey === 'scorecard' && (
       <div
-        ref={registerPanelRef('scorecard')}
         data-wave2-section="scorecard"
-        data-open={openKey === 'scorecard' ? 'true' : 'false'}
+        data-open="true"
         className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
       >
-        {renderHeader(
-          'scorecard',
-          '3',
+        {renderPanelHeader(
           'Structured Interview Scorecard',
           latestSc
             ? `${latestSc.signal === 'advance' ? 'Advance' : 'Pass'} · ${latestSc.average_score}/5 (${dossier.scorecards.length} logged)`
             : `Rate ${scCriteria.length} ${scCriteria.length === 1 ? 'criterion' : 'criteria'} (1–5) + Advance / Pass signal`
         )}
-        {openKey === 'scorecard' && (
-          <div className="px-4 pb-4 pt-3 border-t border-slate-800 space-y-4">
+          <div className="px-4 pb-4 pt-3 space-y-4">
             {/* Shared Workspace Scorecard Template Selector & Manager */}
             <div className="rounded-xl border border-slate-800 bg-[#0b1220] p-3 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1802,25 +1777,21 @@ export default function EmployerDossierWave2Accordion({
               </div>
             )}
           </div>
-        )}
       </div>
+      )}
 
       {/* 4. FORMAL OFFER / ENGAGEMENT & READY-FOR-PAYROLL PACKET (Hidden & Masked for Interviewers) */}
-      {viewerPerms.canViewCompensationAndOffers && (
+      {viewerPerms.canViewCompensationAndOffers && openKey === 'offer' && (
       <div
-        ref={registerPanelRef('offer')}
         data-wave2-section="offer"
-        data-open={openKey === 'offer' ? 'true' : 'false'}
+        data-open="true"
         className="rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
       >
-        {renderHeader(
-          'offer',
-          '4',
+        {renderPanelHeader(
           'Offer / Engagement Letter & Payroll Packet',
           offerStatusSummary
         )}
-        {openKey === 'offer' && (
-          <div className="px-4 pb-4 pt-3 border-t border-slate-800 space-y-3.5">
+          <div className="px-4 pb-4 pt-3 space-y-3.5">
             {dossier.formalOffer?.status === 'signed' ? (
               <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-emerald p-4 space-y-3">
                 <div>
@@ -2183,7 +2154,6 @@ export default function EmployerDossierWave2Accordion({
               </>
             )}
           </div>
-        )}
       </div>
       )}
     </div>

@@ -158,7 +158,7 @@ export default function OnboardingPlanStep({
                 <li className="text-emerald-300 font-semibold">✓ 1-Time Government ID &amp; Selfie Check via Stripe Identity</li>
                 <li>✓ Uncapped 40%+ TrueFit™ Protected Applications at $0/mo forever</li>
                 <li>✓ Equal Merit-Based Visibility in Employer Talent Search (no paid boosting)</li>
-                <li>✓ Unlimited Inbound Employer Invitations &amp; 2-Stage Privacy Chat</li>
+                <li>✓ Unlimited Inbound Employer Invitations &amp; Secure Chat</li>
               </ul>
             </div>
             <button

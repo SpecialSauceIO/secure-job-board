@@ -132,14 +132,14 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     relatedFaqIds: ['ats6', 'e6', 'e10'],
   },
   {
-    slug: 'privacy-handshake',
-    term: '2-Stage Privacy Handshake',
-    shortLabel: '2-Stage Privacy Handshake',
+    slug: 'directory-privacy',
+    term: 'Directory Privacy Controls',
+    shortLabel: 'Privacy Controls',
     category: 'Trust & Privacy',
     shortDefinition:
-      'A mutual privacy control where Professionals stay anonymous during initial discovery and only share full contact details once they choose to engage.',
+      'Three plain-English visibility settings that let Professionals decide whether employers can find their profile in search or only see it on roles they apply to.',
     fullExplanation:
-      'Professionals control who sees their profile across three privacy settings—Open to Employers, Private Account, or This Application Only. Employers review verified skills and TrueFit™ alignment first, and personal contact information stays protected until mutual interest is confirmed.',
+      'Professionals choose how their profile appears across three privacy modes—Open to Employers (searchable in the verified directory), This Application Only (visible only to employers they apply to), or Private Account (hidden from search). You can change your visibility setting anytime from your dashboard.',
     kbQuery: 'privacy',
     relatedFaqIds: ['c2', 'c16', 'e2'],
   },

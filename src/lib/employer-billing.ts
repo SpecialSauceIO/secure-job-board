@@ -132,11 +132,11 @@ export const EMPLOYER_BRIDGE_TOPUP_PACKS: Record<
   bridge_pack_25: {
     id: 'bridge_pack_25',
     name: '25 Applicant ID Check Pack (+25 Rollover ID Checks)',
-    shortLabel: '25 Check Pack ($50)',
+    shortLabel: '25 ID Check Pack ($50)',
     checks: 25,
     priceCents: 5000,
     priceFormatted: '$50',
-    perCheckLabel: '$2.00/check',
+    perCheckLabel: '$2.00/ID check',
     envVar: 'STRIPE_PRICE_BRIDGE_PACK_25',
     defaultPriceId: '',
     description:
@@ -145,11 +145,11 @@ export const EMPLOYER_BRIDGE_TOPUP_PACKS: Record<
   bridge_pack_50: {
     id: 'bridge_pack_50',
     name: '50 Applicant ID Check Pack (+50 Rollover ID Checks)',
-    shortLabel: '50 Check Pack ($95)',
+    shortLabel: '50 ID Check Pack ($95)',
     checks: 50,
     priceCents: 9500,
     priceFormatted: '$95',
-    perCheckLabel: '$1.90/check',
+    perCheckLabel: '$1.90/ID check',
     envVar: 'STRIPE_PRICE_BRIDGE_PACK_50',
     defaultPriceId: '',
     description:
@@ -158,11 +158,11 @@ export const EMPLOYER_BRIDGE_TOPUP_PACKS: Record<
   bridge_pack_150: {
     id: 'bridge_pack_150',
     name: '150 Applicant ID Check Pack (+150 Rollover ID Checks)',
-    shortLabel: '150 Check Pack ($270)',
+    shortLabel: '150 ID Check Pack ($270)',
     checks: 150,
     priceCents: 27000,
     priceFormatted: '$270',
-    perCheckLabel: '$1.80/check',
+    perCheckLabel: '$1.80/ID check',
     envVar: 'STRIPE_PRICE_BRIDGE_PACK_150',
     defaultPriceId: '',
     description:

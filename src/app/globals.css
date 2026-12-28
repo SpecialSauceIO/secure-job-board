@@ -939,6 +939,43 @@ html.dark .distinction-active-tag {
   border-left: 3px solid #0284c7 !important;
 }
 
+/* Overlapping Folder Tabs (SectionTabBar) — Light Slate crisp paper-folder layering */
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-section-tabs="true"] {
+  border-bottom-color: #94a3b8 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-folder-tab="true"][data-ss-folder-active="false"] {
+  background-color: #e2e8f0 !important;
+  color: #334155 !important;
+  border-top: 1px solid #94a3b8 !important;
+  border-left: 1px solid #94a3b8 !important;
+  border-right: 1px solid #94a3b8 !important;
+  border-bottom: none !important;
+  box-shadow: -3px 0 6px rgba(15, 23, 42, 0.12) !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-folder-tab="true"][data-ss-folder-active="false"]:hover {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-folder-tab="true"][data-ss-folder-active="true"] {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-left: 1px solid #64748b !important;
+  border-right: 1px solid #64748b !important;
+  border-bottom: none !important;
+  box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.1) !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-folder-tab="true"][data-ss-folder-active="true"][data-ss-folder-accent="emerald"] {
+  border-top: 2.5px solid #059669 !important;
+}
+
+.ss-internal-ui[data-ss-theme="light-slate"] [data-ss-folder-tab="true"][data-ss-folder-active="true"][data-ss-folder-accent="sky"] {
+  border-top: 2.5px solid #0284c7 !important;
+}
+
 /* Keep switch tracks crisply bordered while switch knobs remain borderless */
 .ss-internal-ui[data-ss-theme="light-slate"] [role="switch"] > span.rounded-full {
   border: 1px solid #0f172a !important;

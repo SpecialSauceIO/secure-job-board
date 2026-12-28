@@ -995,7 +995,7 @@ export default function SupportCenterClient({
                 : 'border-transparent text-slate-400 hover:text-white hover:bg-slate-800/40'
             }`}
           >
-            2. 2-Stage Privacy Vault &amp; Stripe Security
+            2. Data Privacy &amp; Stripe Security
           </button>
 
           <button
@@ -1520,7 +1520,7 @@ export default function SupportCenterClient({
                         {canUploadAttachments && (
                           <>
                             <option value="General Support">General Support &amp; Questions</option>
-                            <option value="Intro/Convo Vault & Encrypted Messaging">2-Stage Privacy Vault &amp; Messaging</option>
+                            <option value="Intro/Convo Vault & Encrypted Messaging">Privacy Controls &amp; Secure Messaging</option>
                             <option value="Billing, Plans & Invitation Credits">Billing, Plans &amp; Invitation Credits</option>
                             <option value="Account & Domain Verification">Stripe ID / Corporate Domain Verification</option>
                             <option value="Enterprise ATS & Webhook Integration">HR Software Sync Hub</option>
@@ -1550,11 +1550,11 @@ export default function SupportCenterClient({
                         <option value="Onboarding & Authentication">Onboarding &amp; Authentication</option>
                         <option value="Stripe Identity Verification (Professional)">Stripe Identity Verification (Professional)</option>
                         <option value="Corporate Domain / DNS Verification (Employer)">Corporate Domain / DNS Verification (Employer)</option>
-                        <option value="2-Stage Resume & Contact Vault">2-Stage Privacy &amp; Contact Vault</option>
+                        <option value="2-Stage Resume & Contact Vault">Resume &amp; Contact Privacy</option>
                         <option value="TrueFit Score™ & Dealbreakers">TrueFit Score™ &amp; Dealbreakers</option>
                         <option value="Billing, Subscriptions & Credits">Billing, Subscriptions &amp; Credits</option>
                         <option value="HR Software Sync Hub">HR Software Sync Hub</option>
-                        <option value="Private Intro & Conversation Messaging">Private 2-Stage Messaging</option>
+                        <option value="Private Intro & Conversation Messaging">Secure Chat &amp; Messaging</option>
                         <option value="Other / General Platform">Other / General Platform</option>
                       </select>
                     </div>
@@ -2930,7 +2930,7 @@ export default function SupportCenterClient({
                 placeholder={
                   faqRoleFilter === 'glossary'
                     ? 'Search Glossary terms (e.g. ATS, TrueFit, Pay Masking, Payroll Packet)...'
-                    : 'Search FAQs (e.g. 2-Stage Privacy Handshake, ATS Role Links, shortlist, W-2, Stripe)...'
+                    : 'Search FAQs (e.g. TrueFit, ATS Role Links, shortlist, W-2, Stripe)...'
                 }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -3352,7 +3352,7 @@ export default function SupportCenterClient({
                 </div>
                 <div>
                   <span className="text-[13px] font-semibold text-emerald-400 block">
-                    Row-Level Security (RLS) &amp; 2-Stage Privacy Vault
+                    Row-Level Security (RLS) &amp; Encrypted Data Vault
                   </span>
                   <h3 className="text-base sm:text-lg font-semibold text-white mt-0.5">
                     Protected by Special Sauce
@@ -3387,7 +3387,7 @@ export default function SupportCenterClient({
                   IT &amp; Procurement Security Summary
                 </span>
                 <h3 className="text-lg font-semibold text-white mt-0.5">
-                  Copy-Paste Data Custody, 2-Stage Privacy Vault &amp; Stripe Brief
+                  Copy-Paste Data Custody, Privacy &amp; Stripe Security Brief
                 </h3>
               </div>
 

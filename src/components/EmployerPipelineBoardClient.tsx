@@ -9,6 +9,7 @@ import {
   InterviewHandoffRecord,
   ON_FILE_DISPOSITIONS,
   OnFileDisposition,
+  formatRoleReqCode,
   normalizeAtsStage,
 } from '@/lib/employer-ats'
 import {
@@ -34,7 +35,12 @@ import {
   type DossierSeatAccessSummary,
 } from '@/app/dashboard/employer-rbac-actions'
 import { closeRoleAndNotifyRemainingApplicantsAction } from '@/app/dashboard/employer-ats-wave2-actions'
-import EmployerDossierWave2Accordion from '@/components/EmployerDossierWave2Accordion'
+import EmployerDossierWave2Accordion, {
+  type Wave2SectionKey,
+} from '@/components/EmployerDossierWave2Accordion'
+import SectionTabBar, { type SectionTabItem } from '@/components/SectionTabBar'
+
+type DossierTabKey = 'overview' | 'brief' | 'booking' | 'scorecard' | 'offer' | 'notes'
 
 function renderLegalMatchBadge(status: string | null) {
   if (!status) return null
@@ -127,6 +133,7 @@ export default function EmployerPipelineBoardClient({
   )
   const [searchQuery, setSearchQuery] = useState('')
   const [activeDossierId, setActiveDossierId] = useState<string | null>(null)
+  const [activeDossierTab, setActiveDossierTab] = useState<DossierTabKey>('overview')
   const [updatingId, setUpdatingId] = useState<string | null>(null)
   const [stageError, setStageError] = useState<string | null>(null)
   const [noteDisposition, setNoteDisposition] = useState<OnFileDisposition>('keep_on_file')
@@ -136,6 +143,9 @@ export default function EmployerPipelineBoardClient({
   const [savingNotes, setSavingNotes] = useState(false)
   const [notesFeedback, setNotesFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
   const [showResumePreview, setShowResumePreview] = useState(false)
+  const [resumeViewMode, setResumeViewMode] = useState<'pdf' | 'summary'>('pdf')
+  const [resumePdfLoaded, setResumePdfLoaded] = useState(false)
+  const [bioExpanded, setBioExpanded] = useState(false)
   const [viewportWidth, setViewportWidth] = useState<number>(1440)
   const [dossierWidthPx, setDossierWidthPx] = useState<number>(DEFAULT_DOSSIER_WIDTH_PX)
   const [resumeWidthPx, setResumeWidthPx] = useState<number>(DEFAULT_RESUME_WIDTH_PX)
@@ -151,6 +161,23 @@ export default function EmployerPipelineBoardClient({
   // Pinned Dossier Header & Scrollable Body Refs + Active Handoff Edit/Cancel State
   const dossierStickyHeaderRef = useRef<HTMLDivElement | null>(null)
   const dossierScrollBodyRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    setActiveDossierTab('overview')
+    setResumeViewMode('pdf')
+    setResumePdfLoaded(false)
+    setBioExpanded(false)
+    if (dossierScrollBodyRef.current) {
+      dossierScrollBodyRef.current.scrollTop = 0
+    }
+  }, [activeDossierId])
+
+  const handleSelectDossierTab = (tab: DossierTabKey) => {
+    setActiveDossierTab(tab)
+    if (dossierScrollBodyRef.current) {
+      dossierScrollBodyRef.current.scrollTop = 0
+    }
+  }
   const [handoffFocusInput, setHandoffFocusInput] = useState('Technical Screen')
   const [handoffNoteInput, setHandoffNoteInput] = useState('')
   const [handoffSaving, setHandoffSaving] = useState(false)
@@ -774,7 +801,7 @@ export default function EmployerPipelineBoardClient({
             <option value="all">All Active Roles</option>
             {roles.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.title}
+                {formatRoleReqCode(r.id)} · {r.title}
                 {r.isActive ? '' : ' (Closed)'}
               </option>
             ))}
@@ -1110,14 +1137,41 @@ export default function EmployerPipelineBoardClient({
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
+                    <div
+                      data-ss-segmented="true"
+                      className="inline-flex items-center rounded-lg border border-slate-800 bg-[#020617] p-0.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setResumeViewMode('pdf')}
+                        className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition cursor-pointer ${
+                          resumeViewMode === 'pdf'
+                            ? 'bg-emerald-600 text-white'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        PDF
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setResumeViewMode('summary')}
+                        className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition cursor-pointer ${
+                          resumeViewMode === 'summary'
+                            ? 'bg-emerald-600 text-white'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        Summary
+                      </button>
+                    </div>
                     <a
                       href={activeDossier.resumeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       data-resume-drawer-new-tab="true"
-                      className="rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-[13px] font-semibold text-sky-300 transition whitespace-nowrap"
+                      className="rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-2.5 py-1.5 text-[12px] font-semibold text-sky-300 transition whitespace-nowrap"
                     >
-                      Open PDF in New Tab ↗
+                      New Tab ↗
                     </a>
                     <button
                       type="button"
@@ -1131,14 +1185,112 @@ export default function EmployerPipelineBoardClient({
                   </div>
                 </div>
 
-                <div className="flex-1 min-h-0 bg-[#0b1220] relative">
-                  <iframe
-                    src={buildInlinePdfViewerSrc(activeDossier.resumeUrl)}
-                    title={`Resume PDF for ${activeDossier.fullName}`}
-                    className={`w-full h-full bg-white border-0 ${
-                      isAnyPaneResizing ? 'pointer-events-none' : ''
-                    }`}
-                  />
+                <div className="flex-1 min-h-0 bg-[#0b1220] relative overflow-y-auto">
+                  {resumeViewMode === 'pdf' ? (
+                    <>
+                      {!resumePdfLoaded && (
+                        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#0b1220] px-6 text-center">
+                          <div className="h-6 w-6 rounded-full border-2 border-emerald-500/30 border-t-emerald-400 animate-spin" />
+                          <p className="text-[13px] font-medium text-slate-300">
+                            Loading signed resume PDF...
+                          </p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <button
+                              type="button"
+                              onClick={() => setResumeViewMode('summary')}
+                              className="rounded-lg bg-emerald-500/12 hover:bg-emerald-500/20 px-3 py-1.5 text-[12.5px] font-semibold text-emerald-300 cursor-pointer transition"
+                            >
+                              View Structured Summary
+                            </button>
+                            <a
+                              href={activeDossier.resumeUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-3 py-1.5 text-[12.5px] font-semibold text-sky-300 transition"
+                            >
+                              Open PDF in New Tab ↗
+                            </a>
+                          </div>
+                        </div>
+                      )}
+                      <iframe
+                        src={buildInlinePdfViewerSrc(activeDossier.resumeUrl)}
+                        title={`Resume PDF for ${activeDossier.fullName}`}
+                        onLoad={() => setResumePdfLoaded(true)}
+                        className={`w-full h-full bg-white border-0 ${
+                          isAnyPaneResizing ? 'pointer-events-none' : ''
+                        }`}
+                      />
+                    </>
+                  ) : (
+                    <div className="p-5 space-y-5">
+                      <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="ss-pill-emerald font-mono">
+                            {activeDossier.matchScore}% TrueFit™ Match
+                          </span>
+                          {activeDossier.experienceYears != null && (
+                            <span className="ss-pill-slate font-mono">
+                              {activeDossier.experienceYears} yrs experience
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[13px] text-slate-400">
+                          {activeDossier.location}
+                          {activeDossier.email ? ` · ${activeDossier.email}` : ''}
+                        </p>
+                        {activeDossier.bio && (
+                          <p className="text-[14px] text-slate-200 leading-relaxed pt-1">
+                            {activeDossier.bio}
+                          </p>
+                        )}
+                      </div>
+
+                      {activeDossier.matchedSkills.length > 0 && (
+                        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-2.5">
+                          <p className="text-[13px] font-semibold text-emerald-400">
+                            Matched Role Skills ({activeDossier.matchedSkills.length})
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {activeDossier.matchedSkills.map((s) => (
+                              <span key={s} className="ss-pill-emerald">
+                                {s}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {activeDossier.missingSkills.length > 0 && (
+                        <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-2.5">
+                          <p className="text-[13px] font-semibold text-amber-300">
+                            Skills to Explore ({activeDossier.missingSkills.length})
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {activeDossier.missingSkills.map((s) => (
+                              <span key={s} className="ss-pill-amber">
+                                {s}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 flex items-center justify-between gap-3">
+                        <span className="text-[13px] text-slate-400">
+                          Need the original formatted resume file?
+                        </span>
+                        <a
+                          href={activeDossier.resumeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition whitespace-nowrap"
+                        >
+                          Open Signed PDF ↗
+                        </a>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1192,7 +1344,7 @@ export default function EmployerPipelineBoardClient({
             <div
               ref={dossierStickyHeaderRef}
               data-dossier-sticky-header="true"
-              className="shrink-0 z-30 bg-[#0f172a]/95 backdrop-blur-md border-b border-slate-800 px-6 py-4"
+              className="shrink-0 z-30 bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-800 px-6 pt-4 pb-0"
             >
               {/* Row 1 — Applicant Identity & Close Button Only */}
               <div className="flex items-start justify-between gap-3">
@@ -1447,6 +1599,78 @@ export default function EmployerPipelineBoardClient({
                   )}
                 </div>
               )}
+
+              {/* Row 4 — Pinned Overlapping Folder Tabs flush on header bottom edge */}
+              <div className="mt-4 -mx-6 px-6">
+                <SectionTabBar<DossierTabKey>
+                  ariaLabel="Applicant profile sections"
+                  accent="emerald"
+                  compact
+                  activeSurfaceClass="bg-[#0f172a]"
+                  className="border-b-0"
+                  activeKey={activeDossierTab}
+                  onSelect={handleSelectDossierTab}
+                  tabs={[
+                    { key: 'overview', label: 'Overview' },
+                    {
+                      key: 'brief',
+                      label: 'AI Brief',
+                      badge: activeDossier.aiInterviewBrief ? '✓' : undefined,
+                      badgeTone: 'emerald',
+                    },
+                    ...(viewerPerms.canScheduleInterviews
+                      ? [
+                          {
+                            key: 'booking' as const,
+                            label: 'Schedule',
+                            badge:
+                              activeDossier.directInterview?.status === 'confirmed'
+                                ? 'Booked'
+                                : activeDossier.directInterview?.status === 'proposed'
+                                ? 'Sent'
+                                : undefined,
+                            badgeTone:
+                              activeDossier.directInterview?.status === 'confirmed'
+                                ? ('emerald' as const)
+                                : ('sky' as const),
+                          },
+                        ]
+                      : []),
+                    {
+                      key: 'scorecard',
+                      label: 'Scorecard',
+                      badge: activeDossier.scorecards.length > 0 ? activeDossier.scorecards.length : undefined,
+                      badgeTone: 'emerald',
+                    },
+                    ...(viewerPerms.canViewCompensationAndOffers
+                      ? [
+                          {
+                            key: 'offer' as const,
+                            label: 'Offer',
+                            badge:
+                              activeDossier.formalOffer?.status === 'signed'
+                                ? 'Signed'
+                                : activeDossier.formalOffer?.status === 'pending_signature'
+                                ? 'Sent'
+                                : undefined,
+                            badgeTone:
+                              activeDossier.formalOffer?.status === 'signed'
+                                ? ('emerald' as const)
+                                : ('amber' as const),
+                          },
+                        ]
+                      : []),
+                    ...(viewerPerms.canMovePipelineStage
+                      ? [
+                          {
+                            key: 'notes' as const,
+                            label: 'Notes',
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </div>
             </div>
 
             {/* INDEPENDENTLY SCROLLABLE LOWER BODY */}
@@ -1455,6 +1679,8 @@ export default function EmployerPipelineBoardClient({
               data-dossier-scroll-body="true"
               className="flex-1 overflow-y-auto px-6 py-5 space-y-5"
             >
+            {activeDossierTab === 'overview' && (
+            <>
             {/* Stage Switcher inside Drawer (Hidden for Interviewers) */}
             {viewerPerms.canMovePipelineStage && (
               <div className="space-y-2">
@@ -1500,7 +1726,24 @@ export default function EmployerPipelineBoardClient({
               </div>
 
               {activeDossier.bio && (
-                <p className="text-[14px] text-slate-300 leading-relaxed">{activeDossier.bio}</p>
+                <div className="space-y-1.5">
+                  <p
+                    className={`text-[14px] text-slate-300 leading-relaxed ${
+                      bioExpanded ? '' : 'line-clamp-4'
+                    }`}
+                  >
+                    {activeDossier.bio}
+                  </p>
+                  {activeDossier.bio.length > 220 && (
+                    <button
+                      type="button"
+                      onClick={() => setBioExpanded((prev) => !prev)}
+                      className="text-[12.5px] font-semibold text-sky-400 hover:text-sky-300 cursor-pointer"
+                    >
+                      {bioExpanded ? 'Show less' : 'Show full summary'}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
 
@@ -1516,7 +1759,7 @@ export default function EmployerPipelineBoardClient({
                   </p>
                   <p className="text-[13px] text-slate-400">
                     {!activeDossier.isRevealed
-                      ? 'Protected until the 2-Stage Privacy Handshake is completed.'
+                      ? 'Protected until this application is unlocked for review.'
                       : activeDossier.resumeUrl
                       ? 'Signed PDF ready for side-by-side review or new-tab viewing.'
                       : 'No uploaded PDF resume is currently on file for this Professional.'}
@@ -1552,7 +1795,7 @@ export default function EmployerPipelineBoardClient({
 
               {!activeDossier.isRevealed ? (
                 <div className="rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-amber px-3.5 py-2.5 text-[13px] text-amber-200">
-                  Resume PDF preview is protected under the 2-Stage Privacy Handshake until this application is revealed.
+                  Resume PDF preview is protected until this application is unlocked for review.
                 </div>
               ) : !activeDossier.resumeUrl ? (
                 <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-3.5 py-2.5 text-[13px] text-slate-400">
@@ -1883,8 +2126,10 @@ export default function EmployerPipelineBoardClient({
                 </div>
               )
             })()}
+            </>
+            )}
 
-            {/* Wave 2 Single-Open Closing Accordion (Container-Aware Scroll under Sticky Header) */}
+            {/* Wave 2 Tabbed Sections (Kept mounted so unsaved drafts persist when switching tabs) */}
             <EmployerDossierWave2Accordion
               dossier={activeDossier}
               orgName={orgName}
@@ -1892,8 +2137,14 @@ export default function EmployerPipelineBoardClient({
               viewerAtsRole={viewerAtsRole}
               viewerCapabilities={viewerCapabilities}
               teamBookingLinks={teamBookingLinks}
-              scrollContainerRef={dossierScrollBodyRef}
-              stickyHeaderRef={dossierStickyHeaderRef}
+              activeSection={
+                activeDossierTab === 'brief' ||
+                activeDossierTab === 'booking' ||
+                activeDossierTab === 'scorecard' ||
+                activeDossierTab === 'offer'
+                  ? (activeDossierTab as Wave2SectionKey)
+                  : null
+              }
               onDossierUpdated={(patch) => {
                 setItems((curr) =>
                   curr.map((it) => (it.id === activeDossier.id ? { ...it, ...patch } : it))
@@ -1902,7 +2153,7 @@ export default function EmployerPipelineBoardClient({
             />
 
             {/* On-File Archive Disposition & Interview Notes (Hidden for Interviewers) */}
-            {viewerPerms.canMovePipelineStage && (
+            {activeDossierTab === 'notes' && viewerPerms.canMovePipelineStage && (
             <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[14px] font-semibold text-emerald-400">
@@ -2022,14 +2273,7 @@ export default function EmployerPipelineBoardClient({
             </div>
             )}
 
-            <div className="pt-3 flex items-center justify-between border-t border-slate-800">
-              <button
-                type="button"
-                onClick={() => openSecureChatForApplication(activeDossier, 'applicant')}
-                className="text-[13px] font-semibold text-emerald-400 hover:text-emerald-300 cursor-pointer"
-              >
-                Open in Secure Chat →
-              </button>
+            <div className="pt-3 flex items-center justify-end border-t border-slate-800">
               <button
                 type="button"
                 onClick={() => {
@@ -2037,7 +2281,7 @@ export default function EmployerPipelineBoardClient({
                   setShowResumePreview(false)
                   setActiveDossierId(null)
                 }}
-                className="rounded-xl border border-slate-800 bg-[#0f172a] px-4 py-2 text-[13px] font-semibold text-slate-200 cursor-pointer"
+                className="rounded-xl border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-4 py-2 text-[13px] font-semibold text-slate-200 cursor-pointer transition"
               >
                 Close
               </button>

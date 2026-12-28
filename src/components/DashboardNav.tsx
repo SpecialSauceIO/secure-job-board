@@ -607,7 +607,7 @@ export default function DashboardNav({
                       href="/dashboard/support?tab=security"
                       className="flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-semibold text-slate-300 hover:bg-slate-800/80 hover:text-white transition-colors"
                     >
-                      <span>2-Stage Privacy Vault &amp; Security</span>
+                      <span>Data Privacy &amp; Security</span>
                     </Link>
 
                     <Link
@@ -809,7 +809,7 @@ export default function DashboardNav({
                   onClick={() => setMobileNavOpen(false)}
                   className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#0f172a] border border-slate-800 text-[13px] font-semibold text-slate-200 hover:bg-slate-800 transition-colors"
                 >
-                  <span>2-Stage Privacy Vault &amp; Security</span>
+                  <span>Data Privacy &amp; Security</span>
                   <span>→</span>
                 </Link>
               </div>
@@ -874,6 +874,7 @@ export default function DashboardNav({
                 <Link
                   key={item.href}
                   href={item.href}
+                  data-tour-target={item.href}
                   data-nav-active={active ? 'true' : 'false'}
                   data-nav-tone={isEmployerWorkspace ? 'employer' : 'candidate'}
                   onClick={() => markNavPending(item.href)}

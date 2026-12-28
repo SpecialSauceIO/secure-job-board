@@ -5,6 +5,28 @@ export type AtsPipelineStage =
   | 'hired'
   | 'archived'
 
+/**
+ * Permanent, human-readable Role Requisition Identifier (e.g. REQ-98E716)
+ * so employers can distinguish identically named roles across quarters/years.
+ * Respects an optional custom employer code if stored on structured_requirements.req_code.
+ */
+export function formatRoleReqCode(
+  jobId: string,
+  customReqCode?: string | null
+): string {
+  const cleanedCustom = String(customReqCode || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '')
+    .slice(0, 16)
+  if (cleanedCustom.length >= 2) return cleanedCustom
+  const hex = String(jobId || '')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(0, 6)
+    .toUpperCase()
+  return `REQ-${hex || '000000'}`
+}
+
 export const ATS_PIPELINE_STAGES: Array<{
   id: AtsPipelineStage
   label: string

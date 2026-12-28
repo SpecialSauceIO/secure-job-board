@@ -5041,7 +5041,7 @@ export async function parseJobAutoFill(formData: FormData) {
       Extract the core requirements and return ONLY a raw JSON object with no markdown formatting.
       The JSON object must have these keys:
       1. "title": The job title (string).
-      2. "description": A comprehensive, multi-paragraph structured role description (string separated with \n\n paragraph breaks and - bullet lines) preserving ALL substantive details from the document—including Role Overview, Key Responsibilities & Day-to-Day Duties, Core Qualifications, and Schedule/Environment—without compressing to a brief summary. PRIVACY RULE: Do NOT include the exact company name, brand names, street addresses, emails, phone numbers, or URLs (refer to the organization or our team so the Protected Role stays anonymous inside the 2-Stage Privacy Vault).
+      2. "description": A comprehensive, multi-paragraph structured role description (string separated with \n\n paragraph breaks and - bullet lines) preserving ALL substantive details from the document—including Role Overview, Key Responsibilities & Day-to-Day Duties, Core Qualifications, and Schedule/Environment—without compressing to a brief summary. PRIVACY RULE: Do NOT include the exact company name, brand names, street addresses, emails, phone numbers, or URLs (refer to the organization or our team so a Confidential Role stays private until the employer chooses to share their company name).
       3. "work_model": Either "remote", "hybrid", or "onsite" (string).
       4. "location": City/State or Remote Region/Timezone (e.g., "Dallas-Fort Worth-Arlington (DFW Metro), TX" or "Remote — US Nationwide") (string).
       5. "pay_type": Either "annual" or "hourly" (string).

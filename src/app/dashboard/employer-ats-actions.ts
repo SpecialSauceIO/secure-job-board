@@ -795,7 +795,7 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
       referenceId: refId,
       isRevealed,
       fullName: isRevealed
-        ? String(profObj?.full_name || 'Verified Professional')
+        ? String(md.candidate_full_name || profObj?.full_name || 'Verified Professional')
         : `Verified Professional ${refId}`,
       email: isRevealed ? emailByUserId.get(String(app.candidate_id)) || null : null,
       location: String(profObj?.location || 'Location on file'),
@@ -804,7 +804,7 @@ export async function getUnifiedEmployerPipelineDataAction(): Promise<{
       resumeUrl: isRevealed
         ? signedResumeByProId.get(String(app.candidate_id)) || null
         : null,
-      bio: String(profObj?.bio || '').slice(0, 400),
+      bio: String(profObj?.bio || '').slice(0, 1600),
       matchedSkills,
       missingSkills,
       legalNameMatchStatus:
@@ -1562,7 +1562,7 @@ export async function getEmployerOnFileArchiveDataAction(): Promise<{
       candidateId: cid,
       primaryApplicationId: String(primary.id),
       fullName: anyRevealed
-        ? String(profObj?.full_name || 'Verified Professional')
+        ? String(primary?.match_data?.candidate_full_name || profObj?.full_name || 'Verified Professional')
         : `Verified Professional ${refId}`,
       email: anyRevealed ? emailByUserId.get(cid) || null : null,
       location: String(profObj?.location || 'Location on file'),

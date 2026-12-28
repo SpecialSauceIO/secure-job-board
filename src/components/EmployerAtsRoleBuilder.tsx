@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
+import SectionTabBar from '@/components/SectionTabBar'
 import ContextualAlert from '@/components/ContextualAlert'
 import {
   createStructuredJob,
@@ -138,17 +138,7 @@ export default function EmployerAtsRoleBuilder({
   onPublished?: (result: { jobId: string | null; applyUrl: string | null; title: string }) => void
 }) {
   const router = useRouter()
-  // Unified exclusive single-open sticky-safe accordion
-  const {
-    openKey: openSection,
-    setOpenKey: setOpenSection,
-    toggleKey: toggleSection,
-    registerPanelRef,
-    registerHeaderRef,
-  } = useExclusiveStickyAccordion<BuilderSectionKey>({
-    initialOpenKey: 'basics',
-    extraOffsetPx: 20,
-  })
+  const [openSection, setOpenSection] = useState<BuilderSectionKey>('basics')
   const [showImportBox, setShowImportBox] = useState(false)
   const [importNotes, setImportNotes] = useState('')
   const [isExtracting, setIsExtracting] = useState(false)
@@ -554,12 +544,12 @@ export default function EmployerAtsRoleBuilder({
 
     if (!title.trim()) {
       setOpenSection('basics')
-      setErrorMsg('Please enter a Job Title in Section 1.')
+      setErrorMsg('Please enter a Job Title in Role Basics.')
       return
     }
     if (skills.length < 3) {
       setOpenSection('basics')
-      setErrorMsg('Add at least 3 Core Skills in Section 1 so TrueFit™ can score applicants.')
+      setErrorMsg('Add at least 3 Core Skills in Role Basics so TrueFit™ can score applicants.')
       return
     }
     if (visibilityMode === 'confidential' && !confidentialTeaser.trim()) {
@@ -711,8 +701,8 @@ export default function EmployerAtsRoleBuilder({
           <h2 className="text-lg font-bold text-white">
             {mode === 'edit' ? 'Edit Role' : 'New Role'}
           </h2>
-          <p className="text-[15px] text-slate-400 mt-0.5">
-            Complete one section at a time — click any header to switch steps.
+          <p className="text-[14px] text-slate-400 mt-0.5">
+            Use the folder tabs below to complete each section of your role.
           </p>
         </div>
         {onCancel && (
@@ -726,56 +716,41 @@ export default function EmployerAtsRoleBuilder({
         )}
       </div>
 
+      {/* Horizontal Folder Tabs attached flush to active panel */}
+      <div>
+      <SectionTabBar<BuilderSectionKey>
+        ariaLabel="Role builder sections"
+        accent="emerald"
+        activeKey={openSection}
+        onSelect={setOpenSection}
+        tabs={[
+          { key: 'basics', label: 'Role Basics', title: basicsSummary },
+          { key: 'visibility', label: 'Visibility & Portal', title: visibilitySummary },
+          { key: 'screening', label: 'Screening & Guardrails', title: screeningSummary },
+          { key: 'advanced', label: 'Advanced Details', title: advancedSummary },
+        ]}
+      />
+
       {/* ===================================================================== */}
       {/* SECTION 1: Import or Role Basics                                      */}
       {/* ===================================================================== */}
+      {openSection === 'basics' && (
       <div
-        ref={registerPanelRef('basics')}
+        role="tabpanel"
         data-accordion-section="basics"
-        data-open={openSection === 'basics' ? 'true' : 'false'}
-        className="scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
+        data-open="true"
+        className="rounded-b-xl rounded-tr-xl rounded-tl-none border border-t-0 border-slate-700/80 bg-[#0f172a] ss-rail-emerald overflow-hidden"
       >
-        <button
-          type="button"
-          ref={registerHeaderRef('basics')}
-          data-accordion-trigger="basics"
-          aria-expanded={openSection === 'basics'}
-          onClick={() => toggleSection('basics')}
-          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/70 transition cursor-pointer"
-        >
-          <div className="min-w-0 flex items-center gap-3">
-            <span className="h-7 w-7 rounded-lg bg-emerald-500/[0.12] text-emerald-300 font-mono tabular-nums text-[13px] font-bold flex items-center justify-center shrink-0">
-              1
-            </span>
-            <div className="min-w-0">
-              <p className="text-[15px] font-bold text-white">
-                Import or Role Basics
-              </p>
-              <p className="text-[13px] text-slate-400 truncate mt-0.5">{basicsSummary}</p>
-            </div>
+        <div className="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[15px] font-bold text-white">
+              Import or Role Basics
+            </p>
+            <p className="text-[13px] text-slate-400 truncate mt-0.5">{basicsSummary}</p>
           </div>
-          <span
-            data-accordion-label="basics"
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-semibold shrink-0 transition ${
-              openSection === 'basics'
-                ? 'bg-emerald-500/[0.12] text-emerald-300'
-                : 'border border-slate-800 bg-[#0b1220] text-slate-300'
-            }`}
-          >
-            <span>{openSection === 'basics' ? 'Collapse' : 'Expand'}</span>
-            <svg
-              className={`h-3.5 w-3.5 transition-transform ${openSection === 'basics' ? 'rotate-180' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M19 9l-7 7-7-7" />
-            </svg>
-          </span>
-        </button>
+        </div>
 
-        {openSection === 'basics' && (
-          <div className="px-4 pb-5 pt-4 border-t border-slate-800 space-y-4">
+        <div className="px-4 pb-5 pt-4 space-y-4">
             {/* Compact Quick Import Toggle */}
             {mode === 'create' && (
               <div className="space-y-2.5">
@@ -1002,59 +977,29 @@ export default function EmployerAtsRoleBuilder({
               </button>
             </div>
           </div>
-        )}
       </div>
+      )}
 
       {/* ===================================================================== */}
       {/* SECTION 2: Brand Visibility & Careers Page Placement                  */}
       {/* ===================================================================== */}
+      {openSection === 'visibility' && (
       <div
-        ref={registerPanelRef('visibility')}
+        role="tabpanel"
         data-accordion-section="visibility"
-        data-open={openSection === 'visibility' ? 'true' : 'false'}
-        className="scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
+        data-open="true"
+        className="rounded-b-xl rounded-tr-xl rounded-tl-none border border-t-0 border-slate-700/80 bg-[#0f172a] ss-rail-emerald overflow-hidden"
       >
-        <button
-          type="button"
-          ref={registerHeaderRef('visibility')}
-          data-accordion-trigger="visibility"
-          aria-expanded={openSection === 'visibility'}
-          onClick={() => toggleSection('visibility')}
-          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/70 transition cursor-pointer"
-        >
-          <div className="min-w-0 flex items-center gap-3">
-            <span className="h-7 w-7 rounded-lg bg-sky-500/[0.12] text-sky-300 font-mono tabular-nums text-[13px] font-bold flex items-center justify-center shrink-0">
-              2
-            </span>
-            <div className="min-w-0">
-              <p className="text-[15px] font-bold text-white">
-                Brand Visibility &amp; Careers Page Placement
-              </p>
-              <p className="text-[13px] text-slate-400 truncate mt-0.5">{visibilitySummary}</p>
-            </div>
+        <div className="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[15px] font-bold text-white">
+              Brand Visibility &amp; Careers Page Placement
+            </p>
+            <p className="text-[13px] text-slate-400 truncate mt-0.5">{visibilitySummary}</p>
           </div>
-          <span
-            data-accordion-label="visibility"
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-semibold shrink-0 transition ${
-              openSection === 'visibility'
-                ? 'bg-emerald-500/[0.12] text-emerald-300'
-                : 'border border-slate-800 bg-[#0b1220] text-slate-300'
-            }`}
-          >
-            <span>{openSection === 'visibility' ? 'Collapse' : 'Expand'}</span>
-            <svg
-              className={`h-3.5 w-3.5 transition-transform ${openSection === 'visibility' ? 'rotate-180' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M19 9l-7 7-7-7" />
-            </svg>
-          </span>
-        </button>
+        </div>
 
-        {openSection === 'visibility' && (
-          <div className="px-4 pb-5 pt-4 border-t border-slate-800 space-y-4">
+        <div className="px-4 pb-5 pt-4 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <button
                 type="button"
@@ -1089,14 +1034,14 @@ export default function EmployerAtsRoleBuilder({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[15px] font-bold text-white">
-                    Confidential Role (2-Stage Privacy Handshake)
+                    Confidential Role (Private Listing)
                   </span>
                   {visibilityMode === 'confidential' && (
                     <span className="ss-pill-amber">Selected</span>
                   )}
                 </div>
                 <p className="text-sm text-slate-400 mt-1.5 leading-relaxed">
-                  Hidden from your public Careers Portal; reveals company name only after handshake.
+                  Hidden from your public Careers Portal; your company name stays private until you choose to share it.
                 </p>
               </button>
             </div>
@@ -1128,61 +1073,29 @@ export default function EmployerAtsRoleBuilder({
               </button>
             </div>
           </div>
-        )}
       </div>
+      )}
 
       {/* ===================================================================== */}
       {/* SECTION 3: Front-Door Screening & Pre-ID Guardrails                   */}
       {/* ===================================================================== */}
+      {openSection === 'screening' && (
       <div
-        ref={registerPanelRef('screening')}
+        role="tabpanel"
         data-accordion-section="screening"
-        data-open={openSection === 'screening' ? 'true' : 'false'}
-        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] ${
-          openSection === 'screening' ? 'overflow-visible' : 'overflow-hidden'
-        }`}
+        data-open="true"
+        className="rounded-b-xl rounded-tr-xl rounded-tl-none border border-t-0 border-slate-700/80 bg-[#0f172a] ss-rail-emerald overflow-visible"
       >
-        <button
-          type="button"
-          ref={registerHeaderRef('screening')}
-          data-accordion-trigger="screening"
-          aria-expanded={openSection === 'screening'}
-          onClick={() => toggleSection('screening')}
-          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/70 transition cursor-pointer"
-        >
-          <div className="min-w-0 flex items-center gap-3">
-            <span className="h-7 w-7 rounded-lg bg-emerald-500/[0.12] text-emerald-300 font-mono tabular-nums text-[13px] font-bold flex items-center justify-center shrink-0">
-              3
-            </span>
-            <div className="min-w-0">
-              <p className="text-[15px] font-bold text-white">
-                Front-Door Screening &amp; Pre-ID Guardrails
-              </p>
-              <p className="text-[13px] text-slate-400 truncate mt-0.5">{screeningSummary}</p>
-            </div>
+        <div className="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[15px] font-bold text-white">
+              Front-Door Screening &amp; Pre-ID Guardrails
+            </p>
+            <p className="text-[13px] text-slate-400 truncate mt-0.5">{screeningSummary}</p>
           </div>
-          <span
-            data-accordion-label="screening"
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-semibold shrink-0 transition ${
-              openSection === 'screening'
-                ? 'bg-emerald-500/[0.12] text-emerald-300'
-                : 'border border-slate-800 bg-[#0b1220] text-slate-300'
-            }`}
-          >
-            <span>{openSection === 'screening' ? 'Collapse' : 'Expand'}</span>
-            <svg
-              className={`h-3.5 w-3.5 transition-transform ${openSection === 'screening' ? 'rotate-180' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M19 9l-7 7-7-7" />
-            </svg>
-          </span>
-        </button>
+        </div>
 
-        {openSection === 'screening' && (
-          <div className="px-4 pb-5 pt-4 border-t border-slate-800 space-y-4">
+        <div className="px-4 pb-5 pt-4 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div>
                 <div className="flex items-center gap-2 mb-1.5">
@@ -1499,59 +1412,29 @@ export default function EmployerAtsRoleBuilder({
               </button>
             </div>
           </div>
-        )}
       </div>
+      )}
 
       {/* ===================================================================== */}
       {/* SECTION 4: Optional Advanced Details                                  */}
       {/* ===================================================================== */}
+      {openSection === 'advanced' && (
       <div
-        ref={registerPanelRef('advanced')}
+        role="tabpanel"
         data-accordion-section="advanced"
-        data-open={openSection === 'advanced' ? 'true' : 'false'}
-        className="scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden"
+        data-open="true"
+        className="rounded-b-xl rounded-tr-xl rounded-tl-none border border-t-0 border-slate-700/80 bg-[#0f172a] ss-rail-emerald overflow-hidden"
       >
-        <button
-          type="button"
-          ref={registerHeaderRef('advanced')}
-          data-accordion-trigger="advanced"
-          aria-expanded={openSection === 'advanced'}
-          onClick={() => toggleSection('advanced')}
-          className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/70 transition cursor-pointer"
-        >
-          <div className="min-w-0 flex items-center gap-3">
-            <span className="h-7 w-7 rounded-lg bg-slate-800/80 text-slate-300 font-mono tabular-nums text-[13px] font-bold flex items-center justify-center shrink-0">
-              4
-            </span>
-            <div className="min-w-0">
-              <p className="text-[15px] font-bold text-white">
-                Optional Advanced Details
-              </p>
-              <p className="text-[13px] text-slate-400 truncate mt-0.5">{advancedSummary}</p>
-            </div>
+        <div className="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[15px] font-bold text-white">
+              Optional Advanced Details
+            </p>
+            <p className="text-[13px] text-slate-400 truncate mt-0.5">{advancedSummary}</p>
           </div>
-          <span
-            data-accordion-label="advanced"
-            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[13px] font-semibold shrink-0 transition ${
-              openSection === 'advanced'
-                ? 'bg-emerald-500/[0.12] text-emerald-300'
-                : 'border border-slate-800 bg-[#0b1220] text-slate-300'
-            }`}
-          >
-            <span>{openSection === 'advanced' ? 'Collapse' : 'Expand'}</span>
-            <svg
-              className={`h-3.5 w-3.5 transition-transform ${openSection === 'advanced' ? 'rotate-180' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M19 9l-7 7-7-7" />
-            </svg>
-          </span>
-        </button>
+        </div>
 
-        {openSection === 'advanced' && (
-          <div className="px-4 pb-5 pt-4 border-t border-slate-800 space-y-4">
+        <div className="px-4 pb-5 pt-4 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
               <div>
                 <label className="block text-[13px] font-semibold text-slate-400 mb-1.5">
@@ -1740,7 +1623,8 @@ export default function EmployerAtsRoleBuilder({
               Mirror to Verified Ecosystem Directory
             </label>
           </div>
-        )}
+      </div>
+      )}
       </div>
 
       {errorMsg && (
@@ -1752,12 +1636,12 @@ export default function EmployerAtsRoleBuilder({
         />
       )}
 
-      {/* Sticky Bottom Action Footer (Cleared for bottom-right Secure Chat launcher) */}
-      <div className="sticky bottom-0 z-20 -mx-5 sm:-mx-6 px-5 sm:px-6 lg:pr-44 py-3.5 bg-[#0b1220]/95 backdrop-blur border-t border-slate-800 rounded-b-xl flex flex-wrap items-center justify-between gap-3">
+      {/* Clean Non-Overlapping Bottom Action Footer */}
+      <div className="-mx-5 sm:-mx-6 -mb-5 sm:-mb-6 px-5 sm:px-6 py-4 bg-[#0b1220] border-t border-slate-800 rounded-b-xl flex flex-wrap items-center justify-between gap-3">
         <span className="text-[13px] text-slate-400">
           {skills.length >= 3 && title.trim()
             ? '✓ Ready to publish'
-            : 'Complete Role Title & 3+ skills in Section 1'}
+            : 'Complete Job Title & 3+ skills in Role Basics'}
         </span>
         <div className="flex items-center gap-2.5">
           {onCancel && (

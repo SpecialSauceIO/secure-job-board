@@ -16,6 +16,7 @@ import {
   getEmployerRolePermissions,
   sanitizeSeatDisplayName,
 } from '@/lib/employer-rbac'
+import { formatRoleReqCode } from '@/lib/employer-ats'
 import {
   SHARE_KIT_CHANNEL_PILLS,
   appendAttributionParamsToUrl,
@@ -142,8 +143,16 @@ export default function EmployerAtsRolesWorkspaceClient({
   }, [teamMembers])
 
   const formatAssignedNamesSummary = (emails: string[]) => {
-    const unique = Array.from(new Set(emails.map((e) => e.toLowerCase())))
-    const labels = unique.map((em) => teamNameByEmail.get(em) || em.split('@')[0] || em)
+    const unique = Array.from(new Set(emails.map((e) => e.trim().toLowerCase()).filter(Boolean)))
+    const labels = unique
+      .map((em) => {
+        const mapped = teamNameByEmail.get(em)
+        if (mapped && mapped.length >= 2) return mapped
+        const prefix = em.split('@')[0] || ''
+        return prefix.length >= 2 ? prefix : em
+      })
+      .filter((lbl) => lbl.length >= 2)
+    if (labels.length === 0) return 'Assigned team seat'
     if (labels.length <= 2) return labels.join(', ')
     return `${labels.slice(0, 2).join(', ')} +${labels.length - 2} more`
   }
@@ -234,7 +243,8 @@ export default function EmployerAtsRolesWorkspaceClient({
         if (r.isActive || r.isPracticeDraft) return false
       }
       if (q) {
-        const hay = `${r.title} ${r.location} ${r.workModel}`.toLowerCase()
+        const reqCode = formatRoleReqCode(r.id)
+        const hay = `${reqCode} ${r.title} ${r.location} ${r.workModel}`.toLowerCase()
         if (!hay.includes(q)) return false
       }
       return true
@@ -455,8 +465,8 @@ export default function EmployerAtsRolesWorkspaceClient({
             </h1>
             <span className="ss-pill-slate font-mono">
               {maxActiveSlots > 0 && maxActiveSlots < 500
-                ? `${activeSlotsUsed} / ${maxActiveSlots} Active Slots`
-                : `${activeSlotsUsed} Active`}
+                ? `${activeCount} / ${maxActiveSlots} Active`
+                : `${activeCount} Active`}
             </span>
           </div>
           <p className="text-[14px] text-slate-400 mt-1">
@@ -600,6 +610,13 @@ export default function EmployerAtsRolesWorkspaceClient({
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="min-w-0 space-y-2.5">
                     <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        data-role-req-code={formatRoleReqCode(role.id)}
+                        className="ss-pill-slate font-mono text-[12px] shrink-0"
+                        title={`Role ID: ${formatRoleReqCode(role.id)}`}
+                      >
+                        {formatRoleReqCode(role.id)}
+                      </span>
                       <h3 className="text-[16px] font-semibold text-slate-100 truncate">
                         {role.title}
                       </h3>
@@ -717,22 +734,6 @@ export default function EmployerAtsRolesWorkspaceClient({
                                 className="rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 px-3.5 py-2 text-[13px] font-semibold text-emerald-300 transition cursor-pointer"
                               >
                                 Assign Checks
-                              </button>
-                            )}
-
-                            {viewerPerms.canAssignRoleTeam && (
-                              <button
-                                type="button"
-                                data-assign-team-btn={role.id}
-                                onClick={() => {
-                                  setTeamModalRole(role)
-                                  setSelectedHms(role.assignedHiringManagers || [])
-                                  setSelectedInts(role.assignedInterviewers || [])
-                                  setTeamFeedback(null)
-                                }}
-                                className="rounded-xl bg-amber-500/12 hover:bg-amber-500/20 px-3.5 py-2 text-[13px] font-semibold text-amber-300 transition cursor-pointer"
-                              >
-                                Assign Team ({(role.assignedHiringManagers?.length || 0) + (role.assignedInterviewers?.length || 0)})
                               </button>
                             )}
                           </>
@@ -878,6 +879,7 @@ export default function EmployerAtsRolesWorkspaceClient({
                           {viewerPerms.canAssignRoleTeam && !role.isPracticeSample && (
                             <button
                               type="button"
+                              data-assign-team-btn={role.id}
                               onClick={() => {
                                 setTeamModalRole(role)
                                 setSelectedHms(role.assignedHiringManagers || [])

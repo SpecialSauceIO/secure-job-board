@@ -8,7 +8,8 @@ MEDIA_RECEIPT = pathlib.Path("/tmp/.ss_media_receipt.json")
 
 FORBIDDEN_COPY_PATTERNS = [
     (r"\bcandidates?\b", "Forbidden term Candidate(s) — use Professional(s)"),
-    (r"double[-\s]+blind", "Forbidden term double-blind — use 2-Stage Privacy Handshake/Vault or plain English"),
+    (r"double[-\s]+blind", "Forbidden term double-blind — use Confidential Role or plain English"),
+    (r"2[-\s]*stage\s+privacy\s+handshake", "Retired term 2-Stage Privacy Handshake — use plain English (Stripe photo ID verification / Confidential Role / Directory Privacy Controls)"),
     (r"\bblind\s+roles?\b", "Forbidden term blind role(s) — use Protected Role(s) or active open jobs"),
     (r"30[-\s]+day\s+free\s+trial", "Forbidden term 30-day free trial"),
     (r"\bcohorts?\b", "Forbidden term cohort"),

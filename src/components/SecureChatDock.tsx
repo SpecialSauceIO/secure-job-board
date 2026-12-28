@@ -96,11 +96,12 @@ export default function SecureChatDock({
   const [teamSending, setTeamSending] = useState(false)
   const [teamError, setTeamError] = useState<string | null>(null)
 
-  // Email Notification Preferences Popover
+  // Email Notification Preferences & Chat Permissions Popovers
   const [emailPref, setEmailPref] = useState<ChatEmailNotificationPref>(
     DEFAULT_CHAT_EMAIL_PREF
   )
   const [emailPrefOpen, setEmailPrefOpen] = useState(false)
+  const [permissionsOpen, setPermissionsOpen] = useState(false)
   const [emailPrefSaving, setEmailPrefSaving] = useState(false)
 
   // Single-column narrow mode, horizontal drag-resize & right-drawer awareness
@@ -441,7 +442,12 @@ export default function SecureChatDock({
         }>
       )?.detail
       setIsOpen(true)
-      if (detail?.teamThreadKey && role === 'employer') {
+      setEmailPrefOpen(false)
+      setPermissionsOpen(false)
+      setDmPickerOpen(false)
+      setDmDraftTarget(null)
+      const viewerIsEmployer = (viewerRole || role) === 'employer'
+      if (detail?.teamThreadKey && viewerIsEmployer) {
         setActiveLane('team')
         setActiveTeamKey(detail.teamThreadKey)
         setSingleColView('thread')
@@ -457,7 +463,7 @@ export default function SecureChatDock({
             roleTitle: detail.roleTitle || 'Protected Role',
           })
         }
-        if (detail.mode === 'huddle' && role === 'employer') {
+        if (detail.mode === 'huddle' && viewerIsEmployer) {
           setActiveLane('team')
           setActiveTeamKey(`huddle:${detail.applicationId}`)
         } else {
@@ -466,13 +472,13 @@ export default function SecureChatDock({
         setSingleColView('thread')
       }
       refreshThreads()
-      if (role === 'employer') refreshTeamThreads()
+      if (viewerIsEmployer) refreshTeamThreads()
     }
     window.addEventListener('ss:open-secure-chat', handleOpenEvent)
     return () => {
       window.removeEventListener('ss:open-secure-chat', handleOpenEvent)
     }
-  }, [role, refreshThreads, refreshTeamThreads])
+  }, [role, viewerRole, refreshThreads, refreshTeamThreads])
 
   // Deep-link via `?chat=<applicationId>` or `?teamChat=<threadKey>`
   useEffect(() => {
@@ -890,7 +896,7 @@ export default function SecureChatDock({
       <div className="flex h-full w-full flex-col overflow-hidden rounded-[inherit]">
       {/* Top Chrome Bar */}
       <div
-        className={`shrink-0 px-4 py-3 bg-[#0b1220] border-b border-slate-800 flex items-center justify-between gap-2 relative ${
+        className={`shrink-0 px-3.5 py-2.5 bg-[#0b1220] border-b border-slate-800 flex items-center justify-between gap-2 relative ${
           isTeamLaneActive
             ? 'ss-rail-sky'
             : isEmployer
@@ -898,24 +904,27 @@ export default function SecureChatDock({
             : 'ss-rail-sky'
         }`}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          {!isSplitView && singleColView === 'thread' && (
+        <div className="flex items-center gap-2 min-w-0">
+          {!isSplitView && singleColView === 'thread' ? (
             <button
               type="button"
-              onClick={() => setSingleColView('list')}
-              className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-2.5 py-1 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer transition"
+              onClick={() => {
+                setSingleColView('list')
+                setPermissionsOpen(false)
+                setEmailPrefOpen(false)
+              }}
+              className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-2.5 py-1 text-[13px] font-semibold text-slate-200 hover:text-white cursor-pointer transition whitespace-nowrap"
             >
-              ← All Threads
+              ← Threads
             </button>
-          )}
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
+          ) : (
+            <div className="flex items-center gap-2 min-w-0">
               <span className="text-[14px] font-semibold text-slate-100 truncate">
-                {headerTitle}
+                Secure Chat
               </span>
               {totalUnreadCount > 0 && (
                 <span
-                  className={`font-mono tabular-nums px-2 py-0.5 rounded-full text-[13px] font-semibold shrink-0 ${
+                  className={`font-mono tabular-nums px-2 py-0.5 rounded-full text-[12px] font-semibold shrink-0 ${
                     isTeamLaneActive || !isEmployer
                       ? 'bg-sky-500/15 text-sky-300'
                       : 'bg-emerald-500/15 text-emerald-300'
@@ -925,76 +934,48 @@ export default function SecureChatDock({
                 </span>
               )}
             </div>
-            {headerSubtitle && (
-              <p className="text-[13px] text-slate-400 truncate">
-                {headerSubtitle}
-              </p>
-            )}
-          </div>
+          )}
         </div>
 
-        {/* Right Chrome Controls: Email Pref Gear, Maximize/Compact, Minimize */}
+        {/* Right Chrome Controls: Permissions, Alerts, Maximize/Compact, Minimize */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="relative">
+          {isEmployer && (isTeamLaneActive || activeThread) && (
             <button
               type="button"
-              aria-label="Chat email notification preferences"
-              data-ss-chat-email-pref-btn="true"
-              onClick={() => setEmailPrefOpen((prev) => !prev)}
-              className={`rounded-lg border px-2.5 py-1 text-[13px] font-semibold cursor-pointer transition ${
-                emailPrefOpen
-                  ? 'border-sky-500/60 bg-sky-500/12 text-sky-300'
+              aria-label="Chat visibility and seat permissions"
+              data-ss-chat-permissions-btn="true"
+              onClick={() => {
+                setPermissionsOpen((prev) => !prev)
+                setEmailPrefOpen(false)
+              }}
+              className={`rounded-lg border px-2.5 py-1 text-[12.5px] font-semibold cursor-pointer transition whitespace-nowrap ${
+                permissionsOpen
+                  ? 'border-emerald-500/60 bg-emerald-500/12 text-emerald-300'
                   : 'border-slate-800 bg-[#0f172a] hover:bg-slate-800 text-slate-300 hover:text-white'
               }`}
-              title="Secure Chat email alert preferences"
+              title="View who has permission to see this chat"
             >
-              Alerts
+              Permissions
             </button>
-            {emailPrefOpen && (
-              <div
-                data-ss-chat-email-pref-popover="true"
-                className="absolute right-0 mt-2 w-80 rounded-xl border border-slate-800 bg-[#0f172a] shadow-lg p-3 z-50 space-y-2"
-              >
-                <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-                  <span className="text-[13px] font-semibold text-slate-100">
-                    Chat Email Alerts
-                  </span>
-                  <span className="text-[13px] text-slate-400">
-                    First-unread only
-                  </span>
-                </div>
-                <div className="space-y-1.5">
-                  {CHAT_EMAIL_PREF_OPTIONS.map((opt) => {
-                    const active = emailPref === opt.value
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        disabled={emailPrefSaving}
-                        onClick={() => handleChangeEmailPref(opt.value)}
-                        className={`w-full text-left rounded-xl border px-3 py-2 transition cursor-pointer space-y-0.5 ${
-                          active
-                            ? 'border-sky-500/60 bg-sky-500/12 ss-rail-sky'
-                            : 'border-slate-800 bg-[#0b1220] hover:border-slate-700'
-                        }`}
-                      >
-                        <span
-                          className={`block text-[13px] font-semibold ${
-                            active ? 'text-sky-300' : 'text-slate-200'
-                          }`}
-                        >
-                          {opt.label}
-                        </span>
-                        <span className="block text-[13px] text-slate-400 leading-snug">
-                          {opt.description}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
+          )}
+
+          <button
+            type="button"
+            aria-label="Chat email notification preferences"
+            data-ss-chat-email-pref-btn="true"
+            onClick={() => {
+              setEmailPrefOpen((prev) => !prev)
+              setPermissionsOpen(false)
+            }}
+            className={`rounded-lg border px-2.5 py-1 text-[12.5px] font-semibold cursor-pointer transition whitespace-nowrap ${
+              emailPrefOpen
+                ? 'border-sky-500/60 bg-sky-500/12 text-sky-300'
+                : 'border-slate-800 bg-[#0f172a] hover:bg-slate-800 text-slate-300 hover:text-white'
+            }`}
+            title="Secure Chat email alert preferences"
+          >
+            Alerts
+          </button>
 
           {!isDossierCompanionMode && !useBottomSheet && (
             <button
@@ -1006,7 +987,7 @@ export default function SecureChatDock({
               }
               data-ss-chat-maximize="true"
               onClick={toggleStandaloneSize}
-              className="rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-2.5 py-1 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer transition"
+              className="rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-2.5 py-1 text-[12.5px] font-semibold text-slate-300 hover:text-white cursor-pointer transition whitespace-nowrap"
               title={
                 standaloneSize === 'maximized'
                   ? 'Restore Compact'
@@ -1023,13 +1004,125 @@ export default function SecureChatDock({
             data-ss-chat-minimize="true"
             onClick={() => {
               setEmailPrefOpen(false)
+              setPermissionsOpen(false)
               setIsOpen(false)
             }}
-            className="rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-3 py-1 text-[14px] font-semibold text-slate-300 hover:text-white cursor-pointer transition"
+            className="rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-slate-800 px-2.5 py-1 text-[13px] font-semibold text-slate-300 hover:text-white cursor-pointer transition"
           >
             —
           </button>
         </div>
+
+        {/* Permissions Popover — Clamped cleanly inside chat dock width */}
+        {permissionsOpen && (
+          <div
+            data-ss-chat-permissions-popover="true"
+            className="absolute left-3 right-3 top-full mt-2 max-w-[340px] ml-auto rounded-xl border border-slate-700 bg-[#0f172a] shadow-2xl p-3.5 z-50 space-y-2.5"
+          >
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
+              <span className="text-[13px] font-semibold text-slate-100">
+                Chat Visibility &amp; Permissions
+              </span>
+              <button
+                type="button"
+                aria-label="Close permissions"
+                onClick={() => setPermissionsOpen(false)}
+                className="text-[12px] text-slate-400 hover:text-white cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+            {isTeamLaneActive ? (
+              <div className="space-y-2">
+                <span className="ss-pill-sky">Internal · Hiring Team Only</span>
+                <p
+                  data-ss-huddle-audience-summary="true"
+                  className="text-[13px] text-slate-200 leading-relaxed"
+                >
+                  {activeTeamThreadObj?.audienceSummary ||
+                    (activeTeamKey.startsWith('huddle:')
+                      ? 'Visible only to permitted Hiring Team seats. Excludes recused & restricted seats.'
+                      : 'Visible only to permitted Hiring Team seats in your workspace.')}
+                </p>
+                {activeTeamThreadObj?.kind === 'huddle' &&
+                  activeTeamThreadObj.audienceNames &&
+                  activeTeamThreadObj.audienceNames.length > 0 && (
+                    <div className="rounded-lg border border-slate-800 bg-[#0b1220] px-3 py-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                        Permitted Seats
+                      </p>
+                      <p className="text-[12.5px] text-slate-200 leading-snug">
+                        {activeTeamThreadObj.audienceNames.join(', ')}
+                      </p>
+                    </div>
+                  )}
+                <p className="text-[12px] text-slate-400 leading-relaxed">
+                  Applicants can never see messages sent in Hiring Team channels, huddles, or teammate DMs.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <span className="ss-pill-emerald">External · Visible to Professional</span>
+                <p className="text-[13px] text-slate-200 leading-relaxed">
+                  Messages in this thread are visible to{' '}
+                  <strong className="text-white">
+                    {activeThread?.counterpartyChatName || 'this Professional'}
+                  </strong>{' '}
+                  and permitted Hiring Team seats assigned to this role.
+                </p>
+                <p className="text-[12px] text-slate-400 leading-relaxed">
+                  Recused and restricted seats are automatically excluded. Use the Hiring Team tab for private internal discussion.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Email Alerts Popover — Clamped cleanly inside chat dock width (never clipped on left) */}
+        {emailPrefOpen && (
+          <div
+            data-ss-chat-email-pref-popover="true"
+            className="absolute left-3 right-3 top-full mt-2 max-w-[340px] ml-auto rounded-xl border border-slate-700 bg-[#0f172a] shadow-2xl p-3 z-50 space-y-2"
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+              <span className="text-[13px] font-semibold text-slate-100">
+                Chat Email Alerts
+              </span>
+              <span className="text-[12px] text-slate-400">
+                First-unread only
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              {CHAT_EMAIL_PREF_OPTIONS.map((opt) => {
+                const active = emailPref === opt.value
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={emailPrefSaving}
+                    onClick={() => handleChangeEmailPref(opt.value)}
+                    className={`w-full text-left rounded-xl border px-3 py-2 transition cursor-pointer space-y-0.5 ${
+                      active
+                        ? 'border-sky-500/60 bg-sky-500/12 ss-rail-sky'
+                        : 'border-slate-800 bg-[#0b1220] hover:border-slate-700'
+                    }`}
+                  >
+                    <span
+                      className={`block text-[13px] font-semibold ${
+                        active ? 'text-sky-300' : 'text-slate-200'
+                      }`}
+                    >
+                      {opt.label}
+                    </span>
+                    <span className="block text-[12.5px] text-slate-400 leading-snug">
+                      {opt.description}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Employer-Only 2-Lane Switcher (Applicants vs. Hiring Team) */}
@@ -1060,6 +1153,12 @@ export default function SecureChatDock({
             data-ss-chat-lane="team"
             onClick={() => {
               setActiveLane('team')
+              setEmailPrefOpen(false)
+              setPermissionsOpen(false)
+              if (activeAppId && (!activeTeamKey || activeTeamKey === 'general')) {
+                setActiveTeamKey(`huddle:${activeAppId}`)
+                setSingleColView('thread')
+              }
               refreshTeamThreads()
             }}
             className={`flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-3 py-1.5 text-[13px] font-semibold transition cursor-pointer ${
@@ -1465,37 +1564,29 @@ export default function SecureChatDock({
           <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-[#0f172a]">
             {isTeamLaneActive ? (
               <div className="flex-1 min-h-0 flex flex-col bg-[#0f172a]">
-                {/* Internal Only Audience Strip */}
-                <div className="shrink-0 px-4 py-2 bg-[#0b1220] border-b border-slate-800 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
+                {/* Clean Full-Width Conversation Header (Name + Role clearly readable, Permissions moved to top popover) */}
+                <div className="shrink-0 px-4 py-3 bg-[#0b1220] border-b border-slate-800 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[14px] font-semibold text-slate-100 leading-snug break-words">
+                        {activeTeamTitle}
+                      </p>
+                      {activeTeamSubtitle && (
+                        <p className="text-[12.5px] text-slate-400 leading-snug break-words mt-0.5">
+                          {activeTeamSubtitle}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
                     <span className="ss-pill-sky">
                       Internal · Hiring Team Only
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-400">
+                    <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-slate-400 shrink-0">
                       <span className="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
                       Live Sync
                     </span>
                   </div>
-                  {activeTeamThreadObj?.audienceSummary && (
-                    <p
-                      data-ss-huddle-audience-summary="true"
-                      className="text-[13px] text-slate-400 leading-snug"
-                    >
-                      {activeTeamThreadObj.audienceSummary}
-                      {activeTeamThreadObj.kind === 'huddle' &&
-                      activeTeamThreadObj.audienceNames &&
-                      activeTeamThreadObj.audienceNames.length > 0 ? (
-                        <span className="text-slate-500">
-                          {' '}
-                          ({activeTeamThreadObj.audienceNames.slice(0, 4).join(', ')}
-                          {activeTeamThreadObj.audienceNames.length > 4
-                            ? ` +${activeTeamThreadObj.audienceNames.length - 4} more`
-                            : ''}
-                          )
-                        </span>
-                      ) : null}
-                    </p>
-                  )}
                 </div>
 
                 {/* Internal Team Message Feed */}
@@ -1513,11 +1604,8 @@ export default function SecureChatDock({
                           ? 'Start a private Hiring Team chat'
                           : `Start a private 1-on-1 DM with ${activeTeamTitle}`}
                       </p>
-                      <p className="text-[13px] text-slate-400">
-                        {activeTeamThreadObj?.audienceSummary ||
-                          (activeTeamKey.startsWith('huddle:')
-                            ? 'Visible only to permitted Hiring Team seats · Excludes recused & restricted seats. Applicants can never see these messages.'
-                            : 'Visible to permitted Hiring Team seats only. Applicants can never see these messages.')}
+                      <p className="text-[12.5px] text-slate-500">
+                        Private internal team thread · Click Permissions above to review seat access.
                       </p>
                     </div>
                   ) : (
@@ -1598,23 +1686,36 @@ export default function SecureChatDock({
                 </form>
               </div>
             ) : activeThread ? (
-              <SecureMessageThread
-                key={activeThread.applicationId}
-                applicationId={activeThread.applicationId}
-                referenceId={activeThread.referenceId}
-                viewerRole={viewerRole || role}
-                initialMessages={activeThread.messages}
-                initialVaultReleased={activeThread.vaultReleased}
-                employerName={activeThread.employerName}
-                candidateDisplayName={activeThread.counterpartyChatName}
-                candidatePreferredName={activeThread.candidatePreferredName}
-                candidateFullName={activeThread.candidateFullName}
-                candidateEmail={activeThread.candidateEmail}
-                employerEmail={activeThread.employerEmail}
-                compactDockMode={true}
-                canSend={canSendApplicantMessages}
-                onThreadReadOrUpdated={refreshThreads}
-              />
+              <div className="flex-1 min-h-0 flex flex-col">
+                {/* Clean Full-Width Applicant Context Banner (Full Name + Full Role Title always readable) */}
+                <div className="shrink-0 px-4 py-2.5 bg-[#0b1220] border-b border-slate-800 space-y-0.5">
+                  <p className="text-[14px] font-semibold text-slate-100 leading-snug break-words">
+                    {activeThread.counterpartyChatName}
+                  </p>
+                  <p className="text-[12.5px] text-slate-400 leading-snug break-words">
+                    {activeThread.roleTitle}
+                  </p>
+                </div>
+                <div className="flex-1 min-h-0 flex flex-col">
+                  <SecureMessageThread
+                    key={activeThread.applicationId}
+                    applicationId={activeThread.applicationId}
+                    referenceId={activeThread.referenceId}
+                    viewerRole={viewerRole || role}
+                    initialMessages={activeThread.messages}
+                    initialVaultReleased={activeThread.vaultReleased}
+                    employerName={activeThread.employerName}
+                    candidateDisplayName={activeThread.counterpartyChatName}
+                    candidatePreferredName={activeThread.candidatePreferredName}
+                    candidateFullName={activeThread.candidateFullName}
+                    candidateEmail={activeThread.candidateEmail}
+                    employerEmail={activeThread.employerEmail}
+                    compactDockMode={true}
+                    canSend={canSendApplicantMessages}
+                    onThreadReadOrUpdated={refreshThreads}
+                  />
+                </div>
+              </div>
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-2">
                 <p className="text-[15px] font-semibold text-slate-200">

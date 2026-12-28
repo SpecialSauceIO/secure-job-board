@@ -25,7 +25,7 @@ import {
   getEmployerRolePermissions,
   resolveEffectiveEmployerRole,
 } from '@/lib/employer-rbac'
-import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
+import SectionTabBar from '@/components/SectionTabBar'
 import ContextualAlert from '@/components/ContextualAlert'
 
 type BillingAccordionKey = 'workspace' | 'roles' | 'bridge_packs'
@@ -71,16 +71,8 @@ export default function EmployerBillingPage() {
   const [activeRoles, setActiveRoles] = useState<ActiveRoleBillingRow[]>([])
   const [unallocatedReserve, setUnallocatedReserve] = useState<number>(0)
   const [paidRoleCredits, setPaidRoleCredits] = useState<number>(0)
-  const {
-    openKey: openSection,
-    toggleKey: toggleSection,
-    openOnly: openSectionOnly,
-    registerPanelRef,
-    registerHeaderRef,
-  } = useExclusiveStickyAccordion<BillingAccordionKey>({
-    initialOpenKey: 'workspace',
-    extraOffsetPx: 20,
-  })
+  const [openSection, setOpenSection] = useState<BillingAccordionKey>('workspace')
+  const openSectionOnly = (section: BillingAccordionKey) => setOpenSection(section)
   const [allocInputs, setAllocInputs] = useState<Record<string, string>>({})
   const [packTargetJobId, setPackTargetJobId] = useState<string>('reserve')
   const [feedback, setFeedback] = useState<{
@@ -614,40 +606,56 @@ export default function EmployerBillingPage() {
         />
       )}
 
-      {/* ACCORDION 1: Employer Workspace Subscription */}
-      <section
-        ref={registerPanelRef('workspace')}
-        data-accordion-section="workspace"
-        data-open={openSection === 'workspace' ? 'true' : 'false'}
-        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
-          openSection === 'workspace' ? 'ss-rail-emerald' : ''
-        }`}
-      >
-        <button
-          type="button"
-          ref={registerHeaderRef('workspace')}
-          data-accordion-trigger="workspace"
-          aria-expanded={openSection === 'workspace'}
-          onClick={() => toggleSection('workspace')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
-        >
-          <div className="min-w-0">
-            <div className="text-[15px] font-bold text-white">
-              1. Employer Workspace Subscription ($99/mo · Verification Included)
-            </div>
-            <div className="text-[13px] text-slate-400 truncate mt-0.5">
-              {isPaidWorkspace
-                ? 'Active — Company & Admin ID Verified, Unlimited Team Seats ($0/user), Branded Portal, Custom Reporting Studio & On-File Archive.'
-                : 'Currently in your $0/mo free workspace test-drive — activate $99/mo Employer Workspace (verification included, zero separate activation fee) to go live.'}
-            </div>
-          </div>
-          <span className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] px-3 py-1.5 text-[13px] font-semibold text-slate-300">
-            {openSection === 'workspace' ? 'Collapse' : 'Expand'}
-          </span>
-        </button>
+      {/* Horizontal Folder Tabs attached flush to active panel */}
+      <div>
+      <SectionTabBar<BillingAccordionKey>
+        ariaLabel="Employer billing sections"
+        accent="emerald"
+        activeSurfaceClass="bg-[#0b1220]"
+        activeKey={openSection}
+        onSelect={setOpenSection}
+        tabs={[
+          {
+            key: 'workspace',
+            label: 'Workspace ($99/mo)',
+            badge: isPaidWorkspace ? 'Active' : 'Test-Drive',
+            badgeTone: isPaidWorkspace ? 'emerald' : 'amber',
+          },
+          {
+            key: 'roles',
+            label: 'Active Roles (+$149)',
+            badge: activeJobsCount,
+            badgeTone: activeJobsCount > 0 ? 'emerald' : 'slate',
+          },
+          {
+            key: 'bridge_packs',
+            label: 'ID Check Reserve & Packs',
+            badge: unallocatedReserve > 0 ? `${unallocatedReserve} reserve` : undefined,
+            badgeTone: 'sky',
+          },
+        ]}
+      />
 
-        {openSection === 'workspace' && (
-          <div className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-4">
+      {/* SECTION 1: Employer Workspace Subscription */}
+      {openSection === 'workspace' && (
+      <section
+        role="tabpanel"
+        data-accordion-section="workspace"
+        data-open="true"
+        className="rounded-b-xl rounded-tr-xl rounded-tl-none border border-t-0 border-slate-700/80 bg-[#0b1220] ss-rail-emerald overflow-hidden"
+      >
+        <div className="px-5 py-4 border-b border-slate-800">
+          <div className="text-[15px] font-bold text-white">
+            Employer Workspace Subscription ($99/mo · Verification Included)
+          </div>
+          <div className="text-[13px] text-slate-400 mt-0.5">
+            {isPaidWorkspace
+              ? 'Active — Company & Admin ID Verified, Unlimited Team Seats ($0/user), Branded Portal, Custom Reporting Studio & On-File Archive.'
+              : 'Currently in your $0/mo free workspace test-drive — activate $99/mo Employer Workspace (verification included, zero separate activation fee) to go live.'}
+          </div>
+        </div>
+
+        <div className="px-5 pb-5 pt-4 space-y-4">
             {feedback && feedback.scope === 'workspace' && (
               <ContextualAlert
                 type={feedback.type}
@@ -739,42 +747,28 @@ export default function EmployerBillingPage() {
               </div>
             )}
           </div>
-        )}
       </section>
+      )}
 
-      {/* ACCORDION 2: Active Open Roles (+$149 / 30-Day Cycle) */}
+      {/* SECTION 2: Active Open Roles (+$149 / 30-Day Cycle) */}
+      {openSection === 'roles' && (
       <section
-        ref={registerPanelRef('roles')}
+        role="tabpanel"
         data-accordion-section="roles"
-        data-open={openSection === 'roles' ? 'true' : 'false'}
-        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
-          openSection === 'roles' ? 'ss-rail-emerald' : ''
-        }`}
+        data-open="true"
+        className="rounded-b-xl rounded-tr-xl rounded-tl-none border border-t-0 border-slate-700/80 bg-[#0b1220] ss-rail-emerald overflow-hidden"
       >
-        <button
-          type="button"
-          ref={registerHeaderRef('roles')}
-          data-accordion-trigger="roles"
-          aria-expanded={openSection === 'roles'}
-          onClick={() => toggleSection('roles')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
-        >
-          <div className="min-w-0">
-            <div className="text-[15px] font-bold text-white">
-              2. Active Open Roles (+$149 / 30-Day Active Hiring Cycle)
-            </div>
-            <div className="text-[13px] text-slate-400 truncate mt-0.5">
-              {activeJobsCount} active {activeJobsCount === 1 ? 'role' : 'roles'} live
-              {paidRoleCredits > 0 ? ` · ${paidRoleCredits} prepaid role cycle(s) ready` : ''} · Closing any role stops auto-renewal &amp; returns unused paid checks to reserve.
-            </div>
+        <div className="px-5 py-4 border-b border-slate-800">
+          <div className="text-[15px] font-bold text-white">
+            Active Open Roles (+$149 / 30-Day Active Hiring Cycle)
           </div>
-          <span className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] px-3 py-1.5 text-[13px] font-semibold text-slate-300">
-            {openSection === 'roles' ? 'Collapse' : 'Expand'}
-          </span>
-        </button>
+          <div className="text-[13px] text-slate-400 mt-0.5">
+            {activeJobsCount} active {activeJobsCount === 1 ? 'role' : 'roles'} live
+            {paidRoleCredits > 0 ? ` · ${paidRoleCredits} prepaid role cycle(s) ready` : ''} · Closing any role stops auto-renewal &amp; returns unused paid checks to reserve.
+          </div>
+        </div>
 
-        {openSection === 'roles' && (
-          <div className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-4">
+        <div className="px-5 pb-5 pt-4 space-y-4">
             {feedback && feedback.scope === 'roles' && (
               <ContextualAlert
                 type={feedback.type}
@@ -910,41 +904,27 @@ export default function EmployerBillingPage() {
               </div>
             )}
           </div>
-        )}
       </section>
+      )}
 
-      {/* ACCORDION 3: Sponsored ID Check Reserve & Bridge Packs */}
+      {/* SECTION 3: Sponsored ID Check Reserve & Bridge Packs */}
+      {openSection === 'bridge_packs' && (
       <section
-        ref={registerPanelRef('bridge_packs')}
+        role="tabpanel"
         data-accordion-section="bridge_packs"
-        data-open={openSection === 'bridge_packs' ? 'true' : 'false'}
-        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
-          openSection === 'bridge_packs' ? 'ss-rail-emerald' : ''
-        }`}
+        data-open="true"
+        className="rounded-b-xl rounded-tr-xl rounded-tl-none border border-t-0 border-slate-700/80 bg-[#0b1220] ss-rail-emerald overflow-hidden"
       >
-        <button
-          type="button"
-          ref={registerHeaderRef('bridge_packs')}
-          data-accordion-trigger="bridge_packs"
-          aria-expanded={openSection === 'bridge_packs'}
-          onClick={() => toggleSection('bridge_packs')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition cursor-pointer"
-        >
-          <div className="min-w-0">
-            <div className="text-[15px] font-bold text-white">
-              3. Applicant ID Check Reserve &amp; Packs
-            </div>
-            <div className="text-[13px] text-slate-400 truncate mt-0.5">
-              Unallocated Reserve Bucket: {unallocatedReserve} paid checks ready to assign · 25 Checks ($50), 50 Checks ($95), 150 Checks ($270).
-            </div>
+        <div className="px-5 py-4 border-b border-slate-800">
+          <div className="text-[15px] font-bold text-white">
+            Applicant ID Check Reserve &amp; Packs
           </div>
-          <span className="shrink-0 rounded-lg border border-slate-800 bg-[#0f172a] px-3 py-1.5 text-[13px] font-semibold text-slate-300">
-            {openSection === 'bridge_packs' ? 'Collapse' : 'Expand'}
-          </span>
-        </button>
+          <div className="text-[13px] text-slate-400 mt-0.5">
+            Unallocated Reserve Bucket: {unallocatedReserve} paid checks ready to assign · 25 Checks ($50), 50 Checks ($95), 150 Checks ($270).
+          </div>
+        </div>
 
-        {openSection === 'bridge_packs' && (
-          <div className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-5">
+        <div className="px-5 pb-5 pt-4 space-y-5">
             {feedback && feedback.scope === 'bridge_packs' && (
               <ContextualAlert
                 type={feedback.type}
@@ -1118,8 +1098,9 @@ export default function EmployerBillingPage() {
               </div>
             </div>
           </div>
-        )}
       </section>
+      )}
+      </div>
 
       {/* Local Dev / QA Controls */}
       {showQaControls && (

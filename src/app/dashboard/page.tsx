@@ -500,7 +500,7 @@ export default async function DashboardPage({
           jobId: String(app.job_id),
           jobTitle: String(jobObj?.title || 'Open Role'),
           displayName: isRevealed
-            ? String(profObj?.full_name || 'Verified Professional')
+            ? String(md.candidate_full_name || profObj?.full_name || 'Verified Professional')
             : `Verified Professional ${refId}`,
           matchScore: Math.round(Number(app.match_score ?? md.overall_score ?? 0)),
           stage,
@@ -519,7 +519,12 @@ export default async function DashboardPage({
       appsByJobId[jid].push(app)
     }
 
-    const activeJobsCount = sumActiveRoleSlots(orgJobsList, appsByJobId)
+    const activeJobsCount = orgJobsList.filter(
+      (job: any) =>
+        job.is_active === true &&
+        !isE2eTestArtifactTitle(job.title) &&
+        !(job.structured_requirements as any)?.is_practice_draft
+    ).length
     const totalRoleSlotCapacity =
       Math.max(activeJobsCount, tierInfo.maxActiveJobs) + tierInfo.rolePasses.totalPasses
 
@@ -541,7 +546,7 @@ export default async function DashboardPage({
     const verifiedPipelineTotal = pipelineApps.length
     const totalFrontDoorTraffic = verifiedPipelineTotal + noiseFilteredCount
     const estimatedHoursSaved =
-      Math.round(((noiseFilteredCount * 15 + verifiedPipelineTotal * 10) / 60) * 10) / 10
+      Math.round(((totalFrontDoorTraffic * 12) / 60) * 10) / 10
 
     const analytics: OverviewAnalyticsData = {
       totalFrontDoorTraffic,
@@ -1167,7 +1172,7 @@ export default async function DashboardPage({
               Recommended Protected Roles
             </h2>
             <p className="text-[14px] text-slate-400 mt-0.5">
-              Active roles matched via <GlossaryTerm slug="truefit" inDashboard={true} tone="sky">TrueFit™</GlossaryTerm> with <GlossaryTerm slug="privacy-handshake" inDashboard={true} tone="sky">2-Stage Privacy Handshake</GlossaryTerm> protection.
+              Active roles matched via <GlossaryTerm slug="truefit" inDashboard={true} tone="sky">TrueFit™</GlossaryTerm> with upfront <GlossaryTerm slug="stripe-identity" inDashboard={true} tone="sky">Stripe Photo ID</GlossaryTerm> verification.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">

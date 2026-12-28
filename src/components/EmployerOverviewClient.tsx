@@ -618,23 +618,21 @@ export default function EmployerOverviewClient({
         )}
       </section>
 
-      {/* Compact Single-Row Plan & Sponsored Verification Meter */}
-      <section className="rounded-xl border border-slate-800 bg-[#0f172a] px-5 sm:px-6 py-4 space-y-3">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
-            <span className="font-semibold text-slate-100">{tierLabel}</span>
-            <span className="text-slate-700">|</span>
-            <span className="text-slate-300">
-              Active Role Slots:{' '}
+      {/* Compact Plan & Sponsored Verification Meter */}
+      <section className="rounded-xl border border-slate-800 bg-[#0f172a] px-5 sm:px-6 py-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+            <span className="font-semibold text-slate-100 whitespace-nowrap">{tierLabel}</span>
+            <span className="text-slate-300 whitespace-nowrap">
+              Active Roles:{' '}
               <strong className="font-mono text-slate-100">
                 {maxRolesCapacity > 0 && maxRolesCapacity < 500
                   ? `${activeRolesCount} / ${maxRolesCapacity}`
                   : `${activeRolesCount}`}
               </strong>
             </span>
-            <span className="text-slate-700">|</span>
-            <span className="inline-flex flex-wrap items-center gap-2 text-slate-300">
-              <span>Applicant ID Checks:</span>
+            <span className="inline-flex flex-wrap items-center gap-1.5 text-slate-300">
+              <span>ID Checks:</span>
               <span
                 className={`font-mono ${
                   depletedRolesCount > 0
@@ -653,8 +651,7 @@ export default function EmployerOverviewClient({
                 {Math.max(0, sponsoredCapTotal - effectiveRemainingTotal)} Used
               </span>
             </span>
-            <span className="text-slate-700">|</span>
-            <span className="text-slate-300">
+            <span className="text-slate-300 whitespace-nowrap">
               Outbound Credits: <strong className="font-mono text-sky-300">{connectionCredits}</strong>
             </span>
           </div>

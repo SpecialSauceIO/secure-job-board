@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { Manrope, JetBrains_Mono } from 'next/font/google'
 import DashboardNav from '@/components/DashboardNav'
+import EmployerTestDriveGuide from '@/components/EmployerTestDriveGuide'
 import SecureChatDock from '@/components/SecureChatDock'
 
 const manrope = Manrope({
@@ -166,29 +167,9 @@ export default async function DashboardLayout({
         signOutAction={signOut}
       />
 
-      {/* Subtle Top Interactive Practice Mode Banner for Unpaid Employer Orgs */}
+      {/* Subtle Top Interactive Practice Mode Banner + First-Visit Summary Modal & Guided Tour */}
       {isEmployerPracticeMode && (
-        <div
-          data-practice-mode-banner="true"
-          className="w-full border-b border-slate-800 bg-[#0b1220] px-4 sm:px-6 md:px-8 py-3 ss-rail-amber"
-        >
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-slate-300">
-              <span className="ss-pill-amber shrink-0">
-                Practice Sample
-              </span>
-              <span>
-                <strong className="text-slate-100 font-semibold">Free Workspace Test-Drive ($0)</strong> — Exploring pre-filled sample hiring data. Your own portal settings and up to 5 role drafts save automatically.
-              </span>
-            </div>
-            <Link
-              href="/dashboard/employer/membership"
-              className="shrink-0 inline-flex items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2 text-[13px] font-semibold text-white transition"
-            >
-              Activate Live Workspace ($99/mo)
-            </Link>
-          </div>
-        </div>
+        <EmployerTestDriveGuide userId={user.id} />
       )}
 
       {/* Main Page Content */}

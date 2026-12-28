@@ -11,7 +11,7 @@ import {
   inviteOrganizationSeat,
   removeOrganizationSeat,
 } from '@/app/dashboard/actions'
-import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
+import SectionTabBar from '@/components/SectionTabBar'
 import {
   CompanyPortalConfig,
   TeamSeatRolePreset,
@@ -98,19 +98,11 @@ export default function EmployerCompanyPortalClient({
     (isDomainVerified ? 1 : 0) + (hasEntityVerified ? 1 : 0) + (isAdminIdVerified ? 1 : 0)
   const isFullyVerified = isOrgVerified && verifiedChecksCount === 3
 
-  // Unified exclusive single-open sticky-safe accordion state
-  const {
-    openKey: openSection,
-    toggleKey: toggleSection,
-    openOnly: openSectionOnly,
-    registerPanelRef,
-    registerHeaderRef,
-  } = useExclusiveStickyAccordion<CompanyAccordionKey>({
-    initialOpenKey: () => {
-      if (initialSection) return initialSection
-      return isOrgVerified ? 'portal' : 'verification'
-    },
+  const [openSection, setOpenSection] = useState<CompanyAccordionKey>(() => {
+    if (initialSection) return initialSection
+    return isOrgVerified ? 'portal' : 'verification'
   })
+  const openSectionOnly = (section: CompanyAccordionKey) => setOpenSection(section)
 
   // Section 1: Company Profile & Public Careers Portal
   const [slug, setSlug] = useState(initialConfig.slug)
@@ -415,68 +407,61 @@ export default function EmployerCompanyPortalClient({
         </div>
       )}
 
+      {/* Horizontal Folder Tabs attached flush to active panel */}
+      <div>
+      <SectionTabBar<CompanyAccordionKey>
+        ariaLabel="Company workspace sections"
+        accent="emerald"
+        activeKey={openSection}
+        onSelect={setOpenSection}
+        tabs={[
+          { key: 'portal', label: 'Profile & Careers Portal' },
+          {
+            key: 'seats',
+            label: 'Team Seats & Calendars',
+            badge: seatsUsed,
+            badgeTone: 'slate',
+          },
+          {
+            key: 'verification',
+            label: 'Business Verification',
+            badge: isFullyVerified ? '3/3' : `${verifiedChecksCount}/3`,
+            badgeTone: isFullyVerified ? 'emerald' : 'amber',
+          },
+          { key: 'support', label: 'Plan, Billing & Security' },
+        ]}
+      />
+
       {/* ===================================================================== */}
       {/* SECTION 1: Company Profile & Public Careers Portal                    */}
       {/* ===================================================================== */}
+      {openSection === 'portal' && (
       <section
-        ref={registerPanelRef('portal')}
+        role="tabpanel"
         data-accordion-section="portal"
-        data-open={openSection === 'portal' ? 'true' : 'false'}
-        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden ${
-          openSection === 'portal' ? 'ss-rail-emerald' : ''
-        }`}
+        data-open="true"
+        className="rounded-b-xl rounded-tr-xl rounded-tl-none border border-t-0 border-slate-700/80 bg-[#0f172a] ss-rail-emerald overflow-hidden"
       >
-        <button
-          type="button"
-          ref={registerHeaderRef('portal')}
-          data-accordion-trigger="portal"
-          aria-expanded={openSection === 'portal'}
-          onClick={() => toggleSection('portal')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/60 transition cursor-pointer"
-        >
-          <div className="min-w-0 flex items-center gap-3.5">
-            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0b1220] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
-              1
-            </span>
-            <div className="min-w-0">
-              <p className="text-[15px] font-bold text-white">
-                Company Profile &amp; Public Careers Portal
-              </p>
-              <p className="text-[13px] text-slate-400 truncate mt-0.5">
-                {orgName} · <span className="font-mono text-emerald-300">/careers/{normalizedSlugPreview}</span>
-                {location ? ` · ${location}` : ''}
-              </p>
-            </div>
+        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3.5">
+          <div className="min-w-0">
+            <p className="text-[15px] font-bold text-white">
+              Company Profile &amp; Public Careers Portal
+            </p>
+            <p className="text-[13px] text-slate-400 truncate mt-0.5">
+              {orgName} · <span className="font-mono text-emerald-300">/careers/{normalizedSlugPreview}</span>
+              {location ? ` · ${location}` : ''}
+            </p>
           </div>
-          <span
-            data-accordion-label="portal"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-semibold shrink-0 transition ${
-              openSection === 'portal'
-                ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300'
-                : 'border-slate-800 bg-[#0f172a] text-slate-300'
-            }`}
-          >
-            <span>{openSection === 'portal' ? 'Collapse' : 'Expand'}</span>
-            <svg
-              className={`h-3.5 w-3.5 transition-transform ${openSection === 'portal' ? 'rotate-180' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M19 9l-7 7-7-7" />
-            </svg>
-          </span>
-        </button>
+        </div>
 
-        {openSection === 'portal' && (
-          <form
-            onSubmit={handleSavePortalAndSeats}
-            className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-4"
-          >
+        <form
+          onSubmit={handleSavePortalAndSeats}
+          className="px-5 pb-5 pt-4 space-y-4"
+        >
             <p className="text-[13px] text-slate-400 leading-relaxed">
               <strong className="text-slate-200">Public Branded roles</strong> appear automatically on{' '}
               <span className="font-mono text-emerald-300">/careers/{normalizedSlugPreview}</span> under your company name.{' '}
-              <strong className="text-slate-200">Confidential roles</strong> stay hidden from this page and use the 2-Stage Privacy Handshake.
+              <strong className="text-slate-200">Confidential roles</strong> stay hidden from this public page and keep your company name private.
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -588,64 +573,32 @@ export default function EmployerCompanyPortalClient({
               </button>
             </div>
           </form>
-        )}
       </section>
+      )}
 
       {/* ===================================================================== */}
       {/* SECTION 2: Team Seats & Interview Booking Links                       */}
       {/* ===================================================================== */}
+      {openSection === 'seats' && (
       <section
-        ref={registerPanelRef('seats')}
+        role="tabpanel"
         data-accordion-section="seats"
-        data-open={openSection === 'seats' ? 'true' : 'false'}
-        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden ${
-          openSection === 'seats' ? 'ss-rail-emerald' : ''
-        }`}
+        data-open="true"
+        className="rounded-b-xl rounded-tr-xl rounded-tl-none border border-t-0 border-slate-700/80 bg-[#0f172a] ss-rail-emerald overflow-hidden"
       >
-        <button
-          type="button"
-          ref={registerHeaderRef('seats')}
-          data-accordion-trigger="seats"
-          aria-expanded={openSection === 'seats'}
-          onClick={() => toggleSection('seats')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/60 transition cursor-pointer"
-        >
-          <div className="min-w-0 flex items-center gap-3.5">
-            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0b1220] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
-              2
-            </span>
-            <div className="min-w-0">
-              <p className="text-[15px] font-bold text-white">
-                Team Seats &amp; Interview Booking Links
-              </p>
-              <p className="text-[13px] text-slate-400 truncate mt-0.5">
-                {seatsUsed} / {isUnlimitedSeats ? 'Unlimited' : maxSeats} Seats ({tierLabel}) · {bookedSeatsCount} calendar{' '}
-                {bookedSeatsCount === 1 ? 'link' : 'links'} configured
-              </p>
-            </div>
+        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3.5">
+          <div className="min-w-0">
+            <p className="text-[15px] font-bold text-white">
+              Team Seats &amp; Interview Booking Links
+            </p>
+            <p className="text-[13px] text-slate-400 truncate mt-0.5">
+              {seatsUsed} / {isUnlimitedSeats ? 'Unlimited' : maxSeats} Seats ({tierLabel}) · {bookedSeatsCount} calendar{' '}
+              {bookedSeatsCount === 1 ? 'link' : 'links'} configured
+            </p>
           </div>
-          <span
-            data-accordion-label="seats"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-semibold shrink-0 transition ${
-              openSection === 'seats'
-                ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300'
-                : 'border-slate-800 bg-[#0f172a] text-slate-300'
-            }`}
-          >
-            <span>{openSection === 'seats' ? 'Collapse' : 'Expand'}</span>
-            <svg
-              className={`h-3.5 w-3.5 transition-transform ${openSection === 'seats' ? 'rotate-180' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M19 9l-7 7-7-7" />
-            </svg>
-          </span>
-        </button>
+        </div>
 
-        {openSection === 'seats' && (
-          <div className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-4">
+        <div className="px-5 pb-5 pt-4 space-y-4">
             {/* 4-Role ATS Permission Summary — Cohesive Hairline-Divided Strip */}
             <div className="rounded-xl border border-slate-800 bg-[#0f172a] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-800 overflow-hidden">
               {EMPLOYER_ATS_ROLES.map((r) => (
@@ -1088,76 +1041,46 @@ export default function EmployerCompanyPortalClient({
               />
             </div>
           </div>
-        )}
       </section>
+      )}
 
       {/* ===================================================================== */}
       {/* SECTION 3: Business & Domain Verification                             */}
       {/* ===================================================================== */}
+      {openSection === 'verification' && (
       <section
-        ref={registerPanelRef('verification')}
+        role="tabpanel"
         data-accordion-section="verification"
-        data-open={openSection === 'verification' ? 'true' : 'false'}
-        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden ${
-          openSection === 'verification' ? (isFullyVerified ? 'ss-rail-emerald' : 'ss-rail-amber') : ''
+        data-open="true"
+        className={`rounded-b-xl rounded-tr-xl rounded-tl-none border border-t-0 border-slate-700/80 bg-[#0f172a] overflow-hidden ${
+          isFullyVerified ? 'ss-rail-emerald' : 'ss-rail-amber'
         }`}
       >
-        <button
-          type="button"
-          ref={registerHeaderRef('verification')}
-          data-accordion-trigger="verification"
-          aria-expanded={openSection === 'verification'}
-          onClick={() => toggleSection('verification')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/60 transition cursor-pointer"
-        >
-          <div className="min-w-0 flex items-center gap-3.5">
-            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0b1220] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
-              3
-            </span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <p className="text-[15px] font-bold text-white">
-                  Business &amp; Domain Verification
-                </p>
-                {isFullyVerified ? (
-                  <span className="ss-pill-emerald">
-                    3/3 Verified
-                  </span>
-                ) : (
-                  <span className="ss-pill-amber">
-                    {verifiedChecksCount}/3 Complete
-                  </span>
-                )}
-              </div>
-              <p className="text-[13px] text-slate-400 truncate mt-0.5">
-                Domain: {isDomainVerified ? domain || 'Verified' : 'Pending'} · Business Entity:{' '}
-                {hasEntityVerified ? `${incorporationState || 'On File'}` : 'Pending'} · Admin ID:{' '}
-                {isAdminIdVerified ? 'Verified' : 'Pending'}
+        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3.5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <p className="text-[15px] font-bold text-white">
+                Business &amp; Domain Verification
               </p>
+              {isFullyVerified ? (
+                <span className="ss-pill-emerald">
+                  3/3 Verified
+                </span>
+              ) : (
+                <span className="ss-pill-amber">
+                  {verifiedChecksCount}/3 Complete
+                </span>
+              )}
             </div>
+            <p className="text-[13px] text-slate-400 truncate mt-0.5">
+              Domain: {isDomainVerified ? domain || 'Verified' : 'Pending'} · Business Entity:{' '}
+              {hasEntityVerified ? `${incorporationState || 'On File'}` : 'Pending'} · Admin ID:{' '}
+              {isAdminIdVerified ? 'Verified' : 'Pending'}
+            </p>
           </div>
-          <span
-            data-accordion-label="verification"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-semibold shrink-0 transition ${
-              openSection === 'verification'
-                ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300'
-                : 'border-slate-800 bg-[#0f172a] text-slate-300'
-            }`}
-          >
-            <span>{openSection === 'verification' ? 'Collapse' : 'Expand'}</span>
-            <svg
-              className={`h-3.5 w-3.5 transition-transform ${openSection === 'verification' ? 'rotate-180' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M19 9l-7 7-7-7" />
-            </svg>
-          </span>
-        </button>
+        </div>
 
-        {openSection === 'verification' && (
-          <div className="px-5 pb-5 pt-4 border-t border-slate-800 space-y-4">
+        <div className="px-5 pb-5 pt-4 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div
                 className={`rounded-xl border border-slate-800 bg-[#0b1220] ${
@@ -1234,63 +1157,31 @@ export default function EmployerCompanyPortalClient({
               </div>
             )}
           </div>
-        )}
       </section>
+      )}
 
       {/* ===================================================================== */}
       {/* SECTION 4: Plan, Billing & Workspace Support                          */}
       {/* ===================================================================== */}
+      {openSection === 'support' && (
       <section
-        ref={registerPanelRef('support')}
+        role="tabpanel"
         data-accordion-section="support"
-        data-open={openSection === 'support' ? 'true' : 'false'}
-        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0f172a] overflow-hidden ${
-          openSection === 'support' ? 'ss-rail-emerald' : ''
-        }`}
+        data-open="true"
+        className="rounded-b-xl rounded-tr-xl rounded-tl-none border border-t-0 border-slate-700/80 bg-[#0f172a] ss-rail-emerald overflow-hidden"
       >
-        <button
-          type="button"
-          ref={registerHeaderRef('support')}
-          data-accordion-trigger="support"
-          aria-expanded={openSection === 'support'}
-          onClick={() => toggleSection('support')}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[#0b1220]/60 transition cursor-pointer"
-        >
-          <div className="min-w-0 flex items-center gap-3.5">
-            <span className="h-8 w-8 rounded-lg border border-slate-800 bg-[#0b1220] text-emerald-300 font-mono text-[13px] font-semibold flex items-center justify-center shrink-0">
-              4
-            </span>
-            <div className="min-w-0">
-              <p className="text-[15px] font-bold text-white">
-                Plan, Billing &amp; Security
-              </p>
-              <p className="text-[13px] text-slate-400 truncate mt-0.5">
-                Active Plan: {tierLabel} · Workflows &amp; Data Security
-              </p>
-            </div>
+        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3.5">
+          <div className="min-w-0">
+            <p className="text-[15px] font-bold text-white">
+              Plan, Billing &amp; Security
+            </p>
+            <p className="text-[13px] text-slate-400 truncate mt-0.5">
+              Active Plan: {tierLabel} · Workflows &amp; Data Security
+            </p>
           </div>
-          <span
-            data-accordion-label="support"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13px] font-semibold shrink-0 transition ${
-              openSection === 'support'
-                ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300'
-                : 'border-slate-800 bg-[#0f172a] text-slate-300'
-            }`}
-          >
-            <span>{openSection === 'support' ? 'Collapse' : 'Expand'}</span>
-            <svg
-              className={`h-3.5 w-3.5 transition-transform ${openSection === 'support' ? 'rotate-180' : ''}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M19 9l-7 7-7-7" />
-            </svg>
-          </span>
-        </button>
+        </div>
 
-        {openSection === 'support' && (
-          <div className="px-5 pb-5 pt-4 border-t border-slate-800">
+        <div className="px-5 pb-5 pt-4">
             <div className="rounded-xl border border-slate-800 bg-[#0b1220] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-800 overflow-hidden">
               <Link
                 href="/dashboard/employer/membership"
@@ -1308,7 +1199,7 @@ export default function EmployerCompanyPortalClient({
               >
                 <p className="text-[15px] font-bold text-white">How SpecialSauce Works →</p>
                 <p className="text-[13px] text-slate-400 leading-relaxed">
-                  Quick walkthrough of front-door screening and 2-Stage Privacy Handshakes.
+                  Quick walkthrough of TrueFit™ screening, Stripe photo ID verification, and Direct-Hire ATS workflows.
                 </p>
               </Link>
 
@@ -1323,8 +1214,9 @@ export default function EmployerCompanyPortalClient({
               </Link>
             </div>
           </div>
-        )}
       </section>
+      )}
+      </div>
     </div>
   )
 }

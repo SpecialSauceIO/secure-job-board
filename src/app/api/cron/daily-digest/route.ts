@@ -529,9 +529,9 @@ export async function GET(req: NextRequest) {
             </tbody>
           </table>
 
-          <!-- SECTION 2: ECOSYSTEM & 2-STAGE PRIVACY HANDSHAKE FUNNEL -->
+          <!-- SECTION 2: ECOSYSTEM & VERIFIED HIRING FUNNEL -->
           <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #f97316; margin-bottom: 10px;">
-            2. Ecosystem Velocity &amp; 2-Stage Privacy Handshake Funnel
+            2. Ecosystem Velocity &amp; Verified Hiring Funnel
           </div>
           <table style="width: 100%; border-collapse: collapse; margin-bottom: 22px; background: #0f172a; border-radius: 12px; overflow: hidden; border: 1px solid #1e293b;">
             <thead>

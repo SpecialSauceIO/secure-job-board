@@ -1,8 +1,8 @@
 'use client'
 
-import { type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { SubmitButton } from '@/components/SubmitButton'
-import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
+import SectionTabBar, { type SectionTabItem } from '@/components/SectionTabBar'
 
 export type ProfilePanelKey =
   | 'identity'
@@ -37,6 +37,14 @@ function pillClasses(tone: ProfileSummaryPill['tone'] = 'slate'): string {
   }
 }
 
+const ORDERED_KEYS: ProfilePanelKey[] = [
+  'identity',
+  'preferences',
+  'credentials',
+  'skills',
+  'resume',
+]
+
 export default function ProfessionalProfileAccordion({
   formSyncKey,
   formAction,
@@ -56,101 +64,66 @@ export default function ProfessionalProfileAccordion({
   panel4Content: ReactNode
   panel5Content: ReactNode
 }) {
-  // Unified exclusive single-open sticky-safe accordion state (Panel 1 open by default)
-  const {
-    openKey: openPanel,
-    toggleKey: togglePanel,
-    registerPanelRef,
-    registerHeaderRef,
-  } = useExclusiveStickyAccordion<ProfilePanelKey>({
-    initialOpenKey: 'identity',
-    extraOffsetPx: 20,
+  const [activeTab, setActiveTab] = useState<ProfilePanelKey>('identity')
+
+  const tabs: SectionTabItem<ProfilePanelKey>[] = ORDERED_KEYS.map((key) => {
+    const meta = panelMetas[key]
+    return {
+      key,
+      step: meta.number,
+      label: meta.title,
+      title: meta.subtitle,
+      badge: meta.pills[0]?.label,
+      badgeTone: meta.pills[0]?.tone ?? 'slate',
+    }
   })
 
-  const renderDrawer = (key: ProfilePanelKey, content: ReactNode) => {
+  const renderTabPanel = (key: ProfilePanelKey, content: ReactNode) => {
     const meta = panelMetas[key]
-    const isOpen = openPanel === key
+    const isActive = activeTab === key
     return (
       <section
         key={key}
-        ref={registerPanelRef(key)}
+        role="tabpanel"
         data-profile-panel={key}
-        data-open={isOpen ? 'true' : 'false'}
-        className={`scroll-mt-36 rounded-xl border border-slate-800 bg-[#0b1220] overflow-hidden ${
-          isOpen ? 'ss-rail-sky' : ''
-        }`}
+        data-open={isActive ? 'true' : 'false'}
+        className={
+          isActive
+            ? 'block rounded-xl border border-slate-800 bg-[#0b1220] ss-rail-sky overflow-hidden'
+            : 'hidden'
+        }
       >
-        <button
-          type="button"
-          ref={registerHeaderRef(key)}
-          data-profile-trigger={key}
-          aria-expanded={isOpen}
-          onClick={() => togglePanel(key)}
-          className="w-full px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-[#0f172a]/70 transition-colors cursor-pointer"
-        >
+        <div className="px-5 py-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0 flex items-center gap-3">
-            <span
-              className={`h-7 w-7 rounded-lg font-mono tabular-nums text-[13px] font-semibold flex items-center justify-center shrink-0 ${
-                isOpen
-                  ? 'bg-sky-500/[0.12] text-sky-300'
-                  : 'border border-slate-700 bg-[#0f172a] text-slate-300'
-              }`}
-            >
+            <span className="h-7 w-7 rounded-lg bg-sky-500/[0.12] text-sky-300 font-mono tabular-nums text-[13px] font-semibold flex items-center justify-center shrink-0">
               {meta.number}
             </span>
             <div className="min-w-0">
               <p className="text-[15px] font-semibold text-white">
                 {meta.title}
               </p>
-              <p className="text-[13px] text-slate-400 truncate mt-0.5">
+              <p className="text-[13px] text-slate-400 mt-0.5">
                 {meta.subtitle}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0 pl-10 sm:pl-0">
-            {meta.pills.map((pill, idx) => (
-              <span
-                key={`${key}-pill-${idx}`}
-                className={pillClasses(pill.tone)}
-              >
-                {pill.label}
-              </span>
-            ))}
-            <span
-              data-profile-label={key}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[13px] font-semibold shrink-0 transition-colors ${
-                isOpen
-                  ? 'border-sky-500/40 bg-sky-500/[0.12] text-sky-300'
-                  : 'border-slate-700 bg-[#0f172a] text-slate-300'
-              }`}
-            >
-              <span>{isOpen ? 'Collapse' : 'Expand'}</span>
-              <svg
-                className={`h-3.5 w-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2.2"
-                  d="M19 9l-7 7-7-7"
-                />
-              </svg>
-            </span>
-          </div>
-        </button>
+          {meta.pills.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0 pl-10 sm:pl-0">
+              {meta.pills.map((pill, idx) => (
+                <span
+                  key={`${key}-pill-${idx}`}
+                  className={pillClasses(pill.tone)}
+                >
+                  {pill.label}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
 
-        {/* Keep all form fields mounted in the DOM via CSS hidden so collapsed panels always submit their values */}
-        <div
-          className={
-            isOpen
-              ? 'block px-5 pb-6 pt-4 border-t border-slate-800 space-y-5'
-              : 'hidden'
-          }
-        >
+        {/* Keep all form fields mounted in the DOM via CSS hidden so inactive panels always submit their values */}
+        <div className="px-5 pb-6 pt-5 space-y-5">
           {content}
         </div>
       </section>
@@ -159,11 +132,13 @@ export default function ProfessionalProfileAccordion({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[13px] text-slate-400">
-          Select any section below to edit. Opening a section automatically collapses the previous one while keeping all saved preferences intact.
-        </p>
-      </div>
+      <SectionTabBar
+        tabs={tabs}
+        activeKey={activeTab}
+        onSelect={setActiveTab}
+        accent="sky"
+        ariaLabel="Profile and preferences sections"
+      />
 
       {/* Main Profile & Preferences Form wrapping Panels 1–4 + Always-Accessible Save Bar */}
       <form
@@ -172,13 +147,19 @@ export default function ProfessionalProfileAccordion({
         action={formAction}
         className="space-y-4"
       >
-        {renderDrawer('identity', panel1Content)}
-        {renderDrawer('preferences', panel2Content)}
-        {renderDrawer('credentials', panel3Content)}
-        {renderDrawer('skills', panel4Content)}
+        {renderTabPanel('identity', panel1Content)}
+        {renderTabPanel('preferences', panel2Content)}
+        {renderTabPanel('credentials', panel3Content)}
+        {renderTabPanel('skills', panel4Content)}
 
-        {/* Always-Accessible Save Bar */}
-        <div className="rounded-xl border border-slate-800 bg-[#0f172a] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* Always-Accessible Save Bar (shown on form tabs 1–4) */}
+        <div
+          className={
+            activeTab === 'resume'
+              ? 'hidden'
+              : 'rounded-xl border border-slate-800 bg-[#0f172a] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3'
+          }
+        >
           <p className="text-[14px] text-slate-300">
             Changes across Identity, Match Preferences, Credentials, and Skills save together in one click.
           </p>
@@ -192,7 +173,7 @@ export default function ProfessionalProfileAccordion({
       </form>
 
       {/* Panel 5 sits outside the main <form> so AiResumeScanner's own <form> is never nested */}
-      {renderDrawer('resume', panel5Content)}
+      {renderTabPanel('resume', panel5Content)}
     </div>
   )
 }

@@ -333,9 +333,29 @@ export interface CustomReportCardConfig {
   createdAtIso: string
 }
 
+export type BiChartVisualizationType = 'bar' | 'column' | 'donut' | 'line' | 'kpi'
+
+export interface SavedBiBoardWidget {
+  id: string
+  title: string
+  dataset: 'applications' | 'roles' | 'interviews'
+  groupBy: string
+  metric: string
+  chartType: BiChartVisualizationType
+  filters: Array<{
+    id: string
+    field: string
+    operator: 'is' | 'is_not' | 'gte' | 'lte' | 'contains'
+    value: string
+  }>
+  pinnedBy?: string
+  createdAtIso: string
+}
+
 export interface CustomReportingStudioConfig {
   visibleDefaultCards: Record<DefaultInsightCardId, boolean>
   customCards: CustomReportCardConfig[]
+  savedBiBoard?: SavedBiBoardWidget[]
 }
 
 export function getDefaultReportingStudioConfig(): CustomReportingStudioConfig {
@@ -348,6 +368,7 @@ export function getDefaultReportingStudioConfig(): CustomReportingStudioConfig {
       archive_cost_avoidance: true,
     },
     customCards: [],
+    savedBiBoard: [],
   }
 }
 
@@ -387,7 +408,48 @@ export function sanitizeReportingStudioConfig(raw: any): CustomReportingStudioCo
         }))
     : []
 
-  return { visibleDefaultCards: vis, customCards }
+  const validDatasets = new Set(['applications', 'roles', 'interviews'])
+  const validBiCharts = new Set(['bar', 'column', 'donut', 'line', 'kpi'])
+  const validOps = new Set(['is', 'is_not', 'gte', 'lte', 'contains'])
+
+  const savedBiBoard: SavedBiBoardWidget[] = Array.isArray(raw?.savedBiBoard)
+    ? raw.savedBiBoard
+        .filter(
+          (w: any) =>
+            w &&
+            typeof w === 'object' &&
+            validDatasets.has(w.dataset) &&
+            validBiCharts.has(w.chartType)
+        )
+        .slice(0, 8)
+        .map((w: any) => ({
+          id: String(w.id || `bi_${Math.random().toString(36).slice(2, 8)}`).slice(0, 40),
+          title:
+            String(w.title || 'Shared Team Chart').replace(/[<>]/g, '').trim().slice(0, 80) ||
+            'Shared Team Chart',
+          dataset: w.dataset as SavedBiBoardWidget['dataset'],
+          groupBy: String(w.groupBy || 'role').slice(0, 40),
+          metric: String(w.metric || 'count').slice(0, 40),
+          chartType: w.chartType as BiChartVisualizationType,
+          filters: Array.isArray(w.filters)
+            ? w.filters
+                .filter((f: any) => f && typeof f === 'object' && validOps.has(f.operator))
+                .slice(0, 8)
+                .map((f: any, idx: number) => ({
+                  id: String(f.id || `f_${idx}`).slice(0, 32),
+                  field: String(f.field || '').slice(0, 40),
+                  operator: f.operator,
+                  value: String(f.value ?? '').replace(/[<>]/g, '').slice(0, 120),
+                }))
+            : [],
+          pinnedBy: w.pinnedBy
+            ? String(w.pinnedBy).replace(/[<>]/g, '').trim().slice(0, 60)
+            : undefined,
+          createdAtIso: String(w.createdAtIso || new Date().toISOString()),
+        }))
+    : []
+
+  return { visibleDefaultCards: vis, customCards, savedBiBoard }
 }
 
 export function parseReportingStudioConfig(
