@@ -1420,6 +1420,11 @@ export default function SupportCenterClient({
                         2-Way Human Support · Covered by {workspaceSupportContext.organizationName} Workspace ({workspaceSupportContext.seatRoleLabel})
                       </p>
                     )}
+                    {canUploadAttachments && userRole === 'employer' && (
+                      <p className="text-[13px] text-slate-400 mt-1">
+                        Response SLA: Our U.S.-based human support team typically responds within 1 business day.
+                      </p>
+                    )}
                   </div>
                   {myTickets.length > 0 && (
                     <button

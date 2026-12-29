@@ -771,7 +771,7 @@ export const SUPPORT_FAQS: FAQ[] = [
       },
       {
         heading: 'Copy Personal Team Referral Links & Inherited Support',
-        body: 'Every active seat row includes a non-PII referral badge (Ref: r_...) and a 1-click "Copy Referral Link" button (?src=referral&ref=r_...). Every seated teammate also automatically inherits 2-Way U.S. Human Support and AI Workspace Concierge access.',
+        body: 'Every active seat row includes a non-PII referral badge (Ref: r_...) and a 1-click "Copy Referral Link" button (?src=referral&ref=r_...). Every seated teammate also automatically inherits 2-Way U.S. Human Support (our U.S.-based human support team typically responds within 1 business day) and AI Workspace Concierge access.',
         screenshot: {
           src: '/media/kb/ats1-copy-referral.png',
           alt: 'Copy Referral Link button on each Team Seat row',
