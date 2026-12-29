@@ -3,6 +3,7 @@ import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useExclusiveStickyAccordion } from '@/lib/use-sticky-accordion'
 import type { FAQ } from '@/constants/faqs'
+import KbVisualAid from '@/components/KbVisualAid'
 export default function PublicFaqClient({
   faqs,
   initialQuery = '',
@@ -143,8 +144,13 @@ export default function PublicFaqClient({
                   <span className="mt-1 text-slate-400 font-bold text-lg select-none">{isOpen ? '−' : '+'}</span>
                 </button>
                 {isOpen && (
-                  <div className="px-2 pb-5 pt-1 text-sm text-slate-200 leading-relaxed whitespace-pre-line space-y-3">
-                    <div>{item.answer}</div>
+                  <div className="px-2 pb-5 pt-1 text-sm text-slate-200 leading-relaxed space-y-3">
+                    <KbVisualAid
+                      faqId={item.id}
+                      category={item.category}
+                      answer={item.answer}
+                      sections={item.sections}
+                    />
                     <div className="pt-2.5 border-t border-slate-800/70 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="text-slate-400 font-semibold">Was this article helpful?</span>
                       {helpfulVoteMap[item.id] ? (

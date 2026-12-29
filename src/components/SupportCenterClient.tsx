@@ -23,6 +23,7 @@ import {
 } from '@/app/dashboard/support/actions'
 import type { UserVisibleTicket, SystemStatusBanner } from '@/lib/ops-bridge'
 import { SubmitButton } from '@/components/SubmitButton'
+import KbVisualAid from '@/components/KbVisualAid'
 
 function getCustomerStatusMeta(ticket: UserVisibleTicket) {
   if (ticket.state === 'closed' || ticket.status === 'resolved') {
@@ -3165,7 +3166,12 @@ export default function SupportCenterClient({
                             </button>
                             {isExpanded && (
                               <div className="px-5 pb-5 text-[15px] text-slate-200 leading-relaxed bg-[#0b1220] border-t border-slate-800 pt-4 space-y-4">
-                                <div className="whitespace-pre-line">{faq.answer}</div>
+                                <KbVisualAid
+                                  faqId={faq.id}
+                                  category={faq.category}
+                                  answer={faq.answer}
+                                  sections={faq.sections}
+                                />
                                 <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[13px]">
                                   <span className="text-slate-400 font-medium">
                                     Was this article helpful?

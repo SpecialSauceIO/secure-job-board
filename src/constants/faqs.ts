@@ -1,5 +1,14 @@
 export type KbAudienceGate = 'public' | 'member' | 'paid_employer_ats'
 
+export interface KbArticleSection {
+  heading?: string
+  body: string
+  screenshot?: {
+    src: string
+    alt: string
+  }
+}
+
 export interface FAQ {
   id: string
   target: 'candidate' | 'employer' | 'all'
@@ -7,6 +16,7 @@ export interface FAQ {
   question: string
   answer: string
   audience_gate?: KbAudienceGate
+  sections?: KbArticleSection[]
 }
 
 export type SupportFaqItem = FAQ
@@ -282,6 +292,7 @@ SPECIAL SAUCE — PROFESSIONAL QUICK-START GUIDE
 
 export const SUPPORT_FAQS: FAQ[] = [
   // ------------------------------------------------------------------
+  // ------------------------------------------------------------------
   // PUBLIC GENERAL FAQS — PROFESSIONALS (audience_gate: 'public')
   // ------------------------------------------------------------------
   {
@@ -292,7 +303,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Why do I verify my ID, and is my government ID stored on Special Sauce?',
     answer:
-      'A one-time ID check keeps bots, fake profiles, and scammers off the platform so every connection is human-to-human. Your photo ID and selfie are processed directly by Stripe Identity and are never stored on Special Sauce servers. (For full technical security specifications, open the Security & Privacy Architecture tab and select Technical Specs & Cryptography.)',
+      'A one-time Stripe government photo ID and live selfie check keeps bots, fake profiles, and scammers off Special Sauce so every connection is 100% human-to-human.\n\n• Zero Raw ID Storage: Your driver’s license, passport, or national ID photo and selfie are encrypted and processed directly inside Stripe Identity (PCI-DSS Level 1 / SOC 2 Type II). Special Sauce never sees or stores raw ID photos or biometrics—we receive only a verified pass/fail status and your Verified Legal Name.\n• Fast Completion: Most checks finish in 15–60 seconds on mobile or desktop.\n• Technical Proof: Open the Data Privacy & Stripe Security tab and toggle Technical Specs & Cryptography for full architecture details.',
   },
   {
     id: 'c2',
@@ -302,7 +313,17 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How does 3-way directory visibility protect my privacy and contact info?',
     answer:
-      'You choose exactly how employers can find you in Match Preferences or when applying through a direct link: (1) Open to Employers makes your verified profile discoverable in the Employer Talent Directory for 40%+ TrueFit™ invitations; (2) Private Account hides you from directory browsing so only employers you actively apply to can review your application; and (3) This Application Only scopes your submission strictly to that single employer. In Profile and Secure Chat, your Preferred Name displays first, while your Verified Legal Name is reserved for official ATS records, offer documents, and Ready-for-Payroll exports.',
+      'Open My Profile → Directory Visibility & Verified Identity to choose how employers can find you: (1) Open to Employers makes your verified profile discoverable in Employer Directory Search for $0 invitations (40%+ TrueFit™); (2) Private Account hides you from directory search so only employers you apply to see your profile; and (3) This Application Only restricts your profile strictly to the specific employer you applied to. Your email and phone always stay hidden in cold search.',
+    sections: [
+      {
+        heading: 'Choose Your Directory Visibility Mode',
+        body: 'Open My Profile → Directory Visibility & Verified Identity and pick one of the three modes, then click Save Profile & Preferences:\n\n• Open to Employers — Discoverable in Employer Directory Search for $0 direct invitations (40%+ TrueFit™).\n• Private Account — Hidden from directory search; only employers you actively apply to can review your profile.\n• This Application Only — Restricted strictly to the single employer you applied to.',
+        screenshot: {
+          src: '/media/kb/profile-directory-visibility.png',
+          alt: 'Employer Directory Visibility 3-way selector on My Profile',
+        },
+      },
+    ],
   },
   {
     id: 'c8',
@@ -312,7 +333,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How do I know employers on Special Sauce are real companies?',
     answer:
-      'Every employer passes our 3-layer verification gate before going live: (1) corporate work-domain email and DNS/age verification (blocking free webmail and burner domains), (2) 9-digit Federal Tax ID (EIN) and state registration confirmation, and (3) a 60-second Stripe Identity check for the Employer Account Admin.',
+      'Every Employer must pass our mandatory 3-Layer Employer Verification before publishing a single live role or contacting Professionals:\n\n1. Corporate Work-Domain & DNS Check: Free consumer webmail (Gmail, Yahoo, Outlook) and newly registered burner domains are automatically blocked.\n2. U.S. Business Tax Entity Check: Confirmation of the company’s 9-digit Federal Tax ID (EIN) and state of registration.\n3. Employer Admin Stripe ID Check: A 60-second Stripe government photo ID and live selfie check confirming a real hiring leader runs the account.',
   },
   {
     id: 'c3',
@@ -320,9 +341,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'member',
     category: 'Verification & Privacy',
     question:
-      'How am I notified when an employer invites or messages me?',
+      'How am I notified when an employer invites, messages, or schedules an interview with me?',
     answer:
-      'We send an instant email alert to your inbox, display an unread badge on your Dashboard, and play a subtle notification chime if you have the site open.',
+      'Special Sauce keeps you updated without spamming your inbox:\n\n• Instant Email Alerts: Sent when an employer sends a direct invitation, proposes interview slots, sends an e-sign offer, or messages you (configurable in Chat Email Preferences).\n• Dashboard Action Cards & Badges: Pending interview slot proposals and e-sign offers appear at the top of /dashboard and /dashboard/applications with clear "Action Needed" banners.\n• Subtle Chime: If your dashboard tab is open, a soft notification chime plays when a new message arrives.',
   },
   {
     id: 'c4',
@@ -332,7 +353,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How does Special Sauce prevent ghost jobs?',
     answer:
-      'Every active role displays upfront pay and runs on an active 30-day hiring cycle that stops renewing the moment the employer closes or fills the position, keeping listings fresh and actively staffed.',
+      'Every Active Open Role on Special Sauce must display upfront pay and runs on an active 30-day hiring cycle (+$149/cycle for the employer) with a live countdown timer. Because employers actively fund and manage each 30-day role—and stop renewing the day they close or fill it—stale ghost listings do not linger on the platform.',
   },
   {
     id: 'c5',
@@ -342,7 +363,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Can I save roles to review later?',
     answer:
-      'Yes. Click the bookmark icon on any role card to save it to your "Saved Roles" list on your Dashboard.',
+      'Yes. Click the bookmark icon on any role card in Browse Roles or Recommended Roles to add it to your "Saved Roles" list on your Dashboard. You can apply anytime while the role’s 30-day cycle remains active.',
   },
   {
     id: 'c6',
@@ -350,9 +371,19 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'member',
     category: 'Preferences & Pay',
     question:
-      'How do my minimum pay and work model dealbreakers work?',
+      'How do I set my minimum salary, employment types, and work model dealbreakers?',
     answer:
-      'On your Match Preferences page, set your minimum pay, preferred work model (Remote, Hybrid, On-site), location, and employment type (W-2, 1099, Part-Time). Employers offering below your minimum pay or outside your preferences are automatically blocked from sending you invitations.',
+      'Open My Profile → Match Preferences & Dealbreakers to set your Minimum Salary Expectation (Annual USD), Accepted Employment Types (W-2, 1099/C2C, Contract-to-Hire, Part-Time, Seasonal), Preferred Work Model (Remote, Hybrid, On-site), U.S. Work Authorization, and Target Work Location, then click Save Profile & Preferences. Employers offering below your floor or outside your dealbreakers are automatically blocked from sending you invitations.',
+    sections: [
+      {
+        heading: 'Configure Your Non-Negotiable Dealbreakers',
+        body: 'Open My Profile → Match Preferences & Dealbreakers:\n\n1. Enter your Minimum Salary Expectation (Annual USD).\n2. Check the Accepted Employment Types and select your Preferred Work Model, Work Authorization, and Target Location below.\n3. Click Save Profile & Preferences at the bottom—mismatched roles are automatically blocked from inviting you.',
+        screenshot: {
+          src: '/media/kb/profile-dealbreakers.png',
+          alt: 'Match Preferences and Dealbreakers tab on My Profile',
+        },
+      },
+    ],
   },
   {
     id: 'c7',
@@ -362,7 +393,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'What does the $5 one-time Professional verification include, and are there any monthly fees?',
     answer:
-      'There are zero monthly fees for Professionals. Complete a one-time $5 Stripe ID check—or verify at $0 when applying through an Employer /careers/[slug] or /apply/[token] link, or waive the $5 fee with a Career Gift Voucher (SS-GIFT-XXXX-XXXX)—to unlock $0/mo free-for-life access including uncapped 40%+ TrueFit™ Protected Applications, equal merit-based visibility (no paid boosting), and unlimited inbound invitations. Updating your Verified Legal Name later (such as after marriage or a legal name change) requires a self-service $5 government ID recheck with your updated ID.',
+      'There are ZERO monthly fees for Professionals—ever.\n\n• Three Ways to Verify: (1) Pay $5 once for your Stripe photo ID & live selfie check, (2) verify at $0 when applying through an Employer’s /careers/[slug] or /apply/[token] link (employer-sponsored), or (3) redeem a $5 Career Gift Voucher (SS-GIFT-XXXX-XXXX) to waive the fee.\n• Included Free for Life ($0/mo): Uncapped applications on any role where you score 40%+ TrueFit™, equal merit-based visibility in Employer search (zero paid boosting), unlimited inbound invitations, Secure Chat, 1-click interview booking, and digital e-sign offers.\n• Legal-Name Updates: If your legal name changes later (e.g., marriage or court order), run a self-service $5 government ID recheck anytime from My Profile or Membership & Plan Settings.',
   },
   {
     id: 'c9',
@@ -372,7 +403,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'My Stripe photo ID check says processing—how long does it take to update?',
     answer:
-      'Stripe Identity checks usually finish within 15 to 60 seconds. If your Dashboard still shows "ID Check Pending," click the "Refresh Status" button on your Dashboard banner or reload the page to sync your Verified Professional Shield.',
+      'Stripe Identity checks normally complete within 15 to 60 seconds.\n\n1. If your Dashboard still shows "ID Check Pending," click the "Refresh Status" button on the verification banner or reload the page.\n2. If it remains pending after 3 minutes, check your email for any Stripe prompt asking for a clearer photo (glare-free lighting on a physical ID in a standard non-incognito browser tab).\n3. Still stuck? Open Support → Report a Verification Blocker so our team can inspect the Stripe session status.',
   },
   {
     id: 'c10',
@@ -382,7 +413,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How is my TrueFit Score™ calculated, and why do applications require 40%+?',
     answer:
-      'Your TrueFit Score™ compares your verified skills, experience, credentials, and preferences against the role requirements. Every ID-verified Professional can run TrueFit Score™ checks and submit uncapped Protected Applications on any role where their TrueFit Score™ is 40% or higher—all at $0/mo free for life, ensuring hiring teams review strong, relevant matches.',
+      'TrueFit™ calculates an objective 0–99% alignment score across five weighted pillars:\n\n1. Core Competencies (50%) — Match between your verified skills and the role’s required skills.\n2. Skill Tenure (25%) — Years of hands-on experience in those core skills.\n3. Industry & Credentials (15%) — Relevant certifications, licenses, and domain background.\n4. Logistics & Pay (5%) — Alignment on work model (Remote/Hybrid/On-site), location, and pay band.\n5. Execution & Communication (5%) — Profile completeness and structured career context.\n\nWhy 40%+? Requiring a 40%+ match stops mass-apply spam bots so hiring teams actually read every application they receive—and ID-verified Professionals can run unlimited TrueFit™ checks and apply to unlimited 40%+ roles at $0/mo.',
   },
   {
     id: 'c12',
@@ -392,7 +423,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Does Special Sauce act as a staffing agency or payroll middleman for Professionals?',
     answer:
-      'No. SpecialSauce.io is The World’s First Secured Workforce Ecosystem™—a direct-hire ATS and verification platform, not a staffing agency or payroll middleman. You interview, negotiate, and accept Direct W-2, Contract-to-Hire, or 1099 / C2C offers directly with the hiring company through their own HR workflow with zero agency lock-ins.',
+      'No. SpecialSauce.io is The World’s First Secured Workforce Ecosystem™—a direct-hire ATS and verification platform, not a staffing agency or payroll middleman. You interview, negotiate, and accept Direct W-2, Contract-to-Hire ($0 conversion), or 1099 / C2C offers directly with the hiring company through their own HR and payroll workflow with zero agency markups or lock-ins.',
   },
   {
     id: 'c16',
@@ -400,9 +431,69 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'member',
     category: 'Verification & Privacy',
     question:
-      'How do I update my PDF resume or change my directory visibility?',
+      'How do I replace my PDF resume or pause outreach without deleting my account?',
     answer:
-      'To replace your resume, open "My Profile" and upload your latest unlocked PDF—you can auto-fill updated skills or keep your edited profile summary intact. To pause inbound outreach without losing your Verified Shield, switch your 3-way visibility to Private Account (or set availability to Paused) in Match Preferences and save.',
+      '• Replace PDF Resume: Open My Profile → Resume & Auto-Fill and upload a standard, unlocked text-based .pdf (under 10 MB). You can choose to auto-fill updated skills or keep your manually edited profile summary intact.\n• Pause Outreach (Keep Verified Shield): Never delete your account just to take a break—Verified Professional access is $0/mo forever. Simply open Match Preferences, switch your 3-way visibility to Private Account (or set availability to Paused), and click Save.',
+  },
+  {
+    id: 'c17',
+    target: 'all',
+    audience_gate: 'public',
+    category: 'Verified Professional Access ($5 Once · Free for Life)',
+    question:
+      'How do $5 Career Gift Vouchers (SS-GIFT-XXXX-XXXX) work for buying, gifting, and redeeming?',
+    answer:
+      'Career Gift Vouchers let anyone—career coaches, universities, nonprofits, mentors, friends, or family—cover a Professional’s one-time $5 Stripe photo ID verification fee.\n\n• Buying Packs (/gift): No account required. Purchase single vouchers (1 for $5) or multi-packs (5 for $25, 10 for $50, or 25 for $125) via Guest Stripe Checkout. Each code follows the format SS-GIFT-XXXX-XXXX.\n• Never Expire: Unused voucher codes never expire and can be shared via email, text, or printed handout.\n• Redeeming a Code: During Professional onboarding (or on Membership & Plan Settings), enter the SS-GIFT-XXXX-XXXX code in the "Redeem Career Gift Voucher" card and click Apply. Your $5 verification fee drops to $0 immediately, and each code is single-use.',
+  },
+  {
+    id: 'c18',
+    target: 'candidate',
+    audience_gate: 'member',
+    category: 'Applications & Roles',
+    question:
+      'How do I upload or replace my PDF resume and use AI Resume Auto-Fill?',
+    answer:
+      'Open My Profile → Update via Resume (Auto-Populate), drop an unlocked text-based PDF resume (max 10 MB) into the upload area, and click Build & Populate Profile. Review your structured skills, years of tenure, and certifications in the adjacent tabs and click Save Profile & Preferences to keep your TrueFit™ match scores accurate.',
+    sections: [
+      {
+        heading: 'Upload Your PDF & Populate Your Profile',
+        body: 'Open My Profile and select the Update via Resume (Auto-Populate) tab:\n\n1. Click or drag an unlocked, text-based .pdf resume (under 10 MB) into the upload box.\n2. Click Build & Populate Profile to extract your skills, years of experience, and work summary automatically.\n3. Fine-tune your years per skill or certifications in the other tabs if needed, then click Save Profile & Preferences.',
+        screenshot: {
+          src: '/media/kb/profile-resume-autofill.png',
+          alt: 'Update via Resume Auto-Populate tab on My Profile',
+        },
+      },
+    ],
+  },
+  {
+    id: 'c19',
+    target: 'candidate',
+    audience_gate: 'member',
+    category: 'Applications & Roles',
+    question:
+      'How do I confirm an interview time slot and e-sign an offer letter as a Professional?',
+    answer:
+      'Both interview scheduling and formal offers happen right inside your Dashboard:\n\n• 1-Click Interview Slot Confirmation: When an employer proposes 1–3 interview times, an "Action Needed · Pick Interview Time" card appears on /dashboard and /dashboard/applications. Click "Confirm Time Slot" on your preferred time—both sides immediately receive an RFC 5545 .ics calendar invite via email with the video link, phone number, or on-site address.\n• Reviewing & E-Signing Offers: When an employer sends a Direct W-2 Offer Letter, Contract-to-Hire Offer Summary, or 1099 / C2C Engagement Summary, open the Offer card on /dashboard or /dashboard/applications. Review the compensation, start date, terms, and expiration deadline (enforced through 11:59:59 PM Central Time / America/Chicago).\n• Locked Signed PDF: Type your Verified Legal Name and click "Sign & Accept Offer." Both you and the employer immediately receive a tamper-evident Locked Signed Offer PDF with a SHA-256 verification certificate.',
+  },
+  {
+    id: 'c20',
+    target: 'all',
+    audience_gate: 'member',
+    category: 'Account Access & Self-Service',
+    question:
+      'How do I switch between Dark Slate and Light Slate Mode?',
+    answer:
+      'Click your account email in the top-right corner of the dashboard and toggle Light Slate Mode under Accessibility to switch cleanly between Dark Slate and high-contrast Light Slate Mode anytime.',
+    sections: [
+      {
+        heading: 'Toggle Light Slate Mode in the Account Menu',
+        body: 'Click your account email in the top-right corner of any dashboard page, then flip the Light Slate Mode switch under Accessibility.',
+        screenshot: {
+          src: '/media/kb/theme-light-dark-toggle.png',
+          alt: 'Light Slate Mode toggle inside the top-right account menu',
+        },
+      },
+    ],
   },
 
   // ------------------------------------------------------------------
@@ -414,9 +505,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'public',
     category: 'Organization Verification',
     question:
-      'How does Organization Verification work?',
+      'How does 3-Layer Employer Verification work?',
     answer:
-      'On your Company Settings page, complete three quick steps: (1) Confirm your corporate work-domain email or DNS record (free consumer webmail is blocked), (2) Enter your 9-digit Federal EIN and state of registration, and (3) Complete a 60-second Stripe ID check for your account admin.',
+      'On Company & Portal → Verification, complete three quick steps before publishing live roles:\n\n1. Corporate Work-Domain Email or DNS Record: Confirms you represent a real business domain (free webmail like Gmail/Yahoo/Outlook and burner domains are blocked).\n2. Business Tax Entity (EIN): Enter your 9-digit Federal Tax ID (EIN) and state of registration (hashed and stored securely).\n3. Employer Admin Stripe ID Check: A 60-second Stripe photo ID and live selfie check for the account admin.\n\nOnce all three checks pass, your company badge turns green and you can activate your Employer Workspace and publish live roles immediately.',
   },
   {
     id: 'e1b',
@@ -426,7 +517,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Why do Employer Admins complete a Stripe ID check?',
     answer:
-      'Professionals share their skills and respond to invitations at a much higher rate when they know a real, verified hiring leader is behind every role.',
+      'Verified Professionals share their resumes and respond to invitations at a significantly higher rate when they know a real, identity-verified hiring leader—not an anonymous recruiter or scam account—stands behind every open role. Special Sauce never stores the Admin’s raw ID photo; Stripe Identity handles the entire biometric check.',
   },
   {
     id: 'e2',
@@ -434,9 +525,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'member',
     category: 'Connecting with Professionals',
     question:
-      'How do Secure Chat, direct applications, and Preferred vs. Legal Names work?',
+      'How do Secure Chat, direct applications, and Preferred vs. Verified Legal Names work?',
     answer:
-      'When an ID-verified Professional applies to your active role or accepts a direct role invitation from the Talent Directory, their application opens directly inside your ATS Pipeline Dossier alongside Secure Chat. Their Preferred Name displays in Profile and Secure Chat, while their Verified Legal Name is shown on official ATS records, offer letters, and Ready-for-Payroll packets.',
+      'When an ID-verified Professional applies to your active role or accepts a direct Talent Directory invitation, their verified profile opens inside your ATS Pipeline Dossier alongside the encrypted Secure Chat Dock.\n\n• Preferred Name: Displayed in Talent Directory cards and Secure Chat threads for comfortable day-to-day conversation.\n• Verified Legal Name: Displayed on official Pipeline ATS records, e-sign offer letters, and Ready-for-Payroll ZIP/CSV packets so HR and payroll records always match government ID.',
   },
   {
     id: 'e3',
@@ -446,7 +537,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How do 30-day Active Open Role cycles and renewals work?',
     answer:
-      'Each Active Open Role runs on a transparent 30-day cycle (+$149 / 30 days) with 25 included Sponsored Stripe ID Checks so Professionals know you are actively hiring. Closing or filling a role halts auto-renewal immediately and returns any unused paid Reserve Top-Up Pack checks back to your Unallocated Reserve Bucket.',
+      'Each Active Open Role costs +$149 per 30-day cycle and includes 25 Sponsored Stripe ID Checks (displayed clearly 25 down to 0) plus $0 direct Talent Directory invitations.\n\n• Zero Surprise Renewals: Closing or filling a role stops its 30-day auto-renewal immediately—without canceling your $99/mo Employer Workspace.\n• Automatic Reserve Rollback: Any unused paid Reserve Top-Up Pack checks (+25/$50, +50/$95, +150/$270) assigned to that role return automatically to your Unallocated Reserve Bucket the moment the role closes.',
   },
   {
     id: 'e4',
@@ -454,9 +545,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'public',
     category: 'Plans, Role Slots & ID Checks',
     question:
-      'How does the flat-access $0/mo free workspace test-drive → $99/mo Employer Workspace + $149/Active Role model work?',
+      'How does the flat-access $0/mo Free Workspace Test-Drive → $99/mo Employer Workspace + $149/Active Role model work?',
     answer:
-      'Start free with a $0/mo free workspace test-drive using your corporate work-domain email (no card, no sales call). Go live with the $99/mo Employer Workspace—flat-rate direct-hire workspace pricing including company & admin verification, Unlimited Team Seats ($0/user), live /careers/[slug] Company Careers Portal, 24/7 Reporting Studio, On-File Archive, and Direct W-2, Contract-to-Hire, and 1099 / C2C e-sign offers included. Add +$149 per 30-day Active Open Role (25 Sponsored ID Checks displayed 25 down to 0 + $0 direct 40%+ TrueFit™ outreach). Optional non-expiring Reserve Top-Up Packs (+25/$50, +50/$95, +150/$270) can be assigned per role, and unused paid pack checks return to reserve when a role closes.',
+      'Special Sauce uses transparent, flat-rate software pricing—zero per-seat fees and zero placement commissions:\n\n1. Free Workspace Test-Drive ($0/mo): Sign up with your work email (no card, no sales call) to explore pre-filled sample roles, Pipeline Dossiers, scorecards, and Reporting Studio while saving up to 5 real role drafts.\n2. Employer Workspace ($99/mo): Unlocks live hiring, 3-layer company & admin verification, Unlimited Team Seats ($0/user), 4-Role RBAC + Custom Roles, branded /careers/[slug] Portal, 24/7 Reporting & Advanced BI Studio, On-File Talent Archive, encrypted Secure Chat, and Direct W-2 / Contract-to-Hire / 1099 e-sign offers.\n3. Active Open Role (+$149 / 30 days): Adds a live hiring cycle with 25 included Sponsored Stripe ID Checks and $0 direct 40%+ TrueFit™ Talent Directory outreach. Stops billing the day you close the role.\n4. Optional Reserve Top-Up Packs (Never Expire): +25 checks ($50 / $2.00 ea), +50 checks ($95 / $1.90 ea), or +150 checks ($270 / $1.80 ea).',
   },
   {
     id: 'e5',
@@ -466,7 +557,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Do inbound applicants or direct Talent Directory invitations cost extra per-message credits?',
     answer:
-      'No. Reviewing and messaging inbound applicants is 100% free, and while you have an Active Open Role (+$149 / 30 days), sending direct single-profile invitations to 40%+ TrueFit™ Professionals in the Talent Directory is included at $0—there are no legacy per-invitation credit charges.',
+      'No. Reviewing and messaging inbound applicants is 100% free, and while you have an Active Open Role (+$149 / 30 days), sending direct single-profile invitations to 40%+ TrueFit™ Professionals in the Talent Directory is included at $0—there are no per-invitation or per-message credit fees.',
   },
   {
     id: 'e6',
@@ -476,7 +567,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How do Unlimited Team Seats (4-Role RBAC) and Ready-for-Payroll Packets work?',
     answer:
-      'Every $99/mo Employer Workspace includes Unlimited Team Seats ($0/user) across 4 distinct roles: Admin, Recruiter / HR, Hiring Manager, and Interviewer (with automatic compensation and offer masking for Interviewers). After a Professional e-signs your W-2 Offer Letter or 1099 / C2C Engagement Summary, export a 1-Click Ready-for-Payroll ZIP/CSV packet (for Gusto, QuickBooks, ADP, or Paychex). We stop cleanly before W-4/W-9, Form I-9, SSNs, bank routing, or FCRA checks.',
+      'Every $99/mo Employer Workspace includes Unlimited Team Seats ($0/user) across 4 built-in roles—Admin, Recruiter / HR, Hiring Manager, and Interviewer—plus Named Custom Roles, per-seat permission overrides, and Conflict-of-Interest Recusals. Interviewers automatically have salary bands, formal offers, and billing masked.\n\nOnce a Professional e-signs your W-2, Contract-to-Hire, or 1099 / C2C offer, click "Export Ready-for-Payroll Packet" for a 1-click ZIP & CSV bundle formatted for Gusto, QuickBooks, ADP, or Paychex. Special Sauce stops cleanly before W-4/W-9, Form I-9, SSNs, bank routing, or FCRA background checks.',
   },
   {
     id: 'e7',
@@ -484,9 +575,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'member',
     category: 'Team Seats & Payroll Handoff',
     question:
-      'How are we notified when a professional applies or replies?',
+      'How are we notified when a Professional applies, confirms an interview, or replies?',
     answer:
-      'Your assigned hiring team receives an instant email alert, an unread badge on the Employer Dashboard, and a subtle audio chime if the dashboard tab is open.',
+      'Your assigned hiring team receives instant email alerts for new verified applications, interview slot confirmations, e-signed offers, and Secure Chat replies (customizable per user inside the Secure Chat Dock), plus an unread badge and subtle chime when the Employer Dashboard is open.',
   },
   {
     id: 'e8',
@@ -496,7 +587,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Our corporate domain or DNS TXT record is not verifying yet—what should we check?',
     answer:
-      'If you are verifying via DNS TXT record (e.g., on Cloudflare, GoDaddy, AWS Route 53, or Namecheap), ensure the record is placed on your root domain (@) without extra quotes and allow 1 to 5 minutes for DNS propagation before clicking Verify Domain again.',
+      'If verifying via DNS TXT record (Cloudflare, GoDaddy, AWS Route 53, Namecheap, etc.):\n\n1. Place the TXT record on your root domain (`@`), not a subdomain.\n2. Paste the exact verification token without extra quotation marks or trailing spaces.\n3. Wait 1 to 5 minutes for DNS propagation, then click "Verify Domain" again.\n4. If your domain is less than 30 days old or uses a privacy-shielded registrar, reach out via Support → Verification Blocker so our team can manually review.',
   },
   {
     id: 'e9',
@@ -506,7 +597,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How do /careers/[slug] portals and shareable /apply/[token] role links work for external sourcing?',
     answer:
-      'Share an active role’s direct /apply/[token] link or your branded /careers/[slug] Company Careers Portal link on LinkedIn, Indeed, your company website, or direct messages. External applicants clear Pre-ID logistics and the 40%+ TrueFit™ gate before using one of your 25 included Sponsored ID Checks (displayed 25 down to 0, expandable via $50/$95/$270 Reserve Top-Up Packs), while already-verified Ecosystem Professionals always apply at $0.',
+      'Share your branded /careers/[slug] Company Careers Portal link or any active role’s direct /apply/[token] link (and printable QR code) on LinkedIn, Indeed, your company website, or social posts.\n\n• Two-Step Applicant Filter: External applicants clear Pre-ID logistics guardrails and the 40%+ TrueFit™ gate at $0 BEFORE using one of your 25 included Sponsored ID Checks.\n• $0 Fast Pass for Verified Members: Professionals who already hold a Verified Shield on Special Sauce always apply in 1 click at $0 checks used.',
   },
   {
     id: 'e10',
@@ -516,7 +607,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Does Special Sauce act as a staffing agency or handle payroll for Employers?',
     answer:
-      'No. SpecialSauce.io is The World’s First Secured Workforce Ecosystem™—a flat-rate direct-hire ATS, not a staffing agency or payroll middleman. You interview, issue Direct W-2, Contract-to-Hire, or 1099 / C2C e-sign offers included in your Employer Workspace, and export Ready-for-Payroll packets directly into your own payroll system.',
+      'No. SpecialSauce.io is The World’s First Secured Workforce Ecosystem™—a flat-rate Direct-Hire ATS, never a staffing agency or payroll middleman. You hire directly through your own HR and payroll workflow, issue Direct W-2, Contract-to-Hire ($0 conversion), or 1099 / C2C e-sign offers inside your workspace, and export Ready-for-Payroll packets with zero placement commissions.',
   },
   {
     id: 'e15',
@@ -526,7 +617,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Do shareable /apply/[token] links cost anything upfront, and what happens if someone scores below 40% TrueFit™?',
     answer:
-      'Zero upfront cost beyond your active role. External applicants clear Pre-ID logistics and the 40%+ TrueFit™ gate before using any of your 25 included Sponsored ID Checks (or $50/$95/$270 Reserve Top-Up Pack checks). Below-40% applicants are stopped at 0 checks used, and already-verified Ecosystem Professionals always apply at $0.',
+      'Zero upfront cost beyond your Active Open Role. External applicants must pass your Pre-ID logistics guardrails (pay, work model, location, work authorization) AND score 40%+ on TrueFit™ before any Sponsored ID Check is triggered. Below-40% applicants are stopped politely at the front gate with 0 ID checks consumed, and already-verified Professionals always apply at 0 checks used.',
   },
   {
     id: 'e16',
@@ -536,7 +627,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'When can we permanently delete a role listing, and why are some roles locked from deletion?',
     answer:
-      'From "Manage Roles," you can permanently delete draft or closed listings via the checkbox-gated "Delete Role" modal, which automatically retires any open /apply/[token] links tied to that role. To protect compliance and active Professionals, deletion is locked whenever a role has active applicants awaiting a response or pending signed offer records.',
+      'From Roles Workspace, you can permanently delete draft or closed listings via the checkbox-gated "Delete Role" modal, which automatically retires any /apply/[token] links tied to that role.\n\nWhy a role may be locked: To preserve audit compliance and protect active Professionals, permanent deletion is blocked whenever a role has active applicants awaiting a response or signed/pending offer records—close the role instead so history stays preserved in your On-File Archive and Reporting Studio.',
   },
   {
     id: 'e17',
@@ -544,9 +635,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'public',
     category: 'Plans, Role Slots & ID Checks',
     question:
-      'How does the $0/mo free workspace test-drive work for Employers?',
+      'How does the $0/mo Free Workspace Test-Drive and 8-stop guided tour work for Employers?',
     answer:
-      'Start a $0/mo free workspace test-drive with your corporate work-domain email (3-layer domain check, no credit card, no sales call). Explore pre-filled sample roles, Pipeline Dossiers, scorecards, and Reporting Studio while saving your Company Careers Portal and up to 5 role drafts—then activate your $99/mo Employer Workspace + $149 per Active Open Role anytime.',
+      'Sign up with your corporate work-domain email (no credit card and no sales call required) to launch your $0/mo Free Workspace Test-Drive.\n\n• 8-Stop Interactive Guide: Walk through Dashboard Overview, Roles & Draft Builder, Hiring Pipeline, Talent Directory & Archive, Company & Careers Portal, Reporting Studio, Knowledge Base & Support, and Activation.\n• Pre-Filled Sample Data + Real Drafts: Test-drive realistic sample applicants, Triple-Pane Dossiers, scorecards, and BI charts while configuring your real /careers/[slug] portal and saving up to 5 live-ready role drafts.\n• Instant Go-Live: Whenever you’re ready, activate your $99/mo Employer Workspace + $149 per Active Open Role—sample data clears cleanly and your saved drafts are ready to publish.',
   },
 
   // ------------------------------------------------------------------
@@ -558,37 +649,58 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'member',
     category: 'Verified Professional Access ($5 Once · Free for Life)',
     question:
-      'How do I update my legal name after a name change or set a Preferred Name?',
+      'How do I set a Preferred Name or update my Verified Legal Name?',
     answer:
-      'Verified Professionals enjoy $0/mo free-for-life access under their Verified Legal Name with no monthly subscription to manage. You can set an optional Preferred Name for your Profile and Secure Chat anytime on My Profile while keeping your Verified Legal Name locked for official ATS records, offers, and payroll packets. If your legal name changes later (such as after marriage or a legal name change), you can run a self-service $5 government ID recheck anytime from My Profile or Membership & Plan Settings.',
+      'Open My Profile → Directory Visibility & Verified Identity. Enter your Preferred First Name (free, displays immediately in your Profile and Secure Chat) and click Save Profile & Preferences. If your legal name changed (e.g., marriage or court order), click "Changed your legal name? Run a $5 ID Recheck" right above Preferred First Name to verify your updated government photo ID via Stripe Identity.',
+    sections: [
+      {
+        heading: 'Set Your Preferred First Name (Free, Anytime)',
+        body: 'Open My Profile → Directory Visibility & Verified Identity, type your Preferred First Name, and click Save Profile & Preferences at the bottom. It updates your Profile and Secure Chat immediately while keeping your Verified Legal Name locked for official ATS records and offers.',
+        screenshot: {
+          src: '/media/kb/profile-preferred-name.png',
+          alt: 'Preferred First Name field on My Profile',
+        },
+      },
+      {
+        heading: 'Update Your Verified Legal Name ($5 Self-Service ID Recheck)',
+        body: 'If your legal name changed (such as after marriage or a legal name change), click "Changed your legal name? Run a $5 ID Recheck" right below your Verified Legal Name to verify your updated government ID via Stripe Identity.',
+        screenshot: {
+          src: '/media/kb/profile-legal-name-recheck.png',
+          alt: 'Run a $5 ID Recheck button on My Profile',
+        },
+      },
+    ],
   },
   {
     id: 'all2',
     target: 'all',
-    audience_gate: 'member',
+    audience_gate: 'public',
     category: 'Account Access & Self-Service',
-    question: 'How do I change or reset my password?',
+    question: 'Issues Logging In (Forgot Email, Reset Password & 6-Digit Sign-In Code)',
     answer:
-      'Visit the Sign In page (/login), click "Forgot password?" above the password field, and enter your account email address. We will send a single-use password recovery link straight to your inbox. Click that link to open the "New password" screen (minimum 6 characters). If your recovery link expires or was already opened, simply request a fresh link on /login.',
-  },
-  {
-    id: 'all3',
-    target: 'all',
-    audience_gate: 'member',
-    category: 'Account Access & Self-Service',
-    question:
-      'What should I do if I cannot log in or did not receive my 6-digit sign-in code?',
-    answer:
-      'Every sign-in uses "Sign In Securely (2-Step OTP) →"—first verifying your email and password, then sending a one-time 6-digit verification code to your email. If the code has not arrived after 60 seconds, check your Spam, Junk, or Quarantine folder for Special Sauce emails and verify there are no typos in your email address. Note that unchecking "Keep me signed in" applies a 12-hour security timeout, whereas checking "Keep me signed in" keeps your browser session active for 30 days.',
-  },
-  {
-    id: 'all4',
-    target: 'all',
-    audience_gate: 'member',
-    category: 'Account Access & Self-Service',
-    question: 'What if I forgot which email address I used for my account?',
-    answer:
-      'On the Sign In page (/login), use the "Forgot which email you used? →" lookup option. Select Professional or Employer and search by your name or organization to view a masked Account Hint (for example, j***@company.com) without exposing full email addresses publicly, then click "Sign In with This →" to return to the login form.',
+      'Use /login to resolve all common sign-in issues: click "Forgot email?" to look up a masked email hint (e.g., j***@company.com), click "Forgot password?" to email yourself a single-use password reset link (min 6 characters), or troubleshoot a delayed 6-digit OTP code by waiting 60 seconds and checking Spam/Junk/Quarantine. Checking "Keep me signed in" keeps your session active for 30 days; leaving it unchecked applies a 12-hour security timeout.',
+    sections: [
+      {
+        heading: 'Don’t Remember Which Email You Used?',
+        body: 'On the Sign In page (/login), click "Forgot email?", choose Professional or Employer, and search by your name or organization to see a privacy-masked hint (for example, j***@company.com).',
+        screenshot: {
+          src: '/media/kb/login-forgot-email.png',
+          alt: 'Forgot email link on the Sign In page',
+        },
+      },
+      {
+        heading: 'Forgot or Need to Reset Your Password?',
+        body: 'On /login, click "Forgot password?", enter your email address, and open the single-use recovery link sent to your inbox to set a new password (minimum 6 characters). If an email scanner expires the link, simply request a fresh one.',
+        screenshot: {
+          src: '/media/kb/login-forgot-password.png',
+          alt: 'Forgot password link on the Sign In page',
+        },
+      },
+      {
+        heading: 'Not Receiving Your 6-Digit Sign-In Code (OTP)?',
+        body: 'Every sign-in verifies your email and password first, then emails a one-time 6-digit code:\n\n• Wait 60 seconds and check your Spam, Junk, or Corporate Quarantine folder for Special Sauce emails.\n• Double-check for typos in your email address.\n• Session Length: Leaving "Keep me signed in" unchecked applies a 12-hour security timeout; checking it keeps your trusted browser signed in for 30 days.',
+      },
+    ],
   },
   {
     id: 'all5',
@@ -598,7 +710,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How do I update my payment card, billing address, or download past invoices and receipts?',
     answer:
-      'Employers on an active Employer Workspace can open the top-right account menu, select "Membership & Plan Settings," and click "Invoices & Payment Portal ↗" to launch the encrypted Stripe Billing Portal—where you can update payment cards, billing addresses, and download itemized PDF invoices anytime. Verified Professionals pay $0/mo for life, and Stripe emails an itemized receipt automatically for any one-time $5 ID verification or $5 Career Gift Voucher purchase.',
+      '• Employers: Open Billing & Plan Settings (or the top-right account menu → Membership & Plan Settings) and click "Invoices & Payment Portal ↗" to launch the encrypted Stripe Billing Portal—update cards, billing addresses, and download itemized PDF invoices anytime.\n• Professionals & Gift Buyers: Verified Professionals pay $0/mo for life. Stripe automatically emails an itemized receipt for any one-time $5 ID verification or $5 Career Gift Voucher purchase.',
   },
   {
     id: 'all6',
@@ -608,7 +720,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How do I update my login email address or pause my account without losing verification?',
     answer:
-      'Because your login email is tied to your Verified Professional Shield or verified corporate domain, email changes are handled carefully so your verification history stays intact. Professionals who want to step back from outreach never need to delete their account—your Verified Professional access is $0/mo forever, so simply switch your 3-way visibility to Private Account (or Paused) in Match Preferences anytime.',
+      'Because your login email is tied to your Verified Professional Shield or verified corporate domain, login email changes are handled through Support → Account Blocker so your verification history stays intact. Professionals stepping back from job searching never need to delete their account—simply set your 3-way visibility to Private Account (or Paused) in Match Preferences at $0/mo.',
   },
   {
     id: 'all7',
@@ -618,12 +730,12 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'What support is included on $0/mo tiers (Verified Professionals and Employer Free Workspace Test-Drive) vs. active Employer Workspaces?',
     answer:
-      'Members on $0/mo tiers—including Verified Professionals ($0/mo free for life) and Employers in the $0/mo free workspace test-drive—have 24/7 access to our searchable Knowledge Base, structured Verification & Billing Blocker escalation, and the 1-way product feedback stream inside Support. Active Employer Workspaces ($99/mo) unlock the 8-chapter Employer ATS Operations Manual plus 2-way 1-on-1 U.S. human support tickets and AI Workspace Concierge diagnostics inherited across all 4 active team seat roles.',
+      '• $0/mo Tiers (Verified Professionals & Employer Free Workspace Test-Drive): 24/7 access to the searchable Knowledge Base & Glossary, structured Verification & Billing Blocker escalation, and the 1-way product feedback stream inside Support.\n• Active Employer Workspaces ($99/mo): Unlocks the complete 14-chapter Employer ATS Operations Manual, AI Workspace Concierge diagnostics, and 2-way 1-on-1 U.S. human support tickets—automatically inherited by every active seated teammate across all roles.',
   },
 
   // ------------------------------------------------------------------
   // PAID EMPLOYER ATS OPERATIONS MANUAL (audience_gate: 'paid_employer_ats')
-  // Server-enforced paygate: stripped on server for non-paid users & public /faq
+  // 14 Single-Topic Chapters — Server-enforced paygate for active Employers
   // ------------------------------------------------------------------
   {
     id: 'ats1',
@@ -633,7 +745,7 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Chapter 1: Workspace Setup, 4-Role Team Seats Matrix, Personal Referral Codes & Inherited Support',
     answer:
-      'Your $99/mo Employer Workspace includes Unlimited Team Seats ($0/user) under Company & Portal → Team Seats across 4 built-in ATS roles (plus Named Custom Roles, per-seat overrides, and Conflict-of-Interest Recusals):\n\n• Admin: Full control over billing, Careers Portal, Team Seats, all roles, Talent Directory, pipeline, interviews, and offers.\n• Recruiter / HR: Create/edit all roles, assign hiring teams, search the Talent Directory, manage pipelines and interviews, draft/send offers, and view billing usage.\n• Hiring Manager: Manage assigned roles, review and advance applicants in assigned pipelines, schedule interviews, submit scorecards, and view/approve offers on assigned roles.\n• Interviewer: View assigned interviews, resumes, and interview briefs, and submit or edit structured scorecards. Billing controls, stage moves, and compensation/offer figures remain strictly masked for Interviewers.\n\nPer-Seat Referral Codes & Inherited Support: Every seat row displays a deterministic, non-PII referral badge (Ref: r_...) with a 1-click "Copy Referral Link" button so teammates can share tracked Careers Portal links (?src=referral&ref=r_...). Admins can also set clean display names directly in Team Seats (no LDAP/SCIM required), and every active seated teammate automatically inherits 2-Way U.S. Human Support and Workspace Concierge access.',
+      'Your $99/mo Employer Workspace includes Unlimited Team Seats ($0/user) under Company & Portal → Team Seats across 4 built-in ATS roles:\n\n• Admin: Full control over billing, Careers Portal, Team Seats, Custom Roles, Recusals, all roles, Talent Directory, pipeline, interviews, offers, and BI Studio.\n• Recruiter / HR: Create/edit all roles, assign hiring teams, search the Talent Directory, manage pipelines and interviews, draft/send offers, and view billing usage.\n• Hiring Manager: Manage assigned roles, review and advance applicants in assigned pipelines, schedule interviews, submit scorecards, and view/approve offers on assigned roles.\n• Interviewer: View assigned interviews, resumes, and Interview Briefs, and submit/edit structured scorecards. Billing controls, stage moves, and all compensation/offer figures remain strictly masked.\n\nPer-Seat Referral Codes & Inherited Support: Every seat row displays a non-PII referral badge (Ref: r_...) with a 1-click "Copy Referral Link" button (?src=referral&ref=r_...). Admins can also edit teammate display names directly in Team Seats (no LDAP/SCIM required), and every active seat automatically inherits 2-Way U.S. Human Support and AI Workspace Concierge access.',
   },
   {
     id: 'ats2',
@@ -641,9 +753,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'paid_employer_ats',
     category: 'Employer ATS Operations Manual',
     question:
-      'Chapter 2: Launching Active Open Roles, Reading the 4-Segment Capacity Strip & Reserve Reconciliation',
+      'Chapter 2: Named Custom Roles, Per-Seat Permission Overrides & Conflict-of-Interest Recusals',
     answer:
-      'Each Active Open Role (+$149 per 30-day cycle) appears on Manage Roles with a 4-segment capacity strip:\n1. Role Status & 30-Day Countdown Timer (shows exact days/hours remaining and next renewal date).\n2. Checks Used Ledger (displays Sponsored ID Checks remaining from 25 down to 0, plus any assigned Reserve Top-Up Pack checks).\n3. Pipeline & Waiting Applicants count.\n4. Assigned Hiring Team (shows assigned Hiring Managers and Interviewers for that role).\n\nReserve Top-Up Packs (+25/$50, +50/$95, +150/$270) can be held in your Unallocated Reserve Bucket or assigned directly to high-volume roles. When you close or fill a role, auto-renewal stops immediately and any unused paid pack checks assigned to that role automatically return to your Unallocated Reserve Bucket for future openings.',
+      'Under Company & Portal → Team Seats, use the three dedicated sub-tabs—Team Seats, Custom Roles, and Recusals—for fine-grained governance:\n\n1. Named Custom Roles (Custom Roles tab): Build reusable company-specific roles (e.g., "Technical Panel Lead" or "Executive Observer") by toggling exact permissions across Roles, Pipeline, Scorecards, Offers, Pay Visibility, and Reporting.\n2. Per-Seat Overrides (Team Seats tab): Grant or restrict a single permission on an individual teammate without changing their base role—changes take effect immediately.\n3. Conflict-of-Interest Recusals (Recusals tab): If a teammate knows an applicant personally (relative, former colleague, close friend), add a Recusal pairing that seat with the specific applicant. The recused teammate is automatically locked out of that applicant’s Dossier, PDF resume, scorecards, and Hiring Team chat room.',
   },
   {
     id: 'ats3',
@@ -651,9 +763,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'paid_employer_ats',
     category: 'Employer ATS Operations Manual',
     question:
-      'Chapter 3: /careers/[slug] Portals, /apply/[token] JobPosting SEO, utm_source Fallback & Team Referral Links',
+      'Chapter 3: Building Roles — 4-Tab Role Builder, AI Job Auto-Fill, Confidential Listings & Pre-ID Guardrails',
     answer:
-      'From Company & Portal → Careers Portal, publish your branded /careers/[slug] portal with your company logo, overview, and live open roles. Every active role also generates a dedicated /apply/[token] direct intake link inside the Role Share & QR Kit for LinkedIn, Indeed, your company website, printed flyers, or direct outreach.\n\nAutomatic Google for Jobs SEO & Attribution: Open, public, non-confidential roles on /apply/[token] automatically emit schema.org JobPosting structured data (list pages and confidential, draft, or closed roles never emit JobPosting metadata). Channel attribution honors explicit ?src= first, falls back automatically to ?utm_source= for paid ad campaigns, and maps ?ref=r_... links to Referral. Inside any role’s Share & QR Kit, click "Copy My Referral Link" to share a personal /apply/[token]?src=referral&ref=r_... link that credits your seat automatically.\n\nBefore any Sponsored ID Check is consumed, external applicants clear Pre-ID logistics and the 40%+ TrueFit™ gate (0 checks used below 40%), while already-verified Ecosystem Professionals apply in 1 click at $0 and choose their 3-way visibility (Open to Employers, Private Account, or This Application Only).',
+      'Open Roles → New Role to complete all four horizontal folder tabs cleanly:\n\n1. Tab 1 — Import or Role Basics: Paste an existing job description or upload a doc for AI Job Auto-Fill, or enter title, compensation band, work model, and at least 3 required skills with minimum years of experience (each role receives an automatic REQ-ID).\n2. Tab 2 — Brand Visibility: Choose Public Branded (appears on /careers/[slug] under your company name with Google for Jobs SEO) or Confidential Role (Private Listing)—hidden from your public Careers Portal with a short Anonymous Company Teaser until you choose to share your company name.\n3. Tab 3 — Front-Door Screening & Pre-ID Guardrails: Configure up to 4 zero-cost Pre-ID logistics checks (Pay Band, Work Model, Location, Work Authorization) plus the 40%+ TrueFit™ floor. Applicants who miss these guardrails are filtered before consuming any Sponsored ID Check.\n4. Tab 4 — Optional Advanced Details: Add screening questions, shift/schedule notes, benefits, and assign Hiring Managers and Interviewers. Save up to 5 drafts free, or publish live (+$149 / 30-day cycle).',
   },
   {
     id: 'ats4',
@@ -661,9 +773,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'paid_employer_ats',
     category: 'Employer ATS Operations Manual',
     question:
-      'Chapter 4: Searching the Two-Lane Talent Directory, Direct Invitations & Preferred vs. Legal Names',
+      'Chapter 4: /careers/[slug] Portals, /apply/[token] Share & QR Kit, JobPosting SEO & Team Referral Links',
     answer:
-      'Open Talent Directory to search verified Professionals who opted into "Open to Employers" visibility. Search combines whole-word matching with TrueFit™ scoring across skills, tenure, credentials, location, work model, and pay alignment.\n\nWhile you have an Active Open Role, you can send direct single-profile invitations at $0 to Professionals scoring 40%+ TrueFit™. Inside directory cards and Secure Chat, the Professional’s Preferred Name is displayed for comfortable day-to-day communication; once they apply or enter your hiring pipeline, their Verified Legal Name is shown alongside official ATS records, offer letters, and payroll packets.',
+      'From Company & Portal → Careers Portal, publish your branded /careers/[slug] page with your logo, company overview, and all live Public Branded roles (Confidential roles stay hidden).\n\n• Role Share & QR Kit: Every Active Open Role generates a dedicated /apply/[token] link, channel-tagged URLs (LinkedIn, Indeed, Website, Email), a printable QR code for flyers/career fairs, and a 1-click "Copy My Referral Link" (?src=referral&ref=r_...) that credits your seat automatically.\n• Automatic Google for Jobs SEO: Live, public, non-confidential /apply/[token] pages automatically emit schema.org JobPosting structured data (draft, closed, and confidential roles never emit public JobPosting metadata).\n• Channel Attribution Priority: Special Sauce reads explicit ?src= tags first, falls back automatically to ?utm_source= for paid ad campaigns, and maps ?ref=r_... links to Referral.',
   },
   {
     id: 'ats5',
@@ -671,9 +783,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'paid_employer_ats',
     category: 'Employer ATS Operations Manual',
     question:
-      'Chapter 5: Triple-Pane Pipeline Dossiers, Side-by-Side Resumes, Direct .ics Scheduling & 1-Click Slot Confirmation',
+      'Chapter 5: Searching the Talent Directory, $0 Direct Invitations & Preferred vs. Legal Names',
     answer:
-      'Inside Pipeline, move verified applicants across structured stages (Verified Shortlist → Interviewing → Offer → Hired / Archived) and spot referred applicants immediately via "Referred by [Name]" badges on cards and Dossier headers. Clicking any applicant opens the resizable Triple-Pane Evaluation Workspace: the pinned sticky Dossier Drawer, an adjacent Side-by-Side PDF Resume Slide-Out Drawer (with short-lived signed PDF URLs), and the collapsible AES-256-GCM SecureChatDock (Applicants + Hiring Team rooms). Drag the emerald left-edge pull tabs to resize panes (saved automatically) or double-click to reset.\n\nCalendly-Free Interview Scheduling (Section 2 of the Dossier): Choose from three modes—(1) Direct Invite (.ics) to pick a confirmed date, start time, timezone (default America/Chicago), duration (15–90 min), meeting format (Video HTTPS link, Phone Call, or On-Site address), and optional Prep Note, emailing valid RFC 5545 .ics calendar attachments to both sides with privacy-safe redaction and auto-advancing to Interviewing; (2) Propose 1–3 Slots so the Professional sees an "Action Needed · Pick Interview Time" card on /dashboard and /dashboard/applications and clicks "Confirm Time Slot" in 1 click to lock the slot and email .ics invites to both sides; or (3) External Booking Link for Calendly/Google/Microsoft URLs. Structured scorecards support org-shared templates and Interviewer pay masking.',
+      'Open Talent Directory to proactively source ID-verified Professionals who selected "Open to Employers" visibility.\n\n• Whole-Word + TrueFit™ Search: Filter by required skills, tenure, credentials, location, work model, and pay alignment—every result displays an instant TrueFit™ match score against your selected Active Open Role.\n• $0 Direct Invitations: While you have an Active Open Role, invite any 40%+ TrueFit™ Professional directly at $0 (zero per-message credits). Their Intake Mode is tracked automatically as "Ecosystem Search Invite."\n• Preferred vs. Legal Name: Directory cards and initial Secure Chat show the Professional’s Preferred Name; once they accept or apply into your Pipeline, their Verified Legal Name appears on official ATS records, offers, and payroll exports.',
   },
   {
     id: 'ats6',
@@ -681,9 +793,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'paid_employer_ats',
     category: 'Employer ATS Operations Manual',
     question:
-      'Chapter 6: Direct W-2, Contract-to-Hire & 1099 / C2C E-Sign Offers, Central Time Deadlines & Payroll Exports',
+      'Chapter 6: Hiring Pipeline & Triple-Pane Evaluation Workspace (6-Tab Dossier & Side-by-Side PDF Resume)',
     answer:
-      'When ready to hire, open the applicant’s Pipeline Dossier → Section 4 Offer Builder to draft a Direct W-2 Offer Letter, Contract-to-Hire Offer Summary (with initial contract duration and target Direct W-2 conversion terms built into the agreement), or 1099 / C2C Engagement Summary pre-filled with the Professional’s Verified Legal Name (Admins, Recruiters / HR, and approved Hiring Managers only; masked from Interviewers).\n\nCentral Time Deadline Enforcement & Controls: Offer expiration dates are enforced server-side through 11:59:59 PM Central Time (America/Chicago). Before signature, hiring teams can use "Extend Deadline" to push out an expiration date (sending a polite email update) or "Withdraw Unsigned Offer" to void a pending offer and issue a revised version anytime.\n\nOnce the Professional e-signs inside their dashboard, both sides receive a Locked Signed Offer PDF with a SHA-256 verification certificate, and your team can click "Export Ready-for-Payroll Packet" for a ZIP/CSV bundle formatted for Gusto, QuickBooks, ADP, or Paychex under flat-rate direct-hire workspace pricing. Special Sauce stops cleanly before W-4/W-9, Form I-9, SSNs, or bank routing numbers.',
+      'Open Pipeline to move verified applicants across structured stages: Verified Shortlist → Interviewing → Offer → Hired / Archived. Referred applicants display a "Referred by [Name]" badge on both Pipeline cards and Dossier headers.\n\n• Resizable Triple-Pane Workspace: Clicking any applicant opens (1) the pinned sticky Dossier Drawer, (2) an adjacent Side-by-Side PDF Resume Slide-Out Drawer (using short-lived signed PDF URLs + New Tab button), and (3) the collapsible Secure Chat Dock. Drag the emerald left-edge pull tabs to resize panes (saved automatically) or double-click to reset.\n• 6 Dossier Folder Tabs: Switch cleanly across Overview (TrueFit™ breakdown & matched/missing skills), Interview Brief (role context & prep notes for panelists), Booking (scheduling), Scorecard (structured ratings), Offer (digital e-sign builder, masked from Interviewers), and Notes (internal hiring-team notes).',
   },
   {
     id: 'ats7',
@@ -691,9 +803,9 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'paid_employer_ats',
     category: 'Employer ATS Operations Manual',
     question:
-      'Chapter 7: Custom Reporting Studio, Team Referral Funnel CSV & On-File Archive Status Updates',
+      'Chapter 7: Calendly-Free Interview Scheduling (.ics Invites, 1-Click Slot Proposals) & Structured Scorecards',
     answer:
-      'Open Reporting Studio to inspect live hiring metrics with instant Date, Role, Channel, and Team Member slicers: Source Traffic & Application Rate (covering ?src=, ?utm_source= fallback, and ?ref= links), Front-Gate Review Hours Saved, Pipeline Stage Conversion, Time-to-Offer Velocity, and On-File Archive Cost Avoidance. Pin custom cards grouped by Channel, Role, Stage, Disposition, Interviewer, Intake Mode, or Referrer, and review the Team Referral Funnel Breakdown table (grouping unreferred rows cleanly as "Direct / Non-Referral") with 1-click "Export Referrer CSV ↓" downloads.\n\nOn-File Talent Archive & Polite Status Toggle: When moving a single applicant to Archived / On-File Archive (Priority On File, Keep on File, or Not a Fit), you can optionally toggle a polite, duplicate-guarded status email update. That email shares only non-sensitive role/company status and never exposes internal notes, scorecards, or archive reasons.',
+      'Open any applicant’s Pipeline Dossier → Booking tab to schedule interviews with zero external scheduling subscriptions:\n\n1. Direct Invite (.ics): Pick a confirmed date, start time, timezone (default America/Chicago), duration (15–90 min), meeting format (Video HTTPS link, Phone Call, or On-Site address), and optional Prep Note. Special Sauce emails valid RFC 5545 .ics calendar invites to both sides with privacy-safe redaction and auto-advances the applicant to Interviewing.\n2. Propose 1–3 Time Slots: Offer up to three windows—the Professional sees an "Action Needed · Pick Interview Time" card on their dashboard and confirms in 1 click, locking the slot and emailing .ics invites to both sides automatically.\n3. External Booking Link: Paste a Calendly, Google, or Microsoft booking URL if preferred.\n\nStructured Scorecards (Scorecard tab): Interviewers and Hiring Managers score applicants on a 1–5 scale using org-shared scorecard templates with Advance / Hold / Pass recommendations—pay bands remain strictly masked from Interviewers.',
   },
   {
     id: 'ats8',
@@ -701,8 +813,68 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'paid_employer_ats',
     category: 'Employer ATS Operations Manual',
     question:
-      'Chapter 8: Troubleshooting External /apply/[token] Verification & Legal-Name Blockers',
+      'Chapter 8: Encrypted Secure Chat Dock (Hiring Team Rooms, DMs, Applicant Threads & Email Preferences)',
     answer:
-      'If an external applicant reports trouble on a /apply/[token] link, check these three fast fixes:\n1. PDF Upload Rejection: Ask them to export a standard, unlocked text-based .pdf under 10 MB (scanned image-only or password-protected PDFs are rejected).\n2. Stripe Identity Camera / Scan Hold: Confirm browser camera permissions are enabled in a standard (non-incognito) tab with bright, glare-free lighting on a physical government photo ID.\n3. Legal Name Mismatch: Applicants must enter the legal name printed on their government ID during intake (they can add a Preferred Name afterward on My Profile). If an already-verified Professional changed their legal name, they can complete a $5 self-service legal-name ID recheck in Membership & Plan Settings.\n\nExternal guests can also open "Having trouble verifying or applying?" directly on /apply/[token] to log a rate-limited technical blocker ticket to Ops without exposing confidential employer details.',
+      'The floating Secure Chat Dock (AES-256-GCM encrypted) keeps every internal and external hiring conversation organized in two clean tabs:\n\n• Hiring Team Tab (Internal Only — Never Visible to Applicants): Includes (1) Workspace General room, (2) per-Applicant private evaluation rooms, and (3) 1-on-1 Teammate DMs. Recused and restricted seats are excluded automatically from restricted applicant rooms.\n• Applicants Tab (Direct Messaging): Filter verified applicant threads by All, Unread, Apps, or Invites. Messages display the Professional’s Preferred Name and sync live with Pipeline Dossiers.\n• Chat Email Preferences: Click the notification selector inside the dock header to set your personal email alert cadence (Instant, Digest, or Muted) without affecting teammates.',
+  },
+  {
+    id: 'ats9',
+    target: 'employer',
+    audience_gate: 'paid_employer_ats',
+    category: 'Employer ATS Operations Manual',
+    question:
+      'Chapter 9: On-File Talent Archive, Polite Status Updates & $0 On-File Fast-Track Re-Hiring',
+    answer:
+      'Never lose great past applicants when a role closes or fills:\n\n• Archiving with Disposition Tags: Move an applicant to Archived and tag them as Priority On File, Keep on File, or Not a Fit. For single-applicant archives, you can toggle a polite, duplicate-guarded status email update—it shares only non-sensitive role/company status and never exposes internal notes, scorecards, or disposition reasons.\n• Searching Your On-File Archive: Open Talent Directory → On-File Talent Archive lane to filter past verified applicants by Priority tag, prior role, skills, or TrueFit™ score.\n• $0 On-File Fast-Track: Re-engage any On-File Archive Professional into a newly opened Active Role at $0 ID checks used (tracked as Intake Mode: "On-File Fast-Track" in Reporting & BI Studio to quantify direct sourcing cost avoidance).',
+  },
+  {
+    id: 'ats10',
+    target: 'employer',
+    audience_gate: 'paid_employer_ats',
+    category: 'Employer ATS Operations Manual',
+    question:
+      'Chapter 10: Employer Overview Funnel, General Reporting Studio & Team Referral CSV Exports',
+    answer:
+      'Track hiring ROI 24/7 across two complementary views:\n\n• Employer Overview: Displays your 6-stage live funnel (Total Front-Door Traffic → Noise Filtered at Front Gate → Verified Shortlist → Interviewing → Offer Extended → Hired) plus your live activity feed.\n• Reporting Studio — General Reporting & Team & Referrals Tabs: Slice live metrics by Date Range (7d, 30d, 90d, All Time, Custom), Role (REQ-ID), Channel, and Team Member. Inspect Source Traffic & Application Rate (?src=, ?utm_source=, ?ref=), Front-Gate Review Hours Saved, Pipeline Stage Conversion, Time-to-Interview / Time-to-Offer / Time-to-Hire Velocity, and On-File Archive Cost Avoidance.\n• Team Referral Funnel & CSV Exports: Review the Team Referral Funnel Breakdown (grouping unreferred rows cleanly as "Direct / Non-Referral") and click "Export Referrer CSV ↓" or "Export Filtered CSV ↓" anytime.',
+  },
+  {
+    id: 'ats11',
+    target: 'employer',
+    audience_gate: 'paid_employer_ats',
+    category: 'Employer ATS Operations Manual',
+    question:
+      'Chapter 11: Advanced Studio (BI) — Custom Datasets, Filter Builder, 5 Chart Types & Clickable Drill-Downs',
+    answer:
+      'Open Reporting Studio → Advanced Studio (BI) tab for self-service business intelligence across your hiring data:\n\n1. Choose a Dataset: Switch between Applications (by stage, channel, intake mode, TrueFit™, interviewer), Role Economics (Base 25 vs. Top-Up checks used, blocked noise, hires per REQ-ID), or Interviews & Scorecards (event types, scorecard ratings, Advance recommendations).\n2. Multi-Rule Filter Builder & Presets: Stack custom filter rules (date window, REQ-ID, active/closed status, TrueFit™ %, intake mode, channel, interviewer, scorecard rating) or launch 1-click presets.\n3. 5 Visualization Modes: Render your query as Horizontal Bar, Vertical Column, Donut Share, Trend Line, or KPI Tiles—and pin custom cards to your workspace.\n4. Clickable Drill-Down Modal: Click any bar, slice, or channel row to open the exact underlying applicant records in a Drill-Down Drawer, then click "Export Slice CSV ↓" to download just that filtered segment.',
+  },
+  {
+    id: 'ats12',
+    target: 'employer',
+    audience_gate: 'paid_employer_ats',
+    category: 'Employer ATS Operations Manual',
+    question:
+      'Chapter 12: Direct W-2, Contract-to-Hire & 1099 / C2C E-Sign Offers, Central Time Deadlines & Ready-for-Payroll Packets',
+    answer:
+      'Open an applicant’s Pipeline Dossier → Offer tab (Admins, Recruiters / HR, and approved Hiring Managers only; masked from Interviewers):\n\n• 3 Built-In Agreement Types: Draft a Direct W-2 Offer Letter, Contract-to-Hire Offer Summary (with initial contract duration and $0-conversion Direct W-2 terms), or 1099 / C2C Engagement Summary—automatically pre-filled with the Professional’s Verified Legal Name and editable plain-English letter body.\n• Central Time Deadline Controls: Offer expiration dates enforce server-side through 11:59:59 PM Central Time (America/Chicago). Before signature, click "Extend Deadline" (sends a polite email update) or "Withdraw Unsigned Offer" to void and reissue a revised offer anytime.\n• E-Sign & 1-Click Ready-for-Payroll Packet: Once the Professional e-signs, both sides receive a Locked Signed Offer PDF with a SHA-256 verification certificate. Click "Export Ready-for-Payroll Packet" for a ZIP/CSV bundle formatted for Gusto, QuickBooks, ADP, or Paychex—stopping cleanly before W-4/W-9, Form I-9, SSNs, or bank routing numbers.',
+  },
+  {
+    id: 'ats13',
+    target: 'employer',
+    audience_gate: 'paid_employer_ats',
+    category: 'Employer ATS Operations Manual',
+    question:
+      'Chapter 13: Billing, Monthly Run-Rate ($99 + $149/Role), 4-Segment Capacity Strip & Reserve Check Accounting',
+    answer:
+      'Open Billing & Plan Settings and Manage Roles for complete cost transparency:\n\n• Live Monthly Run-Rate: Clearly displays your $99/mo Employer Workspace base + $149 × Active Open Roles. Closing a role reduces your next cycle immediately without touching your Workspace.\n• 4-Segment Role Capacity Strip: Every Active Open Role shows (1) Status & 30-Day Countdown Timer, (2) Checks Used Ledger (25 down to 0 + any assigned Reserve checks), (3) Pipeline & Waiting Applicants count, and (4) Assigned Hiring Team.\n• Reserve Top-Up Packs & Automatic Rollback: Purchase non-expiring packs (+25/$50, +50/$95, +150/$270) into your Unallocated Reserve Bucket and assign them to any role that needs extra volume. When a role closes or fills, every unused paid pack check returns automatically to your Unallocated Reserve Bucket.\n• Stripe Billing Portal: Click "Invoices & Payment Portal ↗" to update cards, billing addresses, or download itemized PDF invoices.',
+  },
+  {
+    id: 'ats14',
+    target: 'employer',
+    audience_gate: 'paid_employer_ats',
+    category: 'Employer ATS Operations Manual',
+    question:
+      'Chapter 14: Troubleshooting External /apply/[token] Verification, PDF Uploads & Legal-Name Blockers',
+    answer:
+      'If an external applicant reports an issue on your /apply/[token] link, share these three instant fixes:\n\n1. PDF Upload Rejection: The file must be a standard, unlocked text-based .pdf under 10 MB (scanned image-only PDFs or password-protected files are rejected automatically).\n2. Stripe Identity Camera / Scan Hold: Confirm browser camera permissions are enabled in a standard (non-incognito) tab with bright, glare-free lighting on a physical government photo ID.\n3. Legal Name Mismatch: Applicants must enter the exact legal name printed on their government ID during intake (they can add a Preferred Name afterward on My Profile). Already-verified Professionals who legally changed their name can run a $5 self-service recheck in Membership & Plan Settings.\n\nSelf-Service Escalation: External guests can also click "Having trouble verifying or applying?" directly on /apply/[token] to log a rate-limited technical blocker ticket to Ops without exposing confidential employer details.',
   },
 ]
