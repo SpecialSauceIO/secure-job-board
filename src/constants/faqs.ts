@@ -710,7 +710,21 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'How do I update my payment card, billing address, or download past invoices and receipts?',
     answer:
-      '• Employers: Open Billing & Plan Settings (or the top-right account menu → Membership & Plan Settings) and click "Invoices & Payment Portal ↗" to launch the encrypted Stripe Billing Portal—update cards, billing addresses, and download itemized PDF invoices anytime.\n• Professionals & Gift Buyers: Verified Professionals pay $0/mo for life. Stripe automatically emails an itemized receipt for any one-time $5 ID verification or $5 Career Gift Voucher purchase.',
+      'Employers on an active Employer Workspace can open Membership & Billing and click "Stripe Billing Portal ↗" to update payment cards, billing addresses, and download itemized PDF invoices anytime. Verified Professionals pay $0/mo for life, and Stripe automatically emails an itemized receipt for any one-time $5 ID verification or $5 Career Gift Voucher purchase.',
+    sections: [
+      {
+        heading: 'Employers — Open Stripe Billing Portal',
+        body: 'Open Membership & Billing (from the top-right account menu → Membership & Plan Settings) and click "Stripe Billing Portal ↗" in the top right to update payment cards, billing addresses, or download itemized PDF invoices.',
+        screenshot: {
+          src: '/media/kb/ats13-billing-runrate.png',
+          alt: 'Membership & Billing page with Monthly Run-Rate and Stripe Billing Portal button',
+        },
+      },
+      {
+        heading: 'Professionals & Career Gift Voucher Buyers',
+        body: 'Verified Professionals pay $0/mo for life. Stripe automatically emails an itemized receipt for any one-time $5 ID verification or $5 Career Gift Voucher purchase.',
+      },
+    ],
   },
   {
     id: 'all6',
@@ -745,7 +759,25 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Chapter 1: Workspace Setup, 4-Role Team Seats Matrix, Personal Referral Codes & Inherited Support',
     answer:
-      'Your $99/mo Employer Workspace includes Unlimited Team Seats ($0/user) under Company & Portal → Team Seats across 4 built-in ATS roles:\n\n• Admin: Full control over billing, Careers Portal, Team Seats, Custom Roles, Recusals, all roles, Talent Directory, pipeline, interviews, offers, and BI Studio.\n• Recruiter / HR: Create/edit all roles, assign hiring teams, search the Talent Directory, manage pipelines and interviews, draft/send offers, and view billing usage.\n• Hiring Manager: Manage assigned roles, review and advance applicants in assigned pipelines, schedule interviews, submit scorecards, and view/approve offers on assigned roles.\n• Interviewer: View assigned interviews, resumes, and Interview Briefs, and submit/edit structured scorecards. Billing controls, stage moves, and all compensation/offer figures remain strictly masked.\n\nPer-Seat Referral Codes & Inherited Support: Every seat row displays a non-PII referral badge (Ref: r_...) with a 1-click "Copy Referral Link" button (?src=referral&ref=r_...). Admins can also edit teammate display names directly in Team Seats (no LDAP/SCIM required), and every active seat automatically inherits 2-Way U.S. Human Support and AI Workspace Concierge access.',
+      'Your $99/mo Employer Workspace includes Unlimited Team Seats ($0/user) under Company & Portal → Team Seats & Calendars across 4 built-in ATS roles (Admin, Recruiter / HR, Hiring Manager, Interviewer with automatic pay masking). Every seat includes a personal Ref: r_... referral link and inherits 2-Way U.S. Human Support.',
+    sections: [
+      {
+        heading: 'Invite Unlimited Teammates ($0/User)',
+        body: 'Open Company & Portal → Team Seats & Calendars, enter your teammate’s full name and corporate work email, choose their role (Admin, Recruiter / HR, Hiring Manager, or Interviewer), and click "+ Invite Seat".\n\n• Admin: Full control over billing, Careers Portal, Team Seats, Custom Roles, Conflict-of-Interest Blocks, all roles, Talent Directory, pipeline, interviews, offers, and BI Studio.\n• Recruiter / HR: Create/edit all roles, assign hiring teams, search Talent Directory, manage pipelines/interviews, send offers, and view billing.\n• Hiring Manager: Manage assigned roles, advance assigned pipelines, schedule interviews, submit scorecards, and approve offers on assigned roles.\n• Interviewer: View assigned resumes and Interview Briefs and submit scorecards—pay bands, formal offers, and billing stay strictly masked.',
+        screenshot: {
+          src: '/media/kb/ats1-invite-seat.png',
+          alt: 'Invite Unlimited Team Seats under Company & Portal → Team Seats & Calendars',
+        },
+      },
+      {
+        heading: 'Copy Personal Team Referral Links & Inherited Support',
+        body: 'Every active seat row includes a non-PII referral badge (Ref: r_...) and a 1-click "Copy Referral Link" button (?src=referral&ref=r_...). Every seated teammate also automatically inherits 2-Way U.S. Human Support and AI Workspace Concierge access.',
+        screenshot: {
+          src: '/media/kb/ats1-copy-referral.png',
+          alt: 'Copy Referral Link button on each Team Seat row',
+        },
+      },
+    ],
   },
   {
     id: 'ats2',
@@ -753,9 +785,27 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'paid_employer_ats',
     category: 'Employer ATS Operations Manual',
     question:
-      'Chapter 2: Named Custom Roles, Per-Seat Permission Overrides & Conflict-of-Interest Recusals',
+      'Chapter 2: Named Custom Roles, Per-Seat Permission Overrides & Conflict-of-Interest Blocks',
     answer:
-      'Under Company & Portal → Team Seats, use the three dedicated sub-tabs—Team Seats, Custom Roles, and Recusals—for fine-grained governance:\n\n1. Named Custom Roles (Custom Roles tab): Build reusable company-specific roles (e.g., "Technical Panel Lead" or "Executive Observer") by toggling exact permissions across Roles, Pipeline, Scorecards, Offers, Pay Visibility, and Reporting.\n2. Per-Seat Overrides (Team Seats tab): Grant or restrict a single permission on an individual teammate without changing their base role—changes take effect immediately.\n3. Conflict-of-Interest Recusals (Recusals tab): If a teammate knows an applicant personally (relative, former colleague, close friend), add a Recusal pairing that seat with the specific applicant. The recused teammate is automatically locked out of that applicant’s Dossier, PDF resume, scorecards, and Hiring Team chat room.',
+      'Under Company & Portal → Team Seats & Calendars, use the three governance sub-tabs—Team Seats & Overrides, Custom Roles Builder, and Conflict-of-Interest Blocks—to create reusable custom roles, fine-tune individual seat permissions, or lock a teammate out of a specific applicant’s dossier, resume, scorecards, and chat.',
+    sections: [
+      {
+        heading: 'Build Reusable Named Custom Roles',
+        body: 'Open Company & Portal → Team Seats & Calendars and click the "Custom Roles Builder" tab to create company-specific roles (such as Technical Panel Lead or Executive Observer) with exact permission toggles. You can also click "Customize Permissions" on any individual seat row for per-seat overrides.',
+        screenshot: {
+          src: '/media/kb/ats2-custom-roles.png',
+          alt: 'Custom Roles Builder tab under Team Seats',
+        },
+      },
+      {
+        heading: 'Apply a Conflict-of-Interest Block (Recusal)',
+        body: 'Click the "Conflict-of-Interest Blocks" tab, select the Workspace Seat, choose Specific Applicant Profile (or Role), pick the applicant, and click "Apply Conflict Block". Recused seats immediately lose visibility into that applicant’s dossier, PDF resume, scorecards, offers, and Hiring Team chat.',
+        screenshot: {
+          src: '/media/kb/ats2-recusals.png',
+          alt: 'Conflict-of-Interest Blocks tab under Team Seats',
+        },
+      },
+    ],
   },
   {
     id: 'ats3',
@@ -763,9 +813,35 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'paid_employer_ats',
     category: 'Employer ATS Operations Manual',
     question:
-      'Chapter 3: Building Roles — 4-Tab Role Builder, AI Job Auto-Fill, Confidential Listings & Pre-ID Guardrails',
+      'Chapter 3: Building Roles — 4-Tab Role Builder, Quick Import, Confidential Listings & Pre-ID Guardrails',
     answer:
-      'Open Roles → New Role to complete all four horizontal folder tabs cleanly:\n\n1. Tab 1 — Import or Role Basics: Paste an existing job description or upload a doc for AI Job Auto-Fill, or enter title, compensation band, work model, and at least 3 required skills with minimum years of experience (each role receives an automatic REQ-ID).\n2. Tab 2 — Brand Visibility: Choose Public Branded (appears on /careers/[slug] under your company name with Google for Jobs SEO) or Confidential Role (Private Listing)—hidden from your public Careers Portal with a short Anonymous Company Teaser until you choose to share your company name.\n3. Tab 3 — Front-Door Screening & Pre-ID Guardrails: Configure up to 4 zero-cost Pre-ID logistics checks (Pay Band, Work Model, Location, Work Authorization) plus the 40%+ TrueFit™ floor. Applicants who miss these guardrails are filtered before consuming any Sponsored ID Check.\n4. Tab 4 — Optional Advanced Details: Add screening questions, shift/schedule notes, benefits, and assign Hiring Managers and Interviewers. Save up to 5 drafts free, or publish live (+$149 / 30-day cycle).',
+      'Open Roles → New Role to complete all four horizontal folder tabs: Role Basics (with Quick Import from PDF/DOCX and 3+ core skills), Visibility & Portal (Public Branded vs. Confidential Role Private Listing), Screening & Guardrails (40%+ TrueFit™ and up to 4 zero-cost Pre-ID Logistics Checks), and Advanced Details.',
+    sections: [
+      {
+        heading: 'Tab 1 — Import or Role Basics',
+        body: 'Open Roles → New Role:\n\n1. Click "Quick Import" to auto-fill from an existing PDF/DOCX or job notes (or type details manually).\n2. Enter your compensation band, work model, and at least 3 Core Skills with minimum years of experience for TrueFit™ scoring (each role receives an automatic REQ-ID).',
+        screenshot: {
+          src: '/media/kb/ats3-tab1-basics.png',
+          alt: 'Role Basics tab with Quick Import and Core Skills for TrueFit scoring',
+        },
+      },
+      {
+        heading: 'Tab 2 — Brand Visibility (Public Branded vs. Confidential Role)',
+        body: 'Click the "Visibility & Portal" tab to choose between Public Branded Role (listed automatically on /careers/[slug] with Google for Jobs SEO) or Confidential Role (Private Listing)—hidden from your public Careers Portal with an Anonymous Company Teaser until you choose to share your company name.',
+        screenshot: {
+          src: '/media/kb/ats3-tab2-visibility.png',
+          alt: 'Visibility & Portal tab showing Confidential Role (Private Listing)',
+        },
+      },
+      {
+        heading: 'Tab 3 — Front-Door Screening & Pre-ID Guardrails',
+        body: 'Click the "Screening & Guardrails" tab to configure your Gate Mode (40%+ TrueFit™ + Verified ID default) and up to 4 zero-cost Pre-ID Logistics Checks (U.S. work authorization, location, on-site/hybrid schedule, compensation band). Applicants who miss these guardrails are stopped before consuming any Sponsored ID Check. Finish optional details on Tab 4 and publish (+$149 / 30-day cycle) or save up to 5 drafts free.',
+        screenshot: {
+          src: '/media/kb/ats3-tab3-guardrails.png',
+          alt: 'Screening & Guardrails tab with Pre-ID Logistics Checks',
+        },
+      },
+    ],
   },
   {
     id: 'ats4',
@@ -775,7 +851,25 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Chapter 4: /careers/[slug] Portals, /apply/[token] Share & QR Kit, JobPosting SEO & Team Referral Links',
     answer:
-      'From Company & Portal → Careers Portal, publish your branded /careers/[slug] page with your logo, company overview, and all live Public Branded roles (Confidential roles stay hidden).\n\n• Role Share & QR Kit: Every Active Open Role generates a dedicated /apply/[token] link, channel-tagged URLs (LinkedIn, Indeed, Website, Email), a printable QR code for flyers/career fairs, and a 1-click "Copy My Referral Link" (?src=referral&ref=r_...) that credits your seat automatically.\n• Automatic Google for Jobs SEO: Live, public, non-confidential /apply/[token] pages automatically emit schema.org JobPosting structured data (draft, closed, and confidential roles never emit public JobPosting metadata).\n• Channel Attribution Priority: Special Sauce reads explicit ?src= tags first, falls back automatically to ?utm_source= for paid ad campaigns, and maps ?ref=r_... links to Referral.',
+      'Configure your public /careers/[slug] Company Careers Portal under Company & Portal → Profile & Careers Portal, and open Share & QR Kit on any Active Open Role to copy channel-tagged /apply/[token] links, printable QR codes, and personal ?src=referral&ref=r_... referral links. Open public roles emit automatic schema.org JobPosting SEO metadata.',
+    sections: [
+      {
+        heading: 'Set Up Your Branded /careers/[slug] Portal',
+        body: 'Open Company & Portal → Profile & Careers Portal, set your Custom Careers Slug (/careers/your-company), upload your logo, and save. Public Branded roles appear automatically; Confidential Roles stay hidden.',
+        screenshot: {
+          src: '/media/kb/ats4-careers-portal.png',
+          alt: 'Custom Careers Slug input on Company & Portal',
+        },
+      },
+      {
+        heading: 'Share Channel Links, Referral Links & Printable QR Codes',
+        body: 'Open Roles and click Share & QR Kit on any Active Open Role. Pick a source tag (Company Website, LinkedIn, Indeed, Storefront QR, or custom) to copy a tracked /apply/[token] link, click "Copy My Referral Link" to credit your seat automatically, or download the printable QR code SVG.\n\n• Attribution Priority: Explicit ?src= first → ?utm_source= fallback → ?ref=r_... Referral.\n• Google for Jobs SEO: Live public /apply/[token] pages emit schema.org JobPosting structured data automatically.',
+        screenshot: {
+          src: '/media/kb/ats4-share-qr-kit.png',
+          alt: 'Share & QR Kit modal with Direct Apply Link, Referral Link, and QR code',
+        },
+      },
+    ],
   },
   {
     id: 'ats5',
@@ -785,7 +879,17 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Chapter 5: Searching the Talent Directory, $0 Direct Invitations & Preferred vs. Legal Names',
     answer:
-      'Open Talent Directory to proactively source ID-verified Professionals who selected "Open to Employers" visibility.\n\n• Whole-Word + TrueFit™ Search: Filter by required skills, tenure, credentials, location, work model, and pay alignment—every result displays an instant TrueFit™ match score against your selected Active Open Role.\n• $0 Direct Invitations: While you have an Active Open Role, invite any 40%+ TrueFit™ Professional directly at $0 (zero per-message credits). Their Intake Mode is tracked automatically as "Ecosystem Search Invite."\n• Preferred vs. Legal Name: Directory cards and initial Secure Chat show the Professional’s Preferred Name; once they accept or apply into your Pipeline, their Verified Legal Name appears on official ATS records, offers, and payroll exports.',
+      'Open Talent Directory to proactively search ID-verified Professionals who opted into Open to Employers visibility. Filter by whole-word skills, tenure, credentials, and TrueFit™ alignment, and send $0 direct invitations for any Active Open Role. Preferred Name displays in Directory cards and chat; Verified Legal Name appears on official ATS records, offers, and payroll packets.',
+    sections: [
+      {
+        heading: 'Search Verified Professionals & Send $0 Invitations',
+        body: 'Open Talent Directory, select an Active Open Role to score against, and filter by skills, tenure, location, or TrueFit™ score. While you have an Active Open Role, sending direct single-profile invitations to 40%+ TrueFit™ Professionals is included at $0 (tracked as Intake Mode: Ecosystem Search Invite).',
+        screenshot: {
+          src: '/media/kb/ats5-talent-directory.png',
+          alt: 'Talent Directory search bar and verified filters',
+        },
+      },
+    ],
   },
   {
     id: 'ats6',
@@ -795,7 +899,17 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Chapter 6: Hiring Pipeline & Triple-Pane Evaluation Workspace (6-Tab Dossier & Side-by-Side PDF Resume)',
     answer:
-      'Open Pipeline to move verified applicants across structured stages: Verified Shortlist → Interviewing → Offer → Hired / Archived. Referred applicants display a "Referred by [Name]" badge on both Pipeline cards and Dossier headers.\n\n• Resizable Triple-Pane Workspace: Clicking any applicant opens (1) the pinned sticky Dossier Drawer, (2) an adjacent Side-by-Side PDF Resume Slide-Out Drawer (using short-lived signed PDF URLs + New Tab button), and (3) the collapsible Secure Chat Dock. Drag the emerald left-edge pull tabs to resize panes (saved automatically) or double-click to reset.\n• 6 Dossier Folder Tabs: Switch cleanly across Overview (TrueFit™ breakdown & matched/missing skills), Interview Brief (role context & prep notes for panelists), Booking (scheduling), Scorecard (structured ratings), Offer (digital e-sign builder, masked from Interviewers), and Notes (internal hiring-team notes).',
+      'Open Pipeline and click "Profile →" on any applicant card to open the resizable Triple-Pane Evaluation Workspace: the 6-tab Dossier (Overview, AI Brief, Schedule, Scorecard, Offer, Notes), the adjacent Side-by-Side PDF Resume Slide-Out Drawer, and the collapsible Secure Chat Dock. Drag the emerald left-edge pull tab to resize panes (saved automatically).',
+    sections: [
+      {
+        heading: 'Open the 6-Tab Dossier & Side-by-Side PDF Resume',
+        body: 'Open Pipeline and click "Profile →" on any verified applicant card:\n\n1. Switch cleanly across all 6 Dossier folder tabs: Overview, AI Brief, Schedule, Scorecard, Offer (masked from Interviewers), and Notes.\n2. Click "Open Resume Side-by-Side" to slide out the short-lived signed PDF right beside the Dossier (or click "Open PDF in New Tab ↗"). Drag the emerald left-edge pull tab to resize—double-click to reset.',
+        screenshot: {
+          src: '/media/kb/ats6-pipeline-dossier.png',
+          alt: 'Pipeline Dossier 6 folder tabs and Open Resume Side-by-Side button',
+        },
+      },
+    ],
   },
   {
     id: 'ats7',
@@ -805,7 +919,25 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Chapter 7: Calendly-Free Interview Scheduling (.ics Invites, 1-Click Slot Proposals) & Structured Scorecards',
     answer:
-      'Open any applicant’s Pipeline Dossier → Booking tab to schedule interviews with zero external scheduling subscriptions:\n\n1. Direct Invite (.ics): Pick a confirmed date, start time, timezone (default America/Chicago), duration (15–90 min), meeting format (Video HTTPS link, Phone Call, or On-Site address), and optional Prep Note. Special Sauce emails valid RFC 5545 .ics calendar invites to both sides with privacy-safe redaction and auto-advances the applicant to Interviewing.\n2. Propose 1–3 Time Slots: Offer up to three windows—the Professional sees an "Action Needed · Pick Interview Time" card on their dashboard and confirms in 1 click, locking the slot and emailing .ics invites to both sides automatically.\n3. External Booking Link: Paste a Calendly, Google, or Microsoft booking URL if preferred.\n\nStructured Scorecards (Scorecard tab): Interviewers and Hiring Managers score applicants on a 1–5 scale using org-shared scorecard templates with Advance / Hold / Pass recommendations—pay bands remain strictly masked from Interviewers.',
+      'Open an applicant’s Pipeline Dossier → Schedule tab to send Direct Invites (.ics), Propose 1–3 Slots for 1-click Professional confirmation, or paste an External Booking Link. Switch to the Scorecard tab to submit 1–5 structured ratings and Advance / Pass recommendations using org-shared templates (pay stays masked from Interviewers).',
+    sections: [
+      {
+        heading: 'Schedule Interviews Without External Subscriptions',
+        body: 'Open the Schedule tab inside an applicant’s Dossier and choose your mode:\n\n1. Direct Invite (.ics) — Pick a confirmed date, time, timezone (CT default), duration (15–90m), and Video/Phone/On-Site details to email RFC 5545 .ics invites to both sides and auto-advance to Interviewing.\n2. Propose 1–3 Slots — Offer up to 3 windows; the Professional confirms in 1 click on their dashboard and both sides receive .ics invites automatically.\n3. External Booking Link — Paste a Calendly, Google, or Microsoft URL if preferred.',
+        screenshot: {
+          src: '/media/kb/ats7-schedule-tab.png',
+          alt: 'Schedule tab inside Dossier showing Direct Invite (.ics) and Propose 1–3 Slots',
+        },
+      },
+      {
+        heading: 'Submit Structured 1–5 Interview Scorecards',
+        body: 'Click the Scorecard tab to rate each criterion from 1–5, add custom role criteria or save an org-shared template, select Advance or Pass, and log your takeaways. Compensation remains strictly masked from Interviewer seats.',
+        screenshot: {
+          src: '/media/kb/ats7-scorecard-tab.png',
+          alt: 'Scorecard tab inside Dossier with 1–5 criteria ratings and Advance/Pass',
+        },
+      },
+    ],
   },
   {
     id: 'ats8',
@@ -813,9 +945,19 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'paid_employer_ats',
     category: 'Employer ATS Operations Manual',
     question:
-      'Chapter 8: Encrypted Secure Chat Dock (Hiring Team Rooms, DMs, Applicant Threads & Email Preferences)',
+      'Chapter 8: Encrypted Secure Chat Dock (Hiring Team Rooms, DMs, Applicant Threads & Alerts)',
     answer:
-      'The floating Secure Chat Dock (AES-256-GCM encrypted) keeps every internal and external hiring conversation organized in two clean tabs:\n\n• Hiring Team Tab (Internal Only — Never Visible to Applicants): Includes (1) Workspace General room, (2) per-Applicant private evaluation rooms, and (3) 1-on-1 Teammate DMs. Recused and restricted seats are excluded automatically from restricted applicant rooms.\n• Applicants Tab (Direct Messaging): Filter verified applicant threads by All, Unread, Apps, or Invites. Messages display the Professional’s Preferred Name and sync live with Pipeline Dossiers.\n• Chat Email Preferences: Click the notification selector inside the dock header to set your personal email alert cadence (Instant, Digest, or Muted) without affecting teammates.',
+      'The floating Secure Chat Dock (AES-256-GCM encrypted) separates internal Hiring Team discussion (Workspace General, per-Applicant rooms, and 1-on-1 DMs—recused seats excluded automatically) from direct verified Applicant threads (filterable by All, Unread, Apps, Invites), with personal Alerts preferences right in the header.',
+    sections: [
+      {
+        heading: 'Switch Between Hiring Team (Internal) & Applicants (Direct)',
+        body: 'Click "Secure Chat" in the bottom-right corner of any dashboard page:\n\n1. Hiring Team (Internal Only — Never Visible to Applicants): Includes Workspace General, per-Applicant evaluation rooms, and 1-on-1 Teammate DMs. Recused seats are excluded automatically.\n2. Applicants (Direct Threads): Filter by All, Unread, Apps, or Invites—displays Preferred Name and syncs live with Pipeline Dossiers.\n• Click "Alerts" in the dock header to set your personal email notification cadence (Instant, Digest, or Muted).',
+        screenshot: {
+          src: '/media/kb/ats8-secure-chat-dock.png',
+          alt: 'Secure Chat Dock showing Hiring Team and Applicants tabs plus Alerts control',
+        },
+      },
+    ],
   },
   {
     id: 'ats9',
@@ -835,7 +977,17 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Chapter 10: Employer Overview Funnel, General Reporting Studio & Team Referral CSV Exports',
     answer:
-      'Track hiring ROI 24/7 across two complementary views:\n\n• Employer Overview: Displays your 6-stage live funnel (Total Front-Door Traffic → Noise Filtered at Front Gate → Verified Shortlist → Interviewing → Offer Extended → Hired) plus your live activity feed.\n• Reporting Studio — General Reporting & Team & Referrals Tabs: Slice live metrics by Date Range (7d, 30d, 90d, All Time, Custom), Role (REQ-ID), Channel, and Team Member. Inspect Source Traffic & Application Rate (?src=, ?utm_source=, ?ref=), Front-Gate Review Hours Saved, Pipeline Stage Conversion, Time-to-Interview / Time-to-Offer / Time-to-Hire Velocity, and On-File Archive Cost Avoidance.\n• Team Referral Funnel & CSV Exports: Review the Team Referral Funnel Breakdown (grouping unreferred rows cleanly as "Direct / Non-Referral") and click "Export Referrer CSV ↓" or "Export Filtered CSV ↓" anytime.',
+      'Open Reporting Studio to slice live hiring metrics by Date Range (7d, 30d, 90d, All Time, Custom), Role (REQ-ID), Channel, Team Member, Stage, TrueFit™ band, or Intake Mode. Click "Export Filtered CSV ↓" anytime or switch to Team & Referrals to export the Team Referral Funnel CSV.',
+    sections: [
+      {
+        heading: 'Slice Live Metrics & Export Filtered CSVs',
+        body: 'Open Reporting → General Reporting to inspect Source Traffic & Application Rate (?src=, ?utm_source=, ?ref=), Front-Gate Hours Saved, Stage Conversion, Time-to-Offer Velocity, and Archive Reuse. Apply any combination of slicers and click "Export Filtered CSV ↓" (or switch to the Team & Referrals tab for the Team Referral Funnel CSV).',
+        screenshot: {
+          src: '/media/kb/ats10-reporting-general.png',
+          alt: 'Reporting Studio General Reporting tab with slicers and Export Filtered CSV button',
+        },
+      },
+    ],
   },
   {
     id: 'ats11',
@@ -845,7 +997,17 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Chapter 11: Advanced Studio (BI) — Custom Datasets, Filter Builder, 5 Chart Types & Clickable Drill-Downs',
     answer:
-      'Open Reporting Studio → Advanced Studio (BI) tab for self-service business intelligence across your hiring data:\n\n1. Choose a Dataset: Switch between Applications (by stage, channel, intake mode, TrueFit™, interviewer), Role Economics (Base 25 vs. Top-Up checks used, blocked noise, hires per REQ-ID), or Interviews & Scorecards (event types, scorecard ratings, Advance recommendations).\n2. Multi-Rule Filter Builder & Presets: Stack custom filter rules (date window, REQ-ID, active/closed status, TrueFit™ %, intake mode, channel, interviewer, scorecard rating) or launch 1-click presets.\n3. 5 Visualization Modes: Render your query as Horizontal Bar, Vertical Column, Donut Share, Trend Line, or KPI Tiles—and pin custom cards to your workspace.\n4. Clickable Drill-Down Modal: Click any bar, slice, or channel row to open the exact underlying applicant records in a Drill-Down Drawer, then click "Export Slice CSV ↓" to download just that filtered segment.',
+      'Open Reporting → Advanced Studio (BI) to query 3 live datasets (Applications, Role Economics Base 25 vs Top-Up, Interviews & Scorecards) across 5 chart types, Pivot/Raw views, stackable filter rules, Shared Executive Team Board pinning, PNG/PDF exports, and clickable Drill-Down Slice CSVs.',
+    sections: [
+      {
+        heading: 'Build Custom Queries, Charts, Pivot Tables & Executive Exports',
+        body: 'Open Reporting → Advanced Studio (BI):\n\n1. Pick a Dataset (Applications, Role Economics, or Interviews & Scorecards), Group By, and Measure.\n2. Choose any of the 5 Chart Types (Horizontal Bar, Vertical Column, Donut Share, Trend Line, or KPI Tiles).\n3. Toggle Chart, Pivot, or Raw view—then click any bar or row ("Inspect →") to open the underlying records and export a Slice CSV, or pin charts to your Shared Team Board and download 2x PNG or Executive PDF reports.',
+        screenshot: {
+          src: '/media/kb/ats11-advanced-bi.png',
+          alt: 'Advanced Studio (BI) query builder with Dataset, Chart Type, and View Mode controls',
+        },
+      },
+    ],
   },
   {
     id: 'ats12',
@@ -855,7 +1017,17 @@ export const SUPPORT_FAQS: FAQ[] = [
     question:
       'Chapter 12: Direct W-2, Contract-to-Hire & 1099 / C2C E-Sign Offers, Central Time Deadlines & Ready-for-Payroll Packets',
     answer:
-      'Open an applicant’s Pipeline Dossier → Offer tab (Admins, Recruiters / HR, and approved Hiring Managers only; masked from Interviewers):\n\n• 3 Built-In Agreement Types: Draft a Direct W-2 Offer Letter, Contract-to-Hire Offer Summary (with initial contract duration and $0-conversion Direct W-2 terms), or 1099 / C2C Engagement Summary—automatically pre-filled with the Professional’s Verified Legal Name and editable plain-English letter body.\n• Central Time Deadline Controls: Offer expiration dates enforce server-side through 11:59:59 PM Central Time (America/Chicago). Before signature, click "Extend Deadline" (sends a polite email update) or "Withdraw Unsigned Offer" to void and reissue a revised offer anytime.\n• E-Sign & 1-Click Ready-for-Payroll Packet: Once the Professional e-signs, both sides receive a Locked Signed Offer PDF with a SHA-256 verification certificate. Click "Export Ready-for-Payroll Packet" for a ZIP/CSV bundle formatted for Gusto, QuickBooks, ADP, or Paychex—stopping cleanly before W-4/W-9, Form I-9, SSNs, or bank routing numbers.',
+      'Open an applicant’s Pipeline Dossier → Offer tab (masked from Interviewers) to draft Direct W-2, Contract-to-Hire ($0 conversion), or 1099 / C2C e-sign offers with 11:59:59 PM Central Time deadlines, Extend/Withdraw controls, SHA-256 locked signed PDFs, and 1-click Ready-for-Payroll ZIP/CSV exports for Gusto, QuickBooks, ADP, and Paychex.',
+    sections: [
+      {
+        heading: 'Draft & Send Direct W-2, Contract-to-Hire, or 1099 / C2C Offers',
+        body: 'Open Pipeline → click "Profile →" on an applicant:\n\n1. Open the Offer tab (Admins, Recruiters / HR, and approved Hiring Managers only; masked from Interviewers).\n2. Choose Direct W-2 Offer, Contract-to-Hire, or 1099 / C2C Engagement—pre-filled with the Professional’s Verified Legal Name and an editable plain-English letter body.\n• Deadlines enforce server-side through 11:59:59 PM Central Time (America/Chicago) with Extend Deadline and Withdraw Unsigned Offer controls.\n• Once e-signed, both sides receive a Locked Signed Offer PDF (SHA-256 certificate), and you can click "Export Ready-for-Payroll Packet" (ZIP/CSV for Gusto, QuickBooks, ADP, Paychex). Special Sauce stops cleanly before W-4/W-9, Form I-9, SSNs, or bank routing numbers.',
+        screenshot: {
+          src: '/media/kb/ats12-offer-payroll.png',
+          alt: 'Offer tab inside Dossier showing Direct W-2, Contract-to-Hire, and 1099/C2C options',
+        },
+      },
+    ],
   },
   {
     id: 'ats13',
@@ -863,9 +1035,19 @@ export const SUPPORT_FAQS: FAQ[] = [
     audience_gate: 'paid_employer_ats',
     category: 'Employer ATS Operations Manual',
     question:
-      'Chapter 13: Billing, Monthly Run-Rate ($99 + $149/Role), 4-Segment Capacity Strip & Reserve Check Accounting',
+      'Chapter 13: Membership & Billing — Monthly Run-Rate ($99 + $149/Role), Active Roles & Reserve Check Packs',
     answer:
-      'Open Billing & Plan Settings and Manage Roles for complete cost transparency:\n\n• Live Monthly Run-Rate: Clearly displays your $99/mo Employer Workspace base + $149 × Active Open Roles. Closing a role reduces your next cycle immediately without touching your Workspace.\n• 4-Segment Role Capacity Strip: Every Active Open Role shows (1) Status & 30-Day Countdown Timer, (2) Checks Used Ledger (25 down to 0 + any assigned Reserve checks), (3) Pipeline & Waiting Applicants count, and (4) Assigned Hiring Team.\n• Reserve Top-Up Packs & Automatic Rollback: Purchase non-expiring packs (+25/$50, +50/$95, +150/$270) into your Unallocated Reserve Bucket and assign them to any role that needs extra volume. When a role closes or fills, every unused paid pack check returns automatically to your Unallocated Reserve Bucket.\n• Stripe Billing Portal: Click "Invoices & Payment Portal ↗" to update cards, billing addresses, or download itemized PDF invoices.',
+      'Open Membership & Billing to view your live Monthly Run-Rate ($99/mo Employer Workspace + $149 × Active Open Roles), manage Active Roles, purchase non-expiring Reserve ID-Check Packs (+25/$50, +50/$95, +150/$270), or open the Stripe Billing Portal.',
+    sections: [
+      {
+        heading: 'Track Monthly Run-Rate, Reserve Packs & Stripe Invoices',
+        body: 'Open Membership & Billing from your top-right account menu:\n\n1. Check your live Monthly Run-Rate ($99/mo Employer Workspace + $149 per Active Open Role—closing a role stops its renewal immediately without canceling your Workspace).\n2. Switch across the Workspace ($99/mo), Active Roles (+$149), and ID Check Reserve & Packs tabs to allocate non-expiring Reserve packs (+25/$50, +50/$95, +150/$270—unused paid role checks return automatically to Reserve when a role closes).\n3. Click "Stripe Billing Portal ↗" in the top right to update cards or download itemized PDF invoices.',
+        screenshot: {
+          src: '/media/kb/ats13-billing-runrate.png',
+          alt: 'Membership & Billing showing Monthly Run-Rate, tabs, and Stripe Billing Portal button',
+        },
+      },
+    ],
   },
   {
     id: 'ats14',

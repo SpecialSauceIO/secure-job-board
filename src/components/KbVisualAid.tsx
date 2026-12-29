@@ -19,7 +19,7 @@ interface ScreenshotGuide {
   accent?: 'emerald' | 'sky' | 'amber'
 }
 
-const CACHE_V = '20261228_v2'
+const CACHE_V = '20261228_v3'
 
 function InlineScreenshot({
   src,
@@ -144,31 +144,11 @@ function RbacMatrixTable() {
   )
 }
 
-// Employer ATS screenshots (Batches 2 & 3 will be audited and converted to inline sections next)
-const LEGACY_ATS_SCREENSHOTS: Record<string, ScreenshotGuide[]> = {
-  ats1: [{ src: '/media/kb/ats1-team-seats.png', alt: 'Company & Portal → Team Seats & Personal Referral Links' }],
-  ats2: [{ src: '/media/kb/ats2-custom-roles-recusals.png', alt: 'Company & Portal → Team Seats → Custom Roles & Recusals' }],
-  ats3: [{ src: '/media/kb/ats3-role-builder.png', alt: 'Roles → New Role (4-Tab Role Builder)' }],
-  ats4: [
-    { src: '/media/kb/ats4-careers-portal.png', alt: 'Company & Portal → Profile & Careers Portal' },
-    { src: '/media/kb/ats4-share-qr-kit.png', alt: 'Roles → Share & QR Kit' },
-  ],
-  ats5: [{ src: '/media/kb/ats5-talent-directory.png', alt: 'Talent Directory → Search Verified Professionals' }],
-  ats6: [{ src: '/media/kb/ats6-pipeline-triple-pane.png', alt: 'Pipeline → Triple-Pane Dossier & Side-by-Side PDF Resume' }],
-  ats7: [{ src: '/media/kb/ats7-interview-scheduling.png', alt: 'Pipeline Dossier → Schedule Tab' }],
-  ats8: [{ src: '/media/kb/ats8-secure-chat-dock.png', alt: 'Secure Chat Dock → Hiring Team vs. Applicants' }],
-  ats10: [{ src: '/media/kb/ats10-reporting-general.png', alt: 'Reporting Studio → General Reporting & CSV Exports' }],
-  ats11: [{ src: '/media/kb/ats11-advanced-bi.png', alt: 'Reporting Studio → Advanced Studio (BI)' }],
-  ats12: [{ src: '/media/kb/ats12-offer-payroll.png', alt: 'Pipeline Dossier → Offer Tab' }],
-  ats13: [{ src: '/media/kb/ats13-billing-runrate.png', alt: 'Billing & Plan Settings → Monthly Run-Rate & Reserve Packs' }],
-}
-
 export default function KbVisualAid({ faqId, answer, sections }: KbVisualAidProps) {
   const [zoomed, setZoomed] = useState<{ src: string; alt: string; title: string } | null>(null)
 
   const showTrueFitChart = faqId === 'c10'
   const showRbacTable = faqId === 'ats1' || faqId === 'e6'
-  const legacyScreenshots = !sections ? LEGACY_ATS_SCREENSHOTS[faqId] || [] : []
 
   return (
     <div className="space-y-4">
@@ -196,17 +176,7 @@ export default function KbVisualAid({ faqId, answer, sections }: KbVisualAidProp
           ))}
         </div>
       ) : (
-        <>
-          {answer && <div className="whitespace-pre-line">{answer}</div>}
-          {legacyScreenshots.map((g) => (
-            <InlineScreenshot
-              key={`${faqId}-${g.src}`}
-              src={g.src}
-              alt={g.alt}
-              onZoom={setZoomed}
-            />
-          ))}
-        </>
+        answer && <div className="whitespace-pre-line">{answer}</div>
       )}
 
       {showTrueFitChart && <TrueFitPillarChart />}
