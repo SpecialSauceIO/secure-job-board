@@ -81,20 +81,24 @@ digest_txt = (job_repo / "src/app/api/cron/daily-digest/route.ts").read_text()
 digest_parity_ok = (
     "rochelle@specialsauce.io" not in digest_txt.lower()
     and "Outbound Protected Applications" not in digest_txt
+    and "Professional ($12/mo)" not in digest_txt
+    and "Prestige ($19/mo)" not in digest_txt
     and all(
         tok in digest_txt
         for tok in [
             "\\[TIER:(free|employer_base|starter|growth|enterprise)\\]",
-            "Interactive Practice Mode ($0/mo • Work-Domain Entry)",
-            "Employer Workspace ($99/mo • Unlimited Seats + $149/Active Role)",
-            "Protected Applications Submitted",
+            "Verified Professional ($5 One-Time • $0/mo Free for Life)",
+            "Free Workspace Test-Drive ($0/mo • Work-Domain Entry)",
+            "Employer Workspace ($99/mo • Unlimited Seats)",
+            "Active Open Roles (+$149 / 30-Day Cycle)",
+            "Verified Applications Submitted",
         ]
     )
 )
 check(
     digest_parity_ok,
-    "Tab 3: Daily digest routes to support@specialsauce.io with Employer Workspace ($99/mo + $149/Active Role) & Protected Applications parity",
-    "Daily digest routing, Employer Workspace ($99/mo + $149/Active Role), or Protected Applications drift in daily-digest/route.ts",
+    "Tab 3: Daily digest routes to support@specialsauce.io with Wave 4C Live Pricing & zero retired $12/$19 tiers",
+    "Daily digest routing, Wave 4C pricing, or retired tier drift in daily-digest/route.ts",
 )
 
 # Tab 4: Queue Owners & KB Integrity

@@ -1533,7 +1533,10 @@ async function main() {
     }
   }
 
-  async function verifyAuthenticatedCheckoutContract(page, { label, payload }) {
+  async function verifyAuthenticatedCheckoutContract(
+    page,
+    { label, payload, expectRetiredBlocked = false }
+  ) {
     const result = await page.evaluate(async (bodyPayload) => {
       const res = await fetch('/api/billing/create-checkout-session', {
         method: 'POST',
@@ -1543,6 +1546,17 @@ async function main() {
       const json = await res.json().catch(() => ({}))
       return { ok: res.ok, status: res.status, json }
     }, payload)
+
+    if (expectRetiredBlocked) {
+      const errMsg = String(result?.json?.error || '')
+      if (result?.status !== 400 || !errMsg.toLowerCase().includes('retired') || result?.json?.url) {
+        throw createNonRetryableError(
+          `[${label}] Expected HTTP 400 retired-plan block, got HTTP ${result?.status}: ${JSON.stringify(result?.json)}`
+        )
+      }
+      state.verifiedButtons.push(`${label} -> HTTP 400 (retired blocked)`)
+      return { label, host: 'blocked-400', csId: null }
+    }
 
     const checkoutUrl = String(result?.json?.url || '')
     if (!result?.ok || !checkoutUrl.includes('checkout.stripe.com')) {
@@ -1770,18 +1784,19 @@ async function main() {
         })
         state.verifiedButtons.push(`${explorerRes.label} -> ${explorerRes.host}`)
 
-        // Preserve Tab 8 backend Stripe Checkout contract coverage for legacy $12/mo and $19/mo tiers
+        // Verify Wave 4C checkout gate blocks retired $12/mo and $19/mo subscriptions with HTTP 400
         await gotoHydratedPage(page, `${baseUrl}/onboarding`, {
-          label: 'Step 2c: Tab 8 legacy contract return',
+          label: 'Step 2c: Tab 8 retired-tier gate return',
           readyButton: freeForLifeBtn,
           timeoutMs: 30000,
         })
         for (const legacyTier of [
-          { label: 'Step 2c: Tab 8 Backend Pro ($12/mo)', tierId: 'professional' },
-          { label: 'Step 2c: Tab 8 Backend Prestige ($19/mo)', tierId: 'prestige' },
+          { label: 'Step 2c: Tab 8 Retired Pro ($12/mo blocked)', tierId: 'professional' },
+          { label: 'Step 2c: Tab 8 Retired Prestige ($19/mo blocked)', tierId: 'prestige' },
         ]) {
           await verifyAuthenticatedCheckoutContract(page, {
             label: legacyTier.label,
+            expectRetiredBlocked: true,
             payload: {
               role: 'candidate',
               tierId: legacyTier.tierId,

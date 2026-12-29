@@ -25,6 +25,8 @@ const DEMO_OR_INTERNAL_ORG_DOMAINS = new Set([
   "benchmark.specialsauce.io",
   "apexcloud.io",
   "specialsauce.io",
+  "summitsystems.io",
+  "b2bdataforge.com",
 ])
 
 export async function GET(req: NextRequest) {
@@ -171,8 +173,26 @@ export async function GET(req: NextRequest) {
     const isDemoOrInternalOrg = (o: any): boolean => {
       const domain = String(o?.domain || "").toLowerCase().trim()
       const name = String(o?.name || "").toLowerCase().trim()
+      const desc = String(o?.description || "").toLowerCase()
       if (domain && DEMO_OR_INTERNAL_ORG_DOMAINS.has(domain)) return true
-      if (name.includes("benchmark lab") || name.includes("(demo)") || name.includes("practice role")) return true
+      if (
+        domain.startsWith("e2ewave") ||
+        domain.endsWith(".test") ||
+        domain.endsWith("@example.com") ||
+        domain === "example.com"
+      ) {
+        return true
+      }
+      if (
+        name.includes("benchmark lab") ||
+        name.includes("(demo)") ||
+        name.includes("practice role") ||
+        name.startsWith("wave2 test corp") ||
+        name.startsWith("qa_") ||
+        desc.includes("e2e wave")
+      ) {
+        return true
+      }
       return false
     }
 
@@ -454,17 +474,25 @@ export async function GET(req: NextRequest) {
             )
             .join("")
 
+    const verifiedCandidates24h = candidates.filter(
+      (c: any) =>
+        (c.identity_verified || c.is_verified) &&
+        new Date(c.created_at || 0).getTime() >= oneDayAgoMs
+    ).length
+    const unverifiedCandidatesTotal = Math.max(0, candidates.length - verifiedCandidatesTotal)
+    const unverifiedCandidates24h = Math.max(0, newCandidates24h.length - verifiedCandidates24h)
+
     const html = `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 640px; margin: 0 auto; background-color: #090d16; color: #f8fafc; border-radius: 16px; border: 1px solid #1e293b; overflow: hidden;">
-        <div style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); padding: 24px 28px; border-bottom: 1px solid #1e293b;">
-          <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #f97316;">
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 640px; margin: 0 auto; background-color: #020617; color: #f8fafc; border-radius: 16px; border: 1px solid #1e293b; overflow: hidden;">
+        <div style="background: linear-gradient(135deg, #0b1220 0%, #0f172a 100%); padding: 24px 28px; border-bottom: 1px solid #1e293b;">
+          <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: #38bdf8;">
             SpecialSauce.io™ • Daily Executive Briefing
           </div>
           <h1 style="margin: 6px 0 4px 0; font-size: 22px; font-weight: 900; color: #ffffff;">
             10,000-Foot Platform Pulse — ${dateLabel}
           </h1>
           <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-            Automated 24-Hour Operational Summary &amp; Cumulative Secured Workforce Ecosystem Telemetry
+            Automated 24-Hour Summary &amp; Cumulative Secured Workforce Ecosystem Telemetry
           </p>
         </div>
 
@@ -473,99 +501,94 @@ export async function GET(req: NextRequest) {
         </div>
 
         <div style="padding: 24px 28px;">
-          <!-- SECTION 1: MEMBERS BY PLAN -->
+          <!-- SECTION 1: MEMBERS BY PLAN (WAVE 4C LIVE MODEL) -->
           <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #38bdf8; margin-bottom: 10px;">
             1. New Members &amp; Accounts By Plan (Last 24h vs. Total)
           </div>
           <table style="width: 100%; border-collapse: collapse; margin-bottom: 22px; background: #0f172a; border-radius: 12px; overflow: hidden; border: 1px solid #1e293b;">
             <thead>
               <tr style="background: #1e293b; color: #cbd5e1; font-size: 11px; text-align: left;">
-                <th style="padding: 10px 14px;">Segment / Plan Tier</th>
+                <th style="padding: 10px 14px;">Segment / Plan</th>
                 <th style="padding: 10px 14px; text-align: right;">New (24h)</th>
                 <th style="padding: 10px 14px; text-align: right;">All-Time Total</th>
               </tr>
             </thead>
             <tbody style="font-size: 13px; color: #e2e8f0;">
               <tr style="border-bottom: 1px solid #1e293b;">
-                <td style="padding: 9px 14px; font-weight: 700; color: #94a3b8;">Professionals — Unverified Signups (Pre-$5 Verification Gate)</td>
-                <td style="padding: 9px 14px; text-align: right; color: #94a3b8; font-weight: 800;">+${candTiers24h.Unverified}</td>
-                <td style="padding: 9px 14px; text-align: right; color: #94a3b8; font-weight: 700;">${candTiersTotal.Unverified}</td>
+                <td style="padding: 9px 14px; font-weight: 700; color: #94a3b8;">Professionals — Unverified Signups (Pre-$5 Stripe ID Check)</td>
+                <td style="padding: 9px 14px; text-align: right; color: #94a3b8; font-weight: 800;">+${unverifiedCandidates24h}</td>
+                <td style="padding: 9px 14px; text-align: right; color: #94a3b8; font-weight: 700;">${unverifiedCandidatesTotal}</td>
               </tr>
               <tr style="border-bottom: 1px solid #1e293b;">
-                <td style="padding: 9px 14px; font-weight: 700;">Professionals — Explorer ($5 ID Verification • $0/mo)</td>
-                <td style="padding: 9px 14px; text-align: right; color: #34d399; font-weight: 800;">+${candTiers24h.Explorer}</td>
-                <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${candTiersTotal.Explorer}</td>
+                <td style="padding: 9px 14px; font-weight: 700;">Professionals — Verified Professional ($5 One-Time • $0/mo Free for Life)</td>
+                <td style="padding: 9px 14px; text-align: right; color: #34d399; font-weight: 800;">+${verifiedCandidates24h}</td>
+                <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${verifiedCandidatesTotal}</td>
               </tr>
-              <tr style="border-bottom: 1px solid #1e293b;">
-                <td style="padding: 9px 14px; font-weight: 700;">Professionals — Professional ($12/mo)</td>
-                <td style="padding: 9px 14px; text-align: right; color: #34d399; font-weight: 800;">+${candTiers24h.Professional}</td>
-                <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${candTiersTotal.Professional}</td>
-              </tr>
-              <tr style="border-bottom: 1px solid #1e293b;">
-                <td style="padding: 9px 14px; font-weight: 700;">Professionals — Prestige ($19/mo)</td>
-                <td style="padding: 9px 14px; text-align: right; color: #34d399; font-weight: 800;">+${candTiers24h.Prestige}</td>
-                <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${candTiersTotal.Prestige}</td>
-              </tr>
-              <tr style="border-bottom: 1px solid #334155; background: #020617;">
+              <tr style="border-bottom: 1px solid #334155; background: #0b1220;">
                 <td style="padding: 9px 14px; font-weight: 800; color: #38bdf8;">Total Professionals (${verifiedCandidatesTotal} Stripe ID Verified)</td>
                 <td style="padding: 9px 14px; text-align: right; color: #38bdf8; font-weight: 900;">+${newCandidates24h.length}</td>
                 <td style="padding: 9px 14px; text-align: right; color: #38bdf8; font-weight: 900;">${candidates.length}</td>
               </tr>
               <tr style="border-bottom: 1px solid #1e293b;">
-                <td style="padding: 9px 14px; font-weight: 700;">Employers — Interactive Practice Mode ($0/mo • Work-Domain Entry)</td>
+                <td style="padding: 9px 14px; font-weight: 700;">Employers — Free Workspace Test-Drive ($0/mo • Work-Domain Entry)</td>
                 <td style="padding: 9px 14px; text-align: right; color: #fbbf24; font-weight: 800;">+${orgTiers24h.Practice}</td>
                 <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${orgTiersTotal.Practice}</td>
               </tr>
               <tr style="border-bottom: 1px solid #1e293b;">
-                <td style="padding: 9px 14px; font-weight: 700;">Employers — Employer Workspace ($99/mo • Unlimited Seats + $149/Active Role)</td>
+                <td style="padding: 9px 14px; font-weight: 700;">Employers — Employer Workspace ($99/mo • Unlimited Seats)</td>
                 <td style="padding: 9px 14px; text-align: right; color: #34d399; font-weight: 800;">+${orgTiers24h.BaseWorkspace}</td>
                 <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${orgTiersTotal.BaseWorkspace}</td>
               </tr>
-              <tr style="background: #020617;">
-                <td style="padding: 9px 14px; font-weight: 800; color: #f97316;">Total Employer Orgs (${verifiedOrgsTotal} Verified • ${extraRoleSlotsTotal} Extra Role Slots)</td>
-                <td style="padding: 9px 14px; text-align: right; color: #f97316; font-weight: 900;">+${newOrgs24h.length}</td>
-                <td style="padding: 9px 14px; text-align: right; color: #f97316; font-weight: 900;">${orgs.length}</td>
+              <tr style="border-bottom: 1px solid #1e293b;">
+                <td style="padding: 9px 14px; font-weight: 700;">Employers — Active Open Roles (+$149 / 30-Day Cycle)</td>
+                <td style="padding: 9px 14px; text-align: right; color: #34d399; font-weight: 800;">+${newJobs24h.length}</td>
+                <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${activeJobs.length} active</td>
+              </tr>
+              <tr style="background: #0b1220;">
+                <td style="padding: 9px 14px; font-weight: 800; color: #10b981;">Total Employer Orgs (${verifiedOrgsTotal} Verified • ${extraPackChecksTotal} Rollover Pack Checks)</td>
+                <td style="padding: 9px 14px; text-align: right; color: #10b981; font-weight: 900;">+${newOrgs24h.length}</td>
+                <td style="padding: 9px 14px; text-align: right; color: #10b981; font-weight: 900;">${orgs.length}</td>
               </tr>
             </tbody>
           </table>
 
-          <!-- SECTION 2: ECOSYSTEM & VERIFIED HIRING FUNNEL -->
-          <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #f97316; margin-bottom: 10px;">
-            2. Ecosystem Velocity &amp; Verified Hiring Funnel
+          <!-- SECTION 2: ECOSYSTEM VELOCITY & DIRECT-HIRE FUNNEL -->
+          <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: #10b981; margin-bottom: 10px;">
+            2. Ecosystem Velocity &amp; Direct-Hire Funnel
           </div>
           <table style="width: 100%; border-collapse: collapse; margin-bottom: 22px; background: #0f172a; border-radius: 12px; overflow: hidden; border: 1px solid #1e293b;">
             <thead>
               <tr style="background: #1e293b; color: #cbd5e1; font-size: 11px; text-align: left;">
-                <th style="padding: 10px 14px;">Funnel Stage / Activity</th>
+                <th style="padding: 10px 14px;">Funnel Activity</th>
                 <th style="padding: 10px 14px; text-align: right;">Last 24h</th>
                 <th style="padding: 10px 14px; text-align: right;">Cumulative</th>
               </tr>
             </thead>
             <tbody style="font-size: 13px; color: #e2e8f0;">
               <tr style="border-bottom: 1px solid #1e293b;">
-                <td style="padding: 9px 14px; font-weight: 700;">Protected Roles Published (Live Active Roles)</td>
+                <td style="padding: 9px 14px; font-weight: 700;">Active Open Roles (Live Hiring Cycles)</td>
                 <td style="padding: 9px 14px; text-align: right; color: #34d399; font-weight: 800;">+${newJobs24h.length}</td>
-                <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${activeJobs.length} active (${publishedJobs.length} published • ${practiceDraftJobs.length} Practice drafts)</td>
+                <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${activeJobs.length} active (${publishedJobs.length} published • ${practiceDraftJobs.length} test-drive drafts)</td>
               </tr>
               <tr style="border-bottom: 1px solid #1e293b;">
-                <td style="padding: 9px 14px; font-weight: 700;">Protected Applications Submitted</td>
+                <td style="padding: 9px 14px; font-weight: 700;">Verified Applications Submitted</td>
                 <td style="padding: 9px 14px; text-align: right; color: #34d399; font-weight: 800;">+${candidateApps24h.length}</td>
                 <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${candidateAppsTotal.length}</td>
               </tr>
               <tr style="border-bottom: 1px solid #1e293b;">
-                <td style="padding: 9px 14px; font-weight: 700;">Employer Professional Invitations Sent</td>
+                <td style="padding: 9px 14px; font-weight: 700;">Direct Employer Invitations Sent</td>
                 <td style="padding: 9px 14px; text-align: right; color: #34d399; font-weight: 800;">+${employerPitches24h.length}</td>
                 <td style="padding: 9px 14px; text-align: right; font-weight: 700;">${employerPitchesTotal.length}</td>
               </tr>
-              <tr style="border-bottom: 1px solid #1e293b; background: #0c1322;">
-                <td style="padding: 9px 14px; font-weight: 800; color: #38bdf8;">🔒 Reached Stage 1 (The Introduction Handshake)</td>
+              <tr style="border-bottom: 1px solid #1e293b; background: #0b1220;">
+                <td style="padding: 9px 14px; font-weight: 800; color: #38bdf8;">Active Hiring Conversations</td>
                 <td style="padding: 9px 14px; text-align: right; color: #38bdf8; font-weight: 900;">+${stage1_24h.length}</td>
                 <td style="padding: 9px 14px; text-align: right; color: #38bdf8; font-weight: 900;">${stage1Total.length}</td>
               </tr>
-              <tr style="background: #0c1322;">
-                <td style="padding: 9px 14px; font-weight: 800; color: #c084fc;">🔓 Reached Stage 2 (Full Resume &amp; Contact Vault Released)</td>
-                <td style="padding: 9px 14px; text-align: right; color: #c084fc; font-weight: 900;">+${stage2_24h.length}</td>
-                <td style="padding: 9px 14px; text-align: right; color: #c084fc; font-weight: 900;">${stage2Total.length}</td>
+              <tr style="background: #0b1220;">
+                <td style="padding: 9px 14px; font-weight: 800; color: #34d399;">Full Profiles &amp; Contact Released</td>
+                <td style="padding: 9px 14px; text-align: right; color: #34d399; font-weight: 900;">+${stage2_24h.length}</td>
+                <td style="padding: 9px 14px; text-align: right; color: #34d399; font-weight: 900;">${stage2Total.length}</td>
               </tr>
             </tbody>
           </table>
