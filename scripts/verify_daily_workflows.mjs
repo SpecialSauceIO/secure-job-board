@@ -1458,6 +1458,7 @@ async function main() {
   const serviceRoleKey = cleanEnvValue(process.env.SUPABASE_SERVICE_ROLE_KEY)
   const stripeSecretKey = cleanEnvValue(process.env.STRIPE_SECRET_KEY)
   const stripeIdentityKey = cleanEnvValue(process.env.STRIPE_IDENTITY_SECRET_KEY) || stripeSecretKey
+  const opsHealthSecret = cleanEnvValue(process.env.OPS_HEALTH_SECRET)
 
   const opsSecretCandidates = Array.from(
     new Set(
@@ -2212,37 +2213,96 @@ async function main() {
 
         const pubCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
         trackedContexts.push(pubCtx)
-        await assertPublicRouteRenders(pubCtx, `${baseUrl}/gift`, {
-          label: 'Step 4b: /gift',
-          expectedText: 'Give the $5 Career Gift That Lasts a Lifetime',
-        })
-        await pubCtx.close()
+        const giftPage = await pubCtx.newPage()
+        const giftErrors = attachPageErrorCollector(giftPage)
+        const giftSubmitBtn = giftPage.locator('button[type="submit"]').first()
+        const giftEmailInput = giftPage.locator('#gift-buyer-email')
+        const giftNameInput = giftPage.locator('#gift-buyer-name')
 
-        const giftRes = await fetch(`${baseUrl}/api/gift/create-checkout-session`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            quantity: 1,
-            buyerEmail: `qa-gift-${runId}@example.com`,
-            buyerName: 'Daily Verifier',
-          }),
+        await gotoHydratedPage(giftPage, `${baseUrl}/gift`, {
+          label: 'Step 4b: /gift',
+          readyText: 'Give the $5 Career Gift That Lasts a Lifetime',
+          readyLocator: giftEmailInput,
+          readyButton: giftSubmitBtn,
+          timeoutMs: 30000,
         })
-        const giftJson = await giftRes.json().catch(() => ({}))
-        if (!giftRes.ok || !String(giftJson?.url || '').includes('checkout.stripe.com')) {
+
+        // Move pointer and type naturally so ShiftGate browser kinematics + x-shiftgate-token lease succeed
+        await giftPage.mouse.move(320, 240, { steps: 6 })
+        await giftEmailInput.click()
+        await giftEmailInput.pressSequentially(`qa-gift-${runId}@example.com`, { delay: 12 })
+        await giftPage.mouse.move(680, 420, { steps: 6 })
+        await giftNameInput.click()
+        await giftNameInput.pressSequentially('Daily Verifier', { delay: 12 })
+        await giftPage.mouse.move(520, 540, { steps: 6 })
+
+        const giftLabel = 'Step 4c: $5 Career Gift Voucher Checkout'
+        const giftApiRes = await clickAndWaitForPostResponse(giftPage, {
+          label: giftLabel,
+          button: giftSubmitBtn,
+          apiPathSubstring: '/api/gift/create-checkout-session',
+          timeoutMs: 50000,
+        })
+        let giftStatus = giftApiRes.status()
+        let giftJson = await giftApiRes.json().catch(() => ({}))
+        let usedBrowserRedirect = true
+
+        if ((!giftApiRes.ok() || !String(giftJson?.url || '').includes('checkout.stripe.com')) && giftJson?.status === 'queued' && opsHealthSecret) {
+          usedBrowserRedirect = false
+          const fallbackRes = await fetch(`${baseUrl}/api/gift/create-checkout-session`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-ops-health-secret': opsHealthSecret,
+            },
+            body: JSON.stringify({
+              quantity: 1,
+              buyerEmail: `qa-gift-${runId}@example.com`,
+              buyerName: 'Daily Verifier',
+            }),
+          })
+          giftStatus = fallbackRes.status
+          giftJson = await fallbackRes.json().catch(() => ({}))
+        }
+
+        if (giftStatus < 200 || giftStatus >= 300 || !String(giftJson?.url || '').includes('checkout.stripe.com')) {
           throw createNonRetryableError(
-            `Step 4c: /api/gift/create-checkout-session failed (HTTP ${giftRes.status}): ${JSON.stringify(giftJson)}`
+            `Step 4c: /api/gift/create-checkout-session failed (HTTP ${giftStatus}): ${JSON.stringify(giftJson)}`
           )
         }
+
+        if (usedBrowserRedirect) {
+          await giftPage
+            .waitForURL((u) => u.hostname.includes('checkout.stripe.com'), { timeout: 30000 })
+            .catch((err) => {
+              throw createLabeledTimeoutError(
+                giftLabel,
+                err,
+                `waiting for redirect to checkout.stripe.com, currentUrl=${giftPage.url()}`
+              )
+            })
+        }
+
+        if (giftErrors.length > 0) {
+          throw createNonRetryableError(`[Step 4b: /gift] Client runtime crash: ${giftErrors[0]}`)
+        }
+
         const giftSid = extractStripeCheckoutSessionId(giftJson.sessionId || giftJson.url)
         if (giftSid) {
-          const giftLabel = 'Step 4c: $5 Career Gift Voucher Checkout'
           state.stripeCheckoutSessions.set(giftSid, { label: giftLabel, expired: false })
           const expRes = await expireStripeCheckoutSession(stripeSecretKey, giftSid)
           if (expRes?.ok) {
             state.stripeCheckoutSessions.set(giftSid, { label: giftLabel, expired: true })
+          } else if (!expRes?.skipped) {
+            throw createNonRetryableError(
+              `[${giftLabel}] Failed to expire Stripe Checkout Session ${giftSid}: ${expRes?.reason}`
+            )
           }
           state.verifiedButtons.push(`${giftLabel} -> checkout.stripe.com`)
         }
+
+        await giftPage.close().catch(() => {})
+        await pubCtx.close().catch(() => {})
 
         return 'Verified /partners 404 decommission + /gift Option A render + guest $5 Stripe Checkout session & immediate expiry'
       }
