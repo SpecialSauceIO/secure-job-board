@@ -14,7 +14,7 @@ const CONTENT_SECURITY_POLICY = [
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",
-  "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+  "form-action 'self' https://checkout.stripe.com https://billing.stripe.com https://www.facebook.com",
   "object-src 'none'",
 ].join("; ");
 

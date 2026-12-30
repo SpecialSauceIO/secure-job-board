@@ -14,6 +14,7 @@ import { BRIDGE_RETURN_STORAGE_KEY, sanitizeBridgeReturnPath } from '@/lib/trust
 import Link from 'next/link'
 import { PublicHeader } from '@/components/PublicHeader'
 import { PublicFooter } from '@/components/PublicFooter'
+import { trackAdConversion } from '@/components/MarketingPixels'
 export default function ProfessionalSignupPage({ searchParams }: { searchParams: Promise<{ message?: string; plan?: string; step?: string; next?: string; gift?: string }> }) {
   const resolvedParams = use(searchParams)
   const selectedPlan = 'explorer'
@@ -99,6 +100,12 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
       const res = await requestAccountSignupOtp(email, password, 'professional', selectedPlan, effectiveBridgeNext, sgToken || undefined)
       if (!res.success) { setErrorMsg(res.error || 'Unable to send verification code.'); setIsSubmitting(false); return }
       if ((res as any).bypassedOtp) {
+        if (!res.existingAccountSignIn) {
+          trackAdConversion('CompleteRegistration', {
+            role: 'professional',
+            plan: selectedPlan,
+          })
+        }
         if (cleanGift) {
           await fetch('/api/gift/redeem', {
             method: 'POST',
@@ -112,6 +119,12 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
         const dest = (res as any).redirectTo || effectiveBridgeNext || '/onboarding'
         window.location.assign(dest)
         return
+      }
+      if (!res.existingAccountSignIn) {
+        trackAdConversion('Lead', {
+          role: 'professional',
+          plan: selectedPlan,
+        })
       }
       setMaskedEmail(res.maskedEmail || email); setRoutedToFallback(Boolean(res.routedToFallback)); setExistingAccountSignIn(Boolean(res.existingAccountSignIn)); setOtpCode(''); setStep('otp')
     } catch { setErrorMsg('Network error while requesting verification code.') } finally { setIsSubmitting(false) }
@@ -131,6 +144,12 @@ export default function ProfessionalSignupPage({ searchParams }: { searchParams:
         if (redeemRes?.ok && typeof window !== 'undefined') {
           try { window.sessionStorage.removeItem('ss_gift_voucher_code') } catch {}
         }
+      }
+      if (!existingAccountSignIn) {
+        trackAdConversion('CompleteRegistration', {
+          role: 'professional',
+          plan: selectedPlan,
+        })
       }
       const destination = res.redirectTo || effectiveBridgeNext || '/onboarding'
       router.replace(destination)

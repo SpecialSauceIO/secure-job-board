@@ -30,6 +30,13 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  verification: {
+    other: {
+      "facebook-domain-verification":
+        process.env.NEXT_PUBLIC_META_DOMAIN_VERIFICATION?.trim() ||
+        "bqyppl8kpas6ub1hddlkcnlut7aayr",
+    },
+  },
   robots: {
     index: true,
     follow: true,

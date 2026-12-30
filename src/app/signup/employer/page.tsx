@@ -10,6 +10,7 @@ import {
 import Link from 'next/link'
 import { PublicHeader } from '@/components/PublicHeader'
 import { PublicFooter } from '@/components/PublicFooter'
+import { trackAdConversion } from '@/components/MarketingPixels'
 import { useState, useEffect, useRef, use } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
@@ -194,6 +195,12 @@ export default function EmployerSignupPage({
         return
       }
       if ((res as any).bypassedOtp) {
+        if (!res.existingAccountSignIn) {
+          trackAdConversion('CompleteRegistration', {
+            role: 'employer',
+            plan: effectiveSignupPlan,
+          })
+        }
         const dest =
           partnerEnrollNext ||
           (partnerCode
@@ -201,6 +208,12 @@ export default function EmployerSignupPage({
             : (res as any).redirectTo || '/dashboard')
         window.location.assign(dest)
         return
+      }
+      if (!res.existingAccountSignIn) {
+        trackAdConversion('Lead', {
+          role: 'employer',
+          plan: effectiveSignupPlan,
+        })
       }
       setMaskedEmail(res.maskedEmail || trimmed)
       setRoutedToFallback(Boolean(res.routedToFallback))
@@ -225,6 +238,12 @@ export default function EmployerSignupPage({
         setErrorMsg(res.error || 'Invalid 6-digit verification code.')
         setIsSubmitting(false)
         return
+      }
+      if (!existingAccountSignIn) {
+        trackAdConversion('CompleteRegistration', {
+          role: 'employer',
+          plan: effectiveSignupPlan,
+        })
       }
       const destination =
         partnerEnrollNext ||

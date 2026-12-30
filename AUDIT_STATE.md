@@ -22,6 +22,7 @@
 - [x] 32-Term Glossary, 14-Chapter ATS Manual, Paid SLA & Daily Verifier Sync (`0b420a7`..`2843c49`) — 32-term glossary, `ATS-01`–`ATS-14` manual + 26 annotated `public/media/kb/*` lightbox screenshots (`KbVisualAid.tsx`), `docs/SUPPORT_SLA.md` + paid-employer 1-business-day SLA gating, Wave 4C 10,000-foot digest, and ShiftGate browser-form `/gift` submission in `verify_daily_workflows.mjs`.
 
 ## Pending Staging QA (`staging`)
+- [ ] Meta Ads Integration & Domain Verification: Added `facebook-domain-verification` meta tag (`bqyppl8kpas6ub1hddlkcnlut7aayr`, overridable via `NEXT_PUBLIC_META_DOMAIN_VERIFICATION`) in `src/app/layout.tsx`, added `https://www.facebook.com` to CSP `form-action` in `next.config.ts`, and wired public-route `Lead` and `CompleteRegistration` Meta Pixel events in `src/app/signup/employer/page.tsx` and `src/app/signup/professional/page.tsx` (strictly keeping `/dashboard/*` and GPC excluded).
 - [ ] Post-Audit Security Hardening: Added `supabase/migrations/20261229_restrict_anon_organizations_columns.sql` restricting `anon` `SELECT` on `public.organizations` to public profile columns only (blocking Stripe/billing/credit columns from anonymous PostgREST reads), and added early `getCurrentOpsViewer()` `HTTP 401` guard to `POST /api/institutional-blocks` in `special-sauce-ops`.
 
 ## Deferred Modules
