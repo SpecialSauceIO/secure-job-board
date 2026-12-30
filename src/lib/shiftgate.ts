@@ -151,14 +151,27 @@ export interface EnforceLeaseResult {
   decoyJson?: Record<string, unknown>
 }
 
+function cleanOpsBypassSecret(val?: string | null): string {
+  if (!val) return ''
+  return val.trim().replace(/^["']+|["']+$/g, '').trim()
+}
+
+function safeBypassSecretEqual(a: string, b: string): boolean {
+  if (!a || !b) return false
+  const ba = Buffer.from(a, 'utf8')
+  const bb = Buffer.from(b, 'utf8')
+  return ba.length === bb.length && timingSafeEqual(ba, bb)
+}
+
 /**
  * Validates a single-use ShiftGate lease (`x-shiftgate-token` header or `_sg_token` form field)
  * against the remote Cloud Brain.
  *
  * - Fails open ONLY when env vars are unset in a bare CI environment or if the Cloud Brain
  *   itself times out (>1500ms) or returns 5xx.
- * - Honors internal QA bypass ONLY when `OPS_HEALTH_SECRET` is configured and matches
- *   `x-ops-health-secret`.
+ * - Honors internal QA bypass ONLY when `x-ops-health-secret` matches a configured ops/cron
+ *   secret (`OPS_HEALTH_SECRET`, `CRON_SECRET`, `OPS_WEBHOOK_SECRET`, `OPS_SYNC_SECRET`, or
+ *   `OPS_INGEST_SECRET`) via constant-time comparison.
  * - On bot/missing/forged/replayed tokens, returns `allowed: false` + a realistic zero-feedback
  *   HTTP 200 `decoyResponse` so attackers cannot tell their submission was dropped and never
  *   touch Supabase, Resend, or Stripe.
@@ -174,18 +187,22 @@ export async function enforceShiftGateLease(
       ? requestOrHeaders
       : requestOrHeaders.headers
 
-  // Internal QA/smoke-test bypass ONLY with valid OPS_HEALTH_SECRET (constant-time comparison)
-  const opsSecret = (process.env.OPS_HEALTH_SECRET || '').trim()
-  const providedOpsSecret = (headers.get('x-ops-health-secret') || '').trim()
-  if (opsSecret && providedOpsSecret) {
-    const expectedBuf = Buffer.from(opsSecret, 'utf8')
-    const providedBuf = Buffer.from(providedOpsSecret, 'utf8')
-    if (
-      expectedBuf.length === providedBuf.length &&
-      timingSafeEqual(expectedBuf, providedBuf)
-    ) {
-      return { allowed: true, internalBypass: true }
-    }
+  // Internal QA/smoke-test bypass ONLY with valid configured ops/cron secret (constant-time comparison)
+  const validOpsSecrets = [
+    process.env.OPS_HEALTH_SECRET,
+    process.env.CRON_SECRET,
+    process.env.OPS_WEBHOOK_SECRET,
+    process.env.OPS_SYNC_SECRET,
+    process.env.OPS_INGEST_SECRET,
+  ]
+    .map((s) => cleanOpsBypassSecret(s))
+    .filter(Boolean)
+  const providedOpsSecret = cleanOpsBypassSecret(headers.get('x-ops-health-secret'))
+  if (
+    providedOpsSecret &&
+    validOpsSecrets.some((sec) => safeBypassSecretEqual(sec, providedOpsSecret))
+  ) {
+    return { allowed: true, internalBypass: true }
   }
 
   const cfg = getShiftGateConfig()

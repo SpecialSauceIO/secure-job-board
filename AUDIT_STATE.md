@@ -24,6 +24,7 @@
 ## Pending Staging QA (`staging`)
 - [ ] Meta Ads Integration & Domain Verification: Added `facebook-domain-verification` meta tag (`bqyppl8kpas6ub1hddlkcnlut7aayr`, overridable via `NEXT_PUBLIC_META_DOMAIN_VERIFICATION`) in `src/app/layout.tsx`, added `https://www.facebook.com` to CSP `form-action` in `next.config.ts`, and wired public-route `Lead` and `CompleteRegistration` Meta Pixel events in `src/app/signup/employer/page.tsx` and `src/app/signup/professional/page.tsx` (strictly keeping `/dashboard/*` and GPC excluded).
 - [ ] Post-Audit Security Hardening: Added `supabase/migrations/20261229_restrict_anon_organizations_columns.sql` restricting `anon` `SELECT` on `public.organizations` to public profile columns only (blocking Stripe/billing/credit columns from anonymous PostgREST reads), and added early `getCurrentOpsViewer()` `HTTP 401` guard to `POST /api/institutional-blocks` in `special-sauce-ops`.
+- [ ] ShiftGate QA Bypass Parity Fix: Updated `enforceShiftGateLease` in `src/lib/shiftgate.ts` to accept configured ops/cron secrets (`OPS_HEALTH_SECRET`, `CRON_SECRET`, `OPS_WEBHOOK_SECRET`, `OPS_SYNC_SECRET`, `OPS_INGEST_SECRET`) via constant-time `timingSafeEqual` on `x-ops-health-secret`, and updated `scripts/verify_daily_workflows.mjs` Step 4c fallback to cycle through those secrets when ShiftGate serves a headless-browser decoy.
 
 ## Deferred Modules
 - [ ] True Horizon™ (`horizon` — deferred until 2027; `NEXT_PUBLIC_ENABLE_TRUE_HORIZON` stays unset)
