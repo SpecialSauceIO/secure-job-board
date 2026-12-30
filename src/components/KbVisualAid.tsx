@@ -112,7 +112,7 @@ function RbacMatrixTable() {
   return (
     <div className="rounded-xl border border-slate-800 bg-[#0f172a] p-4 overflow-x-auto">
       <div className="text-[13px] font-bold text-white mb-2.5">
-        4-Role RBAC Permission Matrix ($0/user Unlimited Seats)
+        4-Role Permission Matrix ($0/user Unlimited Seats)
       </div>
       <table className="w-full text-left text-[12px] border-collapse">
         <thead>

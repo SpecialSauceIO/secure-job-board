@@ -174,7 +174,7 @@ async function run() {
     })
     assert(glossRes && glossRes.status() === 200, '/glossary#ats HTTP 200')
     const articleCount = await page.locator('article').count()
-    assert(articleCount === 12, '/glossary renders all 12 core platform terms', `count=${articleCount}`)
+    assert(articleCount === 32, '/glossary renders all 32 core platform terms', `count=${articleCount}`)
     const glossBody = await page.locator('body').innerText()
     assert(
       !/Chapter 1:|Chapter 5:|Related Knowledge Base Guides/i.test(glossBody),
