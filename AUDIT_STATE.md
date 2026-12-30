@@ -12,7 +12,8 @@
 - Tab 5 Support Gating: $0/mo tiers route to 1-Way Feedback; paid monthly tiers & inherited Employer seats unlock 2-Way US human support (`[TKT-XXXXXX]`).
 - True Horizon™ (`horizon` DLC): Gated off until 2027 (`NEXT_PUBLIC_ENABLE_TRUE_HORIZON` unset).
 
-## Completed & Live on Production (`origin/main` @ `2843c49`)
+## Completed & Live on Production (`origin/main` @ `dbc4493`)
+- [x] Pre-Launch Audit Polish Wave (`dbc4493`) — Meta Pixel `connect.facebook.net` CSP `img-src`, 32-term glossary E2E sync, plain-English `4-Role Permission Matrix` label, compacted `AUDIT_STATE.md`.
 - [x] Core Platform, ATS Waves 1–4C & Special Sauce 1.5 (`6905256`..`6207740`) — Auto-Fill, Talent Search, Org Verification, Support Desk, 12/12 `ops-health`, Two-Lane Directory, `/careers/[slug]`, `/apply/[token]`, Dossier, scorecards, W-2/1099 offers, Payroll ZIP/CSV, $99/mo + $149 Role, `[BRIDGE_RESERVE:N]`, 3-layer domain gate, $5 Gift Vouchers, 4-role RBAC.
 - [x] KB Overhaul, Public Redesign & ATS Completeness (`d571f37`..`c54ea3c`) — Option A hero, `HiringCostComparator`, `/terms` & `/privacy`, `SecureChatDock`, Light Slate, Triple-Pane Workspace, `contract_to_hire`, `.ics` slots, `JobPosting` JSON-LD, Share & QR Kit, XSS/CSV/PDF hardening.
 - [x] ShiftGate v0.4.0, Security Hardening (14-Point) & Core Integrity (`b214f06`..`3d5cde1`) — `proxy.ts`, `/api/sg-edge/*`, honey tripwires, `/curious` + `CURIOUS10`, Next.js `16.5.x` + full CSP, RPC lockdown, Stripe `[TU_CS:]` idempotency, 2x Retina OG card (`?v=20261226_v4`), bundled `$248` protection, retired `$12/$19` checkout blocks, 50-state TrueFit location match.
@@ -21,7 +22,7 @@
 - [x] 32-Term Glossary, 14-Chapter ATS Manual, Paid SLA & Daily Verifier Sync (`0b420a7`..`2843c49`) — 32-term glossary, `ATS-01`–`ATS-14` manual + 26 annotated `public/media/kb/*` lightbox screenshots (`KbVisualAid.tsx`), `docs/SUPPORT_SLA.md` + paid-employer 1-business-day SLA gating, Wave 4C 10,000-foot digest, and ShiftGate browser-form `/gift` submission in `verify_daily_workflows.mjs`.
 
 ## Pending Staging QA (`staging`)
-- [ ] Pre-Launch Audit Polish Wave: Added `https://connect.facebook.net` to CSP `img-src` in `next.config.ts` to eliminate Meta Pixel `fbevents.js` error-beacon CSP console violations; synced `scripts/verify_core_integrity_e2e.mjs` glossary count assertion from `12` to `32`; replaced legacy `RBAC` label with `4-Role Permission Matrix` in `src/components/KbVisualAid.tsx`; compacted `AUDIT_STATE.md`.
+- [ ] Post-Audit Security Hardening: Added `supabase/migrations/20261229_restrict_anon_organizations_columns.sql` restricting `anon` `SELECT` on `public.organizations` to public profile columns only (blocking Stripe/billing/credit columns from anonymous PostgREST reads), and added early `getCurrentOpsViewer()` `HTTP 401` guard to `POST /api/institutional-blocks` in `special-sauce-ops`.
 
 ## Deferred Modules
 - [ ] True Horizon™ (`horizon` — deferred until 2027; `NEXT_PUBLIC_ENABLE_TRUE_HORIZON` stays unset)
