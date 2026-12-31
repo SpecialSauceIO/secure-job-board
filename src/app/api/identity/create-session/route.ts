@@ -25,6 +25,7 @@ import {
   extractVerifiedLegalNameFromStripeSession,
   mergeLegalNameMatchIntoStructuredSkills,
 } from '@/lib/legal-name-match'
+import { sendIdentityVerifiedEmail } from '@/lib/lifecycle-emails'
 import Stripe from 'stripe'
 
 const stripeKey =
@@ -503,6 +504,15 @@ export async function PUT() {
             } catch {}
           }
 
+          if (user.email) {
+            await sendIdentityVerifiedEmail({
+              email: user.email,
+              verificationSessionId: matchedSession.id,
+              variant: 'professional_legal_name_recheck',
+              fullName: verifiedLegalName || existingProf?.full_name || null,
+            })
+          }
+
           return NextResponse.json({
             verified: true,
             status: "verified",
@@ -576,6 +586,38 @@ export async function PUT() {
             ...(nextStructuredSkills ? { structured_skills: nextStructuredSkills } : {}),
           })
           .eq("id", user.id)
+
+        let employerOrgName: string | null = null
+        if (isEmployerRole) {
+          const { data: memRow } = await sbAdmin
+            .from("organization_members")
+            .select("organization_id")
+            .eq("user_id", user.id)
+            .limit(1)
+            .maybeSingle()
+          if (memRow?.organization_id) {
+            const { data: orgRow } = await sbAdmin
+              .from("organizations")
+              .select("name")
+              .eq("id", memRow.organization_id)
+              .maybeSingle()
+            if (orgRow?.name) employerOrgName = orgRow.name
+          }
+        }
+        if (user.email) {
+          await sendIdentityVerifiedEmail({
+            email: user.email,
+            verificationSessionId: matchedSession.id,
+            variant: isEmployerRole
+              ? 'employer_admin'
+              : isEmployerScopedBridge
+              ? 'professional_employer_scoped'
+              : 'professional_full',
+            fullName: existingProf?.full_name || null,
+            organizationName: employerOrgName,
+          })
+        }
+
         return NextResponse.json({ verified: true, status: "verified" })
       }
       if (alreadyVerifiedInDb) {

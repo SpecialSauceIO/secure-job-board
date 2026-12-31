@@ -12,6 +12,15 @@ import {
   sendGiftVoucherBuyerEmail,
 } from '@/lib/gift-vouchers'
 import {
+  sendActiveOpenRoleActivatedEmail,
+  sendEmployerWorkspaceActivatedEmail,
+  sendExtraIdCheckPackConfirmedEmail,
+  sendIdentityVerifiedEmail,
+  sendInstitutionalBlockReceivedEmail,
+  sendLegalNameRecheckPaidEmail,
+  sendProfessionalPassActivatedEmail,
+} from '@/lib/lifecycle-emails'
+import {
   evaluateStripeSessionLegalNameMatch,
   extractVerifiedLegalNameFromStripeSession,
   mergeLegalNameMatchIntoStructuredSkills,
@@ -307,6 +316,19 @@ export async function POST(req: Request) {
           customerEmail,
         })
         const amountFormatted = `$${((session.amount_total || 0) / 100).toFixed(2)} ${(session.currency || 'usd').toUpperCase()}`
+        const partnerContactEmail = instRes.block?.contact_email || customerEmail || ''
+        const partnerOrgName = instRes.block?.org_name || session.metadata?.org_name || 'Your Organization'
+        const partnerPkgName = String(session.metadata?.package_key || instRes.block?.package_key || 'Partner Seat Block')
+        if (partnerContactEmail) {
+          await sendInstitutionalBlockReceivedEmail({
+            email: partnerContactEmail,
+            organizationName: partnerOrgName,
+            packageName: partnerPkgName,
+            amountFormatted,
+            blockId,
+            stripeSessionId: session.id,
+          })
+        }
         await sendRealtimeOpsAlert({
           subject: `🏛️ [INSTITUTIONAL BLOCK PAID — REVIEW REQUIRED] ${instRes.block?.org_name || blockId} (${amountFormatted})`,
           badge: 'Institutional Partner Gate',
@@ -337,12 +359,26 @@ export async function POST(req: Request) {
     const userId = session.metadata?.userId || session.client_reference_id || ''
     const organizationId = session.metadata?.organizationId || session.client_reference_id || ''
     let employerVerifyGrantedFounding = false
+    let customerConfirmKind:
+      | 'legal_name_recheck'
+      | 'professional_pass'
+      | 'employer_bridge_pack'
+      | 'employer_active_role'
+      | 'employer_workspace'
+      | null = null
+    let candidateAlreadyIdVerified = false
+    let confirmOrgName = ''
+    let confirmRoleTitle: string | null = null
+    let confirmPackLabel = ''
+    let confirmChecksAdded = 0
+    let confirmIncludeActiveRole = false
 
     // A0) Professional $5 Legal Name Change Government ID Recheck
     if (
       audience === 'candidate_name_recheck' ||
       String(session.metadata?.purpose || '').toLowerCase() === 'legal_name_recheck'
     ) {
+      customerConfirmKind = 'legal_name_recheck'
       if (userId) {
         const { data: profile } = await supabaseAdmin
           .from('profiles')
@@ -414,6 +450,8 @@ export async function POST(req: Request) {
         const existingMeta = rawSkills.find((item: any) => item && typeof item === 'object' && item._ss_meta) || {}
         const filtered = rawSkills.filter((item: any) => !(item && typeof item === 'object' && item._ss_meta))
         const alreadyIdVerified = Boolean(profile?.identity_verified === true || profile?.is_verified === true)
+        candidateAlreadyIdVerified = alreadyIdVerified
+        customerConfirmKind = 'professional_pass'
         const nowIso = new Date().toISOString()
         const newMeta = {
           ...existingMeta,
@@ -471,6 +509,9 @@ export async function POST(req: Request) {
       const checksToAdd =
         bPack?.checks ||
         Math.max(0, parseInt(session.metadata?.checksToAdd || '0', 10) || 0)
+      customerConfirmKind = 'employer_bridge_pack'
+      confirmPackLabel = bPack?.shortLabel || bPack?.name || `+${checksToAdd} Extra ID Checks`
+      confirmChecksAdded = checksToAdd
       const rawTargetJobId = String(session.metadata?.targetJobId || '').trim()
       const requestedJobId = rawTargetJobId && rawTargetJobId !== 'reserve' ? rawTargetJobId : ''
       let alreadyFulfilled = Boolean(session.metadata?.webhook_bridge_pack_fulfilled_at)
@@ -486,17 +527,19 @@ export async function POST(req: Request) {
           .select('*')
           .eq('id', organizationId)
           .maybeSingle()
+        if (orgObj?.name) confirmOrgName = orgObj.name
         const csMarker = session.id ? `[BP_CS:${session.id.slice(-12)}]` : ''
         if (orgObj && (!csMarker || !String(orgObj.description || '').includes(csMarker))) {
           let deliveredToRole = false
           if (requestedJobId) {
             const { data: targetJob } = await supabaseAdmin
               .from('jobs')
-              .select('id, is_active, structured_requirements')
+              .select('id, title, is_active, structured_requirements')
               .eq('id', requestedJobId)
               .eq('organization_id', organizationId)
               .maybeSingle()
             if (targetJob && targetJob.is_active === true) {
+              confirmRoleTitle = targetJob.title || null
               const rawReqs = Array.isArray(targetJob.structured_requirements) ? targetJob.structured_requirements : []
               const existingMeta = rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
               const otherReqs = rawReqs.filter((r: any) => !(r && typeof r === 'object' && r._ss_job_meta === true))
@@ -561,7 +604,14 @@ export async function POST(req: Request) {
       audience === 'employer_active_role' ||
       tierId === 'active_role_cycle'
     ) {
+      customerConfirmKind = 'employer_active_role'
       if (organizationId) {
+        const { data: activeRoleOrg } = await supabaseAdmin
+          .from('organizations')
+          .select('name')
+          .eq('id', organizationId)
+          .maybeSingle()
+        if (activeRoleOrg?.name) confirmOrgName = activeRoleOrg.name
         const targetJobId = String(session.metadata?.jobId || '').trim()
         const roleSubId = typeof session.subscription === 'string' ? session.subscription : null
         const nowIso = new Date().toISOString()
@@ -569,11 +619,12 @@ export async function POST(req: Request) {
         if (targetJobId) {
           const { data: jobRow } = await supabaseAdmin
             .from('jobs')
-            .select('id, structured_requirements')
+            .select('id, title, structured_requirements')
             .eq('id', targetJobId)
             .eq('organization_id', organizationId)
             .maybeSingle()
           if (jobRow) {
+            confirmRoleTitle = jobRow.title || null
             const rawReqs = Array.isArray(jobRow.structured_requirements) ? jobRow.structured_requirements : []
             const existingMeta = rawReqs.find((r: any) => r && typeof r === 'object' && r._ss_job_meta === true) || {}
             const otherReqs = rawReqs.filter((r: any) => !(r && typeof r === 'object' && r._ss_job_meta === true))
@@ -758,6 +809,9 @@ export async function POST(req: Request) {
         .select('*')
         .eq('id', organizationId)
         .maybeSingle()
+      customerConfirmKind = 'employer_workspace'
+      confirmOrgName = orgObj?.name || 'Your Organization'
+      confirmIncludeActiveRole = includeActiveRole
 
       const currentTotal = Math.max(0, orgObj?.connection_credits || 0)
       const preservedRollover = Math.min(currentTotal, parseRolloverCreditsTag(orgObj?.description))
@@ -836,10 +890,65 @@ export async function POST(req: Request) {
       }
     }
 
-    // Send real-time onboarding / subscription notification to support@specialsauce.io
+    // Send branded SpecialSauce.io confirmation email to the end user (idempotent via Resend Idempotency-Key)
     const customerEmail = session.customer_details?.email || session.customer_email || ''
     const userSummary = await resolveUserSummary(userId, customerEmail)
     const amountFormatted = `$${((session.amount_total || 0) / 100).toFixed(2)} ${(session.currency || 'usd').toUpperCase()}`
+    const endUserEmail =
+      customerEmail ||
+      (userSummary.email !== 'unknown-email@specialsauce.io' ? userSummary.email : '')
+    if (endUserEmail && customerConfirmKind) {
+      if (customerConfirmKind === 'legal_name_recheck') {
+        await sendLegalNameRecheckPaidEmail({
+          email: endUserEmail,
+          stripeSessionId: session.id,
+          amountFormatted,
+        })
+      } else if (customerConfirmKind === 'professional_pass') {
+        await sendProfessionalPassActivatedEmail({
+          email: endUserEmail,
+          stripeSessionId: session.id,
+          alreadyIdVerified: candidateAlreadyIdVerified,
+          amountFormatted,
+        })
+      } else if (customerConfirmKind === 'employer_bridge_pack' && confirmChecksAdded > 0) {
+        if (!confirmOrgName && organizationId) {
+          const { data: fallbackOrg } = await supabaseAdmin
+            .from('organizations')
+            .select('name')
+            .eq('id', organizationId)
+            .maybeSingle()
+          if (fallbackOrg?.name) confirmOrgName = fallbackOrg.name
+        }
+        await sendExtraIdCheckPackConfirmedEmail({
+          email: endUserEmail,
+          organizationName: confirmOrgName || 'Your Organization',
+          packLabel: confirmPackLabel || `+${confirmChecksAdded} Extra ID Checks`,
+          checksAdded: confirmChecksAdded,
+          priceFormatted: amountFormatted,
+          assignedRoleTitle: confirmRoleTitle,
+          stripeSessionId: session.id,
+        })
+      } else if (customerConfirmKind === 'employer_active_role') {
+        await sendActiveOpenRoleActivatedEmail({
+          email: endUserEmail,
+          organizationName: confirmOrgName || 'Your Organization',
+          roleTitle: confirmRoleTitle,
+          stripeSessionId: session.id,
+          amountFormatted,
+        })
+      } else if (customerConfirmKind === 'employer_workspace') {
+        await sendEmployerWorkspaceActivatedEmail({
+          email: endUserEmail,
+          organizationName: confirmOrgName || 'Your Organization',
+          includeActiveRole: confirmIncludeActiveRole,
+          stripeSessionId: session.id,
+          amountFormatted,
+        })
+      }
+    }
+
+    // Send real-time onboarding / subscription notification to support@specialsauce.io
     const checkoutLabel = audience === 'employer_bridge_pack' || Boolean(EMPLOYER_BRIDGE_TOPUP_PACKS[packId as BridgeTopUpPackId])
       ? `Sponsored Bridge Pack (${packId.toUpperCase()})`
       : audience === 'employer_active_role' || tierId === 'active_role_cycle'
@@ -1201,10 +1310,17 @@ export async function POST(req: Request) {
         )
       }
 
+      let verifiedEmployerOrgName: string | null = null
       if (isEmployerRole) {
         const { data: memRow } = await supabaseAdmin.from('organization_members').select('organization_id').eq('user_id', userId).limit(1).maybeSingle()
         if (memRow?.organization_id) {
-          await supabaseAdmin.from('organizations').update({ verification_status: 'verified' }).eq('id', memRow.organization_id)
+          const { data: verifiedOrgRow } = await supabaseAdmin
+            .from('organizations')
+            .update({ verification_status: 'verified' })
+            .eq('id', memRow.organization_id)
+            .select('name')
+            .maybeSingle()
+          if (verifiedOrgRow?.name) verifiedEmployerOrgName = verifiedOrgRow.name
         }
       }
       const { error } = await supabaseAdmin
@@ -1239,6 +1355,23 @@ export async function POST(req: Request) {
         console.log(`Professional ${userId} successfully verified!`)
         const verifiedUser = await resolveUserSummary(userId, (session as any)?.provided_details?.email)
         const roleLabel = isEmployerRole ? 'Employer' : 'Professional'
+        const verifiedEndUserEmail =
+          verifiedUser.email !== 'unknown-email@specialsauce.io' ? verifiedUser.email : ''
+        if (verifiedEndUserEmail) {
+          await sendIdentityVerifiedEmail({
+            email: verifiedEndUserEmail,
+            verificationSessionId: session.id,
+            variant: isEmployerRole
+              ? 'employer_admin'
+              : isLegalNameRecheck
+              ? 'professional_legal_name_recheck'
+              : isEmployerScopedBridge
+              ? 'professional_employer_scoped'
+              : 'professional_full',
+            fullName: recheckVerifiedLegalName || verifiedUser.fullName,
+            organizationName: verifiedEmployerOrgName,
+          })
+        }
         await sendRealtimeOpsAlert({
           subject: `🟢 [ID VERIFIED] ${roleLabel} Identity Verified — ${verifiedUser.email}`,
           badge: 'Stripe Identity Verified',

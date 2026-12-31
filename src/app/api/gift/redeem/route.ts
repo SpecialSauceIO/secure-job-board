@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { claimGiftVoucherForProfessional } from '@/lib/gift-vouchers'
+import { sendGiftVoucherRedeemedEmail } from '@/lib/lifecycle-emails'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,6 +36,14 @@ export async function POST(req: NextRequest) {
     }
 
     const instantUnlock = Boolean((res as any).instantEcosystemUnlock)
+    if (user.email && res.code) {
+      await sendGiftVoucherRedeemedEmail({
+        email: user.email,
+        userId: user.id,
+        voucherCode: res.code,
+        instantEcosystemUnlock: instantUnlock,
+      })
+    }
     return NextResponse.json({
       ok: true,
       code: res.code,

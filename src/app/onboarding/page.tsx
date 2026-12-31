@@ -169,7 +169,13 @@ export default function OnboardingPage() {
           await launchStripeIdentityOrEnterDashboard()
           return
         } else if (resolvedRole === 'employer') {
-          const empTarget = (planParam && ['starter', 'growth', 'enterprise'].includes(planParam)) ? (planParam as any) : 'free'
+          const tierParam = (params.get('tier') || '').trim().toLowerCase()
+          const resolvedEmpTier = tierParam || planParam
+          const empTarget =
+            resolvedEmpTier &&
+            ['employer_base', 'starter', 'growth', 'enterprise'].includes(resolvedEmpTier)
+              ? (resolvedEmpTier as 'employer_base' | 'starter' | 'growth' | 'enterprise')
+              : 'free'
           await activateSandboxEmployerTier(empTarget, sessionId)
           await launchStripeIdentityOrEnterDashboard()
           return

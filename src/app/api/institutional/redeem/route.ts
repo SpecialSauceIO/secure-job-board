@@ -12,6 +12,7 @@ import { isServerBlockedEmployerDomain } from '@/lib/server/employer-domain-gate
 import {
   normalizeCorporateDomain,
 } from '@/lib/founding-offer-fulfillment'
+import { sendInstitutionalCodeRedeemedEmail } from '@/lib/lifecycle-emails'
 
 const REDEEM_RATE_WINDOW_MS = 10 * 60 * 1000
 const REDEEM_MAX_ATTEMPTS = 12
@@ -294,6 +295,17 @@ export async function POST(req: Request) {
         )
       }
 
+      if (user.email) {
+        await sendInstitutionalCodeRedeemedEmail({
+          email: user.email,
+          userId: user.id,
+          blockId: block.block_id,
+          sponsorOrgName: block.org_name,
+          kind: 'pro',
+          alreadyVerified: isIdentityVerified,
+        })
+      }
+
       return NextResponse.json({
         ok: true,
         kind: 'pro',
@@ -504,6 +516,17 @@ export async function POST(req: Request) {
         { error: 'Unable to activate Partner Employer Pass on your organization.' },
         { status: 500 }
       )
+    }
+
+    if (user.email) {
+      await sendInstitutionalCodeRedeemedEmail({
+        email: user.email,
+        userId: user.id,
+        blockId: block.block_id,
+        sponsorOrgName: block.org_name,
+        kind: 'emp',
+        alreadyVerified: Boolean(profile?.identity_verified || profile?.is_verified),
+      })
     }
 
     return NextResponse.json({

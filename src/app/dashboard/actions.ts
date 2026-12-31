@@ -75,6 +75,11 @@ import { isSeasonZeroFounder } from '@/constants/gamification'
 import { autoSyncStage2VaultToEnterpriseAts } from '@/app/dashboard/ats-actions'
 import { fulfillPaidEmployerVerificationPass } from '@/lib/founding-offer-fulfillment'
 import {
+  sendEmployerWorkspaceActivatedEmail,
+  sendExtraIdCheckPackConfirmedEmail,
+  sendProfessionalPassActivatedEmail,
+} from '@/lib/lifecycle-emails'
+import {
   pushToOpsControlPlane,
   getUserOpsTickets,
   getOpsServiceClient,
@@ -860,7 +865,7 @@ export async function activateSandboxCandidateTier(
 
   const { data: profile } = await sbAdmin
     .from('profiles')
-    .select('structured_skills')
+    .select('structured_skills, identity_verified, is_verified')
     .eq('id', user.id)
     .single()
 
@@ -923,22 +928,19 @@ export async function activateSandboxCandidateTier(
   if (error) return { error: error.message }
 
   if (
-    normalizedMode === 'prestige' ||
-    normalizedMode === 'professional' ||
-    normalizedMode === 'explorer'
+    (normalizedMode === 'prestige' ||
+      normalizedMode === 'professional' ||
+      normalizedMode === 'explorer') &&
+    user.email
   ) {
-    const refId = `SS-CAND${Date.now().toString().slice(-5)}`
-    await sendPlatformNotification({
-      to: user.email,
-      subject: 'Verified Professional Pass ($5 One-Time · $0/mo Free for Life) Activated',
-      referenceId: refId,
-      heading: 'Welcome to SpecialSauce.io ($0/mo Free for Life)',
-      bodyLines: [
-        'Your one-time $5 ID verification pass is active. Complete your quick government ID check to unlock unlimited 40%+ TrueFit™ Protected Applications, equal merit-based visibility in Employer Search, and unlimited inbound Employer Invitations at $0/mo forever.',
-        `Verification Reference ID: ${refId}`,
-      ],
-      ctaUrl: '/dashboard',
-      ctaLabel: 'Complete ID Verification & View Dashboard →',
+    const alreadyIdVerified = Boolean(
+      profile?.identity_verified === true || profile?.is_verified === true
+    )
+    await sendProfessionalPassActivatedEmail({
+      email: user.email,
+      stripeSessionId,
+      alreadyIdVerified,
+      amountFormatted: '$5.00 USD',
     })
   }
 
@@ -8469,6 +8471,7 @@ export async function activateSandboxEmployerTier(
 
   let orgId = member?.organization_id
   let verifiedEmployerPassSession: Stripe.Checkout.Session | null = null
+  let verifiedEmployerWorkspaceSession: Stripe.Checkout.Session | null = null
   if (!isFounderAdminEmail(user.email)) {
     if (!orgId) {
       return { error: 'Please set up your Company Profile first.' }
@@ -8495,6 +8498,8 @@ export async function activateSandboxEmployerTier(
     }
     if (targetTier === 'free' && check.session) {
       verifiedEmployerPassSession = check.session
+    } else if (targetTier !== 'free' && check.session) {
+      verifiedEmployerWorkspaceSession = check.session
     }
   } else if (targetTier === 'free' && stripeSessionId && orgId) {
     const check = await verifyPaidStripeCheckoutSession({
@@ -8504,6 +8509,15 @@ export async function activateSandboxEmployerTier(
     })
     if (check.verified && check.session) {
       verifiedEmployerPassSession = check.session
+    }
+  } else if (targetTier !== 'free' && stripeSessionId && orgId) {
+    const check = await verifyPaidStripeCheckoutSession({
+      sessionId: stripeSessionId,
+      expectedOrgId: orgId,
+      expectedTierId: targetTier,
+    })
+    if (check.verified && check.session) {
+      verifiedEmployerWorkspaceSession = check.session
     }
   }
   if (!orgId) {
@@ -8686,19 +8700,23 @@ export async function activateSandboxEmployerTier(
     console.warn('Update organizations warning:', baseErr.message)
   }
 
-  if (targetTier !== 'free') {
-    const billingRef = `SS-SUB${Date.now().toString().slice(-5)}`
-    await sendPlatformNotification({
-      to: user.email,
-      subject: `Membership Activated: ${chosen.label} (${chosen.maxActiveJobs} Active Protected Roles + ${chosen.credits} Monthly Invitations)`,
-      referenceId: billingRef,
-      heading: `${chosen.label} Activated!`,
-      bodyLines: [
-        `Your organization (${orgObj?.name || 'Verified Employer'}) is now active on ${chosen.label}.`,
-        `Includes Unlimited Team Seats ($0/user), Careers Portal, Reporting Studio, and On-File Archive. Open active roles anytime for +$149 per 30-day cycle.`,
-      ],
-      ctaUrl: '/dashboard/employer/membership',
-      ctaLabel: 'View Membership & Plan Settings →',
+  if (targetTier !== 'free' && user.email) {
+    const includeActiveRole =
+      verifiedEmployerWorkspaceSession?.metadata?.includeActiveRole === 'true'
+    const amountFormatted =
+      verifiedEmployerWorkspaceSession?.amount_total != null
+        ? `$${(verifiedEmployerWorkspaceSession.amount_total / 100).toFixed(2)} ${(
+            verifiedEmployerWorkspaceSession.currency || 'usd'
+          ).toUpperCase()}`
+        : includeActiveRole
+        ? '$248.00 USD'
+        : '$99.00 USD'
+    await sendEmployerWorkspaceActivatedEmail({
+      email: user.email,
+      organizationName: orgObj?.name || 'Your Organization',
+      includeActiveRole,
+      stripeSessionId,
+      amountFormatted,
     })
   }
 
@@ -9703,6 +9721,18 @@ export async function purchaseEmployerBridgePack(
         await sbAdmin.from('organizations').update({ description: nextOrgDesc }).eq('id', member.organization_id)
       }
 
+      if (user.email) {
+        await sendExtraIdCheckPackConfirmedEmail({
+          email: user.email,
+          organizationName: orgObj.name || 'Your Organization',
+          packLabel: pack.shortLabel || pack.name,
+          checksAdded: pack.checks,
+          priceFormatted: `$${(pack.priceCents / 100).toFixed(2)} USD`,
+          assignedRoleTitle: targetJob.title || null,
+          stripeSessionId,
+        })
+      }
+
       revalidatePath('/dashboard/employer/membership')
       revalidatePath('/dashboard/employer/billing')
       revalidatePath('/dashboard/employer/roles')
@@ -9728,6 +9758,18 @@ export async function purchaseEmployerBridgePack(
       sponsored_verifications_rollover_balance: nextBal,
     })
     .eq('id', member.organization_id)
+
+  if (user.email) {
+    await sendExtraIdCheckPackConfirmedEmail({
+      email: user.email,
+      organizationName: orgObj.name || 'Your Organization',
+      packLabel: pack.shortLabel || pack.name,
+      checksAdded: pack.checks,
+      priceFormatted: `$${(pack.priceCents / 100).toFixed(2)} USD`,
+      assignedRoleTitle: null,
+      stripeSessionId,
+    })
+  }
 
   revalidatePath('/dashboard/employer/membership')
   revalidatePath('/dashboard/employer/billing')

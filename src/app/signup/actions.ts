@@ -11,6 +11,7 @@ import { validateEmployerWorkEmailServer } from '@/lib/server/employer-domain-ga
 import { claimInvitedOrganizationSeatIfAny } from '@/app/dashboard/actions'
 import { BRIDGE_RETURN_COOKIE, sanitizeBridgeReturnPath, sanitizePartnerReturnPath } from '@/lib/trusted-origin'
 import { enforceShiftGateLease } from '@/lib/shiftgate'
+import { sendEmployerWelcomeEmail, sendProfessionalWelcomeEmail } from '@/lib/lifecycle-emails'
 const SIGNUP_OTP_COOKIE = 'ss_signup_otp_challenge'
 function cleanEnvKey(k?: string | null): string { return k ? k.trim().replace(/^["\x27]+|["\x27]+$/g, '').trim() : '' }
 function getEncKey(): Buffer { const s = cleanEnvKey(process.env.SUPABASE_SERVICE_ROLE_KEY) || cleanEnvKey(process.env.STRIPE_SECRET_KEY) || cleanEnvKey(process.env.RESEND_API_KEY); if (!s) throw new Error('Missing server signup encryption secret.'); return crypto.createHash('sha256').update(s).digest() }
@@ -192,6 +193,7 @@ export async function verifyAccountSignupOtp(otpInput: string, nextPathInput?: s
     emailDomain: string
     organizationId: string
     signupType: string
+    invitedTeamSeat: boolean
   } | null = null
   if (ch.role === 'employer' && sbUrl && srvKey) {
     try {
@@ -206,11 +208,22 @@ export async function verifyAccountSignupOtp(otpInput: string, nextPathInput?: s
         { bypassNegativeCache: true }
       )
       if (seatClaim.claimed) {
+        let claimedOrgName = fallbackCompanyName
+        if (seatClaim.organizationId) {
+          const adm = createSupabaseAdminClient(sbUrl, srvKey, { auth: { persistSession: false, autoRefreshToken: false } })
+          const { data: claimedOrg } = await adm
+            .from('organizations')
+            .select('name')
+            .eq('id', seatClaim.organizationId)
+            .maybeSingle()
+          if (claimedOrg?.name) claimedOrgName = claimedOrg.name
+        }
         employerAlertMeta = {
-          companyName: fallbackCompanyName,
+          companyName: claimedOrgName,
           emailDomain,
           organizationId: String((seatClaim as any).organizationId || 'Claimed Seat'),
           signupType: 'Invited Team Seat',
+          invitedTeamSeat: true,
         }
       } else {
         const adm = createSupabaseAdminClient(sbUrl, srvKey, { auth: { persistSession: false, autoRefreshToken: false } })
@@ -244,9 +257,44 @@ export async function verifyAccountSignupOtp(otpInput: string, nextPathInput?: s
               emailDomain,
               organizationId: createdOrg.id,
               signupType: 'Free Workspace Test-Drive ($0/mo)',
+              invitedTeamSeat: false,
             }
           }
         }
+      }
+    } catch {}
+  }
+  const partnerReturn =
+    sanitizePartnerReturnPath(nextPathInput) ||
+    sanitizePartnerReturnPath(ch.nextPath)
+  const bridgeReturn =
+    sanitizeBridgeReturnPath(nextPathInput) ||
+    sanitizeBridgeReturnPath(ch.nextPath) ||
+    sanitizeBridgeReturnPath(cs.get(BRIDGE_RETURN_COOKIE)?.value)
+
+  // Send branded SpecialSauce.io Account Confirmation / Welcome email to brand-new users
+  if (!ch.existingAccountSignIn) {
+    try {
+      if (ch.role === 'employer') {
+        const emailDomain = employerAlertMeta?.emailDomain || (ch.email.split('@')[1] || '').toLowerCase()
+        const domainRoot = emailDomain ? emailDomain.split('.')[0] : ''
+        const companyName =
+          employerAlertMeta?.companyName ||
+          (domainRoot ? domainRoot.charAt(0).toUpperCase() + domainRoot.slice(1) : 'Your Company')
+        await sendEmployerWelcomeEmail({
+          email: ch.email,
+          userId: si.user.id,
+          companyName,
+          workDomain: emailDomain || null,
+          invitedTeamSeat: Boolean(employerAlertMeta?.invitedTeamSeat),
+          selectedPlan: ch.selectedPlan || null,
+        })
+      } else {
+        await sendProfessionalWelcomeEmail({
+          email: ch.email,
+          userId: si.user.id,
+          nextPath: partnerReturn || bridgeReturn || null,
+        })
       }
     } catch {}
   }
@@ -326,16 +374,9 @@ export async function verifyAccountSignupOtp(otpInput: string, nextPathInput?: s
   }
   await recordHandshakeTelemetry({ handshakeId: ch.role === 'employer' ? 'employer_auth_signup' : 'candidate_auth_signup', label: ch.role === 'employer' ? 'Employer Auth & Registration' : 'Professional Auth & Registration', platformArea: 'Onboarding & Authentication', ok: true, latencyMs: Date.now() - startMs })
   revalidatePath('/', 'layout')
-  const partnerReturn =
-    sanitizePartnerReturnPath(nextPathInput) ||
-    sanitizePartnerReturnPath(ch.nextPath)
   if (partnerReturn) {
     return { success: true, redirectTo: partnerReturn }
   }
-  const bridgeReturn =
-    sanitizeBridgeReturnPath(nextPathInput) ||
-    sanitizeBridgeReturnPath(ch.nextPath) ||
-    sanitizeBridgeReturnPath(cs.get(BRIDGE_RETURN_COOKIE)?.value)
   if (bridgeReturn) {
     return { success: true, redirectTo: bridgeReturn }
   }
