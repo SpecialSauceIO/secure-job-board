@@ -132,6 +132,9 @@ async function sendRealtimeOpsAlert(params: {
     )
     .join('')
 
+  const founderActivityEmail =
+    (process.env.FOUNDER_ACTIVITY_EMAIL || 'steve@specialsauce.io').trim() || 'steve@specialsauce.io'
+
   const html = `
     <div style="background-color:#090d16;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:24px;border-radius:12px;max-width:600px;margin:0 auto;border:1px solid #1e293b;">
       <div style="display:inline-block;background-color:#10b98120;border:1px solid #10b98160;color:#34d399;font-size:11px;font-weight:700;letter-spacing:0.08em;padding:4px 10px;border-radius:999px;text-transform:uppercase;margin-bottom:12px;">
@@ -144,7 +147,7 @@ async function sendRealtimeOpsAlert(params: {
         </tbody>
       </table>
       <p style="margin:16px 0 0 0;font-size:12px;color:#64748b;">
-        SpecialSauce.io Real-Time Onboarding & Billing Telemetry • Routed to support@specialsauce.io
+        SpecialSauce.io Real-Time Onboarding & Billing Telemetry • Routed to ${escapeHtml(founderActivityEmail)}
       </p>
     </div>
   `
@@ -157,10 +160,10 @@ async function sendRealtimeOpsAlert(params: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: 'SpecialSauce.io Telemetry <support@specialsauce.io>',
-        to: ['support@specialsauce.io'],
-        reply_to: 'support@specialsauce.io',
+        from: 'SpecialSauce.io Activity <ops-alerts@specialsauce.io>',
+        to: [founderActivityEmail],
         subject: params.subject,
+        headers: { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All' },
         html,
       }),
     })

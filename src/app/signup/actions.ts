@@ -187,14 +187,32 @@ export async function verifyAccountSignupOtp(otpInput: string, nextPathInput?: s
   await supabase.from('profiles').update({ role: ch.role }).eq('id', si.user.id)
   // Claim any pending [SEATS:...] invitation for this confirmed business email FIRST;
   // only auto-provision a new $0/mo organization when the user has zero existing memberships and no claimed seat invite.
+  let employerAlertMeta: {
+    companyName: string
+    emailDomain: string
+    organizationId: string
+    signupType: string
+  } | null = null
   if (ch.role === 'employer' && sbUrl && srvKey) {
     try {
+      const emailDomain = (ch.email.split('@')[1] || '').toLowerCase()
+      const domainRoot = emailDomain ? emailDomain.split('.')[0] : ''
+      const fallbackCompanyName = domainRoot
+        ? domainRoot.charAt(0).toUpperCase() + domainRoot.slice(1)
+        : 'My Company'
       const seatClaim = await claimInvitedOrganizationSeatIfAny(
         si.user.id,
         si.user.email,
         { bypassNegativeCache: true }
       )
-      if (!seatClaim.claimed) {
+      if (seatClaim.claimed) {
+        employerAlertMeta = {
+          companyName: fallbackCompanyName,
+          emailDomain,
+          organizationId: String((seatClaim as any).organizationId || 'Claimed Seat'),
+          signupType: 'Invited Team Seat',
+        }
+      } else {
         const adm = createSupabaseAdminClient(sbUrl, srvKey, { auth: { persistSession: false, autoRefreshToken: false } })
         const { data: existingMem } = await adm
           .from('organization_members')
@@ -203,11 +221,7 @@ export async function verifyAccountSignupOtp(otpInput: string, nextPathInput?: s
           .limit(1)
           .maybeSingle()
         if (!existingMem?.organization_id) {
-          const emailDomain = (ch.email.split('@')[1] || '').toLowerCase()
-          const domainRoot = emailDomain ? emailDomain.split('.')[0] : ''
-          const companyName = domainRoot
-            ? domainRoot.charAt(0).toUpperCase() + domainRoot.slice(1)
-            : 'My Company'
+          const companyName = fallbackCompanyName
           const { data: createdOrg } = await adm
             .from('organizations')
             .insert({
@@ -225,8 +239,88 @@ export async function verifyAccountSignupOtp(otpInput: string, nextPathInput?: s
               user_id: si.user.id,
               role: 'owner',
             })
+            employerAlertMeta = {
+              companyName,
+              emailDomain,
+              organizationId: createdOrg.id,
+              signupType: 'Free Workspace Test-Drive ($0/mo)',
+            }
           }
         }
+      }
+    } catch {}
+  }
+  if (ch.role === 'employer' && !ch.existingAccountSignIn && !ch.email.toLowerCase().includes('.demo@specialsauce.io')) {
+    try {
+      const resendKey = cleanEnvKey(process.env.RESEND_API_KEY)
+      const founderEmail = cleanEnvKey(process.env.FOUNDER_ACTIVITY_EMAIL) || 'steve@specialsauce.io'
+      if (resendKey) {
+        const emailDomain = employerAlertMeta?.emailDomain || (ch.email.split('@')[1] || '').toLowerCase()
+        const companyName = employerAlertMeta?.companyName || (emailDomain ? emailDomain.split('.')[0] : 'New Employer')
+        const signupType = employerAlertMeta?.signupType || 'Free Workspace Test-Drive ($0/mo)'
+        const orgId = employerAlertMeta?.organizationId || 'Pending'
+        const selectedPlanLabel =
+          ch.selectedPlan === 'employer_base_plus_role'
+            ? 'Employer Workspace ($99/mo) + Active Open Role ($149) — Pre-Checkout'
+            : ch.selectedPlan === 'employer_base'
+            ? 'Employer Workspace ($99/mo) — Pre-Checkout'
+            : 'Free Workspace Test-Drive ($0/mo)'
+        const timestampCst =
+          new Date().toLocaleString('en-US', {
+            timeZone: 'America/Chicago',
+            dateStyle: 'medium',
+            timeStyle: 'medium',
+          }) + ' CST'
+        const esc = (v?: string | null) =>
+          String(v ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;')
+        const rows = [
+          { label: 'Employer Email', value: ch.email },
+          { label: 'Company Name', value: companyName },
+          { label: 'Work Domain', value: emailDomain || 'N/A' },
+          { label: 'Account Type', value: signupType },
+          { label: 'Selected Plan', value: selectedPlanLabel },
+          { label: 'Organization ID', value: orgId },
+          { label: 'User ID', value: si.user.id },
+          { label: 'Timestamp', value: timestampCst },
+        ]
+          .map(
+            (r) =>
+              `<tr><td style="padding:8px 12px;border-bottom:1px solid #1e293b;color:#94a3b8;font-size:13px;font-weight:600;width:160px;">${esc(r.label)}</td><td style="padding:8px 12px;border-bottom:1px solid #1e293b;color:#f8fafc;font-size:13px;font-family:monospace;">${esc(r.value)}</td></tr>`
+          )
+          .join('')
+        const alertHtml = `
+          <div style="background-color:#090d16;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:24px;border-radius:12px;max-width:600px;margin:0 auto;border:1px solid #1e293b;">
+            <div style="display:inline-block;background-color:#10b98120;border:1px solid #10b98160;color:#34d399;font-size:11px;font-weight:700;letter-spacing:0.08em;padding:4px 10px;border-radius:999px;text-transform:uppercase;margin-bottom:12px;">
+              ${esc(signupType)}
+            </div>
+            <h2 style="margin:0 0 16px 0;font-size:18px;color:#ffffff;">New Employer Account Signed Up</h2>
+            <table style="width:100%;border-collapse:collapse;background-color:#0f172a;border-radius:8px;overflow:hidden;border:1px solid #1e293b;">
+              <tbody>${rows}</tbody>
+            </table>
+            <p style="margin:16px 0 0 0;font-size:12px;color:#64748b;">
+              SpecialSauce.io Real-Time Employer Signup Alert • Routed to ${esc(founderEmail)}
+            </p>
+          </div>
+        `
+        await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + resendKey,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: 'SpecialSauce.io Activity <ops-alerts@specialsauce.io>',
+            to: [founderEmail],
+            subject: `🏢 [NEW EMPLOYER SIGNUP] ${companyName} — ${ch.email}`,
+            headers: { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All' },
+            html: alertHtml,
+          }),
+        })
       }
     } catch {}
   }
