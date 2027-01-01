@@ -1444,6 +1444,23 @@ async function fillInstitutionalEnrollForm(
   )
 }
 
+async function launchChromiumWithFallback({ headless }) {
+  try {
+    return await chromium.launch({ headless })
+  } catch (err) {
+    const msg = String(err?.message || err || '')
+    const isMissingExecutable =
+      /Executable doesn't exist/i.test(msg) || /playwright install/i.test(msg)
+    if (!isMissingExecutable) {
+      throw err
+    }
+    console.warn(
+      '⚠️  Playwright Chromium cache missing; falling back to system Google Chrome (channel: "chrome")...'
+    )
+    return await chromium.launch({ headless, channel: 'chrome' })
+  }
+}
+
 async function main() {
   loadEnvLocalIfUnset()
   const { target, baseUrl, noAlert, headed } = parseCliArgs(process.argv.slice(2))
@@ -1707,7 +1724,7 @@ async function main() {
 
     // Cold-start warm-up + launch headless Chromium for Steps 2–5
     await warmUpBrowserRoutes(baseUrl)
-    browser = await chromium.launch({ headless: !headed })
+    browser = await launchChromiumWithFallback({ headless: !headed })
 
     // ------------------------------------------------------------------
     // STEP 2: Professional Real-Browser Onboarding, Stripe Routing & Return
